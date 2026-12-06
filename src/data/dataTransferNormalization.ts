@@ -113,8 +113,8 @@ export function normalizeDataTransfer<T>(transfer: T): T {
   const workouts = value.workouts as TransferRecord;
   const records = <U extends TransferRecord>(items: unknown): Array<U & { id: string }> =>
     Array.isArray(items) ? items.filter(isObject).map((item) => assignId(item as U)) : [];
-  const normalizeExercise = (exercise: TransferRecord): TransferRecord & { id: string } => {
-    const normalized = canonicalizeExerciseRecord(normalizeLegacyTracking(assignId(exercise)));
+  const normalizeExercise = (exercise: TransferRecord, recorded: boolean): TransferRecord & { id: string } => {
+    const normalized = canonicalizeExerciseRecord(normalizeLegacyTracking(assignId(exercise)), recorded);
     return {
       ...normalized,
       sets: uniqueById(records<TransferRecord>(normalized.sets)),
@@ -122,11 +122,11 @@ export function normalizeDataTransfer<T>(transfer: T): T {
   };
   const normalizeWorkout = <U extends TransferRecord>(workout: U): U & { id: string } => ({
     ...assignId(workout),
-    exercises: uniqueById(records<TransferRecord>(workout.exercises).map(normalizeExercise)),
+    exercises: uniqueById(records<TransferRecord>(workout.exercises).map((exercise) => normalizeExercise(exercise, true))),
   });
   const normalizeRoutine = <U extends TransferRecord>(routine: U): U & { id: string } => ({
     ...assignId(routine),
-    exercises: uniqueById(records<TransferRecord>(routine.exercises).map(normalizeExercise)),
+    exercises: uniqueById(records<TransferRecord>(routine.exercises).map((exercise) => normalizeExercise(exercise, false))),
   });
   const plans = records<TransferRecord>(transferPlans.plans).map((plan) => ({
     ...plan,

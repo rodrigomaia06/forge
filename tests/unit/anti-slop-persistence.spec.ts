@@ -114,3 +114,35 @@ test('native workout JSON and database failures propagate without normalization 
     await rejects(workouts.loadWorkoutState());
   }
 });
+
+test('native history can open around a corrupt archive row without masking it from transfers', async () => {
+  const workouts = evaluate('src/data/workoutRepository.ts', {
+    './database': { database: async () => ({
+      getAllAsync: async () => [
+        { value_json: '{"id":"healthy"}', is_active: 0 },
+        { value_json: '{broken', is_active: 0 },
+      ],
+      getFirstAsync: async () => ({ count: 0 }),
+    }) },
+    './workoutNormalization': { normalizePersistedWorkout },
+  });
+  const result = await workouts.loadWorkoutState(true);
+  expect(result.completedWorkouts.map(({ id }: { id: string }) => id)).toEqual(['healthy']);
+  expect(result.unreadableWorkoutCount).toBe(1);
+  await rejects(workouts.loadWorkoutState());
+});
+
+test('native active writes never overwrite an already finished record', async () => {
+  const writes: string[] = [];
+  const workouts = evaluate('src/data/workoutRepository.ts', {
+    './database': { withDatabaseTransaction: async (run: (db: unknown) => Promise<void>) =>
+      run({
+        getFirstAsync: async () => ({ value_json: '{"id":"finished"}' }),
+        runAsync: async (sql: string) => { writes.push(sql); },
+      }),
+    },
+    './workoutNormalization': { normalizePersistedWorkout },
+  });
+  await rejects(workouts.saveActiveWorkout({ id: 'finished' }), 'already finished');
+  expect(writes).toEqual([]);
+});

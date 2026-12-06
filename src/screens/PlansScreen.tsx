@@ -1,3 +1,4 @@
+import { reorderAccessibility } from '../components/ui/forgeReorder';
 import { ForgeSheetScrollView } from '../components/ui/ForgeSheetScrollView';
 import { ForgeEntityName } from '../components/ui';
 import { ForgePressable as Pressable, ForgePressableGroup } from '../components/ui/ForgePressable';
@@ -78,7 +79,7 @@ export function PlansScreen({ navigation, route }: Props) {
   const dockScrollInset = useForgeDockScrollInset();
   const { preferences } = useSettings();
   const { plans, standaloneRoutines, createPlan, deletePlan, deleteRoutine, duplicateRoutine, moveRoutine, updatePlan, reorderPlans, reorderRoutines } = usePlans();
-  const { startWorkout, completedWorkouts } = useWorkouts();
+  const { completedWorkouts } = useWorkouts();
   const { guardStart, notice: resumeNotice } = useStartWorkoutGuard();
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [routineTarget, setRoutineTarget] = useState<WorkoutRoutine | null>(null);
@@ -224,22 +225,19 @@ export function PlansScreen({ navigation, route }: Props) {
     const planName = routine.planId
       ? plans.find((plan) => plan.id === routine.planId)?.name
       : undefined;
-    guardStart(() => {
-      startWorkout({
-        name: planName ? `${planName} - ${routine.name}` : routine.name,
-        type: routine.type,
-        note: routine.note,
-        // A routine owns the reusable field names. Each workout starts its own blank values.
-        attributes: routine.attributes
-          ? Object.fromEntries(Object.keys(routine.attributes).map((label) => [label, '']))
-          : undefined,
-        attributeIcons: routine.attributeIcons,
-        routineId: routine.id,
-        routineTemplate: routine,
-        planId: routine.planId,
-        exercises: routineExercisesWithNextSessionTargets(routine, completedWorkouts),
-      });
-      navigation.navigate('ActiveWorkout');
+    guardStart({
+      name: planName ? `${planName} - ${routine.name}` : routine.name,
+      type: routine.type,
+      note: routine.note,
+      // A routine owns the reusable field names. Each workout starts its own blank values.
+      attributes: routine.attributes
+        ? Object.fromEntries(Object.keys(routine.attributes).map((label) => [label, '']))
+        : undefined,
+      attributeIcons: routine.attributeIcons,
+      routineId: routine.id,
+      routineTemplate: routine,
+      planId: routine.planId,
+      exercises: routineExercisesWithNextSessionTargets(routine, completedWorkouts),
     });
   };
   const openRoutine = (routine: WorkoutRoutine, withHaptic = true): void => {
@@ -341,10 +339,7 @@ export function PlansScreen({ navigation, route }: Props) {
   };
   const startBlankWorkout = (): void => {
     selectionHaptic();
-    guardStart(() => {
-      startWorkout();
-      navigation.navigate('ActiveWorkout');
-    });
+    guardStart();
   };
   const addRoutine = (planId?: string): void => {
     setCreateSheetOpen(false);
@@ -419,7 +414,7 @@ export function PlansScreen({ navigation, route }: Props) {
                         onDragStateChange={coordination.onDragStateChange}
                         dragPointerY={coordination.dragPointerY}
                         onDragBoundsChange={coordination.onDragBoundsChange}
-                        renderItem={({ item, last, dragGesture }) => (
+                        renderItem={({ item, index, last, dragGesture, moveBy }) => (
                           <RoutineRow
                             routine={item}
                             workoutTypes={preferences.workoutTypes}
@@ -427,6 +422,7 @@ export function PlansScreen({ navigation, route }: Props) {
                             editing={editing}
                             dragging={routineDragging}
                             dragGesture={dragGesture}
+                            reorderActions={reorderAccessibility(index, standaloneRoutines.length, moveBy)}
                             closeSignal={swipeCloseSignal}
                             onStart={() => startRoutine(item)}
                             onOpenOptions={() => routineActions(item)}
@@ -832,7 +828,7 @@ function PlanCard({
             onDragStateChange={coordination.onDragStateChange}
             dragPointerY={coordination.dragPointerY}
             onDragBoundsChange={coordination.onDragBoundsChange}
-            renderItem={({ item, last, dragGesture }) => (
+            renderItem={({ item, index, last, dragGesture, moveBy }) => (
               <RoutineRow
                 routine={item}
                 workoutTypes={workoutTypes}
@@ -840,6 +836,7 @@ function PlanCard({
                 editing={editing}
                 dragging={coordination.dragging}
                 dragGesture={dragGesture}
+                reorderActions={reorderAccessibility(index, plan.routines.length, moveBy)}
                 closeSignal={swipeCloseSignal}
                 onStart={() => onStartRoutine(item)}
                 onOpenOptions={() => onOpenRoutineOptions(item)}
@@ -878,6 +875,7 @@ function RoutineRow({
   editing,
   dragging,
   dragGesture,
+  reorderActions,
   closeSignal,
   onStart,
   onOpenOptions,
@@ -889,6 +887,7 @@ function RoutineRow({
   editing: boolean;
   dragging: boolean;
   dragGesture?: PanGesture;
+  reorderActions: ReturnType<typeof reorderAccessibility>;
   closeSignal: number;
   onStart: () => void;
   onOpenOptions: () => void;
@@ -925,8 +924,10 @@ function RoutineRow({
         {editing && dragGesture ? (
           <RoutineDragHandle gesture={dragGesture}>
             <View
+              accessible
               accessibilityRole="button"
               accessibilityLabel={`Reorder ${routine.name}`}
+              {...reorderActions}
               hitSlop={8}
               style={styles.dragRail}
             >

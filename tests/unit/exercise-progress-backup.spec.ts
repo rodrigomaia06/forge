@@ -5,6 +5,8 @@ import ts from 'typescript';
 import * as progress from '../../src/domain/exercises/progress';
 import * as normalization from '../../src/data/dataTransferNormalization';
 import * as unique from '../../src/data/uniqueById';
+import * as webWriteQueue from '../../src/data/webWriteQueue';
+import * as persistenceLifecycle from '../../src/data/persistenceLifecycle';
 import { defaultSettingsPreferences } from '../../src/data/settingsDefaults';
 
 // Exercise the web repository boundary with only the platform storage bridges replaced.
@@ -34,6 +36,8 @@ function repository() {
       },
     },
     './uniqueById': unique,
+    './webWriteQueue': webWriteQueue,
+    './persistenceLifecycle': persistenceLifecycle,
     './workoutRepository': {
       loadWorkoutState: async () => workouts,
       saveCompletedWorkouts: async (next: unknown) => {

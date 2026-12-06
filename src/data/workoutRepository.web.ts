@@ -14,7 +14,7 @@ const isWorkoutRecord = (value: unknown): value is Workout =>
   hasSavedId(value);
 
 /** Browser persistence intentionally bypasses Expo SQLite's OPFS worker. */
-export async function loadWorkoutState(): Promise<WorkoutState> {
+export async function loadWorkoutState(_allowUnreadableHistory = false): Promise<WorkoutState> {
   return queueWebWrite(async () => {
     const [active, completed] = await AsyncStorage.multiGet([ACTIVE_KEY, COMPLETED_KEY]);
     const completedValue = parse<unknown>(completed[1], []);

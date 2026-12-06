@@ -12,6 +12,7 @@ import {
   ForgeBackButton,
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
+  ForgeCard,
   ForgeDateTimePicker,
   ForgeFloatingCta,
   ForgeSearchField,
@@ -35,7 +36,7 @@ import { useSettings } from '../state/SettingsContext';
 import { animateLayout, animateSheetContent, errorHaptic, mediumHaptic } from './activeWorkout/activeWorkoutFeedback';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import { typeScale } from '../theme/tokens';
+import { spacing, typeScale } from '../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
 import type { RootTabScreenProps, Workout } from '../types';
 import { useForgeDockScrollInset } from '../components/DockChrome';
@@ -161,7 +162,7 @@ const HistoryTimelineItem = React.memo(function HistoryTimelineItem({
 export function HistoryScreen({
   navigation,
 }: RootTabScreenProps<'History'>) {
-  const { completedWorkouts, deleteCompletedWorkout, startWorkout } = useWorkouts();
+  const { completedWorkouts, unreadableWorkoutCount = 0, deleteCompletedWorkout } = useWorkouts();
   const { guardStart, notice: resumeNotice } = useStartWorkoutGuard();
   const { plans } = usePlans();
   const { preferences } = useSettings();
@@ -318,16 +319,25 @@ export function HistoryScreen({
             updateCellsBatchingPeriod={50}
             windowSize={7}
             removeClippedSubviews={false}
+            ListHeaderComponent={unreadableWorkoutCount > 0 ? (
+              <ForgeCard style={styles.archiveWarning}>
+                <Text accessibilityRole="alert" style={styles.archiveWarningText}>
+                  Some saved workouts couldn’t be read. They remain in your database backup.
+                </Text>
+                <Button label="Open Backup & Export" variant="secondary"
+                  onPress={() => navigation.navigate('BackupExport')} />
+              </ForgeCard>
+            ) : null}
             ListEmptyComponent={(
               <EmptyState
                 rootTab
                 testID="history-empty"
                 illustrationTestID="history-empty-illustration"
                 illustration={<HistoryArt />}
-                title={activeFilterCount ? 'No matching workouts' : 'No completed workouts'}
+                title={activeFilterCount ? 'No matching workouts' : unreadableWorkoutCount ? 'No readable workouts' : 'No completed workouts'}
                 subtitle={activeFilterCount
                   ? 'Try changing or clearing the filter.'
-                  : 'Finish a workout and it will appear here.'}
+                  : unreadableWorkoutCount ? undefined : 'Finish a workout and it will appear here.'}
                 action={activeFilterCount ? (
                   <Button
                     label="Clear filters"
@@ -338,10 +348,7 @@ export function HistoryScreen({
                 ) : (
                   <Button
                     label="Start a workout"
-                    onPress={() => guardStart(() => {
-                      startWorkout();
-                      navigation.navigate('ActiveWorkout');
-                    })}
+                    onPress={() => guardStart()}
                     theme={theme}
                   />
                 )}
@@ -759,6 +766,8 @@ function periodLabel(week: Date, current: Date): string {
 }
 
 const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create({
+  archiveWarning: { gap: 8, padding: spacing.screen, marginBottom: 8 },
+  archiveWarningText: { ...typeScale.body, color: theme.textPrimary },
   screen: { flex: 1 },
   header: {
     position: 'relative',

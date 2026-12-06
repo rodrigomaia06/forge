@@ -1,3 +1,4 @@
+import { moveListItem, reorderAccessibility } from '../components/ui/forgeReorder';
 import { useForgeDetailHeading } from '../components/ui';
 import { scaleUI } from '../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from '../components/ui/ForgePressable';
@@ -118,7 +119,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
       ? exercisesWithAddedPrevious(
         draft.exercises.map((exercise, index) => asWorkoutExercise(exercise, [], exercise.id ?? `routine-exercise-${index}`)),
         completedWorkouts,
-      ).map((exercise) => exercise.sets.map((set) => set.previous))
+      ).map((exercise) => exercise.sets.map(({ previous, previousMeasurements }) => ({ previous, previousMeasurements })))
       : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [editingPreviousKey, completedWorkouts],
@@ -238,7 +239,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
         trackingType: replacement.trackingType,
         exerciseSnapshot: createExerciseSnapshot(replacement),
         // A stored "previous" belongs to the replaced movement.
-        sets: exercise.sets?.map(({ previous: _previous, ...set }) => set),
+        sets: exercise.sets?.map(({ previous: _previous, previousMeasurements: _measurements, ...set }) => set),
       } : exercise),
     }));
     setReplacingExerciseIndex(null);
@@ -439,6 +440,14 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
               name={exercise.name}
               onDrag={drag}
               disabled={isActive}
+              reorderActions={reorderAccessibility(
+              index,
+              draft.exercises.length,
+              isActive || reorderingExercises ? undefined : (direction) => change((current) => {
+                const from = current.exercises.findIndex((item, position) => (item.id ?? `routine-exercise-${position}`) === exerciseId);
+                return { ...current, exercises: moveListItem(current.exercises, from, from + direction) };
+              }),
+            )}
             />
           ) : undefined
         }
@@ -761,10 +770,12 @@ function RoutineExerciseDragHandle({
   name,
   onDrag,
   disabled,
+  reorderActions,
 }: {
   name: string;
   onDrag: () => void;
   disabled: boolean;
+  reorderActions: ReturnType<typeof reorderAccessibility>;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
@@ -773,7 +784,8 @@ function RoutineExerciseDragHandle({
       accessibilityRole="button"
       accessibilityLabel={`Drag to reorder ${name}`}
       pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14), scaleUI(40))}
-      accessibilityHint="Hold, then drag to change exercise order"
+      accessibilityHint="Hold to drag, or use the Move up and Move down actions"
+      {...reorderActions}
       disabled={disabled}
       delayLongPress={180}
       onLongPress={() => {
@@ -787,9 +799,12 @@ function RoutineExerciseDragHandle({
   );
 }
 
-function withDisplayPrevious(exercise: WorkoutExercise, previous: (string | undefined)[] | undefined): WorkoutExercise {
-  if (!previous?.some(Boolean)) return exercise;
-  return { ...exercise, sets: exercise.sets.map((set, index) => (previous[index] ? { ...set, previous: previous[index] } : set)) };
+function withDisplayPrevious(
+  exercise: WorkoutExercise,
+  previous: Pick<WorkoutExercise['sets'][number], 'previous' | 'previousMeasurements'>[] | undefined,
+): WorkoutExercise {
+  if (!previous?.some((set) => set.previous)) return exercise;
+  return { ...exercise, sets: exercise.sets.map((set, index) => previous[index]?.previous ? { ...set, ...previous[index] } : set) };
 }
 
 function asWorkoutExercise(

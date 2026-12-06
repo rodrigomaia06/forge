@@ -210,6 +210,7 @@ export interface StartWorkoutOptions {
 export interface WorkoutState {
   activeWorkout: Workout | null;
   completedWorkouts: Workout[];
+  unreadableWorkoutCount?: number;
 }
 export interface WorkoutSetChanges {
   weight?: string;
@@ -236,7 +237,9 @@ export interface WorkoutContextValue extends Omit<WorkoutState, 'activeWorkout'>
    * empty session without subscribing to the live workout object. */
   activeWorkoutSetCount: number;
   reload: () => Promise<void>;
-  startWorkout: (options?: StartWorkoutOptions) => Workout;
+  startWorkout: (options?: StartWorkoutOptions) => Promise<Workout | null>;
+  activeSaveError: boolean;
+  retryActiveSave: () => Promise<boolean>;
   addExercise: (exercise: WorkoutExerciseInput | string) => void;
   addExercises: (exercises: readonly WorkoutExerciseInput[]) => void;
   addSet: (exerciseId: string) => void;
@@ -248,7 +251,7 @@ export interface WorkoutContextValue extends Omit<WorkoutState, 'activeWorkout'>
   toggleSet: (exerciseId: string, setId: string) => void;
   updateActiveWorkout: (update: (workout: Workout) => Workout) => void;
   changeTracking: (blockId: string, mode: TrackingType, confirmed?: boolean) => Promise<import('../domain/exercises/trackingChanges').TrackingChangeResult>;
-  cancelWorkout: () => void;
+  cancelWorkout: () => Promise<boolean>;
   finishWorkout: (choice: FinishRoutineChoice) => Promise<Workout | null>;
   createCompletedWorkout: (workout: Workout) => Promise<void>;
   deleteCompletedWorkout: (workoutId: string) => void;

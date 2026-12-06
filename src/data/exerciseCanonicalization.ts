@@ -2,7 +2,8 @@ import type { ExerciseCatalogItem } from './exerciseCatalog';
 import { exerciseCatalog } from './exerciseCatalog';
 import { bundledLegacyIdMap } from './catalog/loadCatalog';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
-import type { Workout, WorkoutExercise, WorkoutExerciseInput, WorkoutRoutine } from '../types';
+import { trackingFields } from '../domain/exercises/tracking';
+import type { ExerciseSnapshot, TrackingType, Workout, WorkoutExercise, WorkoutExerciseInput, WorkoutRoutine } from '../types';
 
 type ExerciseLike = WorkoutExercise | WorkoutExerciseInput;
 type ExerciseRecord = Record<string, unknown> & {
@@ -167,16 +168,25 @@ export function canonicalizeExercise<T extends ExerciseLike>(exercise: T): T {
 }
 
 /** Runtime-safe form for SQLite and JSON records before their schema is trusted. */
-export function canonicalizeExerciseRecord<T extends object>(exercise: T): T {
+export function canonicalizeExerciseRecord<T extends object>(exercise: T, preserveRecordedTracking = false): T {
   const record = exercise as ExerciseRecord;
   const canonical = preferredCanonicalExercise(record);
   if (!canonical) return exercise;
+  const saved = preserveRecordedTracking && record.exerciseSnapshot && typeof record.exerciseSnapshot === 'object'
+    ? record.exerciseSnapshot as Partial<ExerciseSnapshot>
+    : undefined;
+  const snapshot = createExerciseSnapshot(canonical);
+  const trackingType = [saved?.trackingType, preserveRecordedTracking ? record.trackingType : undefined]
+    .find((mode): mode is TrackingType => typeof mode === 'string' && Object.hasOwn(trackingFields, mode))
+    ?? snapshot.trackingType;
   return {
     ...record,
     exerciseId: canonical.id,
     name: canonical.name,
-    trackingType: canonical.trackingType,
-    exerciseSnapshot: createExerciseSnapshot(canonical),
+    trackingType,
+    exerciseSnapshot: saved
+      ? { ...saved, id: canonical.id, name: canonical.name, trackingType }
+      : { ...snapshot, trackingType },
   } as T;
 }
 
@@ -190,7 +200,9 @@ export function canonicalizeRoutine(routine: WorkoutRoutine): WorkoutRoutine {
 export function canonicalizeWorkout(workout: Workout): Workout {
   return {
     ...workout,
-    exercises: Array.isArray(workout.exercises) ? workout.exercises.map(canonicalizeExercise) : [],
+    exercises: Array.isArray(workout.exercises)
+      ? workout.exercises.map((exercise) => canonicalizeExerciseRecord(exercise, true))
+      : [],
   };
 }
 

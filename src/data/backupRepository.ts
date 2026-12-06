@@ -664,7 +664,7 @@ export async function eraseAllForgeData(): Promise<void> {
         DELETE FROM workout_types;
         DELETE FROM preferences;
         DELETE FROM app_state;
-        DELETE FROM forge_meta WHERE key = 'csv-exercise-mappings-v1';
+        DELETE FROM forge_meta WHERE key = 'csv-exercise-mappings-v1' OR key LIKE 'legacy-v1-recovery:%';
       `);
     });
   });

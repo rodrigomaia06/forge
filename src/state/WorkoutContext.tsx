@@ -32,141 +32,125 @@ import {
 } from './workoutMutations';
 import { withPreviousForAppended } from '../domain/workouts/nextSessionTargets';
 import { useActiveWorkoutState } from './useActiveWorkoutState';
+import { createActiveWorkoutWriter } from './activeWorkoutWriter';
 
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 const ActiveWorkoutContext = createContext<Workout | null>(null);
 
 export function WorkoutProvider({ children }: ChildrenProps) {
-  const [activeWorkout, setActiveWorkout, requestTrackingChange] = useActiveWorkoutState();
+  const [activeWorkout, setActiveState, requestTrackingChange] = useActiveWorkoutState();
   const [completedWorkouts, setCompletedWorkouts] = useState<Workout[]>([]);
+  const [unreadableWorkoutCount, setUnreadableWorkoutCount] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
+  const [activeSaveError, setActiveSaveError] = useState(false);
+  const [writer] = useState(() => createActiveWorkoutWriter(saveActiveWorkout, setActiveSaveError));
   const activeSaveTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const skipNextActivePersistenceRef = React.useRef(false);
+  const activeTransitionRef = React.useRef<Promise<unknown> | null>(null);
   const activeHydratedRef = React.useRef(false);
+  const lastSyncedWorkoutRef = React.useRef<Workout | null>(null);
   const activeWorkoutRef = React.useRef<Workout | null>(null);
   activeWorkoutRef.current = activeWorkout;
-  // Refs let the action creators stay referentially stable (empty deps) while
-  // still reading the latest state, so a per-keystroke activeWorkout change never
-  // changes the identity of the shared actions/data context value.
   const completedWorkoutsRef = React.useRef<Workout[]>(completedWorkouts);
   completedWorkoutsRef.current = completedWorkouts;
-  // Coalescing writer. While one full-workout write is in flight, further save
-  // requests only replace the pending snapshot, so rapid input persists just the
-  // newest state instead of queueing every intermediate full-workout write.
-  const pendingActiveRef = React.useRef<{ value: Workout | null } | null>(null);
-  const activeWriteErrorRef = React.useRef<unknown>(null);
-  const activeWriteInFlightRef = React.useRef<Promise<void> | null>(null);
-  const drainActiveWrites = useCallback((): Promise<void> => {
-    if (activeWriteInFlightRef.current) return activeWriteInFlightRef.current;
-    const run = async (): Promise<void> => {
-      while (pendingActiveRef.current) {
-        const next = pendingActiveRef.current;
-        pendingActiveRef.current = null;
-        activeWriteErrorRef.current = null;
-        await saveActiveWorkout(next.value).catch(error => { activeWriteErrorRef.current = error; });
-      }
-    };
-    const promise = run().finally(() => {
-      activeWriteInFlightRef.current = null;
-    });
-    activeWriteInFlightRef.current = promise;
-    return promise;
+
+  const clearActiveSaveTimer = useCallback(() => {
+    if (activeSaveTimerRef.current !== null) clearTimeout(activeSaveTimerRef.current);
+    activeSaveTimerRef.current = null;
   }, []);
-  const queueActiveSave = useCallback((workout: Workout | null): Promise<void> => {
-    pendingActiveRef.current = { value: workout };
-    return drainActiveWrites();
-  }, [drainActiveWrites],
-  );
-  const persistActiveWorkoutNow = useCallback(
-    (workout: Workout | null): Promise<void> => {
-      if (activeSaveTimerRef.current) {
-        clearTimeout(activeSaveTimerRef.current);
-        activeSaveTimerRef.current = null;
-      }
-      skipNextActivePersistenceRef.current = true;
-      return queueActiveSave(workout);
-    },
-    [queueActiveSave],
-  );
+
+  const setActiveWorkout = useCallback((update: React.SetStateAction<Workout | null>) => {
+    if (!activeTransitionRef.current) setActiveState(update);
+  }, [setActiveState]);
+
+  const applyPersistedActive = useCallback((workout: Workout | null) => {
+    lastSyncedWorkoutRef.current = workout;
+    activeWorkoutRef.current = workout;
+    setActiveState(workout);
+    setActiveSaveError(false);
+  }, [setActiveState]);
+
+  const runActiveTransition = useCallback(<T,>(transition: () => Promise<T>): Promise<T> => {
+    clearActiveSaveTimer();
+    const pending = Promise.resolve().then(transition);
+    activeTransitionRef.current = pending;
+    const clear = () => {
+      if (activeTransitionRef.current === pending) activeTransitionRef.current = null;
+    };
+    void pending.then(clear, clear);
+    return pending;
+  }, [clearActiveSaveTimer]);
+
+  const retryActiveSave = useCallback(async () => {
+    if (activeTransitionRef.current) await activeTransitionRef.current;
+    const workout = activeWorkoutRef.current;
+    if (!activeHydratedRef.current || !workout || activeTransitionRef.current) return true;
+    clearActiveSaveTimer();
+    const saved = await writer.enqueue(workout);
+    if (saved && activeWorkoutRef.current === workout) lastSyncedWorkoutRef.current = workout;
+    return saved;
+  }, [clearActiveSaveTimer, writer]);
+
   useEffect(() => registerPersistenceFlush(async () => {
-    if (!activeHydratedRef.current) return;
-    if (activeSaveTimerRef.current) {
-      clearTimeout(activeSaveTimerRef.current);
-      activeSaveTimerRef.current = null;
-    }
-    await queueActiveSave(activeWorkoutRef.current);
-    if (activeWriteErrorRef.current) throw activeWriteErrorRef.current;
-  }), [queueActiveSave]);
+    if (!(await retryActiveSave())) throw new Error('The active workout could not be saved.');
+  }), [retryActiveSave]);
 
   const reload = useCallback(async (): Promise<void> => {
-    if (activeSaveTimerRef.current) {
-      clearTimeout(activeSaveTimerRef.current);
-      activeSaveTimerRef.current = null;
-    }
-    try {
-      const state = await loadWorkoutState();
-      skipNextActivePersistenceRef.current = true;
-      setActiveWorkout(state.activeWorkout);
-      setCompletedWorkouts(state.completedWorkouts);
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
-    } finally {
-      setReady(true);
-    }
-  }, []);
+    if (activeTransitionRef.current) await activeTransitionRef.current;
+    await runActiveTransition(async () => {
+      await writer.stop();
+      try {
+        const state = await loadWorkoutState(true);
+        applyPersistedActive(state.activeWorkout);
+        setCompletedWorkouts(state.completedWorkouts);
+        setUnreadableWorkoutCount(state.unreadableWorkoutCount ?? 0);
+        activeHydratedRef.current = true;
+        setLoadError(false);
+      } catch {
+        activeHydratedRef.current = false;
+        setLoadError(true);
+      } finally {
+        setReady(true);
+      }
+    });
+  }, [applyPersistedActive, runActiveTransition, writer]);
 
   useEffect(() => { void reload(); }, [reload]);
 
   useEffect(() => {
-    if (!ready || loadError) return undefined;
-    if (!activeHydratedRef.current) {
-      activeHydratedRef.current = true;
-      skipNextActivePersistenceRef.current = false;
-      return undefined;
-    }
-    if (activeSaveTimerRef.current) clearTimeout(activeSaveTimerRef.current);
-    if (skipNextActivePersistenceRef.current) {
-      skipNextActivePersistenceRef.current = false;
-      return undefined;
-    }
-    if (!activeWorkout) {
-      queueActiveSave(null);
-      return undefined;
-    }
+    if (!ready || loadError || !activeWorkout || activeTransitionRef.current ||
+      activeWorkout === lastSyncedWorkoutRef.current) return undefined;
+    clearActiveSaveTimer();
     activeSaveTimerRef.current = setTimeout(() => {
-      queueActiveSave(activeWorkout);
       activeSaveTimerRef.current = null;
+      void retryActiveSave();
     }, 300);
-    return () => {
-      if (activeSaveTimerRef.current) clearTimeout(activeSaveTimerRef.current);
-    };
-  }, [activeWorkout, queueActiveSave, ready, loadError]);
+    return clearActiveSaveTimer;
+  }, [activeWorkout, clearActiveSaveTimer, retryActiveSave, ready, loadError]);
 
-  // Flush the latest active-workout snapshot before the OS can suspend us, so a
-  // pending debounced edit is never lost when the app is backgrounded.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') return;
-      if (!activeSaveTimerRef.current) return;
-      clearTimeout(activeSaveTimerRef.current);
-      activeSaveTimerRef.current = null;
-      void queueActiveSave(activeWorkoutRef.current);
+      if (state !== 'active') void retryActiveSave();
     });
     return () => subscription.remove();
-  }, [queueActiveSave]);
+  }, [retryActiveSave]);
 
   const startWorkout = useCallback(
-    (options: StartWorkoutOptions = {}): Workout => {
+    async (options: StartWorkoutOptions = {}): Promise<Workout | null> => {
+      if (activeTransitionRef.current || !activeHydratedRef.current) return null;
       if (activeWorkoutRef.current) return activeWorkoutRef.current;
       const workout = createWorkout(options);
-      // Starting is a durable state transition, not an ordinary debounced edit.
-      setActiveWorkout(workout);
-      void persistActiveWorkoutNow(workout);
-      return workout;
+      return runActiveTransition(async () => {
+        try {
+          await saveActiveWorkout(workout);
+          applyPersistedActive(workout);
+          return workout;
+        } catch {
+          return null;
+        }
+      });
     },
-    [persistActiveWorkoutNow],
+    [applyPersistedActive, runActiveTransition],
   );
 
   // Fill "previous" for the exercises just appended, from prior history — so an
@@ -182,109 +166,104 @@ export function WorkoutProvider({ children }: ChildrenProps) {
     if (!(typeof exercise === 'string' ? exercise : exercise.name).trim()) return;
     setActiveWorkout((current) => withAddedPrevious(current, addExerciseToWorkout(current, exercise)),
     );
-  }, []);
+  }, [setActiveWorkout]);
 
   const addExercises = useCallback((exercises: readonly WorkoutExerciseInput[]): void => {
     if (!exercises.length) return;
     setActiveWorkout((current) => withAddedPrevious(current, addExercisesToWorkout(current, exercises)),
     );
-  }, []);
+  }, [setActiveWorkout]);
 
   const addSet = useCallback((exerciseId: string): void => {
     setActiveWorkout((current) => addSetToWorkout(current, exerciseId));
-  }, []);
+  }, [setActiveWorkout]);
 
   const removeSet = useCallback((exerciseId: string, setId: string): void => {
     setActiveWorkout((current) => removeSetFromWorkout(current, exerciseId, setId));
-  }, []);
+  }, [setActiveWorkout]);
 
   const removeExercise = useCallback((exerciseId: string): void => {
     setActiveWorkout((current) => removeExerciseFromWorkout(current, exerciseId));
-  }, []);
+  }, [setActiveWorkout]);
 
   const updateExercise = useCallback((exerciseId: string, changes: import('../types').WorkoutExerciseChanges): void => {
     setActiveWorkout((current) => updateWorkoutExercise(current, exerciseId, changes));
-  }, [],
+  }, [setActiveWorkout],
   );
 
   const addWarmupSets = useCallback((exerciseId: string, sets: readonly { weight: string; reps: string }[]): void => {
     if (!sets.length) return;
     setActiveWorkout((current) => addWarmupSetsToWorkout(current, exerciseId, sets));
-  }, [],
+  }, [setActiveWorkout],
   );
 
   const updateSet = useCallback(
     (exerciseId: string, setId: string, changes: WorkoutSetChanges): void => {
       setActiveWorkout((current) => updateWorkoutSet(current, exerciseId, setId, changes));
     },
-    [],
+    [setActiveWorkout],
   );
 
   const toggleSet = useCallback((exerciseId: string, setId: string): void => {
     setActiveWorkout((current) => toggleWorkoutSet(current, exerciseId, setId));
-  }, []);
+  }, [setActiveWorkout]);
 
   const updateActiveWorkout = useCallback((update: (workout: Workout) => Workout): void => {
     setActiveWorkout((current) => (current ? update(current) : current));
-  }, []);
+  }, [setActiveWorkout]);
 
   const changeTracking = useCallback<WorkoutContextValue['changeTracking']>(
-    (blockId, mode, confirmed = false) =>
-      requestTrackingChange(blockId, mode, confirmed, completedWorkoutsRef.current),
+    (blockId, mode, confirmed = false) => activeTransitionRef.current
+      ? Promise.resolve({ status: 'failed' })
+      : requestTrackingChange(blockId, mode, confirmed, completedWorkoutsRef.current),
     [requestTrackingChange],
   );
 
-  const cancelWorkout = useCallback((): void => {
-    persistActiveWorkoutNow(null);
-    setActiveWorkout(null);
-  }, [persistActiveWorkoutNow]);
+  const cancelWorkout = useCallback(async (): Promise<boolean> => {
+    const current = activeWorkoutRef.current;
+    if (!current || activeTransitionRef.current) return false;
+    return runActiveTransition(async () => {
+      await writer.stop();
+      try {
+        await saveActiveWorkout(null);
+        applyPersistedActive(null);
+        return true;
+      } catch {
+        await writer.enqueue(current);
+        return false;
+      }
+    });
+  }, [applyPersistedActive, runActiveTransition, writer]);
 
-  const finishingRef = React.useRef(false);
   const finishWorkout = useCallback(
     async (choice: import('../types').FinishRoutineChoice): Promise<Workout | null> => {
       const current = activeWorkoutRef.current;
-      if (!current || finishingRef.current) return null;
-      finishingRef.current = true;
-      // Recompute the rest-average from the final completed sets so an uncheck or a
-      // set/exercise removal after the last completion can't leave a stale stat.
-      let finished = recordRestTimerSample(
-        {
+      if (!current || activeTransitionRef.current) return null;
+      return runActiveTransition(async () => {
+        const endedAt = Date.now();
+        const draft = recordRestTimerSample({
           ...current,
-          completedAt: Date.now(),
-          durationSeconds:
-            current.automaticTimeTracking === false
-              ? Math.max(1, current.durationSeconds ?? 0)
-              : Math.max(1, Math.round((Date.now() - current.startedAt) / 1000)),
-        },
-        0,
-      );
-      // Only clear the live workout once it is safely in the archive: finishing
-      // appends one row, and if that write fails we keep the active session rather
-      // than dropping it between the active slot and history.
-      try {
-        if (activeSaveTimerRef.current) clearTimeout(activeSaveTimerRef.current);
-        activeSaveTimerRef.current = null;
-        pendingActiveRef.current = null;
-        await drainActiveWrites();
-        finished = await persistWorkoutFinish(finished, choice);
-      } catch {
-        // The final save cancelled the debounce; retain that newest draft for
-        // restoration too, rather than leaving an older active snapshot behind.
-        await queueActiveSave(current);
-        finishingRef.current = false;
-        return null;
-      }
-      activeWorkoutRef.current = null;
-      finishingRef.current = false;
-      setCompletedWorkouts((workouts) => [
-        finished,
-        ...workouts.filter((entry) => entry.id !== finished.id),
-      ]);
-      skipNextActivePersistenceRef.current = true;
-      setActiveWorkout(null);
-      return finished;
+          completedAt: endedAt,
+          durationSeconds: current.automaticTimeTracking === false
+            ? Math.max(1, current.durationSeconds ?? 0)
+            : Math.max(1, Math.round((endedAt - current.startedAt) / 1000)),
+        }, 0);
+        await writer.stop();
+        try {
+          const finished = await persistWorkoutFinish(draft, choice);
+          applyPersistedActive(null);
+          setCompletedWorkouts((workouts) => [
+            finished,
+            ...workouts.filter((entry) => entry.id !== finished.id),
+          ]);
+          return finished;
+        } catch {
+          await writer.enqueue(current);
+          return null;
+        }
+      });
     },
-    [drainActiveWrites, queueActiveSave],
+    [applyPersistedActive, runActiveTransition, writer],
   );
 
   const createCompletedWorkout = useCallback(async (workout: Workout): Promise<void> => {
@@ -327,6 +306,9 @@ export function WorkoutProvider({ children }: ChildrenProps) {
     () => ({
       ready,
       loadError,
+      unreadableWorkoutCount,
+      activeSaveError,
+      retryActiveSave,
       reload,
       activeWorkoutId,
       activeWorkoutStartedAt,
@@ -353,6 +335,9 @@ export function WorkoutProvider({ children }: ChildrenProps) {
     [
       ready,
       loadError,
+      unreadableWorkoutCount,
+      activeSaveError,
+      retryActiveSave,
       reload,
       activeWorkoutId,
       activeWorkoutStartedAt,

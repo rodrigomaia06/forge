@@ -2,7 +2,6 @@ import { ForgePressable as Pressable } from '../../components/ui/ForgePressable'
 import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import {
@@ -34,7 +33,7 @@ import { spacing, typeScale } from '../../theme/tokens';
 import { workoutTypeIcon } from '../settings/workoutTypeIcon';
 import { useStartWorkoutGuard } from '../useStartWorkoutGuard';
 import type { ReactNode } from 'react';
-import type { ForgeTheme, RootNavigationProp, WorkoutPlan, WorkoutRoutine } from '../../types';
+import type { ForgeTheme, WorkoutPlan, WorkoutRoutine } from '../../types';
 
 export interface WorkoutStarter {
   /** Opens the blank / routine chooser sheet. */
@@ -51,8 +50,7 @@ export interface WorkoutStarter {
  * blank session or a routine (seeded with next-session targets).
  */
 export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): WorkoutStarter {
-  const navigation = useNavigation<RootNavigationProp>();
-  const { startWorkout, completedWorkouts } = useWorkouts();
+  const { completedWorkouts } = useWorkouts();
   const { plans, standaloneRoutines } = usePlans();
   const { guardStart, notice } = useStartWorkoutGuard();
   const { runAfterClose, onClosed } = useAfterSheetClose();
@@ -69,37 +67,27 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
     // Run guardStart (which may present the "workout in progress" dialog) only
     // once the source sheet has fully closed; iOS drops a Modal shown while
     // another is dismissing.
-    runAfterClose(() =>
-      guardStart(() => {
-        startWorkout();
-        // Land on the empty workout and let the user open the picker explicitly via
-        // "Add exercise" — starting a blank session should not force the picker open.
-        navigation.navigate('ActiveWorkout');
-      }),
-    );
+    runAfterClose(() => guardStart());
     setWorkoutSourceOpen(false);
-  }, [guardStart, navigation, runAfterClose, startWorkout]);
+  }, [guardStart, runAfterClose]);
 
   const startRoutineImmediate = React.useCallback(
     (routine: WorkoutRoutine, plan?: WorkoutPlan) => {
-      guardStart(() => {
-        startWorkout({
-          name: plan ? `${plan.name} - ${routine.name}` : routine.name,
-          type: routine.type,
-          note: routine.note,
-          attributes: routine.attributes
-            ? Object.fromEntries(Object.keys(routine.attributes).map((label) => [label, '']))
-            : undefined,
-          attributeIcons: routine.attributeIcons,
-          routineId: routine.id,
-          routineTemplate: routine,
-          planId: plan?.id ?? routine.planId,
-          exercises: routineExercisesWithNextSessionTargets(routine, completedWorkouts),
-        });
-        navigation.navigate('ActiveWorkout');
+      guardStart({
+        name: plan ? `${plan.name} - ${routine.name}` : routine.name,
+        type: routine.type,
+        note: routine.note,
+        attributes: routine.attributes
+          ? Object.fromEntries(Object.keys(routine.attributes).map((label) => [label, '']))
+          : undefined,
+        attributeIcons: routine.attributeIcons,
+        routineId: routine.id,
+        routineTemplate: routine,
+        planId: plan?.id ?? routine.planId,
+        exercises: routineExercisesWithNextSessionTargets(routine, completedWorkouts),
       });
     },
-    [completedWorkouts, guardStart, navigation, startWorkout],
+    [completedWorkouts, guardStart],
   );
 
   // Direct entry (e.g. the suggested-workout hero) has no chooser sheet to wait on.
