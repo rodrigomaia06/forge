@@ -7,6 +7,7 @@ import { subscribePersistenceReset } from '../data/persistenceLifecycle';
 import { successHaptic } from '../components/ui/haptics';
 import { useSettings } from './SettingsContext';
 import { useWorkouts } from './WorkoutContext';
+import { createRestNotificationQueue } from './restNotificationQueue';
 import { syncRestTimerLiveActivity } from './restTimerLiveActivity';
 import { adjustRestTimer } from '../domain/rest/restTimerAdjustment';
 import { synchronizeNow } from '../domain/rest/synchronizedClock';
@@ -41,7 +42,12 @@ if (Platform.OS !== 'web') {
   });
 }
 
+type RestAlertStatus = 'unknown' | 'allowed' | 'needs-permission' | 'denied' | 'unavailable';
+
 export interface RestTimerContextValue {
+  alertStatus: RestAlertStatus;
+  alertSchedulingFailed: boolean;
+  enableAlerts: () => void;
   endAt: number | null;
   duration: number;
   remaining: number;
@@ -62,31 +68,27 @@ function restDurationLabel(seconds: number): string {
   return minutes ? `${minutes}:${String(remainder).padStart(2, '0')}` : `${remainder}s`;
 }
 
-async function canScheduleNotifications(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
-  const permissions = await Notifications.getPermissionsAsync();
+function restAlertPermissionStatus(permissions: Notifications.NotificationPermissionsStatus): RestAlertStatus {
   if (permissions.granted || permissions.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
-    return true;
+    return 'allowed';
   }
-  if (!permissions.canAskAgain) return false;
-  const requested = await Notifications.requestPermissionsAsync({
-    ios: { allowAlert: true, allowBadge: false, allowSound: true },
-  });
-  return requested.granted || requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+  return permissions.status === 'undetermined' && permissions.canAskAgain ? 'needs-permission' : 'denied';
 }
 
 async function replaceRestTimerNotification(
   endAt: number | null,
   duration: number,
   soundEnabled: boolean,
+  canSchedule: () => Promise<boolean>,
+  isCurrent: () => boolean,
 ): Promise<void> {
   if (Platform.OS === 'web') return;
-  await Notifications.cancelScheduledNotificationAsync(restTimerNotificationId).catch(() => undefined);
+  await Notifications.cancelScheduledNotificationAsync(restTimerNotificationId);
   // Also clear any already-delivered "Rest complete" alert. Without this a new
   // rest schedules a fresh notification while the previous one still sits in the
   // tray, so the lock screen appears not to update after the first rest sounded.
   await Notifications.dismissNotificationAsync(restTimerNotificationId).catch(() => undefined);
-  if (!endAt || endAt <= Date.now() || !(await canScheduleNotifications())) return;
+  if (!endAt || endAt <= Date.now() || !isCurrent() || !(await canSchedule()) || !isCurrent() || endAt <= Date.now()) return;
   await Notifications.scheduleNotificationAsync({
     identifier: restTimerNotificationId,
     content: {
@@ -119,12 +121,14 @@ async function replaceUnfinishedWorkoutReminder(
   startedAt: number | null,
   enabled: boolean,
   delaySeconds: number,
+  canSchedule: () => Promise<boolean>,
+  isCurrent: () => boolean,
 ): Promise<void> {
   if (Platform.OS === 'web') return;
-  await Notifications.cancelScheduledNotificationAsync(unfinishedWorkoutReminderId).catch(() => undefined);
-  if (!enabled || startedAt == null || !(await canScheduleNotifications())) return;
+  await Notifications.cancelScheduledNotificationAsync(unfinishedWorkoutReminderId);
+  if (!enabled || startedAt == null || !isCurrent()) return;
   const reminderAt = startedAt + delaySeconds * 1000;
-  if (reminderAt <= Date.now()) return;
+  if (reminderAt <= Date.now() || !(await canSchedule()) || !isCurrent() || reminderAt <= Date.now()) return;
   await Notifications.scheduleNotificationAsync({
     identifier: unfinishedWorkoutReminderId,
     content: { title: 'Workout still open', body: 'Your Forge workout is ready when you are.', sound: false, data: { forgeReminder: 'unfinished-workout' } },
@@ -150,15 +154,67 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
   const [duration, setDuration] = useState(0);
   // The most recent set completion (rest-timer start) within this workout, used
   // to defer the unfinished-workout reminder while the session is active.
-  const [lastActivityAt, setLastActivityAt] = useState(0);
-  const [hydrated, setHydrated] = useState(false);
+  const [activity, setActivity] = useState<{ workoutId: string; at: number } | null>(null);
+  const lastActivityAt = activity?.workoutId === activeWorkoutId ? activity.at : 0;
+  const [storageRevision, setStorageRevision] = useState(0);
+  const [hydratedScope, setHydratedScope] = useState<{ workoutId: string | null; revision: number }>();
+  const hydrated = workoutsReady && hydratedScope?.workoutId === activeWorkoutId &&
+    hydratedScope.revision === storageRevision;
   const hydrationGeneration = useRef(0);
   const didNotifyCompletion = useRef(false);
-  const notificationQueue = useRef(Promise.resolve());
+  const [queueRestAlert] = useState(createRestNotificationQueue);
+  const [queueReminder] = useState(createRestNotificationQueue);
+  const [alertStatus, setAlertStatus] = useState<RestAlertStatus>(Platform.OS === 'web' ? 'unavailable' : 'unknown');
+  const [restAlertFailed, setRestAlertFailed] = useState(false);
+  const [reminderFailed, setReminderFailed] = useState(false);
+  const alertSchedulingFailed = restAlertFailed || reminderFailed;
+  const permissionRequest = useRef<Promise<boolean> | null>(null);
+  const permissionPrompted = useRef(false);
+  const channelSetup = useRef(Promise.resolve<unknown>(undefined));
+
+  const readAlertPermission = useCallback(async () => {
+    if (Platform.OS === 'web') return 'unavailable';
+    const status = restAlertPermissionStatus(await Notifications.getPermissionsAsync());
+    setAlertStatus(status);
+    return status;
+  }, []);
+  const requestAlertPermission = useCallback((): Promise<boolean> => {
+    if (permissionRequest.current) return permissionRequest.current;
+    const request = (async () => {
+      // Android 13 only prompts after the app has created a notification channel.
+      await channelSetup.current;
+      const status = await readAlertPermission();
+      if (status === 'allowed') return true;
+      if (status !== 'needs-permission' || permissionPrompted.current) return false;
+      permissionPrompted.current = true;
+      const result = await Notifications.requestPermissionsAsync({
+        ios: { allowAlert: true, allowBadge: false, allowSound: true },
+      });
+      const next = restAlertPermissionStatus(result);
+      setAlertStatus(next);
+      return next === 'allowed';
+    })().finally(() => { permissionRequest.current = null; });
+    permissionRequest.current = request;
+    return request;
+  }, [readAlertPermission]);
+  const enableAlerts = useCallback(() => {
+    permissionPrompted.current = false;
+    void requestAlertPermission().catch(() => setRestAlertFailed(true));
+  }, [requestAlertPermission]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const refresh = () => { void readAlertPermission().catch(() => setAlertStatus('unknown')); };
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => subscription.remove();
+  }, [readAlertPermission]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    void Notifications.setNotificationChannelAsync(restTimerAudibleChannelId, {
+    const audible = Notifications.setNotificationChannelAsync(restTimerAudibleChannelId, {
       name: 'Rest timer alerts',
       importance: Notifications.AndroidImportance.HIGH,
       sound: restTimerSound,
@@ -172,61 +228,75 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
     restTimerAudibleLegacyChannelIds.forEach((id) => {
       void Notifications.deleteNotificationChannelAsync(id).catch(() => undefined);
     });
-    void Notifications.setNotificationChannelAsync(restTimerSilentChannelId, {
+    const silent = Notifications.setNotificationChannelAsync(restTimerSilentChannelId, {
       name: 'Forge reminders',
       importance: Notifications.AndroidImportance.DEFAULT,
       sound: null,
       vibrationPattern: [],
     }).catch(() => undefined);
+    channelSetup.current = Promise.all([audible, silent]);
   }, []);
 
-  const [storageRevision, setStorageRevision] = useState(0);
-  useEffect(() => subscribePersistenceReset(() => { setHydrated(false); setStorageRevision(value => value + 1); }), []);
+  useEffect(() => subscribePersistenceReset(() => setStorageRevision(value => value + 1)), []);
 
   useEffect(() => {
     if (!workoutsReady) return;
     const generation = ++hydrationGeneration.current;
-    didNotifyCompletion.current = false;
+    const scope = { workoutId: activeWorkoutId, revision: storageRevision };
     if (!activeWorkoutId) {
       didNotifyCompletion.current = false;
-      setEndAt(null); setDuration(0); setHydrated(true);
-      void saveAppState(restTimerStorageKey, null);
+      setEndAt(null);
+      setDuration(0);
+      setActivity(null);
+      setHydratedScope(scope);
       return;
     }
-    setHydrated(false);
     let mounted = true;
+    const isCurrent = () => mounted && generation === hydrationGeneration.current;
     void loadAppState(restTimerStorageKey).then((raw) => {
-      if (!mounted || generation !== hydrationGeneration.current) return;
-      try {
-        const saved = JSON.parse(raw ?? 'null') as { workoutId?: unknown; endAt?: unknown; duration?: unknown } | null;
-        // A rest timer belongs to one live workout. Old unscoped values are
-        // intentionally discarded rather than attaching a stale countdown.
-        if (saved?.workoutId === activeWorkoutId && typeof saved.endAt === 'number' && typeof saved.duration === 'number' && saved.duration > 0) {
-          setEndAt(saved.endAt); setDuration(saved.duration);
-        } else {
-          setEndAt(null); setDuration(0);
-        }
-      } finally { if (mounted) setHydrated(true); }
+      if (!isCurrent()) return;
+      const saved = JSON.parse(raw ?? 'null') as {
+        workoutId?: unknown; endAt?: unknown; duration?: unknown; lastActivityAt?: unknown;
+      } | null;
+      const matches = saved?.workoutId === activeWorkoutId;
+      const savedEndAt = matches && typeof saved.endAt === 'number' && Number.isFinite(saved.endAt) ? saved.endAt : null;
+      const savedDuration = matches && typeof saved.duration === 'number' && Number.isFinite(saved.duration) && saved.duration > 0
+        ? saved.duration : 0;
+      const savedActivityAt = matches && typeof saved.lastActivityAt === 'number' && Number.isFinite(saved.lastActivityAt)
+        ? saved.lastActivityAt : 0;
+      didNotifyCompletion.current = Boolean(savedEndAt && savedEndAt <= Date.now());
+      setEndAt(savedDuration ? savedEndAt : null);
+      setDuration(savedDuration);
+      setActivity((current) => current?.workoutId === activeWorkoutId && current.at > savedActivityAt
+        ? current : { workoutId: activeWorkoutId, at: savedActivityAt });
+      setHydratedScope(scope);
+    }).catch(() => {
+      if (!isCurrent()) return;
+      didNotifyCompletion.current = false;
+      setEndAt(null);
+      setDuration(0);
+      setHydratedScope(scope);
     });
     return () => { mounted = false; };
   }, [activeWorkoutId, workoutsReady, storageRevision]);
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!endAt) { void saveAppState(restTimerStorageKey, null); return; }
-    void saveAppState(restTimerStorageKey, JSON.stringify({ workoutId: activeWorkoutId, endAt, duration }));
-  }, [activeWorkoutId, duration, endAt, hydrated]);
+    const snapshot = activeWorkoutId ? JSON.stringify({ workoutId: activeWorkoutId, endAt, duration, lastActivityAt }) : null;
+    void saveAppState(restTimerStorageKey, snapshot).catch(() => undefined);
+  }, [activeWorkoutId, duration, endAt, hydrated, lastActivityAt]);
 
   useEffect(() => {
-    if (!endAt) return undefined;
+    if (!hydrated || !endAt) return undefined;
     const timeout = setTimeout(() => {
-      if (didNotifyCompletion.current) return;
-      didNotifyCompletion.current = true;
-      if (preferences.restTimerHaptic) successHaptic();
+      if (!didNotifyCompletion.current) {
+        didNotifyCompletion.current = true;
+        if (preferences.restTimerHaptic && AppState.currentState === 'active') successHaptic();
+      }
       if (!preferences.keepRestTimerRunning) setEndAt(null);
     }, Math.max(0, endAt - Date.now()));
     return () => clearTimeout(timeout);
-  }, [endAt, preferences.keepRestTimerRunning, preferences.restTimerHaptic]);
+  }, [endAt, hydrated, preferences.keepRestTimerRunning, preferences.restTimerHaptic]);
 
   // Keep the system-owned end alert synchronized with every timer or
   // preference change. This also immediately removes it when the user hides
@@ -235,14 +305,12 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
     // At expiry leave the already-due notification alone: cancelling it in
     // the same tick can race iOS/Android's sound and lock-screen delivery.
     if (!hydrated || (endAt && endAt <= Date.now() && didNotifyCompletion.current) || (!endAt && didNotifyCompletion.current)) return;
-    notificationQueue.current = notificationQueue.current
-      .then(() => replaceRestTimerNotification(
-        preferences.showRestTimer ? endAt : null,
-        duration,
-        preferences.restTimerSound,
-      ))
-      .catch(() => undefined);
-  }, [duration, endAt, hydrated, preferences.restTimerSound, preferences.showRestTimer]);
+    queueRestAlert(async (isCurrent) => {
+      const scheduledEnd = preferences.showRestTimer ? endAt : null;
+      await replaceRestTimerNotification(scheduledEnd, duration, preferences.restTimerSound, requestAlertPermission, isCurrent);
+      if (isCurrent()) setRestAlertFailed(false);
+    }, () => setRestAlertFailed(true));
+  }, [alertStatus, duration, endAt, hydrated, preferences.restTimerSound, preferences.showRestTimer, queueRestAlert, requestAlertPermission]);
 
   // General reminders are one durable local notification, not an in-app timer.
   // Its trigger only depends on the workout's identity/start time, so ordinary
@@ -250,22 +318,26 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
   // must not reschedule it. It is removed as soon as the workout is finished or
   // discarded (identity clears), and rescheduled when the start time is edited.
   useEffect(() => {
-    if (!workoutsReady) return;
+    if (!hydrated) return;
     // Count the delay from the last set completion when the user has been
-    // active, so the reminder only fires after a genuine lull. A new workout's
-    // start time is always newer than any prior activity, so the max never
-    // leaks a stale timestamp across sessions.
+    // active, so the reminder only fires after a genuine lull. Its scoped
+    // activity marker follows the workout across reopen, including when rest is disabled.
     // An empty session (no sets logged yet) isn't worth a reminder — only nag
     // once the workout actually has something in it.
     const remindFrom = activeWorkoutStartedAt && activeWorkoutSetCount > 0
       ? Math.max(activeWorkoutStartedAt, lastActivityAt)
       : null;
-    void replaceUnfinishedWorkoutReminder(
-      remindFrom,
-      preferences.unfinishedWorkoutReminderEnabled,
-      preferences.unfinishedWorkoutReminderDelay,
-    ).catch(() => undefined);
-  }, [activeWorkoutId, activeWorkoutStartedAt, activeWorkoutSetCount, lastActivityAt, preferences.unfinishedWorkoutReminderDelay, preferences.unfinishedWorkoutReminderEnabled, workoutsReady]);
+    queueReminder(async (isCurrent) => {
+      await replaceUnfinishedWorkoutReminder(
+        remindFrom,
+        preferences.unfinishedWorkoutReminderEnabled,
+        preferences.unfinishedWorkoutReminderDelay,
+        requestAlertPermission,
+        isCurrent,
+      );
+      if (isCurrent()) setReminderFailed(false);
+    }, () => setReminderFailed(true));
+  }, [activeWorkoutId, activeWorkoutStartedAt, activeWorkoutSetCount, alertStatus, hydrated, lastActivityAt, preferences.unfinishedWorkoutReminderDelay, preferences.unfinishedWorkoutReminderEnabled, queueReminder, requestAlertPermission]);
 
   // The app is in front of the user, so any delivered timer/reminder alert is
   // stale. Clear them on foreground and keep at most the one still-scheduled
@@ -302,21 +374,22 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
   }, [duration, endAt, hydrated, preferences.showRestTimer]);
 
   const start = useCallback((nextDuration: number): void => {
+    if (!activeWorkoutId || !Number.isFinite(nextDuration)) return;
     const safeDuration = Math.max(1, Math.round(nextDuration));
     const startedAt = synchronizeNow();
     const nextEndAt = startedAt + safeDuration * 1000;
     // A rest timer starts when a set is completed — real workout activity.
     // Push the unfinished-workout reminder out from here so it only fires after
     // an actual lull, not a fixed delay from when the workout began.
-    setLastActivityAt(startedAt);
+    setActivity({ workoutId: activeWorkoutId, at: startedAt });
     didNotifyCompletion.current = false;
     // A direct user/completion transition always wins over an in-flight disk
     // read for this workout.
     hydrationGeneration.current += 1;
-    setHydrated(true);
+    setHydratedScope({ workoutId: activeWorkoutId, revision: storageRevision });
     setDuration(safeDuration);
     setEndAt(nextEndAt);
-  }, []);
+  }, [activeWorkoutId, storageRevision]);
 
   const adjust = useCallback((seconds: number): void => {
     const adjustedAt = synchronizeNow();
@@ -335,26 +408,30 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
   // unfinished-workout reminder is pushed out on every completed set even when
   // the visible rest timer is disabled (start() otherwise owns this bump).
   const noteActivity = useCallback((): void => {
-    setLastActivityAt(synchronizeNow());
-  }, []);
+    if (activeWorkoutId) setActivity({ workoutId: activeWorkoutId, at: synchronizeNow() });
+  }, [activeWorkoutId]);
 
   useEffect(() => {
     if (!preferences.showRestTimer && endAt) stop();
   }, [endAt, preferences.showRestTimer, stop]);
 
-  const rawRemaining = endAt ? Math.ceil((endAt - Date.now()) / 1000) : 0;
-  const remaining = endAt ? (preferences.keepRestTimerRunning ? rawRemaining : Math.max(0, rawRemaining)) : 0;
-  const running = Boolean(endAt && (rawRemaining > 0 || preferences.keepRestTimerRunning));
+  const visibleEndAt = hydrated ? endAt : null;
+  const rawRemaining = visibleEndAt ? Math.ceil((visibleEndAt - Date.now()) / 1000) : 0;
+  const remaining = visibleEndAt ? (preferences.keepRestTimerRunning ? rawRemaining : Math.max(0, rawRemaining)) : 0;
+  const running = Boolean(visibleEndAt && (rawRemaining > 0 || preferences.keepRestTimerRunning));
   const value = useMemo<RestTimerContextValue>(() => ({
-    endAt,
-    duration,
+    alertStatus,
+    alertSchedulingFailed,
+    enableAlerts,
+    endAt: visibleEndAt,
+    duration: hydrated ? duration : 0,
     remaining,
     running,
     start,
     adjust,
     stop,
     noteActivity,
-  }), [adjust, duration, endAt, noteActivity, remaining, running, start, stop]);
+  }), [adjust, alertSchedulingFailed, alertStatus, duration, enableAlerts, hydrated, noteActivity, remaining, running, start, stop, visibleEndAt]);
 
   return <RestTimerContext.Provider value={value}>{children}</RestTimerContext.Provider>;
 }

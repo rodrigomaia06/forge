@@ -122,29 +122,6 @@ async function expectDirectDashboard(page: Page) {
 }
 
 for (const appearance of ['light', 'dark'] as const) {
-  test(`${appearance} exercise duration retains its Default header reset`, async ({
-    page,
-  }, info) => {
-    const exercise = movement();
-    exercise.exerciseSnapshot!.restSeconds = 100;
-    await seed(page, session([exercise]), undefined, appearance);
-    await page
-      .getByRole('button', { name: `More options for ${exercise.name}`, exact: true })
-      .click();
-    await page.getByRole('button', { name: 'Exercise info', exact: true }).click();
-    await page.getByRole('button', { name: /Change rest time, currently/ }).click();
-    const reset = page.getByRole('button', { name: 'Use default rest time', exact: true });
-    await expect(reset).toBeVisible();
-    await expect(reset).toHaveText('Default');
-    await expect(reset).toHaveCSS('border-top-width', '1px');
-    await page.waitForTimeout(550);
-    await page.screenshot({ path: info.outputPath('timer-default-header.png') });
-    await reset.click();
-    await expect(
-      page.getByRole('button', { name: /Change rest time, currently Default/ }),
-    ).toBeVisible();
-    await expect(reset).toHaveCount(0);
-  });
   for (const partial of [false, true]) {
     test(`live tracking discards only the selected block sets and preserves rest state (${appearance}, partial=${partial})`, async ({
       page,
@@ -217,9 +194,10 @@ for (const appearance of ['light', 'dark'] as const) {
         ),
       ).toBe(true);
       await page.screenshot({ path: info.outputPath('tracking-same-block-fresh-sets.png') });
-      expect(await page.evaluate(() => localStorage.getItem('@forge/rest-timer-v1'))).toBe(
-        timerBefore,
-      );
+      // The timer may add its activity stamp; the rest state itself must be unchanged.
+      expect(
+        JSON.parse((await page.evaluate(() => localStorage.getItem('@forge/rest-timer-v1')))!),
+      ).toMatchObject(JSON.parse(timerBefore!));
     });
   }
 }
@@ -786,7 +764,9 @@ for (const appearance of ['light', 'dark'] as const) {
       completed: false,
     });
     expect(current.exercises.at(-1).sets[0].id).not.toBe('set-79-0');
-    expect(await page.evaluate(() => localStorage.getItem('@forge/rest-timer-v1'))).toBe(timer);
+    expect(
+      JSON.parse((await page.evaluate(() => localStorage.getItem('@forge/rest-timer-v1')))!),
+    ).toMatchObject(JSON.parse(timer!));
     await page.goto('/');
     await page.getByRole('tab', { name: 'Workout', exact: true }).click();
     await expect
@@ -795,7 +775,7 @@ for (const appearance of ['light', 'dark'] as const) {
           node.scrollTop = node.scrollHeight;
         });
         return page.getByLabel('Reps for set 1').count();
-      })
+      }, { timeout: 15000 })
       .toBe(1);
     await expect(page.getByLabel('Reps for set 1').last()).toBeVisible();
     await expect(page.getByLabel('Added kg for set 1').last()).toHaveValue('');

@@ -1,7 +1,9 @@
+import { canonicalMeasurementText, displayMeasurementText, parseDecimalEntry } from '../../domain/exercises/tracking';
 import { ForgeTextInput as TextInput } from '../../components/ui/ForgeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import React, { startTransition, useMemo } from 'react';
+import React, { startTransition } from 'react';
 import {
+  Linking,
   ScrollView,
   StyleSheet,
   View,
@@ -20,6 +22,7 @@ import {
 } from '../../components/ui';
 import type { ForgeSegmentedOption, ForgeSingleSelectOption } from '../../components/ui';
 import { useSettings } from '../../state/SettingsContext';
+import { useRestTimer } from '../../state/RestTimerContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import type {
@@ -48,6 +51,7 @@ const reminderOptions: readonly ForgeSingleSelectOption<number>[] = [
 export function GeneralSettingsScreen({ navigation }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const { preferences, updatePreferences } = useSettings();
+  const { alertStatus, alertSchedulingFailed, enableAlerts } = useRestTimer();
   const theme = useForgeTheme();
   const [restSheetOpen, setRestSheetOpen] = React.useState(false);
   const [unilateralRestSheetOpen, setUnilateralRestSheetOpen] = React.useState(false);
@@ -67,13 +71,8 @@ export function GeneralSettingsScreen({ navigation }: Props) {
     matches('rest timer', 'rest', 'duration', 'between sides', 'unilateral', 'keep running') ||
     matches('rest timer alert', 'sound', 'haptic', 'vibration', 'alert') ||
     matches('reminders', 'unfinished', 'workout', 'reminder', 'notification');
-  const displayedWeight = useMemo(
-    () =>
-      preferences.units === 'imperial'
-        ? Math.round(preferences.bodyweightKg * 2.20462 * 10) / 10
-        : preferences.bodyweightKg,
-    [preferences.bodyweightKg, preferences.units],
-  );
+  const displayedWeight = Number(displayMeasurementText(String(preferences.bodyweightKg), 'weight', preferences.units));
+  const roundedWeight = preferences.units === 'imperial' ? Math.round(displayedWeight * 10) / 10 : displayedWeight;
   const choose = (changes: Partial<SettingsPreferences>) => {
     selectionHaptic();
     // An appearance switch re-renders every themed consumer at once. Mark it as a
@@ -90,15 +89,9 @@ export function GeneralSettingsScreen({ navigation }: Props) {
   // controlled value re-deriving from the committed number every keystroke.
   const [weightDraft, setWeightDraft] = React.useState<string | null>(null);
   const commitWeight = (value: string) => {
-    const number = Number(value.replace(',', '.'));
-    updatePreferences({
-      bodyweightKg:
-        Number.isFinite(number) && number > 0
-          ? preferences.units === 'imperial'
-            ? number / 2.20462
-            : number
-          : 0,
-    });
+    const number = parseDecimalEntry(canonicalMeasurementText(value, 'weight', preferences.units));
+    if (value.trim() && (!Number.isFinite(number) || number < 0)) return;
+    void updatePreferences({ bodyweightKg: value.trim() ? number : 0 });
   };
   const onChangeWeight = (value: string) => {
     setWeightDraft(value);
@@ -175,7 +168,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
                 <View style={styles.inputAction}>
                   <TextInput
                     accessibilityLabel="Bodyweight"
-                    value={weightDraft ?? (displayedWeight ? String(displayedWeight) : '')}
+                    value={weightDraft ?? (displayedWeight ? String(roundedWeight) : '')}
                     onChangeText={onChangeWeight}
                     onBlur={() => setWeightDraft(null)}
                     keyboardType="decimal-pad"
@@ -265,6 +258,23 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           )}
           {matches('rest timer alert', 'sound', 'haptic', 'vibration', 'alert') && (
           <SettingsSection title="Rest timer alert" icon="bell" info="At the end of a rest, Forge can alert you in-app and on your locked device.">
+            {alertStatus === 'needs-permission' ? (
+              <SettingsRow
+                title="Allow device alerts"
+                subtitle="Get a notification when rest ends with Forge in the background."
+                onPress={enableAlerts}
+                disclosure
+                showDivider
+              />
+            ) : alertStatus === 'denied' || alertSchedulingFailed ? (
+              <SettingsRow
+                title={alertStatus === 'denied' ? 'Device alerts are off' : 'Could not update a device alert'}
+                subtitle="Check notification access in system settings."
+                onPress={() => { void Linking.openSettings().catch(() => undefined); }}
+                disclosure
+                showDivider
+              />
+            ) : null}
             <Toggle
               title="Sound"
               value={preferences.restTimerSound}
