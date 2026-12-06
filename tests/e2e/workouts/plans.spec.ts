@@ -92,7 +92,6 @@ test.describe('Plans and routines', () => {
     await page.getByRole('button', { name: 'Start workout' }).click();
     const sourceChooser = page.getByTestId('dashboard-workout-source-chooser');
     await expect(sourceChooser.getByText('Start workout', { exact: true })).toBeVisible();
-    await expect(sourceChooser.getByRole('button', { name: 'From routine or plan' })).toBeVisible();
     await sourceChooser.getByRole('button', { name: 'Blank workout' }).click();
     await expect(page.getByRole('tab', { name: 'Workout', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Add exercise', exact: true }).click();
@@ -100,36 +99,69 @@ test.describe('Plans and routines', () => {
     await expect(page.getByTestId('plans-creation-popover')).toHaveCount(0);
   });
 
-  test('chooses and starts a routine from the Dashboard source flow without opening Plans', async ({ page }, testInfo) => {
-    await page.addInitScript(() => {
-      const now = Date.now();
-      localStorage.setItem('@forge/plans-v1', JSON.stringify({
-        plans: [],
-        standaloneRoutines: [{
-          id: 'dashboard-template',
-          name: 'Dashboard template',
-          type: 'Strength',
-          exercises: [],
-          createdAt: now,
-          updatedAt: now,
-        }],
-      }));
+  for (const source of ['standalone', 'plan'] as const) {
+    test(`starts a ${source} routine from the Dashboard picker without opening Plans`, async ({ page }, testInfo) => {
+      await page.addInitScript(() => {
+        const now = Date.now();
+        localStorage.setItem('@forge/plans-v1', JSON.stringify({
+          plans: [{
+            id: 'dashboard-plan',
+            name: 'Strength block',
+            routines: [{
+              id: 'plan-template',
+              name: 'Upper body',
+              type: 'Strength',
+              exercises: [],
+              createdAt: now,
+              updatedAt: now,
+            }],
+            createdAt: now,
+            updatedAt: now,
+          }],
+          standaloneRoutines: [{
+            id: 'dashboard-template',
+            name: 'Dashboard template',
+            type: 'Strength',
+            exercises: [],
+            createdAt: now,
+            updatedAt: now,
+          }],
+        }));
+      });
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Start workout' }).click();
+      const chooser = page.getByTestId('dashboard-workout-source-chooser');
+      const standalone = chooser.getByRole('button', { name: 'Use Dashboard template routine' });
+      const plan = chooser.getByRole('button', { name: 'Choose routine from Strength block' });
+      await expect(standalone).toBeVisible();
+      await expect(plan).toBeVisible();
+
+      if (source === 'plan') {
+        if (testInfo.project.use.isMobile === true) {
+          await expect(plan).toBeInViewport({ ratio: 1 });
+          await chooser.screenshot({ path: testInfo.outputPath('workout-sources.png') });
+        }
+        await plan.click();
+        const routine = chooser.getByRole('button', { name: 'Use Upper body routine' });
+        await expect(routine).toBeVisible();
+        if (testInfo.project.use.isMobile === true) {
+          await chooser.screenshot({
+            animations: 'disabled',
+            path: testInfo.outputPath('plan-routines.png'),
+          });
+        }
+        await chooser.getByRole('button', { name: 'Back to workout sources' }).click();
+        await expect(standalone).toBeVisible();
+        await plan.click();
+        await routine.click();
+      } else {
+        await standalone.click();
+      }
+      await expect(page.getByRole('tab', { name: 'Workout', selected: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Finish workout' })).toBeVisible();
+      await expect(page.getByTestId('dashboard-workout-source-chooser')).toHaveCount(0);
     });
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await page.getByTestId('dashboard-workout-source-chooser')
-      .getByRole('button', { name: 'From routine or plan' })
-      .click();
-    await expect(page.getByText('Standalone routines', { exact: true })).toBeVisible();
-    if (testInfo.project.use.isMobile === true) {
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: testInfo.outputPath('dashboard-routine-source-iphone.png') });
-    }
-    await page.getByRole('button', { name: 'Use Dashboard template routine' }).click();
-    await expect(page.getByRole('tab', { name: 'Workout', selected: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Finish workout' })).toBeVisible();
-    await expect(page.getByTestId('dashboard-workout-source-chooser')).toHaveCount(0);
-  });
+  }
 
   test('starts a blank workout and creates a plan from the header popover', async ({ page }) => {
     await page.goto('/');

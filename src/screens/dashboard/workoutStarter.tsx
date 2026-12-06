@@ -1,12 +1,14 @@
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import {
-  ForgeActionSheet,
+  Button,
   ForgeBackButton,
+  ForgeBottomSheet,
   ForgeBottomSheetHandle,
   ForgeCard,
   ForgeSheetHeader,
@@ -22,20 +24,17 @@ import { useSettings } from '../../state/SettingsContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { usePlans } from '../../state/PlansContext';
 import { routineExercisesWithNextSessionTargets } from '../../domain/workouts/nextSessionTargets';
+import { getWorkoutTypePresentation } from '../../domain/workouts/presentation';
+import type { WorkoutSuggestion } from '../../domain/workouts/suggestNextWorkout';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { typeScale } from '../../theme/tokens';
+import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
+import { scaleUI } from '../../theme/scale';
+import { spacing, typeScale } from '../../theme/tokens';
 import { workoutTypeIcon } from '../settings/workoutTypeIcon';
 import { useStartWorkoutGuard } from '../useStartWorkoutGuard';
 import type { ReactNode } from 'react';
-import type {
-  ForgeTheme,
-  RootNavigationProp,
-  WorkoutPlan,
-  WorkoutRoutine,
-} from '../../types';
-
-type RoutineSourceStep = 'routine-list' | { planId: string } | null;
+import type { ForgeTheme, RootNavigationProp, WorkoutPlan, WorkoutRoutine } from '../../types';
 
 export interface WorkoutStarter {
   /** Opens the blank / routine chooser sheet. */
@@ -51,14 +50,15 @@ export interface WorkoutStarter {
  * suggested-workout hero: the blank/routine chooser sheet, and starting either a
  * blank session or a routine (seeded with next-session targets).
  */
-export function useWorkoutStarter(): WorkoutStarter {
+export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): WorkoutStarter {
   const navigation = useNavigation<RootNavigationProp>();
   const { startWorkout, completedWorkouts } = useWorkouts();
   const { plans, standaloneRoutines } = usePlans();
   const { guardStart, notice } = useStartWorkoutGuard();
   const { runAfterClose, onClosed } = useAfterSheetClose();
   const [workoutSourceOpen, setWorkoutSourceOpen] = React.useState(false);
-  const [routineSourceStep, setRoutineSourceStep] = React.useState<RoutineSourceStep>(null);
+  const [selectedPlanId, setSelectedPlanId] = React.useState<string | null>(null);
+  const selectedPlan = plans.find((plan) => plan.id === selectedPlanId);
 
   const openChooser = React.useCallback(() => {
     lightHaptic();
@@ -69,12 +69,14 @@ export function useWorkoutStarter(): WorkoutStarter {
     // Run guardStart (which may present the "workout in progress" dialog) only
     // once the source sheet has fully closed; iOS drops a Modal shown while
     // another is dismissing.
-    runAfterClose(() => guardStart(() => {
-      startWorkout();
-      // Land on the empty workout and let the user open the picker explicitly via
-      // "Add exercise" — starting a blank session should not force the picker open.
-      navigation.navigate('ActiveWorkout');
-    }));
+    runAfterClose(() =>
+      guardStart(() => {
+        startWorkout();
+        // Land on the empty workout and let the user open the picker explicitly via
+        // "Add exercise" — starting a blank session should not force the picker open.
+        navigation.navigate('ActiveWorkout');
+      }),
+    );
     setWorkoutSourceOpen(false);
   }, [guardStart, navigation, runAfterClose, startWorkout]);
 
@@ -114,7 +116,7 @@ export function useWorkoutStarter(): WorkoutStarter {
     (routine: WorkoutRoutine, plan?: WorkoutPlan) => {
       selectionHaptic();
       runAfterClose(() => startRoutineImmediate(routine, plan));
-      setRoutineSourceStep(null);
+      setSelectedPlanId(null);
       setWorkoutSourceOpen(false);
     },
     [runAfterClose, startRoutineImmediate],
@@ -122,52 +124,37 @@ export function useWorkoutStarter(): WorkoutStarter {
 
   const sheet = (
     <>
-    <ForgeActionSheet
-      visible={workoutSourceOpen}
-      onClose={() => {
-        setWorkoutSourceOpen(false);
-        setRoutineSourceStep(null);
-      }}
-      onClosed={onClosed}
-      accessibilityLabel="Dismiss workout source chooser"
-      title="Start workout"
-      testID="dashboard-workout-source-chooser"
-      waitForContentLayoutBeforeEnter
-      actions={[
-        {
-          label: 'Blank workout',
-          description: 'Choose exercises for a new session',
-          icon: 'fitness',
-          onPress: startBlankWorkout,
-        },
-        {
-          label: 'From routine or plan',
-          description: 'Use one of your saved templates',
-          icon: 'book',
-          // Keep this sheet mounted and swap its content to the routine chooser,
-          // so it continues from this card rather than dismissing and
-          // re-presenting a second sheet.
-          dismiss: false,
-          onPress: () => setRoutineSourceStep('routine-list'),
-        },
-      ]}
-      replacement={routineSourceStep !== null ? (closeSheet) => (
-        <RoutineSourceContent
-          step={routineSourceStep}
-          plans={plans}
-          standaloneRoutines={standaloneRoutines}
-          closeSheet={closeSheet}
-          onBack={() =>
-            setRoutineSourceStep((current) =>
-              current && typeof current === 'object' ? 'routine-list' : null,
-            )
-          }
-          onChoosePlan={(planId) => setRoutineSourceStep({ planId })}
-          onSelectRoutine={startRoutineFromChooser}
-        />
-      ) : null}
-    />
-    {notice}
+      <ForgeBottomSheet
+        visible={workoutSourceOpen}
+        onClose={() => {
+          setWorkoutSourceOpen(false);
+          setSelectedPlanId(null);
+        }}
+        onBackRequest={() => {
+          if (!selectedPlan) return false;
+          setSelectedPlanId(null);
+          return true;
+        }}
+        onClosed={onClosed}
+        accessibilityLabel="Dismiss workout source chooser"
+        surfaceTestID="dashboard-workout-source-chooser"
+        waitForContentLayoutBeforeEnter
+      >
+        {(closeSheet) => (
+          <RoutineSourceContent
+            suggestion={suggestion}
+            selectedPlan={selectedPlan}
+            plans={plans}
+            standaloneRoutines={standaloneRoutines}
+            closeSheet={closeSheet}
+            onBack={() => setSelectedPlanId(null)}
+            onChoosePlan={setSelectedPlanId}
+            onStartBlank={startBlankWorkout}
+            onSelectRoutine={startRoutineFromChooser}
+          />
+        )}
+      </ForgeBottomSheet>
+      {notice}
     </>
   );
 
@@ -175,88 +162,264 @@ export function useWorkoutStarter(): WorkoutStarter {
 }
 
 function RoutineSourceContent({
-  step,
+  suggestion,
+  selectedPlan,
   plans,
   standaloneRoutines,
   closeSheet,
   onBack,
   onChoosePlan,
+  onStartBlank,
   onSelectRoutine,
 }: {
-  step: Exclude<RoutineSourceStep, null>;
+  suggestion: WorkoutSuggestion | null;
+  selectedPlan?: WorkoutPlan;
   plans: WorkoutPlan[];
   standaloneRoutines: WorkoutRoutine[];
   closeSheet: () => void;
   onBack: () => void;
   onChoosePlan: (planId: string) => void;
+  onStartBlank: () => void;
   onSelectRoutine: (routine: WorkoutRoutine, plan?: WorkoutPlan) => void;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createRoutineSourceStyles);
-  const selectedPlan = typeof step === 'object' ? plans.find((plan) => plan.id === step.planId) : undefined;
+  const reducedMotion = useForgeReducedMotion();
+  const [hasOpenedPlan, setHasOpenedPlan] = React.useState(false);
+  const [routinesExpanded, setRoutinesExpanded] = React.useState(false);
+  const [plansExpanded, setPlansExpanded] = React.useState(false);
+  const availablePlans = plans.filter((plan) => plan.routines.length > 0);
   return (
-    <View>
+    <>
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
-        title="Choose routine"
+        title={selectedPlan?.name ?? 'Start workout'}
         onClose={closeSheet}
-        closeAccessibilityLabel="Close routine chooser"
+        closeAccessibilityLabel="Close workout chooser"
         leading={
-          <ForgeBackButton
-            accessibilityLabel={selectedPlan ? 'Back to routines' : 'Back to workout source'}
-            onPress={onBack}
-          />
+          selectedPlan ? (
+            <ForgeBackButton accessibilityLabel="Back to workout sources" onPress={onBack} />
+          ) : undefined
         }
       />
       <ForgeSheetScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
+        key={selectedPlan ? `plan:${selectedPlan.id}` : 'sources'}
         showsVerticalScrollIndicator={false}
       >
-        {selectedPlan ? <Text style={[typeScale.sectionTitle, { color: theme.textPrimary }]}>{selectedPlan.name}</Text> : null}
-        {selectedPlan ? (
-          selectedPlan.routines.length ? (
-            <RoutineChoiceCard routines={selectedPlan.routines} onPress={(routine) => onSelectRoutine(routine, selectedPlan)} />
-          ) : <Text style={styles.empty}>This plan has no routines yet.</Text>
-        ) : (
-          <>
-            {standaloneRoutines.length ? <View style={styles.group}>
-              <Text style={styles.label}>Standalone routines</Text>
-              <RoutineChoiceCard routines={standaloneRoutines} onPress={(routine) => onSelectRoutine(routine)} />
-            </View> : null}
-            {plans.length ? <View style={styles.group}>
-              <Text style={styles.label}>Plans</Text>
+        <Animated.View
+          entering={
+            hasOpenedPlan && !reducedMotion ? FadeIn.duration(forgeMotion.state) : undefined
+          }
+          style={styles.content}
+        >
+          {selectedPlan ? (
+            selectedPlan.routines.length ? (
               <ForgeCard variant="nested" size="compact">
-                {plans.map((plan, index) => (
+                <RoutineChoiceRows
+                  routines={selectedPlan.routines}
+                  onPress={(routine) => onSelectRoutine(routine, selectedPlan)}
+                />
+              </ForgeCard>
+            ) : (
+              <Text style={styles.empty}>This plan has no routines yet.</Text>
+            )
+          ) : (
+            <>
+              {suggestion ? (
+                <WorkoutStartChoices
+                  suggestion={suggestion}
+                  onStart={() => onSelectRoutine(suggestion.routine, suggestion.plan)}
+                  onStartBlank={onStartBlank}
+                />
+              ) : (
+                <Button
+                  label="Blank workout"
+                  icon="play"
+                  onPress={onStartBlank}
+                  style={styles.blank}
+                />
+              )}
+              <RoutineSourceGroup
+                title="Standalone routines"
+                count={standaloneRoutines.length}
+                plural="routines"
+                expanded={routinesExpanded}
+                onToggle={() => setRoutinesExpanded((expanded) => !expanded)}
+              >
+                <RoutineChoiceRows
+                  routines={standaloneRoutines}
+                  onPress={(routine) => onSelectRoutine(routine)}
+                />
+              </RoutineSourceGroup>
+              <RoutineSourceGroup
+                title="Plans"
+                count={availablePlans.length}
+                plural="plans"
+                expanded={plansExpanded}
+                onToggle={() => setPlansExpanded((expanded) => !expanded)}
+              >
+                {availablePlans.map((plan, index) => (
                   <Pressable
                     key={plan.id}
                     accessibilityRole="button"
                     accessibilityLabel={`Choose routine from ${plan.name}`}
                     onPress={() => {
                       lightHaptic();
+                      setHasOpenedPlan(true);
                       onChoosePlan(plan.id);
                     }}
-                    style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && pressedFeedbackSubtle]}
+                    style={({ pressed }) => [
+                      styles.row,
+                      index > 0 && styles.divider,
+                      pressed && pressedFeedbackSubtle,
+                    ]}
                   >
                     <Icon name="layers" size={21} color={theme.ink} />
                     <View style={styles.rowText}>
                       <Text style={styles.rowLabel}>{plan.name}</Text>
-                      <Text style={styles.rowDetail}>{plan.routines.length === 1 ? '1 routine' : `${plan.routines.length} routines`}</Text>
+                      <Text style={styles.rowDetail}>
+                        {plan.routines.length === 1
+                          ? '1 routine'
+                          : `${plan.routines.length} routines`}
+                      </Text>
                     </View>
                     <Icon name="chevron-forward" size={20} color={theme.slate} />
                   </Pressable>
                 ))}
-              </ForgeCard>
-            </View> : null}
-            {!standaloneRoutines.length && !plans.length ? <Text style={styles.empty}>Create a routine first, then start it from here.</Text> : null}
-          </>
-        )}
+              </RoutineSourceGroup>
+            </>
+          )}
+        </Animated.View>
       </ForgeSheetScrollView>
+    </>
+  );
+}
+
+function WorkoutStartChoices({
+  suggestion,
+  onStart,
+  onStartBlank,
+}: {
+  suggestion: WorkoutSuggestion;
+  onStart: () => void;
+  onStartBlank: () => void;
+}) {
+  const { routine } = suggestion;
+  const theme = useForgeTheme();
+  const styles = useThemedStyles(createRoutineSourceStyles);
+  const { preferences } = useSettings();
+  const { background } = getWorkoutTypePresentation(
+    routine.type,
+    preferences.workoutTypes,
+    theme,
+    0.18,
+  );
+  const exercises = routine.exercises.length;
+
+  return (
+    <View style={styles.startChoices}>
+      <ForgeCard
+        variant="nested"
+        size="compact"
+        style={[styles.suggestedChoice, { backgroundColor: background }]}
+      >
+        <Text style={styles.label}>{routine.type}</Text>
+        <Text style={styles.suggestedTitle}>{routine.name}</Text>
+        <Text style={styles.rowDetail}>
+          {exercises} {exercises === 1 ? 'exercise' : 'exercises'}
+        </Text>
+        <Button
+          label="Start"
+          icon="play"
+          haptic="none"
+          accessibilityLabel={`Start suggested workout: ${routine.name}`}
+          onPress={onStart}
+          style={styles.startButton}
+        />
+      </ForgeCard>
+      <ForgeCard variant="nested" size="compact">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Blank workout"
+          onPress={() => {
+            lightHaptic();
+            onStartBlank();
+          }}
+          style={({ pressed }) => [styles.row, pressed && pressedFeedback]}
+        >
+          <View style={styles.rowText}>
+            <Text style={styles.choiceTitle}>Blank workout</Text>
+            <Text style={styles.label}>Choose exercises</Text>
+          </View>
+          <Icon name="chevron-forward" size={scaleUI(18)} color={theme.slate} />
+        </Pressable>
+      </ForgeCard>
     </View>
   );
 }
 
-function RoutineChoiceCard({
+function RoutineSourceGroup({
+  title,
+  count,
+  plural,
+  expanded,
+  onToggle,
+  children,
+}: {
+  title: string;
+  count: number;
+  plural: 'routines' | 'plans';
+  expanded: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const theme = useForgeTheme();
+  const styles = useThemedStyles(createRoutineSourceStyles);
+  if (!count) return null;
+
+  const collapsible = count > 2;
+  const countLabel = `${count} ${plural}`;
+  return (
+    <View style={styles.group}>
+      {!collapsible ? (
+        <Text accessibilityRole="header" style={styles.label}>
+          {title}
+        </Text>
+      ) : null}
+      <ForgeCard variant="nested" size="compact">
+        {collapsible ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${title}, ${countLabel}`}
+            accessibilityState={{ expanded }}
+            aria-expanded={expanded}
+            onPress={() => {
+              lightHaptic();
+              onToggle();
+            }}
+            style={({ pressed }) => [styles.row, styles.groupToggle, pressed && pressedFeedback]}
+          >
+            <Icon
+              name={plural === 'plans' ? 'layers' : 'task-list'}
+              size={scaleUI(20)}
+              color={theme.ink}
+            />
+            <Text style={[styles.rowText, styles.choiceTitle]}>{title}</Text>
+            <Text style={styles.groupCount}>{countLabel}</Text>
+            <View style={expanded && styles.expandedChevron}>
+              <Icon name="chevron-forward" size={scaleUI(18)} color={theme.slate} />
+            </View>
+          </Pressable>
+        ) : null}
+        {!collapsible || expanded ? (
+          <View style={collapsible && styles.divider}>{children}</View>
+        ) : null}
+      </ForgeCard>
+    </View>
+  );
+}
+
+function RoutineChoiceRows({
   routines,
   onPress,
 }: {
@@ -267,33 +430,73 @@ function RoutineChoiceCard({
   const styles = useThemedStyles(createRoutineSourceStyles);
   const { preferences } = useSettings();
   return (
-    <ForgeCard variant="nested" size="compact">
+    <>
       {routines.map((routine, index) => {
-        const type = preferences.workoutTypes.find((item) => item.name === routine.type)
-          ?? { id: 'retained-routine-type', name: routine.type, color: theme.ink, source: 'custom' as const, hidden: true };
-        return <Pressable key={routine.id} accessibilityRole="button" accessibilityLabel={`Use ${routine.name} routine`} onPress={() => onPress(routine)} style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && pressedFeedback]}>
-          <Icon name={workoutTypeIcon(type)} size={21} color={theme.ink} />
-          <View style={styles.rowText}>
-            <Text style={styles.rowLabel}>{routine.name}</Text>
-            <Text style={styles.rowDetail}>{routine.type}</Text>
-          </View>
-          <Icon name="chevron-forward" size={20} color={theme.slate} />
-        </Pressable>;
+        const type = preferences.workoutTypes.find((item) => item.name === routine.type) ?? {
+          id: 'retained-routine-type',
+          name: routine.type,
+          color: theme.ink,
+          source: 'custom' as const,
+          hidden: true,
+        };
+        return (
+          <Pressable
+            key={routine.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Use ${routine.name} routine`}
+            onPress={() => onPress(routine)}
+            style={({ pressed }) => [
+              styles.row,
+              index > 0 && styles.divider,
+              pressed && pressedFeedback,
+            ]}
+          >
+            <Icon name={workoutTypeIcon(type)} size={21} color={theme.ink} />
+            <View style={styles.rowText}>
+              <Text style={styles.rowLabel}>{routine.name}</Text>
+              <Text style={styles.rowDetail}>{routine.type}</Text>
+            </View>
+            <Icon name="play" size={20} color={theme.slate} />
+          </Pressable>
+        );
       })}
-    </ForgeCard>
+    </>
   );
 }
 
-const createRoutineSourceStyles = (theme: ForgeTheme) => StyleSheet.create({
-  // Hug the content when short, shrink to scroll within the sheet cap when tall.
-  scroll: { flexShrink: 1 },
-  content: { paddingTop: 14, paddingBottom: 24, paddingHorizontal: 20, gap: 18 },
-  group: { gap: 8 },
-  label: { color: theme.slate, ...typeScale.label },
-  row: { minHeight: 60, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
-  rowText: { flex: 1, gap: 2 },
-  rowLabel: { color: theme.ink, ...typeScale.label },
-  rowDetail: { color: theme.slate, ...typeScale.caption },
-  empty: { paddingHorizontal: 4, color: theme.slate, ...typeScale.supporting },
-});
+const createRoutineSourceStyles = (theme: ForgeTheme) =>
+  StyleSheet.create({
+    content: {
+      paddingTop: scaleUI(8),
+      paddingBottom: scaleUI(24),
+      paddingHorizontal: spacing.screen,
+      gap: scaleUI(10),
+    },
+    blank: { minHeight: scaleUI(52) },
+    startChoices: { gap: scaleUI(10) },
+    suggestedChoice: { padding: scaleUI(12), gap: scaleUI(4) },
+    suggestedTitle: { ...typeScale.sectionTitle, color: theme.ink },
+    choiceTitle: { ...typeScale.controlLabel, color: theme.ink },
+    startButton: { marginTop: scaleUI(4) },
+    groupToggle: {
+      minHeight: Math.max(44, scaleUI(46)),
+      gap: scaleUI(8),
+      paddingVertical: scaleUI(6),
+    },
+    groupCount: { ...typeScale.label, color: theme.slate, flexShrink: 1, textAlign: 'right' },
+    expandedChevron: { transform: [{ rotate: '90deg' }] },
+    group: { gap: 8 },
+    label: { color: theme.slate, ...typeScale.label },
+    row: {
+      minHeight: 60,
+      paddingHorizontal: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
+    rowText: { flex: 1, gap: 2 },
+    rowLabel: { color: theme.ink, ...typeScale.label },
+    rowDetail: { color: theme.slate, ...typeScale.caption },
+    empty: { paddingHorizontal: 4, color: theme.slate, ...typeScale.supporting },
+  });

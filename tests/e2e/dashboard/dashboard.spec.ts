@@ -82,14 +82,18 @@ test.describe('Dashboard', () => {
     await expect(page.getByTestId('dashboard-volume')).toContainText('500 kg');
   });
 
-  test('opens the workout source chooser from the header action', async ({ page }) => {
+  test('opens the workout source chooser from the header action', async ({ page }, info) => {
     await page.goto('/');
 
     await page.getByRole('button', { name: 'Start workout' }).first().click();
     const chooser = page.getByTestId('dashboard-workout-source-chooser');
     await expect(chooser).toBeVisible();
     await expect(chooser.getByRole('button', { name: 'Blank workout' })).toBeVisible();
-    await expect(chooser.getByRole('button', { name: 'From routine or plan' })).toBeVisible();
+    await expect(chooser.getByRole('button')).toHaveCount(2);
+    if (info.project.use.isMobile) {
+      await expect(chooser).toBeInViewport({ ratio: 0.99 });
+      await chooser.screenshot({ animations: 'disabled', path: info.outputPath('start-picker-empty.png') });
+    }
   });
 
   test('starts the suggested routine directly from the hero', async ({ page }) => {
@@ -119,6 +123,77 @@ test.describe('Dashboard', () => {
     await expect(hero).toContainText('Pull');
     await hero.getByRole('button', { name: 'Start Pull' }).click();
     await expect(page.getByRole('tab', { name: 'Workout' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('shows the suggestion and collapses larger groups in the Dashboard picker', async ({ page }, info) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('@forge/settings-preferences', JSON.stringify({ appearance: 'dark' }));
+      const routine = (id: string, name: string) => ({
+        id, name, type: 'Strength', exercises: [], createdAt: 0, updatedAt: 0,
+      });
+      localStorage.setItem('@forge/plans-v1', JSON.stringify({
+        standaloneRoutines: [
+          {
+            ...routine('upper', 'Upper body'),
+            exercises: [{ id: 'upper-row', name: 'Barbell Row', sets: [{}, {}, {}] }],
+          },
+          routine('lower', 'Lower body'),
+          routine('full', 'Full body'),
+        ],
+        plans: [
+          ...['Strength block', 'Weekend plan', 'Travel plan'].map((name, index) => ({
+            id: `plan-${index}`, name, createdAt: 0, updatedAt: 0,
+            routines: [routine(`plan-routine-${index}`, 'Day 1')],
+          })),
+          { id: 'empty', name: 'Empty plan', createdAt: 0, updatedAt: 0, routines: [] },
+        ],
+      }));
+    });
+    await page.goto('/');
+    await expect(page.getByTestId('dashboard-start-card')).toContainText('Upper body');
+    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
+    const chooser = page.getByTestId('dashboard-workout-source-chooser');
+    const start = chooser.getByRole('button', { name: 'Start suggested workout: Upper body' });
+    const routines = chooser.getByRole('button', { name: 'Standalone routines, 3 routines', exact: true });
+    const plans = chooser.getByRole('button', { name: 'Plans, 3 plans', exact: true });
+    const blank = chooser.getByRole('button', { name: 'Blank workout', exact: true });
+    await expect(start).toBeVisible();
+    await expect(chooser.getByText('Strength', { exact: true })).toBeVisible();
+    await expect(chooser.getByText(/Up next/i)).toHaveCount(0);
+    await expect(blank).toBeVisible();
+    await expect.poll(() => chooser.evaluate((sheet) => {
+      const startBox = sheet.querySelector('[aria-label="Start suggested workout: Upper body"]')?.getBoundingClientRect();
+      const blankBox = sheet.querySelector('[aria-label="Blank workout"]')?.getBoundingClientRect();
+      return Boolean(startBox && blankBox && blankBox.top >= startBox.bottom);
+    })).toBe(true);
+    await expect(page.getByRole('tab', { name: 'Dashboard', selected: true })).toBeVisible();
+    await expect(routines).toHaveAttribute('aria-expanded', 'false');
+    await expect(plans).toHaveAttribute('aria-expanded', 'false');
+    await expect(chooser.getByRole('button', { name: 'Use Lower body routine' })).toHaveCount(0);
+    if (info.project.use.isMobile) {
+      await expect(chooser).toBeInViewport({ ratio: 0.99 });
+      await chooser.screenshot({ animations: 'disabled', path: info.outputPath('start-picker-collapsed.png') });
+    }
+
+    await routines.click();
+    await expect(routines).toHaveAttribute('aria-expanded', 'true');
+    await expect(chooser.getByRole('button', { name: 'Use Lower body routine' })).toBeVisible();
+    await plans.click();
+    await expect(plans).toHaveAttribute('aria-expanded', 'true');
+    await expect(chooser.getByRole('button', { name: 'Choose routine from Strength block' })).toBeVisible();
+    await expect(chooser.getByText('Empty plan', { exact: true })).toHaveCount(0);
+    if (info.project.use.isMobile) {
+      await chooser.screenshot({ animations: 'disabled', path: info.outputPath('start-picker-expanded.png') });
+    }
+    const lastPlan = chooser.getByRole('button', { name: 'Choose routine from Travel plan' });
+    await lastPlan.scrollIntoViewIfNeeded();
+    await expect(lastPlan).toBeInViewport({ ratio: 0.99 });
+
+    await start.click();
+    await expect(page.getByRole('tab', { name: 'Workout', selected: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() =>
+      JSON.parse(localStorage.getItem('@forge/active-workout') ?? 'null')?.routineId,
+    )).toBe('upper');
   });
 
   test('opens a trained day from the week strip', async ({ page }) => {

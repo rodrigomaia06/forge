@@ -122,7 +122,6 @@ export function DashboardScreen() {
   const { completedWorkouts } = useWorkouts();
   const { plans, standaloneRoutines } = usePlans();
   const { preferences, updatePreferences } = useSettings();
-  const starter = useWorkoutStarter();
   const { layout, setLayout } = useDashboardLayout();
   const [editing, setEditing] = useState(false);
   // Height of the More tiles list, kept out of the drag range so a tile can
@@ -212,6 +211,7 @@ export function DashboardScreen() {
       lastWorkout: lastCompletedWorkout(completedWorkouts),
     };
   }, [completedWorkouts, plans, standaloneRoutines, preferences.weekStartsOn]);
+  const starter = useWorkoutStarter(summary.suggestion);
 
   const startSuggested = () => {
     if (summary.suggestion) starter.startRoutine(summary.suggestion.routine, summary.suggestion.plan);
