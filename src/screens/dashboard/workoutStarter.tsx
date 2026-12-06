@@ -314,8 +314,6 @@ function WorkoutStartChoices({
     theme,
     0.18,
   );
-  const exercises = routine.exercises.length;
-
   return (
     <View style={styles.startChoices}>
       <ForgeCard
@@ -323,11 +321,10 @@ function WorkoutStartChoices({
         size="compact"
         style={[styles.suggestedChoice, { backgroundColor: background }]}
       >
-        <Text style={styles.label}>{routine.type}</Text>
-        <Text style={styles.suggestedTitle}>{routine.name}</Text>
-        <Text style={styles.rowDetail}>
-          {exercises} {exercises === 1 ? 'exercise' : 'exercises'}
-        </Text>
+        <View style={styles.suggestedHeading}>
+          <Text style={styles.suggestedTitle}>{routine.name}</Text>
+          <Text style={[styles.groupCount, styles.suggestedMetadata]}>Up next · {routine.type}</Text>
+        </View>
         <Button
           label="Start"
           icon="play"
@@ -475,7 +472,9 @@ const createRoutineSourceStyles = (theme: ForgeTheme) =>
     blank: { minHeight: scaleUI(52) },
     startChoices: { gap: scaleUI(10) },
     suggestedChoice: { padding: scaleUI(12), gap: scaleUI(4) },
-    suggestedTitle: { ...typeScale.sectionTitle, color: theme.ink },
+    suggestedHeading: { flexDirection: 'row', alignItems: 'baseline', gap: scaleUI(8) },
+    suggestedTitle: { ...typeScale.sectionTitle, color: theme.ink, flex: 1 },
+    suggestedMetadata: { maxWidth: '55%' },
     choiceTitle: { ...typeScale.controlLabel, color: theme.ink },
     startButton: { marginTop: scaleUI(4) },
     groupToggle: {

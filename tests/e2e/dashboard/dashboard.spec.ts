@@ -158,8 +158,8 @@ test.describe('Dashboard', () => {
     const plans = chooser.getByRole('button', { name: 'Plans, 3 plans', exact: true });
     const blank = chooser.getByRole('button', { name: 'Blank workout', exact: true });
     await expect(start).toBeVisible();
-    await expect(chooser.getByText('Strength', { exact: true })).toBeVisible();
-    await expect(chooser.getByText(/Up next/i)).toHaveCount(0);
+    await expect(chooser.getByText('Up next · Strength', { exact: true })).toBeVisible();
+    await expect(chooser.getByText(/^\d+ exercises?$/)).toHaveCount(0);
     await expect(blank).toBeVisible();
     await expect.poll(() => chooser.evaluate((sheet) => {
       const startBox = sheet.querySelector('[aria-label="Start suggested workout: Upper body"]')?.getBoundingClientRect();
