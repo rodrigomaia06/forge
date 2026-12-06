@@ -20,9 +20,11 @@ import {
   trackingFields,
 } from '../../domain/exercises/tracking';
 import { exerciseSessions, type ExerciseSession } from '../../domain/exercises/progress';
+import { isCompletedSet } from '../../domain/workouts/recordedSets';
 import type { Workout, WorkoutExercise, WorkoutSet, TrackingType } from '../../types';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
+import { useSettings } from '../../state/SettingsContext';
 import { scaleUI } from '../../theme/scale';
 
 export function ExerciseHistory({
@@ -53,6 +55,7 @@ export function ExerciseHistory({
   onScrollOffsetChange?: (value: number) => void;
 }) {
   const theme = useForgeTheme();
+  const { preferences: { units } } = useSettings();
   const focused = useIsFocused();
   const latestOffset = useRef(scrollOffset);
   const openingWorkout = useRef(false);
@@ -196,7 +199,7 @@ export function ExerciseHistory({
                       { color: theme.textSecondary },
                     ]}
                   >
-                    {trackingFieldLabel(effectiveTracking(block), kind)}
+                    {trackingFieldLabel(effectiveTracking(block), kind, units)}
                   </Text>
                 ))}
               </View>
@@ -308,11 +311,6 @@ export function ExerciseHistory({
         />
       ) : null}
     </>
-  );
-}
-function isCompletedSet(set: WorkoutSet): boolean {
-  return (
-    set.completed && (!set.sideCompletion || (set.sideCompletion.left && set.sideCompletion.right))
   );
 }
 const styles = StyleSheet.create({

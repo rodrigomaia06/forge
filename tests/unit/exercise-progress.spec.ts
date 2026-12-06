@@ -166,6 +166,23 @@ test('pace aggregates distance and duration rather than averaging individual pac
   expect(exerciseProgress(ex, exerciseSessions(ex, [workout([ex])]), 'pace')[0].value).toBe(40);
 });
 
+test('cardio metrics accept single-field sets and calculate pace only from measured pairs', () => {
+  const ex = exercise('distance-duration');
+  ex.sets = [
+    { ...ex.sets[0], id: 'distance-only', measurements: [{ id: 'd', kind: 'distance', unit: 'km', value: 5 }] },
+    { ...ex.sets[0], id: 'time-only', measurements: [{ id: 't', kind: 'duration', unit: 'sec', value: 120 }] },
+    { ...ex.sets[0], id: 'pair', measurements: [
+      { id: 'p-d', kind: 'distance', unit: 'km', value: 2 },
+      { id: 'p-t', kind: 'duration', unit: 'sec', value: 60 },
+    ] },
+  ];
+  const unpaired = workout([{ ...ex, sets: ex.sets.slice(0, 2) }], 'unpaired');
+  const sessions = exerciseSessions(ex, [unpaired, workout([ex], 'paired')]);
+  expect(exerciseProgress(ex, sessions, 'distance').map(({ value }) => value)).toEqual([7, 5]);
+  expect(exerciseProgress(ex, sessions, 'total-duration').map(({ value }) => value)).toEqual([180, 120]);
+  expect(exerciseProgress(ex, sessions, 'pace')).toMatchObject([{ workoutId: 'paired', value: 30 }]);
+});
+
 test('rejects invalid units, preserves supported fractional reps, and keeps empty histories usable', () => {
   const ex = exercise();
   ex.sets[0].measurements = [

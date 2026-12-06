@@ -1,6 +1,6 @@
-import { effectiveTracking } from '../exercises/tracking';
-import { measurementSummary, measurementText, trackingFields } from '../exercises/tracking';
-import type { SetMeasurementKind, SetTarget, Workout, WorkoutExercise, WorkoutExerciseInput, WorkoutRoutine, WorkoutSet, WorkoutSetInput } from '../../types';
+import { effectiveTracking, measurementText, previousMeasurementSummary, trackingFields } from '../exercises/tracking';
+import { isCompletedWorkingSet, recordedMeasurements } from './recordedSets';
+import type { SetMeasurement, SetMeasurementKind, SetTarget, Workout, WorkoutExercise, WorkoutExerciseInput, WorkoutRoutine, WorkoutSet, WorkoutSetInput } from '../../types';
 
 /**
  * Fills each set's `previous` for a completed workout being viewed in history,
@@ -15,23 +15,14 @@ export function exercisesWithHistoricalPrevious(
 ): WorkoutExercise[] {
   const priorHistory = completedWorkouts
     // An off-session workout never seeds "previous" values (see `excludeFromTargets`).
-    .filter((candidate) => candidate.id !== workout.id && !candidate.excludeFromTargets && completedAt(candidate) < completedAt(workout))
+    .filter((candidate) => candidate.completedAt !== null && candidate.id !== workout.id && !candidate.excludeFromTargets && completedAt(candidate) < completedAt(workout))
     .sort((left, right) => completedAt(right) - completedAt(left));
   if (!priorHistory.length) return workout.exercises;
   return workout.exercises.map((exercise) => {
-    const trackingType = effectiveTracking(exercise);
-    const previousSets = latestSetsForExercise(exercise, priorHistory, true, workout.exercises);
-    if (!previousSets) return exercise;
+    const previous = previousForExercise(exercise, priorHistory, workout.exercises);
     return {
       ...exercise,
-      sets: exercise.sets.map((set, index) => {
-        const previousSet = previousSets[index];
-        if (!previousSet) return set;
-        const values = trackingFields[trackingType ?? 'weight-reps']
-          .map((kind) => measurementSummary(previousSet, kind))
-          .filter(Boolean);
-        return values.length ? { ...set, previous: values.join(' × ') } : set;
-      }),
+      sets: exercise.sets.map((set, index) => withPreviousSessionData(set, previous[index])),
     };
   });
 }
@@ -51,19 +42,11 @@ export function exercisesWithAddedPrevious(
     .sort((left, right) => completedAt(right) - completedAt(left));
   if (!history.length) return exercises as WorkoutExercise[];
   return exercises.map((exercise) => {
-    const trackingType = effectiveTracking(exercise);
-    const previousSets = latestSetsForExercise(exercise, history, true, exercises);
-    if (!previousSets) return exercise;
+    const previous = previousForExercise(exercise, history, exercises);
+    if (!previous.some(Boolean)) return exercise;
     return {
       ...exercise,
-      sets: exercise.sets.map((set, index) => {
-        const previousSet = previousSets[index];
-        if (!previousSet) return set;
-        const values = trackingFields[trackingType ?? 'weight-reps']
-          .map((kind) => measurementSummary(previousSet, kind))
-          .filter(Boolean);
-        return values.length ? { ...set, previous: values.join(' × ') } : set;
-      }),
+      sets: exercise.sets.map((set, index) => withPreviousSessionData(set, previous[index])),
     };
   });
 }
@@ -96,7 +79,7 @@ export function withPreviousRefreshed(
   completedWorkouts: readonly Workout[],
 ): WorkoutExercise[] {
   const cleared = exercises.map((exercise) => exercise.id === exerciseId
-    ? { ...exercise, sets: exercise.sets.map(({ previous: _previous, ...set }) => set) }
+    ? { ...exercise, sets: exercise.sets.map(({ previous: _previous, previousMeasurements: _measurements, ...set }) => set) }
     : exercise);
   const filled = exercisesWithAddedPrevious(cleared, completedWorkouts);
   return cleared.map((exercise, index) => (exercise.id === exerciseId ? filled[index] : exercises[index]));
@@ -127,67 +110,83 @@ export function routineExercisesWithNextSessionTargets(
     // The next-session target may progress from an off-session effort, but the
     // greyed "previous" placeholder must ignore off-session work — so the two
     // are sourced separately.
-    const targetSets = latestSetsForExercise(exercise, history, false, routine.exercises);
-    const previousSets = latestSetsForExercise(exercise, history, true, routine.exercises);
-    if (!targetSets && !previousSets) return exercise;
+    const targetSets = latestTargetSets(exercise, history, routine.exercises);
+    const previous = previousForExercise(exercise, history, routine.exercises);
+    if (!targetSets && !previous.some(Boolean)) return exercise;
     return {
       ...exercise,
       sets: (exercise.sets ?? []).map((set, index) =>
         withPreviousSessionData(
           withNextSessionTargets(set, targetSets?.[index], trackingType),
-          previousSets?.[index],
-          trackingType,
+          previous[index],
         ),
       ),
     };
   });
 }
 
-function latestSetsForExercise(
+function latestTargetSets(
   exercise: WorkoutExerciseInput,
   workoutsNewestFirst: readonly Workout[],
-  // Off-session exercises never seed the greyed "previous" placeholder, but may
-  // still inform the next-session target — so the two lookups differ only here.
-  skipOffSession: boolean,
   list: readonly WorkoutExerciseInput[],
 ): WorkoutSet[] | undefined {
   const ordinal = occurrence(list, exercise);
   for (const workout of workoutsNewestFirst) {
-    const match = workout.exercises.filter((candidate) =>
-        sameMovement(exercise, candidate)
-      &&
-        effectiveTracking(candidate) === effectiveTracking(exercise),
+    const match = workout.exercises.filter(
+      (candidate) => sameMovement(exercise, candidate) && effectiveTracking(candidate) === effectiveTracking(exercise),
     )[ordinal];
-    if (skipOffSession && match?.offSession) continue;
-    if (match) return match.sets;
-  }
-  // The greyed "previous" placeholder falls back to the newest session of the
-  // same movement logged under a different tracking mode (e.g. an older
-  // weight + reps log of a now bodyweight exercise). Callers format only the
-  // fields the current mode shares, so nothing foreign is shown. Next-session
-  // targets (`skipOffSession === false`) never take this fallback.
-  if (!skipOffSession) return undefined;
-  // Position among every copy of the movement, regardless of mode, so a
-  // second copy never borrows the first copy's history.
-  const movementOrdinal = list.slice(0, list.indexOf(exercise)).filter((item) => sameMovement(item, exercise)).length;
-  for (const workout of workoutsNewestFirst) {
-    const match = workout.exercises.filter((candidate) => sameMovement(exercise, candidate))[movementOrdinal];
-    if (match?.offSession) continue;
     if (match) return match.sets;
   }
   return undefined;
 }
 
-function withPreviousSessionData(
-  routineSet: WorkoutSetInput,
-  previousSet: WorkoutSet | undefined,
-  trackingType: WorkoutExerciseInput['trackingType'],
-): WorkoutSetInput {
-  if (!previousSet) return routineSet;
-  const values = trackingFields[trackingType ?? 'weight-reps']
-          .map((kind) => measurementSummary(previousSet, kind))
-    .filter(Boolean);
-  return values.length ? { ...routineSet, previous: values.join(' × ') } : routineSet;
+function previousForExercise(
+  exercise: WorkoutExerciseInput,
+  workoutsNewestFirst: readonly Workout[],
+  list: readonly WorkoutExerciseInput[],
+): Array<SetMeasurement[] | undefined> {
+  const size = exercise.sets?.length ?? 0;
+  const result = Array<SetMeasurement[] | undefined>(size).fill(undefined);
+  if (!size) return result;
+  const mode = effectiveTracking(exercise);
+  const ordinal = occurrence(list, exercise);
+  // Distinct blocks keep their occurrence even when the matched mode changes.
+  const movementOrdinal = list.slice(0, list.indexOf(exercise)).filter((item) => sameMovement(item, exercise)).length;
+  let unfilled = size;
+  for (const sameMode of [true, false]) {
+    for (const workout of workoutsNewestFirst) {
+      const blocks = workout.exercises.filter((candidate) => sameMovement(exercise, candidate));
+      const match = sameMode
+        ? blocks.filter((candidate) => effectiveTracking(candidate) === mode)[ordinal]
+        : blocks[movementOrdinal];
+      if (!match || match.offSession) continue;
+      const sourceMode = effectiveTracking(match);
+      if (!sameMode && sourceMode === mode) continue;
+      const sharedFields = trackingFields[mode].filter((kind) =>
+        kind !== 'addedWeight' || sourceMode.startsWith('assisted') === mode.startsWith('assisted'),
+      );
+      // Fill the original set slot rather than shifting later sets past an incomplete one.
+      for (let index = 0; index < Math.min(size, match.sets.length); index += 1) {
+        const set = match.sets[index];
+        if (result[index] || !isCompletedWorkingSet(set)) continue;
+        const measurements = recordedMeasurements(sourceMode, set).filter((entry) => sharedFields.includes(entry.kind));
+        if (!measurements.length) continue;
+        result[index] = measurements;
+        unfilled -= 1;
+      }
+      if (!unfilled) return result;
+    }
+  }
+  return result;
+}
+
+function withPreviousSessionData<T extends WorkoutSetInput>(
+  set: T,
+  measurements: SetMeasurement[] | undefined,
+): T {
+  if (!measurements) return set;
+  const previous = previousMeasurementSummary({ previousMeasurements: measurements }, 'metric');
+  return { ...set, previous, previousMeasurements: measurements };
 }
 
 function completedAt(workout: Workout): number {

@@ -93,3 +93,21 @@ test('an off-session workout never seeds previous, for added exercises or histor
   const viewed = logged([bench('105')], 4000);
   expect(exercisesWithHistoricalPrevious(viewed, [normal, offSession, viewed])[0].sets[0].previous).toBe('100 × 5');
 });
+
+test('Previous uses eligible older set slots and keeps their canonical fields', () => {
+  const movement = { id: 'bench', exerciseId: 'bench', name: 'Bench Press', trackingType: 'weight-reps' as const };
+  const workSet = (weight: string) => set({ weight, reps: '5', completed: true });
+  const older = logged([{ ...movement, sets: [workSet('80'), workSet('85'), workSet('90')] }], 2000);
+  const latest = logged([{ ...movement, sets: [
+    { ...workSet('100'), completed: false },
+    workSet('105'),
+    { ...workSet('110'), sideCompletion: { left: true, right: false } },
+  ] }], 3000);
+  const added = { ...movement, sets: [set(), set(), set()] };
+  const [result] = exercisesWithAddedPrevious([added], [older, latest]);
+  expect(result.sets.map((row) => row.previous)).toEqual(['80 × 5', '105 × 5', '90 × 5']);
+  expect(result.sets[1].previousMeasurements).toEqual([
+    expect.objectContaining({ kind: 'weight', unit: 'kg', value: 105 }),
+    expect.objectContaining({ kind: 'reps', unit: 'count', value: 5 }),
+  ]);
+});

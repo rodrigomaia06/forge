@@ -1,16 +1,12 @@
 import { dateFormatter } from '../../utils/dateFormatters';
-import type { Workout, WorkoutExercise, WorkoutSet } from '../../types';
+import type { Workout, WorkoutExercise } from '../../types';
 import type { WeekStartsOn } from '../../types';
 import { exerciseCatalogById } from '../../data/exerciseCatalog';
-import { startOfWeek, computeWorkoutVolume } from '../../screens/dashboard/dashboardSummary';
+import { addCalendarDays as addDays, calendarDateKey, startOfWeek } from '../workouts/calendarDate';
+import { computeWorkoutVolume, isCompletedSet, isCompletedWorkingSet } from '../workouts/recordedSets';
 
 function completedAt(workout: Workout): number {
   return workout.completedAt ?? workout.startedAt;
-}
-function addDays(value: Date, days: number): Date {
-  const next = new Date(value);
-  next.setDate(next.getDate() + days);
-  return next;
 }
 
 // Muscle grouping — the catalogue tags a primary muscle (label or slug); both
@@ -40,8 +36,8 @@ function exerciseGroup(exercise: WorkoutExercise): MuscleGroup | null {
     ?? (exercise.exerciseId ? exerciseCatalogById.get(exercise.exerciseId)?.primaryMuscle : undefined);
   return muscleGroupOf(label ?? undefined);
 }
-function isWorkingSet(set: WorkoutSet): boolean {
-  return (set.tag ?? '').trim().toLowerCase() !== 'warm up';
+function completedWorkingSetCount(exercise: WorkoutExercise): number {
+  return exercise.offSession ? 0 : exercise.sets.filter(isCompletedWorkingSet).length;
 }
 
 /** Display names for individual muscles (keyed by normalised slug). */
@@ -89,7 +85,7 @@ export function muscleBalance(
     for (const exercise of workout.exercises) {
       const group = exerciseGroup(exercise);
       if (!group) continue;
-      const working = exercise.sets.filter(isWorkingSet).length;
+      const working = completedWorkingSetCount(exercise);
       counts.set(group, (counts.get(group) ?? 0) + working);
     }
   }
@@ -111,7 +107,7 @@ export function muscleBalanceByMuscle(
     for (const exercise of workout.exercises) {
       const slug = exercisePrimarySlug(exercise);
       if (!slug || !wanted.has(slug)) continue;
-      counts.set(slug, (counts.get(slug) ?? 0) + exercise.sets.filter(isWorkingSet).length);
+      counts.set(slug, (counts.get(slug) ?? 0) + completedWorkingSetCount(exercise));
     }
   }
   return slugs.map((slug) => ({
@@ -144,7 +140,7 @@ export function muscleHeatBySlug(
   for (const workout of completedWorkouts) {
     if (completedAt(workout) < since) continue;
     for (const exercise of workout.exercises) {
-      const working = exercise.sets.filter(isWorkingSet).length;
+      const working = completedWorkingSetCount(exercise);
       if (working <= 0) continue;
       const primary = exercisePrimarySlug(exercise);
       if (primary) counts.set(primary, (counts.get(primary) ?? 0) + working);
@@ -173,7 +169,7 @@ export function muscleHeat(
     for (const exercise of workout.exercises) {
       const group = exerciseGroup(exercise);
       if (!group) continue;
-      counts.set(group, (counts.get(group) ?? 0) + exercise.sets.filter(isWorkingSet).length);
+      counts.set(group, (counts.get(group) ?? 0) + completedWorkingSetCount(exercise));
     }
   }
   const max = Math.max(1, ...counts.values());
@@ -257,7 +253,7 @@ export interface Consistency {
 function completedSetCount(workout: Workout): number {
   let n = 0;
   for (const exercise of workout.exercises) {
-    for (const set of exercise.sets) if (set.completed) n += 1;
+    for (const set of exercise.sets) if (isCompletedSet(set)) n += 1;
   }
   return n;
 }
@@ -306,11 +302,12 @@ export interface StreakStats {
   restDays: number;
   metThisWeek: boolean;
 }
-function weekWorkouts(completedWorkouts: readonly Workout[], weekStart: number): Workout[] {
-  const weekEnd = weekStart + 7 * 24 * 3600 * 1000;
+function weekWorkouts(completedWorkouts: readonly Workout[], weekStart: Date): Workout[] {
+  const first = weekStart.getTime();
+  const weekEnd = addDays(weekStart, 7).getTime();
   return completedWorkouts.filter((w) => {
     const t = completedAt(w);
-    return t >= weekStart && t < weekEnd;
+    return t >= first && t < weekEnd;
   });
 }
 function weekMeetsGoal(
@@ -334,7 +331,7 @@ export function streakStats(
   now: Date,
   weekStartsOn: WeekStartsOn = 1,
 ): StreakStats {
-  const currentWeekStart = startOfWeek(now, weekStartsOn).getTime();
+  const currentWeekStart = startOfWeek(now, weekStartsOn);
   const goalTotal = Object.values(weeklyTargets).filter((t) => t > 0).reduce((a, b) => a + b, 0)
     || Math.max(1, weeklyTargetDefault);
 
@@ -344,7 +341,7 @@ export function streakStats(
   // Count consecutive fully-elapsed weeks that met the goal, then add this week.
   let streak = 0;
   for (let back = 1; back < 260; back += 1) {
-    const weekStart = currentWeekStart - back * 7 * 24 * 3600 * 1000;
+    const weekStart = addDays(currentWeekStart, -back * 7);
     const workouts = weekWorkouts(completedWorkouts, weekStart);
     if (workouts.length === 0 && streak === 0 && back > 1) break; // no history that far
     if (weekMeetsGoal(workouts, weeklyTargetDefault, weeklyTargets)) streak += 1;
@@ -439,13 +436,6 @@ interface MeasurementEntryLike {
   value: number;
 }
 
-function localDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 /** Windowed, date-sorted series for one measurement definition. */
 export function measurementSeries(
   entries: MeasurementEntryLike[],
@@ -455,7 +445,7 @@ export function measurementSeries(
 ): MeasurementSeries {
   // Inclusive of today: a 7-day window is today plus the previous 6 days, matching
   // the half-open windows the other dashboard selectors use.
-  const cutoff = localDateKey(addDays(now, -(windowDays - 1)));
+  const cutoff = calendarDateKey(addDays(now, -(windowDays - 1)));
   const inWindow = entries
     .filter((entry) => entry.definitionId === definitionId && entry.date >= cutoff)
     .sort((a, b) => a.date.localeCompare(b.date));

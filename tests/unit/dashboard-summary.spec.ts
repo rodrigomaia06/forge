@@ -41,6 +41,23 @@ test('computeWorkoutVolume sums weight x reps of completed sets only', () => {
   expect(computeWorkoutVolume(w)).toBe(100 * 5 + 80 * 10);
 });
 
+test('lifted volume excludes assistance, warm-ups, off-session, and partial unilateral sets', () => {
+  const w = workout({
+    completedAt: day(0),
+    exercises: [
+      exercise([
+        set('100', '5'),
+        { ...set('20', '10'), tag: 'warm-up' },
+        { ...set('40', '10'), sideCompletion: { left: true, right: false } },
+      ]),
+      { ...exercise([set('40', '10')]), trackingType: 'assisted-bodyweight' },
+      { ...exercise([set('10', '5')]), trackingType: 'weighted-bodyweight' },
+      { ...exercise([set('100', '5')]), offSession: true },
+    ],
+  });
+  expect(computeWorkoutVolume(w)).toBe(550);
+});
+
 test('weekStrip marks trained days and counts this week only', () => {
   const completed = [
     workout({ completedAt: day(1), type: 'Strength' }), // Tue, this week

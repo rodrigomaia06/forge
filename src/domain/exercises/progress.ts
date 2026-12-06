@@ -1,5 +1,6 @@
 import type { TrackingType, Workout, WorkoutExercise, SetMeasurementKind } from '../../types';
-import { effectiveTracking, measurementsFor, measurementUnit, trackingFields } from './tracking';
+import { effectiveTracking, trackingFields } from './tracking';
+import { isCompletedWorkingSet, recordedMeasurements } from '../workouts/recordedSets';
 
 export const progressMetrics = [
   'load',
@@ -90,32 +91,11 @@ export function completedProgressSets(session: ExerciseSession, mode: TrackingTy
     exercise.offSession
       ? []
       : exercise.sets.flatMap((set) => {
-          if (
-            !set.completed ||
-            set.tag === 'Warm Up' ||
-            (set.sideCompletion && (!set.sideCompletion.left || !set.sideCompletion.right))
-          )
-            return [];
-          const recorded = measurementsFor(mode, set);
-          const legacy = measurementsFor(mode, { ...set, measurements: undefined });
-          const entries = [
-            ...recorded,
-            ...legacy.filter((entry) => !recorded.some((item) => item.kind === entry.kind)),
-          ];
+          if (!isCompletedWorkingSet(set)) return [];
+          const entries = recordedMeasurements(mode, set);
+          if (!entries.length || (mode !== 'distance-duration' && entries.length !== trackingFields[mode].length)) return [];
           const fields: Partial<Record<SetMeasurementKind, number>> = {};
-          for (const kind of trackingFields[mode]) {
-            const matches = entries.filter((entry) => entry.kind === kind);
-            if (matches.length !== 1) return [];
-            const entry = matches[0];
-            if (
-              entry.unit !== measurementUnit[kind] ||
-              !Number.isFinite(entry.value) ||
-              entry.value < 0 ||
-              (['reps', 'distance', 'duration'].includes(kind) && entry.value === 0)
-            )
-              return [];
-            fields[kind] = entry.value;
-          }
+          for (const { kind, value } of entries) fields[kind] = value;
           return [fields];
         }),
   );
@@ -142,15 +122,21 @@ function sessionValue(
     case 'total-reps':
       return sum('reps');
     case 'longest-duration':
-      return maximum('duration');
+      return values.some((set) => set.duration !== undefined) ? maximum('duration') : undefined;
     case 'total-duration':
-      return sum('duration');
+      return values.some((set) => set.duration !== undefined) ? sum('duration') : undefined;
     case 'distance':
-      return sum('distance');
-    case 'pace':
-      return sum('distance') > 0 && sum('duration') > 0
-        ? sum('duration') / sum('distance')
-        : undefined;
+      return values.some((set) => set.distance !== undefined) ? sum('distance') : undefined;
+    case 'pace': {
+      let distance = 0;
+      let duration = 0;
+      for (const set of values) {
+        if (set.distance === undefined || set.duration === undefined) continue;
+        distance += set.distance;
+        duration += set.duration;
+      }
+      return distance > 0 ? duration / distance : undefined;
+    }
   }
 }
 export function median(values: readonly number[]): number {

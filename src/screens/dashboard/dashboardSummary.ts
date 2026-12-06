@@ -1,50 +1,11 @@
-import { effectiveTracking } from '../../domain/exercises/tracking';
-import { trackingFields, measurementsFor } from '../../domain/exercises/tracking';
-import { calendarDateKey } from '../../domain/workouts/calendarDate';
+import { addCalendarDays, calendarDateKey, startOfDay, startOfWeek } from '../../domain/workouts/calendarDate';
+import { computeWorkoutVolume } from '../../domain/workouts/recordedSets';
 import type { Workout, WeekStartsOn } from '../../types';
 
-/** Local start-of-day, so week math never shifts with UTC conversion. */
-function startOfDay(value: Date): Date {
-  const result = new Date(value);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-/** Start of the week containing `value`, honouring the user's week-start day. */
-export function startOfWeek(value: Date, weekStartsOn: WeekStartsOn = 1): Date {
-  const result = startOfDay(value);
-  const delta = (result.getDay() - weekStartsOn + 7) % 7;
-  result.setDate(result.getDate() - delta);
-  return result;
-}
-
-function addDays(value: Date, days: number): Date {
-  const result = new Date(value);
-  result.setDate(result.getDate() + days);
-  return result;
-}
+export { computeWorkoutVolume, startOfWeek };
 
 function completedAt(workout: Workout): number {
   return workout.completedAt ?? workout.startedAt;
-}
-
-/** Total lifted volume for a workout: Σ (weight × reps) over completed sets. */
-export function computeWorkoutVolume(workout: Pick<Workout, 'exercises'>): number {
-  let volume = 0;
-  for (const exercise of workout.exercises) {
-    const mode = effectiveTracking(exercise);
-    if (!trackingFields[mode].includes('reps')) continue;
-    for (const set of exercise.sets) {
-      if (!set.completed) continue;
-      const measurements = measurementsFor(mode, set);
-      const weight = measurements.find((entry) => entry.kind === 'weight' || entry.kind === 'addedWeight')?.value;
-      const reps = measurements.find((entry) => entry.kind === 'reps')?.value;
-      if (weight === undefined || reps === undefined) continue;
-      if (!Number.isFinite(weight) || !Number.isFinite(reps)) continue;
-      volume += weight * reps;
-    }
-  }
-  return volume;
 }
 
 export interface WeekStripDay {
@@ -67,7 +28,7 @@ export function weekStrip(
   weekStartsOn: WeekStartsOn = 1,
 ): { days: WeekStripDay[]; workoutCount: number } {
   const weekStart = startOfWeek(now, weekStartsOn);
-  const weekEndExclusive = addDays(weekStart, 7).getTime();
+  const weekEndExclusive = addCalendarDays(weekStart, 7).getTime();
   const typesByDay = new Map<string, string[]>();
   let workoutCount = 0;
   for (const workout of completedWorkouts) {
@@ -83,7 +44,7 @@ export function weekStrip(
   const labels = weekStartsOn === 0 ? SUNDAY_FIRST : MONDAY_FIRST;
   const todayKey = calendarDateKey(now);
   const days = Array.from({ length: 7 }, (_, index) => {
-    const date = addDays(weekStart, index);
+    const date = addCalendarDays(weekStart, index);
     const key = calendarDateKey(date);
     const types = typesByDay.get(key) ?? [];
     return {
@@ -105,12 +66,13 @@ export function trainingTimeThisWeek(
   weekStartsOn: WeekStartsOn = 1,
 ): { totalSeconds: number; perDaySeconds: number[] } {
   const weekStart = startOfWeek(now, weekStartsOn);
+  const weekEnd = addCalendarDays(weekStart, 7).getTime();
   const perDaySeconds = new Array(7).fill(0) as number[];
   let totalSeconds = 0;
   for (const workout of completedWorkouts) {
     const time = completedAt(workout);
-    const dayIndex = Math.floor((startOfDay(new Date(time)).getTime() - weekStart.getTime()) / 86400000);
-    if (dayIndex < 0 || dayIndex > 6) continue;
+    if (time < weekStart.getTime() || time >= weekEnd) continue;
+    const dayIndex = (new Date(time).getDay() - weekStartsOn + 7) % 7;
     const seconds = workout.durationSeconds ?? 0;
     perDaySeconds[dayIndex] += seconds;
     totalSeconds += seconds;
@@ -130,16 +92,16 @@ export function weekVolume(
   now: Date,
   weekStartsOn: WeekStartsOn = 1,
 ): { thisWeekKg: number; lastWeekKg: number; deltaPct: number | null } {
-  const thisWeekStart = startOfWeek(now, weekStartsOn).getTime();
-  const lastWeekStart = addDays(startOfWeek(now, weekStartsOn), -7).getTime();
-  // How far into the week we are; last week is measured only up to the same offset.
-  const elapsed = now.getTime() - thisWeekStart;
-  const lastWeekCutoff = lastWeekStart + elapsed;
+  const weekStart = startOfWeek(now, weekStartsOn);
+  const thisWeekStart = weekStart.getTime();
+  const thisWeekEnd = addCalendarDays(weekStart, 7).getTime();
+  const lastWeekStart = addCalendarDays(weekStart, -7).getTime();
+  const lastWeekCutoff = addCalendarDays(now, -7).getTime();
   let thisWeekKg = 0;
   let lastWeekKg = 0;
   for (const workout of completedWorkouts) {
     const time = completedAt(workout);
-    if (time >= thisWeekStart) {
+    if (time >= thisWeekStart && time < thisWeekEnd) {
       thisWeekKg += computeWorkoutVolume(workout);
     } else if (time >= lastWeekStart && time < lastWeekCutoff) {
       lastWeekKg += computeWorkoutVolume(workout);
@@ -167,6 +129,7 @@ export function formatTrainingTime(totalSeconds: number): string {
 }
 
 /** Thousands-grouped kilograms, e.g. 12450 -> "12,450 kg". */
-export function formatVolume(kg: number): string {
-  return `${Math.round(kg).toLocaleString('en-US')} kg`;
+export function formatVolume(kg: number, units: import('../../types').UnitsPreference = 'metric'): string {
+  const scale = units === 'imperial' ? 1 / 0.45359237 : 1;
+  return `${Math.round(kg * scale).toLocaleString('en-US')} ${units === 'imperial' ? 'lb' : 'kg'}`;
 }

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { muscleGroupOf, muscleBalance, measurementSeries, restStats, streakStats, volumeSeries } from '../../src/domain/dashboard/widgetMetrics';
+import { trainingTimeThisWeek, weekStrip } from '../../src/screens/dashboard/dashboardSummary';
 import type { Workout } from '../../src/types';
 
 test('maps muscle labels and slugs to display groups', () => {
@@ -34,6 +35,13 @@ function workout(o: number, type: string, muscles: string[]): Workout {
 
 test('muscle balance counts working sets per group and excludes warm-ups', () => {
   const workouts = [workout(1, 'Strength', ['Chest', 'lats']), workout(3, 'Strength', ['quads'])];
+  const chest = workouts[0].exercises[0];
+  chest.sets.push(
+    { ...chest.sets[0], id: 'unfinished', completed: false },
+    { ...chest.sets[0], id: 'partly-done', sideCompletion: { left: true, right: false } },
+    { ...chest.sets[0], id: 'legacy-warm', tag: 'warm-up' },
+  );
+  workouts[0].exercises.push({ ...chest, id: 'off-session', offSession: true });
   const balance = muscleBalance(workouts, 4, NOW);
   const byGroup = Object.fromEntries(balance.map((b) => [b.group, b.sets]));
   expect(byGroup.Chest).toBe(1); // one working set (warm-up excluded)
@@ -66,6 +74,23 @@ test('streak breaks when a prior week misses the goal', () => {
   ];
   const streak = streakStats(workouts, 3, {}, NOW, 1);
   expect(streak.streakWeeks).toBe(1); // only this week counts
+});
+
+test('calendar, streak and training time agree across both local DST transitions', () => {
+  const originalZone = process.env.TZ;
+  process.env.TZ = 'Europe/London';
+  try {
+    for (const [month, day] of [[2, 29], [9, 25]]) {
+      const lateSunday = new Date(2026, month, day, 23, 30);
+      const session = { ...workout(0, 'Strength', ['Chest']), completedAt: lateSunday.getTime(), durationSeconds: 30 };
+      expect(weekStrip([session], lateSunday, 1).workoutCount).toBe(1);
+      expect(streakStats([session], 1, {}, lateSunday, 1).thisWeekCount).toBe(1);
+      expect(trainingTimeThisWeek([session], lateSunday, 1).perDaySeconds).toEqual([0, 0, 0, 0, 0, 0, 30]);
+    }
+  } finally {
+    if (originalZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalZone;
+  }
 });
 
 function entry(dateOffsetDays: number, value: number, definitionId = 'weight') {
@@ -125,9 +150,8 @@ test('volume series buckets lifted volume by week with a current-vs-previous del
   ];
   const series = volumeSeries(workouts, 4, NOW, 1);
   expect(series.weeks).toHaveLength(4);
-  // Each workout() has one working set 60x8=480 (+ a warm-up set that still counts for volume).
-  expect(series.currentKg).toBeGreaterThan(0);
-  expect(series.previousKg).toBeGreaterThan(0);
+  expect(series.currentKg).toBe(480);
+  expect(series.previousKg).toBe(480);
   // Equal single-workout weeks → 0% change.
   expect(series.deltaPct).toBe(0);
   expect(series.totalKg).toBe(series.weeks.reduce((s, w) => s + w.volume, 0));

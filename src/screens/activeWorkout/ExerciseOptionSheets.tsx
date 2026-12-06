@@ -23,14 +23,17 @@ import {
 import { ExerciseDetailBody, UnilateralDetailSection } from '../../components/ExerciseDetailBody';
 import { useSettings } from '../../state/SettingsContext';
 import { exerciseCatalog, taxonomyLabel, type ExerciseCatalogItem } from '../../data/exerciseCatalog';
-import { formatRangeEntry } from '../../domain/workouts/rangeEntry';
-import { measurementSummary, measurementText, trackingFieldLabel, trackingFields } from '../../domain/exercises/tracking';
+import {
+  canonicalMeasurementText, displayMeasurementText, displayMeasurementUnit,
+  parseDecimalEntry, trackingFieldLabel, trackingFields,
+} from '../../domain/exercises/tracking';
+import { isCompletedWorkingSet } from '../../domain/workouts/recordedSets';
 import { buildWarmupPlan } from '../../domain/workouts/warmup';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
-import type { Workout, WorkoutExercise, WorkoutSet, WorkoutSide } from '../../types';
+import type { Workout, WorkoutExercise, WorkoutSide } from '../../types';
 import { animateLayout } from './activeWorkoutFeedback';
 
 export function WarmupSetsContent({
@@ -46,22 +49,25 @@ export function WarmupSetsContent({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useForgeReducedMotion();
-  const previousWorkingSet = useMemo(() => {
-    const latest = findPreviousSessions(exercise, workouts)[0]?.exercise;
-    return latest?.sets.find((set) => set.tag !== 'Warm Up') ?? latest?.sets[0];
-  }, [exercise, workouts]);
+  const { preferences: { units } } = useSettings();
+  const previousWorkingSet = useMemo(() =>
+    findPreviousSessions(exercise, workouts)
+      .filter(({ exercise: block }) => !block.offSession)
+      .flatMap(({ exercise: block }) => block.sets)
+      .find(isCompletedWorkingSet),
+  [exercise, workouts]);
   const initialWorkingSet = useMemo(
     () => previousWorkingSet ?? exercise.sets.find((set) => set.tag !== 'Warm Up' && (set.weight || set.reps)) ?? exercise.sets[0],
     [exercise.sets, previousWorkingSet],
   );
   // This view mounts fresh each time the warm-up option opens (keyed fragment),
   // so it can seed its working set from state without a visibility effect.
-  const [weight, setWeight] = useState(initialWorkingSet?.weight ?? '');
+  const [weight, setWeight] = useState(displayMeasurementText(initialWorkingSet?.weight ?? '', 'weight', units));
   const [reps, setReps] = useState(initialWorkingSet?.reps ?? '');
   // Scroll only when the ramp overflows the sheet — a short plan stays static.
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
-  const plan = buildWarmupPlan(Number(weight.replace(',', '.')), Number(reps));
+  const plan = buildWarmupPlan(parseDecimalEntry(canonicalMeasurementText(weight, 'weight', units)), parseDecimalEntry(reps));
   const scrollable = contentHeight > viewportHeight + 1;
   const add = (): void => {
     if (!plan.length) return;
@@ -89,13 +95,13 @@ export function WarmupSetsContent({
       <ForgeCard variant="nested" style={styles.workingCard}>
         <View style={styles.workingRow}>
           <Text style={styles.workingLabel}>Weight</Text>
-          <TextInput accessibilityLabel="Working weight" value={weight} selection={{ start: weight.length, end: weight.length }} selectTextOnFocus={false} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
-          <Text style={styles.unit}>kg</Text>
+          <TextInput accessibilityLabel="Working weight" value={weight} selectTextOnFocus={false} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
+          <Text style={styles.unit}>{displayMeasurementUnit('weight', units)}</Text>
         </View>
         <View style={[styles.divider, { backgroundColor: theme.divider }]} />
         <View style={styles.workingRow}>
           <Text style={styles.workingLabel}>Reps</Text>
-          <TextInput accessibilityLabel="Working reps" value={reps} selection={{ start: reps.length, end: reps.length }} selectTextOnFocus={false} onChangeText={setReps} keyboardType="number-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
+          <TextInput accessibilityLabel="Working reps" value={reps} selectTextOnFocus={false} onChangeText={setReps} keyboardType="number-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
           <Text style={styles.unit}>reps</Text>
         </View>
       </ForgeCard>
@@ -104,7 +110,7 @@ export function WarmupSetsContent({
         {plan.length ? plan.map((set, index) => (
           <View key={`${set.weight}-${set.reps}`} style={[styles.planRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider }]}>
             <Text style={styles.planIndex}>{index + 1}</Text>
-            <Text style={styles.planWeight}>{`${set.weight} kg`}</Text>
+            <Text style={styles.planWeight}>{`${displayMeasurementText(set.weight, 'weight', units)} ${displayMeasurementUnit('weight', units)}`}</Text>
             <Text style={[styles.planReps, { color: theme.textSecondary }]}>{`× ${set.reps}`}</Text>
           </View>
         )) : (
@@ -294,17 +300,6 @@ export function findPreviousSessions(exercise: WorkoutExercise, workouts: readon
 
 function normalizeName(value: string): string {
   return value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-}
-
-function formatRecordedSet(set: WorkoutSet, exercise: WorkoutExercise): string {
-  const tracking = effectiveTracking(exercise);
-  const values = trackingFields[tracking].map((kind) => measurementSummary(set, kind)).filter(Boolean);
-  const recorded = values.length ? values.join(' × ') : 'Not recorded';
-  const range = (set.plannedTargets ?? []).map((target) => {
-    const lower = target.minValue ?? target.maxValue;
-    return lower === undefined ? '' : formatRangeEntry(target.kind, lower, target.maxValue);
-  }).filter(Boolean).join(' · ');
-  return range ? `${recorded}   ${range}` : recorded;
 }
 
 const createStyles = (theme: import('../../types').ForgeTheme) => StyleSheet.create({

@@ -1,4 +1,23 @@
+import type { WeekStartsOn } from '../../types';
+
 /** Local calendar-day helpers. Calendar dates must not shift with UTC conversion. */
+export function startOfDay(value: Date): Date {
+  const result = new Date(value);
+  result.setHours(0, 0, 0, 0);
+  return result;
+}
+
+export function addCalendarDays(value: Date, days: number): Date {
+  const result = new Date(value);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+export function startOfWeek(value: Date, weekStartsOn: WeekStartsOn = 1): Date {
+  const start = startOfDay(value);
+  return addCalendarDays(start, -((start.getDay() - weekStartsOn + 7) % 7));
+}
+
 export function calendarDateKey(value: Date | number): string {
   const date = typeof value === 'number' ? new Date(value) : value;
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');

@@ -104,6 +104,7 @@ function cleanSet(set: WorkoutSet, mode: TrackingType): WorkoutSet {
   return {
     ...set,
     previous: undefined,
+    previousMeasurements: undefined,
     weight: fields.includes('weight') || fields.includes('addedWeight') ? set.weight : '',
     reps: fields.includes('reps') ? set.reps : '',
     measurements: set.measurements?.filter(
