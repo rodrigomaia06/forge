@@ -77,6 +77,6 @@ export interface MuscleHeatmapView {
 export interface SettingsContextValue {
   ready: boolean;
   preferences: SettingsPreferences;
-  updatePreferences: (changes: Partial<SettingsPreferences>) => Promise<boolean>;
+  updatePreferences: (changes: Partial<SettingsPreferences> | ((current: SettingsPreferences) => Partial<SettingsPreferences>)) => Promise<boolean>;
   reload: () => Promise<void>;
 }

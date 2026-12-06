@@ -8,6 +8,8 @@ import Svg, { Circle } from 'react-native-svg';
 import { ForgeText as Text, Icon, pressedFeedback, selectionHaptic } from '../../components/ui';
 import { ForgeLineChart } from '../../components/charts/ForgeLineChart';
 import { MuscleMap, muscleHeatColors } from '../../components/anatomy/MuscleMap';
+import { useSettings } from '../../state/SettingsContext';
+import { parseDecimalEntry } from '../../domain/exercises/tracking';
 import { computeWorkoutVolume, formatVolume } from './dashboardSummary';
 import { getWorkoutTypePresentation } from '../../domain/workouts/presentation';
 import { calendarDateKey } from '../../domain/workouts/calendarDate';
@@ -329,6 +331,7 @@ function formatMeasure(value: number): string {
 const VOLUME_ACCENT = '#7C8CF8';
 
 export function DashboardVolumeChartTile({ series, windowWeeks }: { series: VolumeSeries; windowWeeks: number }) {
+  const { preferences: { units } } = useSettings();
   const styles = useThemedStyles(createStyles);
   const up = series.deltaPct !== null && series.deltaPct >= 0;
   const hasData = series.totalKg > 0;
@@ -339,7 +342,7 @@ export function DashboardVolumeChartTile({ series, windowWeeks }: { series: Volu
         <>
           {series.currentKg > 0 ? (
             <View style={styles.bigRow}>
-              <Text style={styles.big}>{formatVolume(series.currentKg)}</Text>
+              <Text style={styles.big}>{formatVolume(series.currentKg, units)}</Text>
               <Text style={styles.unit}>this week</Text>
               {series.deltaPct !== null && series.deltaPct !== 0 ? (
                 <View style={[styles.trendPill, { backgroundColor: hexToRgba(VOLUME_ACCENT, 0.16) }]}>
@@ -351,7 +354,7 @@ export function DashboardVolumeChartTile({ series, windowWeeks }: { series: Volu
           ) : (
             // An empty week isn't zero volume — carry last week forward as context.
             <Text style={styles.volumeIdle}>
-              Nothing yet this week{series.previousKg > 0 ? ` · last week ${formatVolume(series.previousKg)}` : ''}
+              Nothing yet this week{series.previousKg > 0 ? ` · last week ${formatVolume(series.previousKg, units)}` : ''}
             </Text>
           )}
           <View style={styles.sparkWrap}>
@@ -379,7 +382,7 @@ export function DashboardMeasurementTile({
   definition: DailyMeasurementDefinition;
   series: MeasurementSeries;
   windowDays: number;
-  onLog: (value: number) => void;
+  onLog: (value: number) => Promise<boolean>;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
@@ -389,12 +392,23 @@ export function DashboardMeasurementTile({
   const unit = definition.unit;
   const up = series.delta !== null && series.delta > 0;
 
-  const commit = () => {
-    const parsed = Number(draft.trim().replace(',', '.'));
-    if (!draft.trim() || Number.isNaN(parsed)) return;
+  const saving = React.useRef(false);
+  const [saveError, setSaveError] = React.useState(false);
+  const parsed = parseDecimalEntry(draft);
+  const valid = Number.isFinite(parsed);
+  const commit = async () => {
+    if (!valid || saving.current) return;
+    saving.current = true;
     selectionHaptic();
-    onLog(parsed);
-    setDraft('');
+    try {
+      const saved = await onLog(parsed);
+      setSaveError(!saved);
+      if (saved) setDraft((current) => current === draft ? '' : current);
+    } catch {
+      setSaveError(true);
+    } finally {
+      saving.current = false;
+    }
   };
 
   return (
@@ -427,10 +441,12 @@ export function DashboardMeasurementTile({
       ) : (
         <Text style={styles.empty}>No readings yet — log your first below</Text>
       )}
+      {saveError ? <Text accessibilityRole="alert" style={styles.sub}>Measurement not saved. Try again.</Text> : null}
       {editing ? null : (
       <View style={styles.logRow}>
         <View style={[styles.logField, { borderColor: theme.border }]}>
           <TextInput
+            accessibilityLabel={`Log ${definition.name} value`}
             value={draft}
             onChangeText={setDraft}
             keyboardType="decimal-pad"
@@ -447,14 +463,14 @@ export function DashboardMeasurementTile({
           accessibilityLabel={`Log ${definition.name}`}
           unstable_pressDelay={80}
           onPress={commit}
-          disabled={!draft.trim()}
+          disabled={!valid}
           style={({ pressed }) => [
             styles.logButton,
-            { backgroundColor: draft.trim() ? theme.selectionIndicator : theme.surfaceMuted },
-            pressed && draft.trim() && pressedFeedback,
+            { backgroundColor: valid ? theme.selectionIndicator : theme.surfaceMuted },
+            pressed && valid && pressedFeedback,
           ]}
         >
-          <Icon name="add" size={18} color={draft.trim() ? (theme.onActionPrimary ?? theme.surface) : theme.muted} />
+          <Icon name="add" size={18} color={valid ? (theme.onActionPrimary ?? theme.surface) : theme.muted} />
         </Pressable>
       </View>
       )}
@@ -607,6 +623,7 @@ export function DashboardCalendarTile({
   weekStart?: number;
   onOpen?: () => void;
 }) {
+  const { preferences: { units } } = useSettings();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const now = new Date();
@@ -673,7 +690,7 @@ export function DashboardCalendarTile({
       <View style={styles.calRight}>
         <View style={styles.calStat}><Text style={styles.calStatValue}>{count}</Text><Text style={styles.calStatLabel}>Workouts</Text></View>
         <View style={styles.calStat}><Text style={styles.calStatValue}>{formatCalDuration(seconds)}</Text><Text style={styles.calStatLabel}>Duration</Text></View>
-        <View style={styles.calStat}><Text style={styles.calStatValue}>{formatVolume(volume)}</Text><Text style={styles.calStatLabel}>Volume</Text></View>
+        <View style={styles.calStat}><Text style={styles.calStatValue}>{formatVolume(volume, units)}</Text><Text style={styles.calStatLabel}>Volume</Text></View>
       </View>
       {onOpen ? <Icon name="chevron-forward" size={16} color={theme.muted} /> : null}
     </Pressable>

@@ -1,3 +1,4 @@
+import { moveListItem, reorderAccessibility } from '../components/ui/forgeReorder';
 import { scaleUI } from '../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from '../components/ui/ForgePressable';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -74,6 +75,7 @@ import {
 } from '../state/dashboardLayout';
 import { useWorkouts } from '../state/WorkoutContext';
 import { usePlans } from '../state/PlansContext';
+import { upsertDailyMeasurement } from '../domain/workouts/dailyMeasurements';
 import { useSettings } from '../state/SettingsContext';
 import { useForgeDockScrollInset } from '../components/DockChrome';
 import { useForgeTheme } from '../theme/ThemeProvider';
@@ -184,13 +186,9 @@ export function DashboardScreen() {
 
   const logMeasurement = (definitionId: string, value: number) => {
     const date = localDateKey();
-    const entries = preferences.dailyMeasurementEntries;
-    const existing = entries.find((entry) => entry.definitionId === definitionId && entry.date === date);
-    updatePreferences({
-      dailyMeasurementEntries: existing
-        ? entries.map((entry) => (entry.id === existing.id ? { ...entry, value } : entry))
-        : [...entries, { id: `measurement-${Date.now()}`, definitionId, date, value }],
-    });
+    return updatePreferences((current) => ({
+      dailyMeasurementEntries: upsertDailyMeasurement(current.dailyMeasurementEntries, definitionId, date, value),
+    }));
   };
 
   const summary = useMemo(() => {
@@ -496,6 +494,14 @@ export function DashboardScreen() {
               editing={editing}
               isActive={isActive}
               onDrag={drag}
+              reorderActions={reorderAccessibility(
+                visibleTiles.findIndex(({ id }) => id === item.id),
+                visibleTiles.length,
+                editing && !isActive ? (direction) => {
+                  const from = visibleTiles.findIndex(({ id }) => id === item.id);
+                  persistOrder(moveListItem(visibleTiles, from, from + direction));
+                } : undefined,
+              )}
               onHide={() => hideTile(item.id)}
               onOpenSettings={tileHasSettings(item.kind) ? () => { selectionHaptic(); setSettingsTileId(item.id); } : undefined}
             >
@@ -522,6 +528,7 @@ function DashboardTileFrame({
   editing,
   isActive,
   onDrag,
+  reorderActions,
   onHide,
   onOpenSettings,
   children,
@@ -531,6 +538,7 @@ function DashboardTileFrame({
   editing: boolean;
   isActive: boolean;
   onDrag: () => void;
+  reorderActions: ReturnType<typeof reorderAccessibility>;
   onHide: () => void;
   onOpenSettings?: () => void;
   children: React.ReactNode;
@@ -553,6 +561,7 @@ function DashboardTileFrame({
           accessibilityLabel={`Reorder ${name} tile`}
           pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14), scaleUI(40))}
           {...editA11y}
+          {...reorderActions}
           onLongPress={editing ? onDrag : undefined}
           delayLongPress={140}
           style={[styles.dragRail, editOnly]}

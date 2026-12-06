@@ -38,9 +38,10 @@ export function SettingsProvider({ children }: ChildrenProps) {
 
   useEffect(() => registerPersistenceFlush(() => saveQueue.current), []);
 
-  const updatePreferences = useCallback((changes: Partial<SettingsPreferences>): Promise<boolean> => {
+  const updatePreferences = useCallback((changes: Parameters<SettingsContextValue['updatePreferences']>[0]): Promise<boolean> => {
     const save = saveQueue.current.then(async () => {
-      const next = { ...currentPreferences.current, ...changes };
+      const current = currentPreferences.current;
+      const next = { ...current, ...(typeof changes === 'function' ? changes(current) : changes) };
       try {
         await saveSettingsPreferences(next);
         currentPreferences.current = next;

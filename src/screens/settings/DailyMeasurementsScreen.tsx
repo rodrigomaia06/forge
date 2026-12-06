@@ -33,6 +33,8 @@ import {
   selectionHaptic,
 } from '../../components/ui';
 import { ForgeLineChart } from '../../components/charts/ForgeLineChart';
+import { upsertDailyMeasurement } from '../../domain/workouts/dailyMeasurements';
+import { parseDecimalEntry } from '../../domain/exercises/tracking';
 import { useSettings } from '../../state/SettingsContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -217,7 +219,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       (entry) => entry.definitionId === selected.id && entry.date === dateKey,
     );
     const value = existing?.value;
-    const shown = value === undefined || value === 0 ? '' : String(value);
+    const shown = value === undefined ? '' : String(value);
     setRecordDateKey(dateKey);
     setRecordValue(shown);
     setRecordError(false);
@@ -244,24 +246,13 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
 
   const saveRecord = async () => {
     if (!selected || recordSaving) return;
-    const parsed = Number(recordValue.replace(',', '.'));
-    if (!Number.isFinite(parsed)) return;
-    const value = parsed;
+    const value = parseDecimalEntry(recordValue);
+    if (!Number.isFinite(value)) return;
     const date = recordDateKey;
-    const old = preferences.dailyMeasurementEntries.find(
-      (entry) => entry.definitionId === selected.id && entry.date === date,
-    );
     setRecordSaving(true);
-    const saved = await updatePreferences({
-      dailyMeasurementEntries: old
-        ? preferences.dailyMeasurementEntries.map((entry) => entry.id === old.id ? { ...entry, value } : entry)
-        : [...preferences.dailyMeasurementEntries, {
-            id: `measurement-${Date.now()}`,
-            definitionId: selected.id,
-            date,
-            value,
-          }],
-    });
+    const saved = await updatePreferences((current) => ({
+      dailyMeasurementEntries: upsertDailyMeasurement(current.dailyMeasurementEntries, selected.id, date, value),
+    }));
     setRecordSaving(false);
     setRecordError(!saved);
     if (saved) setRecordOpen(false);
@@ -634,7 +625,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
             <ForgeFloatingCta
               label={recordSaving ? "Saving measurement…" : "Save measurement"}
               accessibilityLabel="Save measurement"
-              disabled={recordSaving || !recordValue.trim() || !Number.isFinite(Number(recordValue.replace(',', '.')))}
+              disabled={recordSaving || !Number.isFinite(parseDecimalEntry(recordValue))}
               tone="success"
               onPress={saveRecord}
             />
