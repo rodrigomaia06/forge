@@ -212,7 +212,7 @@ test.describe('Dashboard', () => {
 
     // Today's dot is trained; tapping it jumps straight to that session's detail.
     await page.getByTestId('dashboard-week-card').getByRole('button', { name: /workout$/ }).first().click();
-    await expect(page.getByTestId('workout-details-summary-title')).toHaveText('Leg Day');
+    await expect(page.getByRole('heading', { name: 'Leg Day', exact: true })).toBeVisible();
   });
 
   test('hides and re-shows a dashboard tile in edit mode, persisting across reloads', async ({ page }, testInfo) => {
@@ -331,10 +331,12 @@ test.describe('Dashboard', () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     const settingsTitle = await readTitle(page.getByTestId('settings-title'));
 
+    // A greeting too wide for a narrow phone steps down to stay on one line.
+    expect(parseFloat(dashboardTitle.fontSize)).toBeLessThanOrEqual(parseFloat(historyTitle.fontSize));
     for (const title of [historyTitle, plansTitle, settingsTitle]) {
       expect(Math.abs(title.x - dashboardTitle.x)).toBeLessThanOrEqual(3);
       expect(title.fontFamily).toBe(dashboardTitle.fontFamily);
-      expect(title.fontSize).toBe(dashboardTitle.fontSize);
+      expect(title.fontSize).toBe(historyTitle.fontSize);
       expect(title.fontWeight).toBe(dashboardTitle.fontWeight);
       expect(title.lineHeight).toBe(dashboardTitle.lineHeight);
       expect(title.letterSpacing).toBe(dashboardTitle.letterSpacing);
@@ -447,10 +449,11 @@ test.describe('Dashboard', () => {
     await expect(page.getByTestId('dashboard-header-title')).toBeVisible();
     const sectionTitle = page.getByText('This week', { exact: true });
     await expect(sectionTitle).toBeVisible();
-    expect(await readTextMetrics(page.getByTestId('dashboard-header-title'))).toEqual({
-      fontSize: '31px',
-      lineHeight: '42px',
-    });
+    // The greeting keeps the root-title line height; only a too-wide greeting shrinks (to 70% at most).
+    const greeting = await readTextMetrics(page.getByTestId('dashboard-header-title'));
+    expect(greeting.lineHeight).toBe('42px');
+    expect(parseFloat(greeting.fontSize)).toBeLessThanOrEqual(31);
+    expect(parseFloat(greeting.fontSize)).toBeGreaterThanOrEqual(31 * 0.7);
     expect(await readTextMetrics(sectionTitle)).toEqual({
       fontSize: '18px',
       lineHeight: '24px',

@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { ForgeText as Text, HeaderAction, HeaderEditActions, ScreenTitle } from './ui';
+import { ForgeText as Text, HeaderAction, HeaderEditActions } from './ui';
+import { PreviousValueText } from '../screens/activeWorkout/PreviousValueText';
 import { spacing, typeScale } from '../theme/tokens';
 import type { ForgeTheme } from '../types';
 
@@ -36,9 +37,10 @@ export function DashboardHeader({
       style={[styles.container, { backgroundColor: theme.background }, style]}
     >
       <View testID={`dashboard-header-${variant}`} style={styles.copy}>
-        <ScreenTitle testID="dashboard-header-title" color={theme.ink}>
+        {/* One line on every phone: a long greeting steps its size down instead of wrapping. */}
+        <PreviousValueText testID="dashboard-header-title" textStyle={[typeScale.screenTitle, { color: theme.ink }]}>
           {content.title}
-        </ScreenTitle>
+        </PreviousValueText>
         {content.subtitle && (
           <Text style={[styles.subtitle, { color: theme.slate }]}>{content.subtitle}</Text>
         )}

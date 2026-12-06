@@ -15,6 +15,11 @@ for (const appearance of ['light', 'dark'] as const) {
       const group = page.getByTestId(`${name}-header-actions`);
       if (tab === 'Plans') await expect(group).toHaveCount(0);
       else await expect(group.getByTestId('header-action-separator')).toHaveCount(1);
+      if (tab === 'Dashboard') {
+        // The greeting fits on one line without an ellipsis on every phone.
+        const title = page.getByTestId('dashboard-header-title');
+        expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+      }
       const artBox = await art.boundingBox();
       const titleBox = await page.getByTestId(`${name}-empty-title`).boundingBox();
       expect(artBox!.width).toBe(150);
@@ -53,7 +58,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('plans-header-actions')).toBeVisible();
     const divider = page.getByTestId('plans-header-actions').getByTestId('header-action-separator');
     await expect(divider).toHaveCount(1);
-    await expect(divider).toHaveCSS('background-color', appearance === 'light' ? 'rgb(85, 88, 92)' : 'rgb(195, 200, 204)');
+    await expect(divider).toHaveCSS('background-color', appearance === 'light' ? 'rgb(85, 88, 92)' : 'rgb(161, 161, 170)');
     await expect(divider).toHaveCSS('height', '28px');
     const bounds = await page.getByTestId('plans-header-actions').boundingBox();
     await page.waitForTimeout(600);

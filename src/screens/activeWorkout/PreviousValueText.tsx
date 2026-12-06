@@ -20,8 +20,10 @@ export function PreviousValueText({
   children,
   style,
   textStyle,
+  testID,
 }: {
   children: string;
+  testID?: string;
   /** Layout of the column (flex, basis). */
   style?: StyleProp<ViewStyle>;
   /** Typography of the value; its `fontSize` is the size used when it fits. */
@@ -34,10 +36,11 @@ export function PreviousValueText({
   const [available, setAvailable] = useState(0);
   const [natural, setNatural] = useState(() => naturalWidths.get(key) ?? 0);
   const measured = naturalWidths.get(key) ?? natural;
-  const scale = !fits && available > 0 && measured > available ? Math.max(MINIMUM_SCALE, available / measured) : 1;
+  // 2% slack: letter spacing and pixel rounding do not scale with the font size.
+  const scale = !fits && available > 0 && measured > available ? Math.max(MINIMUM_SCALE, (available * 0.98) / measured) : 1;
   return (
     <View style={[styles.column, style]} onLayout={fits ? undefined : (event) => setAvailable(event.nativeEvent.layout.width)}>
-      <ForgeText numberOfLines={1} ellipsizeMode="tail" style={[textStyle, scale < 1 && { fontSize: fontSize * scale }]}>
+      <ForgeText testID={testID} numberOfLines={1} ellipsizeMode="tail" style={[textStyle, scale < 1 && { fontSize: fontSize * scale }]}>
         {children}
       </ForgeText>
       {fits || naturalWidths.has(key) ? null : <View

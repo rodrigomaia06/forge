@@ -1,5 +1,6 @@
 # Dashboard
 
+- The greeting title stays on one line beside the header actions. When it is wider than the space left on a narrow phone, it steps its size down to fit (to no less than 70% of the root-title size) instead of wrapping, so the empty-state artwork lines up with the other root tabs. Every other root tab title keeps the shared root-title size.
 - In Dashboard edit mode, screen readers can move each widget up or down from its reorder handle. The resulting order persists using the same path as a drag.
 - The calendar widget uses the same split workout-day marker as the week tile and full Calendar: one colour segment per recorded workout, including repeated workouts of the same type. The date remains visible over the clipped marker, and empty days and today retain their normal treatment.
 - Calendar, streaks, weekly training time and weekly comparisons use local calendar days and the preferred first weekday, including weeks with a daylight-saving transition.
