@@ -31,6 +31,32 @@
           default = pkgs.mkShellNoCC (
             { inherit packages; }
             // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+              # DotSlash downloads React Native DevTools as a prebuilt Electron binary.
+              shellHook = ''
+                export NIX_LD_LIBRARY_PATH="${nixpkgs.lib.makeLibraryPath (with pkgs; [
+                  alsa-lib
+                  at-spi2-core
+                  cairo
+                  cups
+                  dbus
+                  expat
+                  glib
+                  gtk3
+                  libgbm
+                  libglvnd
+                  libx11
+                  libxcb
+                  libxcomposite
+                  libxdamage
+                  libxext
+                  libxfixes
+                  libxkbcommon
+                  libxrandr
+                  nspr
+                  nss
+                  pango
+                ])}''${NIX_LD_LIBRARY_PATH:+:$NIX_LD_LIBRARY_PATH}"
+              '';
               # Playwright's downloaded browsers do not run on NixOS, so the e2e checks use the
               # nixpkgs builds. `@playwright/test` in package.json is pinned to exactly
               # `pkgs.playwright-driver.version`; bump both together when updating nixpkgs.
