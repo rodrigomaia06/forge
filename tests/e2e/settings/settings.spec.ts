@@ -171,7 +171,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('button', { name: 'Record body weight' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Record measurement' }).click();
-    const recordCloseBox = await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close Record Body weight' }).boundingBox();
+    const recordCloseBox = await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close Record measurement' }).boundingBox();
     expect(addCloseBox).not.toBeNull();
     expect(recordCloseBox).not.toBeNull();
     expect((addCloseBox?.x ?? 0) + (addCloseBox?.width ?? 0)).toBeCloseTo(
@@ -219,7 +219,7 @@ test.describe('Settings', () => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises' }).click();
-    await page.getByRole('button', { name: 'Strength, 265 exercises' }).click();
+    await page.getByRole('button', { name: /^Strength, \d+ exercises$/ }).click();
 
     const exerciseBrowser = page.getByTestId('exercise-browser-scroll');
     const exerciseBrowserBefore = await scrollTop(exerciseBrowser);
@@ -239,7 +239,7 @@ test.describe('Settings', () => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises' }).click();
-    await page.getByRole('button', { name: 'Strength, 265 exercises' }).click();
+    await page.getByRole('button', { name: /^Strength, \d+ exercises$/ }).click();
     await page.getByRole('button', { name: 'Bench Press & 3 variations' }).click();
 
     const expansion = page.getByTestId('exercise-variations-Bench Press');

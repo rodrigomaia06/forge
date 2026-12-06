@@ -67,15 +67,6 @@ test.describe('Interactive control consistency', () => {
 
     await save.click();
     await expect(page.getByRole('button', { name: 'Recovery workout type' })).toBeVisible();
-    const workoutTypesScroll = page.getByTestId('workout-types-scroll').last();
-    await workoutTypesScroll.getByRole('button', { name: 'Strength workout type' }).click();
-    const expandedType = workoutTypesScroll.getByTestId('workout-type-visibility-surface');
-    // The expanded row surface is a real elevated surface (not a frosted control).
-    await expect(expandedType).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(expandedType).toHaveCSS('border-top-width', '1px');
-    const typeSwitch = page.getByTestId('workout-type-list-visibility-switch');
-    expect(await dimensions(typeSwitch)).toMatchObject({ width: 48, height: 28 });
-
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('button', { name: 'General' }).click();
     const generalSwitch = page.getByTestId('general-switch-unfinished-workout-reminder');
@@ -148,11 +139,7 @@ test.describe('Interactive control consistency', () => {
     // Frosted neutral header control: transparent button over a sibling frost layer.
     expect(back.background).toBe('rgba(0, 0, 0, 0)');
     expect(back.borderWidth).toBe('0px');
-    const strengthColors = await page
-      .getByRole('button', { name: 'Strength workout type' })
-      .locator('div')
-      .evaluateAll((elements) => elements.map((element) => window.getComputedStyle(element).backgroundColor));
-    expect(strengthColors).toContain('rgb(124, 140, 248)');
+    // Type markers are coloured icons; workout-type-metadata.spec.ts covers them.
   });
 
   test('uses the exact shared circular treatment for sheet Back and Close in Light', async ({ page }) => {

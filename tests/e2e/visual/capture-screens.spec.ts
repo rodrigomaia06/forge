@@ -118,8 +118,8 @@ test.describe('Forge screen captures', () => {
     await capture(page, 'settings-exercise-detail');
     await page.getByRole('button', { name: 'Change rest time, currently Default' }).click();
     await capture(page, 'settings-exercise-rest-picker');
-    await page.getByRole('button', { name: 'Use default rest time' }).click();
-    await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close exercise details' }).click();
+    await page.getByRole('button', { name: 'Close Rest time' }).click();
+    await page.getByRole('button', { name: 'Back from exercise info' }).click();
     await page.getByRole('button', { name: 'Back to Exercises' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('button', { name: 'Workout types' }).click();

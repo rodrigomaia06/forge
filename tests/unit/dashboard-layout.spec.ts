@@ -1,9 +1,31 @@
 import { expect, test } from '@playwright/test';
-import {
-  DASHBOARD_TILE_ORDER,
-  defaultDashboardLayout,
-  reconcileLayout,
-} from '../../src/state/dashboardLayout';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import type * as DashboardLayout from '../../src/state/dashboardLayout';
+
+// Load the pure layout helpers without the SQLite-backed persistence imports,
+// which cannot run under Node.
+function loadDashboardLayout(): typeof DashboardLayout {
+  const mocks: Record<string, unknown> = {
+    react: {},
+    '../data/appStateRepository': {},
+    '../data/persistenceLifecycle': {},
+  };
+  const exports: any = {};
+  const source = ts.transpileModule(readFileSync('src/state/dashboardLayout.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  runInNewContext(source, {
+    exports,
+    require: (name: string) => {
+      if (!(name in mocks)) throw new Error(`Unmocked import ${name}`);
+      return mocks[name];
+    },
+  });
+  return exports;
+}
+const { DASHBOARD_TILE_ORDER, defaultDashboardLayout, reconcileLayout } = loadDashboardLayout();
 
 test('default layout lists every tile hidden in order (the dashboard starts empty)', () => {
   const layout = defaultDashboardLayout();

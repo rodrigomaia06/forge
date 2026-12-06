@@ -242,7 +242,7 @@ test.describe('Plans and routines', () => {
     await expect(page.getByText('Upper body')).toBeVisible();
     await page.getByRole('button', { name: 'Routine actions for Upper body' }).click();
     const routineActions = page.getByTestId('plans-options-sheet');
-    await expect(routineActions.getByText('Upper body', { exact: true })).toBeVisible();
+    await expect(routineActions.getByText('Routine options', { exact: true })).toBeVisible();
     // Outside edit mode the popup is the quick-use set.
     for (const label of ['Start', 'Visualize', 'Edit']) {
       await expect(routineActions.getByRole('button', { name: label, exact: true })).toBeVisible();
@@ -850,7 +850,7 @@ test.describe('Plans and routines', () => {
     await expect(routineActions.getByRole('button', { name: 'Edit' })).toBeVisible();
     await expect(routineActions.getByRole('button', { name: 'Start' })).toBeVisible();
     await routineActions.getByRole('button', { name: 'Start' }).click();
-    await expect(page.getByText('New plan - Plan draft', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('live-workout-header-title')).toHaveText('New plan - Plan draft');
   });
 
   test('adds a description to a plan through the Edit plan sheet', async ({ page }) => {

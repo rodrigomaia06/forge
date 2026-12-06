@@ -98,7 +98,7 @@ test.describe('Page bottom safe areas', () => {
 async function expectPageBottom(page: Page) {
   // Measure the visible page's real scroll viewport, including short pages
   // whose content does not yet require scrolling. Hidden tab scenes are ignored.
-  await expect.poll(async () => page.locator('div').evaluateAll((elements) => {
+  await expect.poll(async () => page.locator('div').evaluateAll((elements, bottomInset) => {
     const scrollers = elements.filter((element) => {
       const bounds = element.getBoundingClientRect();
       for (let parent: Element | null = element; parent; parent = parent.parentElement) {
@@ -107,21 +107,11 @@ async function expectPageBottom(page: Page) {
       return bounds.height > 200 && bounds.width > 300
         && /auto|scroll/.test(getComputedStyle(element).overflowY);
     });
+    // Measure the trailing inset in the same retried pass: a tab transition can
+    // hide the scroller between two separate reads.
     return scrollers.map((element) => ({
       bottom: Math.round(element.getBoundingClientRect().bottom),
-      trailing: parseFloat(getComputedStyle(element.firstElementChild!).paddingBottom),
+      clearsInset: parseFloat(getComputedStyle(element.firstElementChild!).paddingBottom) >= bottomInset,
     }));
-  })).toEqual([{ bottom: viewport.height, trailing: expect.any(Number) }]);
-
-  const trailing = await page.locator('div').evaluateAll((elements) => {
-    const scroller = elements.find((element) => {
-      const box = element.getBoundingClientRect();
-      for (let parent: Element | null = element; parent; parent = parent.parentElement) {
-        if (parseFloat(getComputedStyle(parent).opacity) < 1) return false;
-      }
-      return box.height > 200 && box.width > 300 && /auto|scroll/.test(getComputedStyle(element).overflowY);
-    });
-    return parseFloat(getComputedStyle(scroller!.firstElementChild!).paddingBottom);
-  });
-  expect(trailing).toBeGreaterThanOrEqual(bottomInset);
+  }, bottomInset)).toEqual([{ bottom: viewport.height, clearsInset: true }]);
 }

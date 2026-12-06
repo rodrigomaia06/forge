@@ -10,7 +10,9 @@ test.describe('Core flow: history and data', () => {
     await page.getByLabel('Kg for set 1').fill('60');
     await page.getByLabel('Reps for set 1').fill('10');
     await page.getByRole('button', { name: 'Finish workout' }).click();
-    await page.getByTestId('finish-workout-confirmation').getByRole('button', { name: 'Finish workout' }).click();
+    const finish = page.getByTestId('finish-workout-sheet');
+    await finish.getByRole('radio', { name: 'History only', exact: true }).click();
+    await finish.getByRole('button', { name: /^Finish (workout|with)/ }).click();
     await page.getByRole('tab', { name: 'History' }).click();
     await expect(page.getByRole('button', { name: 'Open Workout' })).toBeVisible();
     await page.goto('/');

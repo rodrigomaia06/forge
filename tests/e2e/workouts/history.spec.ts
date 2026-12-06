@@ -263,7 +263,6 @@ test.describe('History screen', () => {
     const summary = page.getByTestId('workout-details-summary');
     const rail = page.getByTestId('workout-details-summary-date-rail');
     const dateDay = page.getByTestId('workout-details-summary-date-day');
-    const title = page.getByTestId('workout-details-summary-title');
     await expect(summary.getByText('3 exercises · 8 sets', { exact: true })).toBeVisible();
     await expect(summary.getByText('Duration', { exact: true })).toBeVisible();
     await expect(summary.getByText('Avg rest', { exact: true })).toHaveCount(0);
@@ -272,11 +271,12 @@ test.describe('History screen', () => {
     await expect(rail).toBeVisible();
     await expect(summary).toHaveScreenshot('workout-summary-card-light.png', { animations: 'disabled' });
 
-    const [summaryBox, railBox, dayBox, titleBox, layout] = await Promise.all([
+    // The workout name is the page heading now, not part of the summary card.
+    await expect(page.getByRole('heading', { name: 'Muay Thai', exact: true })).toBeVisible();
+    const [summaryBox, railBox, dayBox, layout] = await Promise.all([
       summary.boundingBox(),
       rail.boundingBox(),
       dateDay.boundingBox(),
-      title.boundingBox(),
       summary.evaluate((element) => ({ clientWidth: element.clientWidth, scrollWidth: element.scrollWidth })),
     ]);
     expect(summaryBox).not.toBeNull();
@@ -286,8 +286,6 @@ test.describe('History screen', () => {
     expect(railBox.x + railBox.width).toBeLessThanOrEqual(summaryBox.x + summaryBox.width);
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth + 1);
     expect(dayBox).not.toBeNull();
-    expect(titleBox).not.toBeNull();
-    if (dayBox && titleBox) expect(Math.abs(dayBox.y - titleBox.y)).toBeLessThanOrEqual(24);
   });
 
   test('shows one long attribute directly in the opened-workout summary', async ({ page }, testInfo) => {
@@ -329,7 +327,7 @@ test.describe('History screen', () => {
     await page.getByRole('button', { name: 'Open Muay Thai' }).click();
     await page.getByRole('button', { name: 'Workout options' }).click();
     await page.getByRole('button', { name: 'Delete workout' }).click();
-    await expect(page.getByText('Delete Muay Thai?', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Delete workout?', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByTestId('history-header')).toBeVisible();
     await expect(page.getByText('Muay Thai', { exact: true })).toHaveCount(0);
@@ -464,13 +462,16 @@ test.describe('History screen', () => {
     await page.mouse.up();
     const deleteAction = page.getByRole('button', { name: 'Delete Muay Thai' });
     await expect(deleteAction).toBeVisible();
-    const [surfaceBox, deleteBox] = await Promise.all([
-      page.getByTestId('history-card-muay-thai').boundingBox(),
-      deleteAction.boundingBox(),
-    ]);
-    expect(
-      (surfaceBox?.x ?? 0) + (surfaceBox?.width ?? 0) - (deleteBox?.x ?? 0),
-    ).toBeCloseTo(0, 0);
+    // The reveal settles with a spring; measure once it has come to rest.
+    await expect
+      .poll(async () => {
+        const [surfaceBox, deleteBox] = await Promise.all([
+          page.getByTestId('history-card-muay-thai').boundingBox(),
+          deleteAction.boundingBox(),
+        ]);
+        return Math.round((surfaceBox?.x ?? 0) + (surfaceBox?.width ?? 0) - (deleteBox?.x ?? 0));
+      })
+      .toBe(0);
     await expect(page.getByTestId('history-card-muay-thai')).toHaveCSS(
       'border-top-right-radius',
       '16px',
@@ -549,7 +550,7 @@ test.describe('History screen', () => {
 
     // Muay Thai itself is excluded. Four older Exercise 1 sessions leave
     // three detailed cards and a fully reachable Show more control.
-    await expect(page.getByText('Exercise info', { exact: true }).last()).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'History', checked: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show 1 more sessions' })).toBeVisible();
     const priorSetButtons = page.getByRole('button', { name: 'Open details for set 1' });
     await expect(priorSetButtons).toHaveCount(3);
@@ -584,7 +585,7 @@ test.describe('History screen', () => {
     await expect(page.getByTestId('exercise-info-screen')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Back to exercise info' })).toBeVisible();
     await page.getByRole('button', { name: 'Back to exercise info' }).click();
-    await expect(page.getByText('Exercise info', { exact: true }).last()).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'History', checked: true })).toBeVisible();
     await expect(page.getByTestId('previous-session-card-pull-25')).toBeVisible();
   });
 

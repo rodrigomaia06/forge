@@ -70,8 +70,8 @@ test('captures primary Forge surfaces in Dark appearance', async ({ page }) => {
   await capture(page, 'exercise-detail');
   await page.getByRole('button', { name: 'Change rest time, currently Default' }).click();
   await capture(page, 'exercise-rest-picker');
-  await page.getByRole('button', { name: 'Use default rest time' }).click();
-  await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close exercise details' }).click();
+  await page.getByRole('button', { name: 'Close Rest time' }).click();
+  await page.getByRole('button', { name: 'Back from exercise info' }).click();
   await page.getByRole('button', { name: 'Back to Exercises' }).click();
   await page.getByRole('button', { name: 'Back to Settings' }).click();
   await page.getByRole('button', { name: 'General' }).click();
@@ -91,6 +91,7 @@ test('captures primary Forge surfaces in Dark appearance', async ({ page }) => {
   await capture(page, 'workout-types');
   await page.getByRole('button', { name: 'Strength workout type' }).click();
   await capture(page, 'workout-type-inline');
+  await page.getByRole('button', { name: 'Back to Workout types' }).click();
   await page.getByRole('button', { name: 'Back to Settings' }).click();
   await page.getByRole('button', { name: 'Backup & Export' }).click();
   await capture(page, 'backup');
