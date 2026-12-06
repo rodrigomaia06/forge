@@ -820,19 +820,22 @@ test.describe('Active workout flow', () => {
     expect(secondTarget.x).toBeGreaterThanOrEqual(firstTarget.x + firstTarget.width);
     expect(firstTarget.width).toBeGreaterThanOrEqual(120);
     expect(Math.abs(firstTarget.width - secondTarget.width)).toBeLessThanOrEqual(1);
-    await page.getByRole('textbox', { name: 'Next-time kg target for set 1' }).fill('62');
+    const kgTarget = page.getByRole('textbox', { name: 'Next-time kg target for set 1' });
+    await kgTarget.fill('62');
+    await kgTarget.press('Home');
+    await kgTarget.press('Shift+ArrowRight');
+    await expect.poll(() =>
+      kgTarget.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]),
+    ).toEqual([0, 1]);
     if (testInfo.project.use.isMobile === true) {
-      await page
-        .locator('input[aria-label^="Next-time"]')
-        .first()
-        .locator('xpath=../../..')
-        .screenshot({ path: testInfo.outputPath('set-next-time-target-iphone.png') });
+      await page.screenshot({ path: testInfo.outputPath('set-next-time-target-selection.png') });
     }
+    await kgTarget.press('7');
+    await expect(kgTarget).toHaveValue('72');
 
     // A comma in a next-session target is a decimal, not a range separator: it
     // must survive blur as the user typed it ("82,5"), never be rewritten to a
     // period ("82.5") nor split into a range ("82–5").
-    const kgTarget = page.getByRole('textbox', { name: 'Next-time kg target for set 1' });
     await kgTarget.fill('82,5');
     await page.getByRole('textbox', { name: 'Next-time reps target for set 1' }).click();
     await expect(kgTarget).toHaveValue('82,5');

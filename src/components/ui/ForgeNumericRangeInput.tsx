@@ -22,6 +22,7 @@ export interface ForgeNumericRangeInputProps {
   onTouchEnd?: TextInputProps['onTouchEnd'];
   accessibilityLabel: string;
   editable?: boolean;
+  lockCursorToEnd?: boolean;
   placeholder?: string;
   textColor?: ColorValue;
   placeholderTextColor?: ColorValue;
@@ -46,6 +47,7 @@ export function ForgeNumericRangeInput({
   onTouchEnd,
   accessibilityLabel,
   editable = true,
+  lockCursorToEnd,
   placeholder,
   textColor,
   placeholderTextColor,
@@ -66,7 +68,7 @@ export function ForgeNumericRangeInput({
   return (
     <ForgeTextInput
       ref={inputRef}
-      lockCursorToEnd
+      lockCursorToEnd={lockCursorToEnd}
       accessibilityLabel={accessibilityLabel}
       editable={editable}
       // Web needs inputMode because its numbers-and-punctuation mapping is text.

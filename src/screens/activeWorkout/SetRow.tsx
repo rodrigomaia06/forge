@@ -235,6 +235,7 @@ export function SetRow({
             {stacked ? <Text style={styles.fieldLabel}>{trackingFieldLabel(trackingType, kind)}</Text> : null}
             {allowsRange ? (
               <ForgeNumericRangeInput
+                lockCursorToEnd
                 accessibilityLabel={`${trackingFieldLabel(trackingType, kind)} for set ${index + 1}${planned ? `, routine interval ${planned}` : ''}`}
                 value={value}
                 onChangeText={writeMeasurement}

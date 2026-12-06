@@ -1,5 +1,7 @@
 # Live Workout
 
+- Set-details targets and routine intervals allow native caret movement and text selection for editing existing values in place.
+
 - The exercise three-dot menu uses a grouped Forge sheet titled Exercise options, without repeating the exercise name. Its title uses the standard sheet-header role and its section headings use the shared section-title role. Log & setup presents Tracking, Add/Edit/View note and Warm-up sets as three side-by-side tiles; Explore groups Previous sessions and Exercise info; Change exercise groups Replace exercise and Mark off-session/Count in session. Existing permissions and availability determine which actions appear, and empty groups are omitted. Remove exercise remains the destructive header action. Labels may wrap with larger text, and the content scrolls when it exceeds the sheet height.
 
 - The Live Workout timer strip uses the light-grey card surface in Light and its elevated dark surface in Dark, so Elapsed and Rest remain grouped visibly against the page.
