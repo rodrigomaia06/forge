@@ -9,7 +9,6 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from '
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 
 import {
-  Button,
   ForgeBackButton,
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
@@ -19,8 +18,10 @@ import {
   ForgeText as Text,
   ForgeTextInput as TextInput,
   HeaderAction,
+  Icon,
   pressedFeedbackSubtle,
 } from '../../components/ui';
+import { resolveForgeControlFill, useForgeControlSurface } from '../../components/ui/ForgeControlSurface';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
@@ -199,41 +200,39 @@ function SessionNoteEffortSection({
   const recorded = setRirText(set);
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>Session note &amp; effort</Text>
-      <View testID="set-session-note-effort-card">
-        <ForgeCard variant="nested" style={styles.sessionCard}>
-          <View style={styles.sessionNoteSection}>
-            <Text style={styles.subsectionLabel}>Comment</Text>
-            {editable ? (
-              <TextInput
-                accessibilityLabel={`Comment for ${setLabel.toLowerCase()}`}
-                value={set.comment || ''}
-                onChangeText={(comment) => onChange({ comment })}
-                onFocus={onTextFocus}
-                onTouchStart={(event) => event.stopPropagation()}
-                multiline
-                scrollEnabled
-                placeholder="Add a comment..."
-                placeholderTextColor={theme.muted}
-                style={styles.commentInput}
-              />
-            ) : (
-              <Text style={styles.recordedComment}>{set.comment || 'No comment recorded'}</Text>
-            )}
-          </View>
-          <View style={styles.sessionDivider} />
-          <View style={styles.sessionEffortSection}>
-            <Text style={styles.subsectionLabel}>Reps in reserve (RIR)</Text>
-            {editable ? (
-              <EffortSelector set={set} onChange={onChange} />
-            ) : (
-              <Text style={styles.recordedValue}>
-                {recorded ? `RIR ${recorded}` : 'No effort recorded'}
-              </Text>
-            )}
-          </View>
-        </ForgeCard>
-      </View>
+      <ForgeCard variant="nested" size="compact" testID="set-session-note-effort-card">
+        <SetDetailsSectionHeader icon="notes" title="Session note & effort" />
+        <View style={styles.sessionNoteSection}>
+          <Text style={styles.subsectionLabel}>Comment</Text>
+          {editable ? (
+            <TextInput
+              accessibilityLabel={`Comment for ${setLabel.toLowerCase()}`}
+              value={set.comment || ''}
+              onChangeText={(comment) => onChange({ comment })}
+              onFocus={onTextFocus}
+              onTouchStart={(event) => event.stopPropagation()}
+              multiline
+              scrollEnabled
+              placeholder="Add a comment..."
+              placeholderTextColor={theme.muted}
+              style={styles.commentInput}
+            />
+          ) : (
+            <Text style={styles.recordedComment}>{set.comment || 'No comment recorded'}</Text>
+          )}
+        </View>
+        <View style={styles.sessionDivider} />
+        <View style={styles.sessionEffortSection}>
+          <Text style={styles.subsectionLabel}>Reps in reserve (RIR)</Text>
+          {editable ? (
+            <EffortSelector set={set} onChange={onChange} />
+          ) : (
+            <Text style={styles.recordedValue}>
+              {recorded ? `RIR ${recorded}` : 'No effort recorded'}
+            </Text>
+          )}
+        </View>
+      </ForgeCard>
     </View>
   );
 }
@@ -309,47 +308,94 @@ function SetKindSection({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>Set kind</Text>
-      {editable ? (
-        <ForgeCard variant="nested" style={styles.setKindCard}>
-          <View style={styles.setKindSummary}>
-            <View style={[styles.typeDot, { backgroundColor: recordedType?.color ?? theme.slate }]} />
-            <Text style={styles.setKindValue}>{value || 'No type'}</Text>
-            <View style={styles.setKindActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Change set kind"
-              onPress={() => { selectionHaptic(); onChange(); }}
-              style={({ pressed }) => [styles.changeKindButton, pressed && pressedFeedbackSubtle]}
-            >
-              <Text style={styles.changeKindText}>Change</Text>
-            </Pressable>
-            {value ? (
-              <Button
-                accessibilityLabel="Clear set kind"
-                label="Clear"
-                variant="outline"
-                tone="destructive"
-                onPress={onClear}
-                style={styles.clearKindButton}
-              />
-            ) : null}
-            </View>
-          </View>
-        </ForgeCard>
-      ) : (
-        <ForgeCard variant="nested" style={styles.recordedCard}>
-          <View style={styles.recordedTypeRow}>
+      <ForgeCard variant="nested" size="compact">
+        <View style={styles.setKindSummary}>
+          <View style={styles.setKindIdentity}>
+            <Text style={styles.subsectionLabel}>Set kind</Text>
+            <View style={styles.setKindDivider} />
             <View
-              style={[
-                styles.typeDot,
-                { backgroundColor: recordedType?.color ?? theme.slate },
-              ]}
+              style={[styles.typeDot, { backgroundColor: recordedType?.color ?? theme.slate }]}
             />
-            <Text style={styles.recordedValue}>{value || 'No type recorded'}</Text>
+            <Text style={styles.setKindValue}>
+              {value || (editable ? 'No type' : 'No type recorded')}
+            </Text>
           </View>
-        </ForgeCard>
-      )}
+          {editable ? (
+            <View style={styles.setKindActions}>
+              <SetKindAction
+                label="Change"
+                accessibilityLabel="Change set kind"
+                onPress={onChange}
+              />
+              {value ? (
+                <SetKindAction
+                  accessibilityLabel="Clear set kind"
+                  label="Clear"
+                  destructive
+                  onPress={onClear}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </ForgeCard>
+    </View>
+  );
+}
+
+function SetKindAction({
+  label,
+  accessibilityLabel,
+  destructive = false,
+  onPress,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  destructive?: boolean;
+  onPress: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const theme = useForgeTheme();
+  const surface = useForgeControlSurface();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={() => {
+        selectionHaptic();
+        onPress();
+      }}
+      style={styles.setKindAction}
+      pressFeedbackStyle={styles.setKindActionFeedback}
+    >
+      <View
+        style={[
+          styles.setKindActionFace,
+          {
+            backgroundColor: destructive
+              ? theme.destructiveSurface
+              : resolveForgeControlFill(theme, surface),
+          },
+          destructive && styles.clearKindFace,
+        ]}
+      >
+        <Text style={[styles.setKindValue, destructive && { color: theme.textDestructive }]}>
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function SetDetailsSectionHeader({ icon, title }: { icon: 'notes' | 'goal'; title: string }) {
+  const theme = useForgeTheme();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.cardHeader}>
+      <Icon name={icon} size={scaleUI(20)} color={theme.slate} />
+      <Text accessibilityRole="header" style={styles.cardHeaderTitle}>
+        {title}
+      </Text>
     </View>
   );
 }
@@ -526,70 +572,73 @@ function TargetsSection({
   // Next-session targets are single values (allow a decimal via comma/period);
   // routine intervals are dash-separated ranges.
   const commaAsDecimal = !isRoutineInterval;
+  const rows = applicableFields.map((kind, index) => (
+    <TargetRow
+      key={kind}
+      paired={!isRoutineInterval}
+      showDivider={isRoutineInterval && index > 0}
+      label={
+        isRoutineInterval
+          ? `${trackingFieldLabel(trackingType, kind)} interval`
+          : trackingFieldLabel(trackingType, kind)
+      }
+      value={targetText(targetList, set, kind, isRoutineInterval)}
+      placeholder={isRoutineInterval ? (kind === 'duration' ? 'e.g. 0:30–1:00' : 'e.g. 8–12') : '—'}
+      unit={kind === 'duration' ? 'mm:ss' : targetUnitLabel(kind)}
+      editable={editable}
+      commaAsDecimal={commaAsDecimal}
+      timeValue={kind === 'duration'}
+      rangeKind={isRoutineInterval ? kind : undefined}
+      // System keyboards chosen by what the field accepts: a single
+      // decimal (kg) or clock value uses the decimal pad, whose `.` is
+      // also the clock separator; a field that takes a `8-10` range
+      // (reps, km, every routine interval) uses the keyboard with `-`.
+      keyboardType={
+        !isRoutineInterval && (kind === 'weight' || kind === 'addedWeight' || kind === 'duration')
+          ? 'decimal-pad'
+          : rangeKeyboardType
+      }
+      accessibilityLabel={`${isRoutineInterval ? 'Routine' : 'Next-time'} ${trackingFieldLabel(trackingType, kind).toLowerCase()} ${isRoutineInterval ? 'interval' : 'target'} for ${setLabel.toLowerCase()}`}
+      onChangeText={(value) =>
+        onChange({
+          ...(isRoutineInterval
+            ? {
+                plannedTargets: updateTargets(
+                  targetList,
+                  set.id,
+                  kind,
+                  value,
+                  commaAsDecimal,
+                  true,
+                ),
+                ...withoutRecordedInterval(set, kind),
+              }
+            : {
+                ...(kind === 'reps'
+                  ? { targetReps: value }
+                  : kind === 'weight' || kind === 'addedWeight'
+                    ? { targetWeight: value }
+                    : {}),
+                targets: updateTargets(targetList, set.id, kind, value, commaAsDecimal),
+              }),
+        })
+      }
+      onFocus={onNumberFocus}
+    />
+  ));
   return (
     <View testID="set-next-session-section" style={[styles.section, styles.targetSection]}>
-      <Text style={styles.sectionLabel}>
-        {isRoutineInterval ? 'Routine interval' : 'Next session target'}
-      </Text>
-      <ForgeCard
-        variant="nested"
-        style={[styles.targetCardGroup, !isRoutineInterval && styles.pairedTargets]}
-      >
-        {applicableFields.map((kind, index) => (
-          <TargetRow
-            key={kind}
-            paired={!isRoutineInterval}
-            showDivider={isRoutineInterval && index > 0}
-            label={
-              isRoutineInterval
-                ? `${trackingFieldLabel(trackingType, kind)} interval`
-                : trackingFieldLabel(trackingType, kind)
-            }
-            value={targetText(targetList, set, kind, isRoutineInterval)}
-            placeholder={isRoutineInterval ? (kind === 'duration' ? 'e.g. 0:30–1:00' : 'e.g. 8–12') : '—'}
-            unit={kind === 'duration' ? 'mm:ss' : targetUnitLabel(kind)}
-            editable={editable}
-            commaAsDecimal={commaAsDecimal}
-            timeValue={kind === 'duration'}
-            rangeKind={isRoutineInterval ? kind : undefined}
-            // System keyboards chosen by what the field accepts: a single
-            // decimal (kg) or clock value uses the decimal pad, whose `.` is
-            // also the clock separator; a field that takes a `8-10` range
-            // (reps, km, every routine interval) uses the keyboard with `-`.
-            keyboardType={
-              !isRoutineInterval && (kind === 'weight' || kind === 'addedWeight' || kind === 'duration')
-                ? 'decimal-pad'
-                : rangeKeyboardType
-            }
-            accessibilityLabel={`${isRoutineInterval ? 'Routine' : 'Next-time'} ${trackingFieldLabel(trackingType, kind).toLowerCase()} ${isRoutineInterval ? 'interval' : 'target'} for ${setLabel.toLowerCase()}`}
-            onChangeText={(value) =>
-              onChange({
-                ...(isRoutineInterval
-                  ? {
-                      plannedTargets: updateTargets(
-                        targetList,
-                        set.id,
-                        kind,
-                        value,
-                        commaAsDecimal,
-                        true,
-                      ),
-                      ...withoutRecordedInterval(set, kind),
-                    }
-                  : {
-                      ...(kind === 'reps'
-                        ? { targetReps: value }
-                        : kind === 'weight' || kind === 'addedWeight'
-                          ? { targetWeight: value }
-                          : {}),
-                      targets: updateTargets(targetList, set.id, kind, value, commaAsDecimal),
-                    }),
-              })
-            }
-            onFocus={onNumberFocus}
-          />
-        ))}
-      </ForgeCard>
+      {isRoutineInterval ? (
+        <>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>Routine interval</Text>
+          <ForgeCard variant="nested" size="compact">{rows}</ForgeCard>
+        </>
+      ) : (
+        <ForgeCard variant="nested" size="compact">
+          <SetDetailsSectionHeader icon="goal" title="Next session target" />
+          <View style={styles.pairedTargets}>{rows}</View>
+        </ForgeCard>
+      )}
     </View>
   );
 }
@@ -769,7 +818,7 @@ function TargetRow({
   }, []);
   const inputFit = targetInputFit(draftValue);
 
-  return (
+  const row = (
     // The row only forwards a tap on its label to the field. It paints no press
     // state: a row-wide tint over the label and field read as a misplaced text
     // selection while the field's own caret and loupe were active. The field
@@ -830,12 +879,17 @@ function TargetRow({
             style={[styles.targetInput, inputFit, paired && styles.pairedTargetInput]}
           />
         ) : (
-          <Text style={styles.targetStaticValue}>{value || placeholder}</Text>
+          <Text style={[styles.targetStaticValue, paired && styles.pairedStaticValue]}>
+            {value || placeholder}
+          </Text>
         )}
         <Text style={styles.targetUnit}>{unit}</Text>
       </View>
     </NativePressable>
   );
+  return paired ? (
+    <ForgeCard variant="nested" size="compact" style={styles.targetFieldCard}>{row}</ForgeCard>
+  ) : row;
 }
 
 /**
@@ -923,17 +977,30 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       borderRadius: scaleUI(7),
       backgroundColor: theme.marker ?? theme.success,
     },
-    recordedCard: { minHeight: scaleUI(56), borderRadius: scaleUI(16), justifyContent: 'center' },
-    recordedTypeRow: { flexDirection: 'row', alignItems: 'center', gap: scaleUI(14), paddingHorizontal: scaleUI(20) },
     recordedValue: { color: theme.ink, ...typeScale.label },
-    setKindCard: { borderRadius: scaleUI(16) },
-    setKindSummary: { minHeight: scaleUI(56), flexDirection: 'row', alignItems: 'center', paddingLeft: scaleUI(16), paddingRight: scaleUI(8), gap: scaleUI(12) },
-    setKindValue: { flex: 1, color: theme.ink, ...typeScale.label },
-    setKindActions: { flexDirection: 'row', alignItems: 'center', gap: scaleUI(6) },
-    changeKindButton: { minWidth: scaleUI(78), minHeight: 44, paddingHorizontal: scaleUI(12), borderRadius: scaleUI(12), borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
-    changeKindText: { color: theme.ink, ...typeScale.label },
-    clearKindButton: { minWidth: scaleUI(68), paddingHorizontal: scaleUI(10), borderRadius: scaleUI(12) },
-    sessionCard: { overflow: 'hidden', borderRadius: scaleUI(16) },
+    setKindSummary: {
+      minHeight: scaleUI(56), flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
+      paddingHorizontal: scaleUI(10), paddingVertical: scaleUI(4), gap: scaleUI(8),
+    },
+    setKindIdentity: {
+      flexGrow: 1, flexShrink: 1, minWidth: scaleUI(142),
+      flexDirection: 'row', alignItems: 'center', gap: scaleUI(8),
+    },
+    setKindDivider: { width: StyleSheet.hairlineWidth, height: scaleUI(20), backgroundColor: theme.divider },
+    setKindValue: { flexShrink: 1, color: theme.ink, ...typeScale.label },
+    setKindActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: scaleUI(6), marginLeft: 'auto' },
+    setKindAction: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingVertical: 5 },
+    setKindActionFace: {
+      minHeight: 34, borderRadius: scaleUI(9), paddingHorizontal: scaleUI(9),
+      alignItems: 'center', justifyContent: 'center',
+    },
+    clearKindFace: { borderWidth: 2, borderColor: theme.textDestructive },
+    setKindActionFeedback: { top: 5, bottom: 5, borderRadius: scaleUI(9) },
+    cardHeader: {
+      flexDirection: 'row', alignItems: 'center', gap: scaleUI(8), paddingHorizontal: scaleUI(14),
+      paddingVertical: scaleUI(10), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider,
+    },
+    cardHeaderTitle: { flex: 1, color: theme.slate, ...typeScale.sectionTitle },
     sessionNoteSection: { padding: scaleUI(14), gap: scaleUI(8) },
     sessionEffortSection: {
       paddingHorizontal: scaleUI(14),
@@ -942,7 +1009,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       gap: scaleUI(10),
     },
     subsectionLabel: { color: theme.slate, ...typeScale.label },
-    sessionDivider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.divider },
+    sessionDivider: { marginHorizontal: scaleUI(14), height: StyleSheet.hairlineWidth, backgroundColor: theme.divider },
     commentInput: {
       height: scaleUI(80),
       paddingHorizontal: scaleUI(12),
@@ -984,18 +1051,17 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     pairedTargets: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: scaleUI(12),
-      padding: scaleUI(12),
+      gap: scaleUI(8),
+      padding: scaleUI(8),
     },
+    targetFieldCard: { flex: 1, minWidth: scaleUI(120) },
     pairedTarget: {
-      flex: 1,
-      minWidth: scaleUI(120),
       minHeight: scaleUI(84),
       flexDirection: 'column',
       alignItems: 'stretch',
       gap: scaleUI(8),
-      paddingHorizontal: 0,
-      paddingVertical: scaleUI(4),
+      paddingHorizontal: scaleUI(12),
+      paddingVertical: scaleUI(10),
     },
     pairedTargetValue: {
       minHeight: 44,
@@ -1004,8 +1070,8 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       borderRadius: scaleUI(12),
       minWidth: 0,
     },
-    pairedTargetInput: { flex: 1, width: 0, minWidth: 0, textAlign: 'left' },
-    targetCardGroup: { overflow: 'hidden', borderRadius: scaleUI(14) },
+    pairedTargetInput: { flex: 1, width: 0, minWidth: 0 },
+    pairedStaticValue: { flex: 1, textAlign: 'center' },
     targetRow: {
       minHeight: Math.max(44, scaleUI(56)),
       minWidth: 0,

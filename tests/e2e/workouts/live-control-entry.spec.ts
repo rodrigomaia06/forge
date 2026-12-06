@@ -95,9 +95,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(sheet.getByRole('button', { name: 'Clear set kind', exact: true })).toBeVisible();
     await sheet.getByRole('radio', { name: 'RIR 2', exact: true }).click();
     const selected = sheet.getByRole('radio', { name: 'RIR 2', exact: true });
-    await expect(selected).toHaveCSS('background-color', appearance === 'light' ? 'rgb(222, 222, 222)' : 'rgb(43, 47, 52)');
+    await expect(selected).toHaveAttribute('aria-checked', 'true');
+    await expect(selected).toHaveCSS('border-top-color', appearance === 'light' ? 'rgb(29, 37, 45)' : 'rgb(250, 250, 250)');
     const comment = sheet.getByRole('textbox', { name: 'Comment for set 1' });
-    await expect(comment).toHaveAttribute('spellcheck', 'false');
+    await expect(comment).toHaveAttribute('spellcheck', 'true');
     await expect(comment).toHaveAttribute('autocomplete', 'off');
     const height = (await comment.boundingBox())!.height;
     const sheetHeight = (await sheet.boundingBox())!.height;

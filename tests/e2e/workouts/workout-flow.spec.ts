@@ -734,10 +734,16 @@ test.describe('Active workout flow', () => {
     await expect(sheet.getByRole('button', { name: 'Close Set 1' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Delete Set 1' })).toBeVisible();
     await expect(page.getByText('Set kind', { exact: true })).toBeVisible();
-    await expect(page.getByText('Session note & effort', { exact: true })).toBeVisible();
+    await expect(sheet.getByTestId('set-session-note-effort-card')
+      .getByRole('heading', { name: 'Session note & effort' })).toBeVisible();
     await expect(page.getByText('Next session target', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Type help' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Next-time target help' })).toHaveCount(0);
+    if (testInfo.project.use.isMobile === true) {
+      await expect(sheet.getByRole('textbox', { name: 'Next-time kg target for set 1' }))
+        .toBeInViewport({ ratio: 1 });
+      await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('set-options-reference.png') });
+    }
 
     await expect(page.getByRole('radiogroup', { name: 'Set type' })).toHaveCount(0);
     const changeKind = sheet.getByRole('button', { name: 'Change set kind' });
@@ -757,9 +763,12 @@ test.describe('Active workout flow', () => {
     await expect(sheet.getByText('Drop Set', { exact: true })).toBeVisible();
     const clearKind = sheet.getByRole('button', { name: 'Clear set kind' });
     await expect(clearKind).toBeVisible();
-    await expect(clearKind).toHaveCSS('background-color', 'rgb(246, 220, 221)');
+    const clearFace = clearKind.getByText('Clear', { exact: true }).locator('..');
+    await expect(clearFace).toHaveCSS('background-color', 'rgb(246, 220, 221)');
+    expect((await clearKind.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await clearFace.boundingBox())?.height).toBeLessThan(44);
     if (testInfo.project.use.isMobile === true) {
-      await page.screenshot({ path: testInfo.outputPath('set-kind-actions-iphone.png') });
+      await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('set-kind-actions-iphone.png') });
     }
     await changeKind.click();
     await expect(sheet.getByRole('button', { name: 'Back to Set 1' })).toBeVisible();
