@@ -1,4 +1,4 @@
-import type { SetMeasurement, SetMeasurementKind, TrackingType, WorkoutSet } from '../../types';
+import type { SetMeasurement, SetMeasurementKind, TrackingType, UnitsPreference, WorkoutSet } from '../../types';
 export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]> = {
   'weight-reps': ['weight', 'reps'], 'bodyweight-reps': ['reps'], 'weighted-bodyweight': ['addedWeight', 'reps'], 'assisted-bodyweight': ['addedWeight', 'reps'], 'reps-only': ['reps'],
   duration: ['duration'], 'duration-weight': ['duration', 'weight'], 'distance-duration': ['distance', 'duration'], 'weight-distance': ['weight', 'distance'],
@@ -9,8 +9,45 @@ export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]>
 export const measurementUnit: Record<SetMeasurementKind, SetMeasurement['unit']> = { reps: 'count', weight: 'kg', addedWeight: 'kg', duration: 'sec', distance: 'km', rpe: 'rpe' };
 export const trackingLabels: Record<SetMeasurementKind, string> = { reps: 'Reps', weight: 'Kg', addedWeight: 'Kg', duration: 'Time', distance: 'KM', rpe: 'RPE',
 };
-export function trackingFieldLabel(type: TrackingType, kind: SetMeasurementKind): string {
-  if (kind === 'addedWeight') return type.startsWith('assisted-bodyweight') ? 'Assisted kg' : 'Added kg';
+const displayFactors = {
+  kg: 1 / 0.45359237,
+  km: 1 / 1.609344,
+};
+
+function displayFactor(kind: SetMeasurementKind, units: UnitsPreference): number {
+  const unit = measurementUnit[kind];
+  return units === 'imperial' && (unit === 'kg' || unit === 'km') ? displayFactors[unit] : 1;
+}
+
+export function displayMeasurementUnit(kind: SetMeasurementKind, units: UnitsPreference): string {
+  const unit = measurementUnit[kind];
+  if (units === 'imperial' && unit === 'kg') return 'lb';
+  if (units === 'imperial' && unit === 'km') return 'mi';
+  return unit;
+}
+
+export function parseDecimalEntry(text: string): number {
+  const decimal = text.trim().replace(',', '.');
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal) ? Number(decimal) : NaN;
+}
+
+export function canonicalMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference): string {
+  const factor = displayFactor(kind, units);
+  const number = parseDecimalEntry(text);
+  return factor !== 1 && Number.isFinite(number) ? String(number / factor) : text;
+}
+
+export function displayMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference): string {
+  const factor = displayFactor(kind, units);
+  const number = parseDecimalEntry(text);
+  return factor !== 1 && Number.isFinite(number) ? String(Number((number * factor).toFixed(3))) : text;
+}
+
+export function trackingFieldLabel(type: TrackingType, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): string {
+  const unit = displayMeasurementUnit(kind, units);
+  if (kind === 'addedWeight') return type.startsWith('assisted-bodyweight') ? `Assisted ${unit}` : `Added ${unit}`;
+  if (units === 'imperial' && kind === 'weight') return 'Lb';
+  if (units === 'imperial' && kind === 'distance') return 'MI';
   return trackingLabels[kind];
 }
 export function measurementsFor(mode: TrackingType | undefined, set: WorkoutSet): SetMeasurement[] {
@@ -35,7 +72,7 @@ export function updateMeasurement(
   text: string,
 ): SetMeasurement[] {
   const existing = measurementsFor(undefined, set).filter((entry) => entry.kind !== kind);
-  const value = kind === 'duration' ? parseDuration(text) : Number(text.replace(',', '.'));
+  const value = kind === 'duration' ? parseDuration(text) : parseDecimalEntry(text);
   return Number.isFinite(value) && text.trim() ? [...existing, { id: `${set.id}-${kind}`, kind, unit: measurementUnit[kind], value }] : existing;
 }
 export function measurementText(set: WorkoutSet, kind: SetMeasurementKind): string { const value = measurementsFor(undefined, set).find((entry) => entry.kind === kind)?.value; return value !== undefined ? String(value) : kind === 'reps' ? set.reps : kind === 'weight' || kind === 'addedWeight' ? set.weight : ''; }
@@ -63,19 +100,28 @@ export function formatDuration(seconds: number): string {
   if (seconds >= 3600) return `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
-export function measurementDisplay(set: WorkoutSet, kind: SetMeasurementKind): string {
+export function measurementDisplay(set: WorkoutSet, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): string {
   const text = measurementText(set, kind);
-  return kind === 'duration' && text ? formatDuration(Number(text)) : text;
+  return kind === 'duration' && text ? formatDuration(Number(text)) : displayMeasurementText(text, kind, units);
 }
 /**
  * A recorded value for compact summaries (the Previous column, previous
  * sessions): distance carries its unit so `5 km × 30:00` never reads as
  * weight × reps; time is already unmistakable as mm:ss.
  */
-export function measurementSummary(set: WorkoutSet, kind: SetMeasurementKind): string {
-  const text = measurementDisplay(set, kind);
-  return kind === 'distance' && text ? `${text} km` : text;
+export function measurementSummary(set: WorkoutSet, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): string {
+  const text = measurementDisplay(set, kind, units);
+  return kind === 'distance' && text ? `${text} ${displayMeasurementUnit(kind, units)}` : text;
 }
+export function previousMeasurementSummary(set: Pick<WorkoutSet, 'previous' | 'previousMeasurements'>, units: UnitsPreference): string {
+  if (!set.previousMeasurements?.length) return set.previous?.trim() ?? '';
+  return set.previousMeasurements.map(({ kind, value }) => {
+    if (kind === 'duration') return formatDuration(value);
+    const text = displayMeasurementText(String(value), kind, units);
+    return kind === 'distance' ? `${text} ${displayMeasurementUnit(kind, units)}` : text;
+  }).join(' × ');
+}
+
 export function trackingModeLabel(mode: TrackingType): string {
   const labels: Record<TrackingType, string> = {
     'weight-reps': 'Weight + reps',
@@ -121,10 +167,15 @@ export function trackingChoices(
  * may only have its distance or only its time); with neither, both are missing.
  */
 export function missingTrackingFields(mode: TrackingType, set: WorkoutSet): SetMeasurementKind[] {
-  const missing = trackingFields[mode].filter((kind) => {
-    const value = measurementText(set, kind);
-    return !value.trim() || !Number.isFinite(Number(value.replace(',', '.')));
-  });
-  if (mode === 'distance-duration' && missing.length < trackingFields[mode].length) return [];
+  const fields = trackingFields[mode];
+  const missing = fields.filter((kind) => !isValidMeasurementValue(kind, parseDecimalEntry(measurementText(set, kind))));
+  if (mode === 'distance-duration' && missing.length < fields.length) {
+    return missing.filter((kind) => Boolean(measurementText(set, kind).trim()));
+  }
   return missing;
+}
+
+export function isValidMeasurementValue(kind: SetMeasurementKind, value: number): boolean {
+  return Number.isFinite(value) && value >= 0 &&
+    (value > 0 || (kind !== 'reps' && kind !== 'duration' && kind !== 'distance'));
 }

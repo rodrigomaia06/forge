@@ -1,8 +1,9 @@
 import { useSetRowLayout } from './useSetRowLayout';
 import { ForgePressable as Pressable, centeredPressFeedback } from '../../components/ui/ForgePressable';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { ForgeNumericRangeInput, ForgeText as Text, ForgeTextInput as TextInput } from '../../components/ui';
+import { useSettings } from '../../state/SettingsContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
@@ -12,6 +13,7 @@ import { errorHaptic } from './activeWorkoutFeedback';
 import { CompletionCheck, SplitCompletionCheck } from './CompletionCheck';
 import type { SetRowProps } from './activeWorkoutTypes';
 import {
+  canonicalMeasurementText, displayMeasurementText, previousMeasurementSummary,
   missingTrackingFields,
   formatDuration,
   parseDuration,
@@ -43,6 +45,7 @@ export function SetRow({
   setTargetMode = 'next-session',
 }: SetRowProps) {
   const theme = useForgeTheme();
+  const { preferences: { units } } = useSettings();
   const styles = useThemedStyles(createStyles);
   const weightInvalidProgress = useRef(new Animated.Value(0)).current;
   const repsInvalidProgress = useRef(new Animated.Value(0)).current;
@@ -52,7 +55,7 @@ export function SetRow({
   const [routineRangeDrafts, setRoutineRangeDrafts] = useState<Partial<Record<import('../../types').SetMeasurementKind, string>>>({});
   const [focusedInputs, setFocusedInputs] = useState<Partial<Record<import('../../types').SetMeasurementKind, boolean>>>({});
   const { stacked, onLayout, probe } = useSetRowLayout(trackingFields[trackingType].length, showPrevious);
-  const previous = set.previous || '—';
+  const previous = previousMeasurementSummary(set, units) || '—';
   const badgeLayout = useSetNumberBadgeLayout();
 
   useEffect(
@@ -185,7 +188,7 @@ export function SetRow({
       ) : null}
       {trackingFields[trackingType].map((kind) => {
         const allowsRange = setTargetMode === 'routine' && (kind === 'reps' || kind === 'duration' || kind === 'distance');
-        const planned = plannedIntervalText(set, kind) || (allowsRange ? recordedIntervalText(set, kind) : '');
+        const planned = plannedIntervalText(set, kind, units) || (allowsRange ? recordedIntervalText(set, kind, units) : '');
         // Prefer the raw legacy string so a decimal being typed ("9.5", "9,5")
         // is preserved as-is; formatting through the parsed number would drop a
         // trailing separator mid-entry. Fall back to the structured value only
@@ -194,7 +197,7 @@ export function SetRow({
         const storedValue =
           kind === 'duration' && !allowsRange && measurementText(set, kind)
             ? formatDuration(Number(measurementText(set, kind)))
-            : allowsRange ? planned : legacyRaw && legacyRaw.length ? legacyRaw : measurementText(set, kind);
+            : allowsRange ? planned : displayMeasurementText(legacyRaw || measurementText(set, kind), kind, units);
         const draftValue = routineRangeDrafts[kind];
         const value = draftValue !== undefined ? draftValue : storedValue;
         // Every set field keeps its normal neutral box. A live empty field is
@@ -208,7 +211,7 @@ export function SetRow({
             const draft = rangeEntryText(text, kind);
             setRoutineRangeDrafts((current) => ({ ...current, [kind]: draft }));
             onChange({
-              plannedTargets: updateRoutineRangeTargets(set.plannedTargets, set.id, kind, draft),
+              plannedTargets: updateRoutineRangeTargets(set.plannedTargets, set.id, kind, draft, units),
               ...withoutRecordedInterval(set, kind),
             });
             return;
@@ -217,26 +220,27 @@ export function SetRow({
             text = text.replace(/[,.]/g, ':').replace(/[^0-9:]/g, '');
           }
           setRoutineRangeDrafts((current) => ({ ...current, [kind]: text }));
+          const canonical = canonicalMeasurementText(text, kind, units);
           onChange({
             // Legacy rows still read weight/reps when their structured entry
             // is absent. Use the incoming text—not the previous rendered
             // value—so deleting the final digit persists an actual empty
             // legacy field instead of resurrecting that digit on rerender.
             ...(kind === 'reps'
-              ? { reps: text }
+              ? { reps: canonical }
               : kind === 'weight' || kind === 'addedWeight'
-                ? { weight: text }
+                ? { weight: canonical }
                 : {}),
-            measurements: updateMeasurement(set, kind, text),
+            measurements: updateMeasurement(set, kind, canonical),
           });
         };
         return (
           <View key={kind} style={stacked ? styles.stackedField : undefined}>
-            {stacked ? <Text style={styles.fieldLabel}>{trackingFieldLabel(trackingType, kind)}</Text> : null}
+            {stacked ? <Text style={styles.fieldLabel}>{trackingFieldLabel(trackingType, kind, units)}</Text> : null}
             {allowsRange ? (
               <ForgeNumericRangeInput
                 lockCursorToEnd
-                accessibilityLabel={`${trackingFieldLabel(trackingType, kind)} for set ${index + 1}${planned ? `, routine interval ${planned}` : ''}`}
+                accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units)} for set ${index + 1}${planned ? `, routine interval ${planned}` : ''}`}
                 value={value}
                 onChangeText={writeMeasurement}
                 onTouchStart={onInputTouchStart}
@@ -273,7 +277,7 @@ export function SetRow({
               />
             ) : (
               <AnimatedTextInput
-              accessibilityLabel={`${trackingFieldLabel(trackingType, kind)} for set ${index + 1}${planned ? `, routine interval ${planned}` : ''}`}
+              accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units)} for set ${index + 1}${planned ? `, routine interval ${planned}` : ''}`}
               value={value}
               lockCursorToEnd
               onChangeText={writeMeasurement}
@@ -294,6 +298,7 @@ export function SetRow({
               }}
               inputMode="decimal"
               keyboardType="decimal-pad"
+              returnKeyType="done"
               selectTextOnFocus={false}
               placeholder={planned || '—'}
               placeholderTextColor={theme.textDisabled}
@@ -347,8 +352,9 @@ function updateRoutineRangeTargets(
   setId: string,
   kind: import('../../types').SetMeasurementKind,
   text: string,
+  units: import('../../types').UnitsPreference,
 ): NonNullable<import('../../types').WorkoutSet['plannedTargets']> {
-  const values = rangeEntryValues(text, kind);
+  const values = rangeEntryValues(text, kind, units);
   const retained = (targets ?? []).filter((target) => target.kind !== kind);
   if (!values.length) return retained;
   return [
@@ -364,10 +370,10 @@ function updateRoutineRangeTargets(
 }
 
 
-function plannedIntervalText(set: import('../../types').WorkoutSet, kind: import('../../types').SetMeasurementKind): string {
+function plannedIntervalText(set: import('../../types').WorkoutSet, kind: import('../../types').SetMeasurementKind, units: import('../../types').UnitsPreference): string {
   const target = set.plannedTargets?.find((item) => item.kind === kind);
   if (target?.minValue === undefined) return '';
-  return formatRangeEntry(kind, target.minValue, target.maxValue);
+  return formatRangeEntry(kind, target.minValue, target.maxValue, units);
 }
 
 const createStyles = (theme: import('../../types').ForgeTheme) => {
@@ -432,6 +438,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  checkPressable: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  checkPressable: { width: Platform.OS === 'android' ? 48 : 44, minHeight: Platform.OS === 'android' ? 48 : 44, alignItems: 'center', justifyContent: 'center' },
   });
 };

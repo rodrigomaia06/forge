@@ -15,6 +15,7 @@ export interface WorkoutSet {
   weight: string;
   reps: string;
   previous?: string;
+  previousMeasurements?: SetMeasurement[];
   targetWeight?: string;
   targetReps?: string;
   tag?: string;
@@ -119,6 +120,7 @@ export interface WorkoutSetInput {
   weight?: string;
   reps?: string;
   previous?: string;
+  previousMeasurements?: SetMeasurement[];
   targetWeight?: string;
   targetReps?: string;
   targets?: SetTarget[];

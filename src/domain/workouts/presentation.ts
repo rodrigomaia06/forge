@@ -28,7 +28,7 @@ export function countWorkoutSets(workout: Pick<Workout, 'exercises'>): number {
 export function getWorkoutTypePresentation(
   type: string,
   workoutTypes: WorkoutTypePreference[],
-  theme: ForgeTheme,
+  theme: Pick<ForgeTheme, 'muted'>,
   backgroundOpacity: number,
 ): { icon: IconName; color: string; background: string } {
   const normalizedType = type.trim().toLowerCase();

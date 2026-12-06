@@ -18,17 +18,21 @@ import {
   ForgeText as Text,
   ForgeTextInput as TextInput,
   HeaderAction,
+  HeaderActionGroup,
   Icon,
+  joinedHeaderAction,
   pressedFeedbackSubtle,
 } from '../../components/ui';
 import { resolveForgeControlFill, useForgeControlSurface } from '../../components/ui/ForgeControlSurface';
+import { useSettings } from '../../state/SettingsContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
-import type { SetMeasurementKind, TrackingType, WorkoutSet, WorkoutSetChanges } from '../../types';
+import type { SetMeasurementKind, TrackingType, UnitsPreference, WorkoutSet, WorkoutSetChanges } from '../../types';
 import { selectionHaptic } from './activeWorkoutFeedback';
 import {
+  canonicalMeasurementText, displayMeasurementText, displayMeasurementUnit, parseDecimalEntry,
   formatDuration,
   parseDuration,
   measurementText,
@@ -47,6 +51,7 @@ interface SetDetailsCardProps {
   set: WorkoutSet;
   index: number;
   onChange: (changes: WorkoutSetChanges) => void;
+  onDuplicate?: () => void;
   onDelete: () => void;
   onDone: () => void;
   editable?: boolean;
@@ -62,6 +67,7 @@ export function SetDetailsCard({
   index,
   onChange,
   onDelete,
+  onDuplicate,
   onDone,
   editable = true,
   trackingType = 'weight-reps',
@@ -118,8 +124,32 @@ export function SetDetailsCard({
                 onClose={closeSheet}
                 closeAccessibilityLabel={editable ? `Close ${setLabel}` : `Close ${setLabel} details`}
                 closePosition={editable ? 'left' : 'right'}
-                trailing={
-                  editable ? (
+                titleInset={onDuplicate ? 96 : undefined}
+                trailing={editable ? (
+                  onDuplicate ? (
+                    <HeaderActionGroup>
+                      <HeaderAction
+                        accessibilityLabel="Duplicate set"
+                        icon="duplicate"
+                        iconOnly
+                        variant="ghost"
+                        style={joinedHeaderAction}
+                        onPress={() => {
+                          closeSheet();
+                          onDuplicate();
+                        }}
+                      />
+                      <HeaderAction
+                        accessibilityLabel={`Delete ${setLabel}`}
+                        icon="trash"
+                        iconOnly
+                        variant="ghost"
+                        style={joinedHeaderAction}
+                        tone="destructive"
+                        onPress={onDelete}
+                      />
+                    </HeaderActionGroup>
+                  ) : (
                     <HeaderAction
                       accessibilityLabel={`Delete ${setLabel}`}
                       icon="trash"
@@ -127,8 +157,8 @@ export function SetDetailsCard({
                       tone="destructive"
                       onPress={onDelete}
                     />
-                  ) : undefined
-                }
+                  )
+                ) : undefined}
               />
               <ForgeSheetScrollView
                 ref={detailsScrollRef}
@@ -564,6 +594,7 @@ function TargetsSection({
   onNumberFocus: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { preferences: { units } } = useSettings();
   const isRoutineInterval = mode === 'routine';
   const applicableFields = isRoutineInterval
     ? trackingFields[trackingType].filter((kind) => kind !== 'weight' && kind !== 'addedWeight')
@@ -579,12 +610,12 @@ function TargetsSection({
       showDivider={isRoutineInterval && index > 0}
       label={
         isRoutineInterval
-          ? `${trackingFieldLabel(trackingType, kind)} interval`
-          : trackingFieldLabel(trackingType, kind)
+          ? `${trackingFieldLabel(trackingType, kind, units)} interval`
+          : trackingFieldLabel(trackingType, kind, units)
       }
-      value={targetText(targetList, set, kind, isRoutineInterval)}
+      value={targetText(targetList, set, kind, isRoutineInterval, units)}
       placeholder={isRoutineInterval ? (kind === 'duration' ? 'e.g. 0:30–1:00' : 'e.g. 8–12') : '—'}
-      unit={kind === 'duration' ? 'mm:ss' : targetUnitLabel(kind)}
+      unit={kind === 'duration' ? 'mm:ss' : targetUnitLabel(kind, units)}
       editable={editable}
       commaAsDecimal={commaAsDecimal}
       timeValue={kind === 'duration'}
@@ -594,11 +625,11 @@ function TargetsSection({
       // also the clock separator; a field that takes a `8-10` range
       // (reps, km, every routine interval) uses the keyboard with `-`.
       keyboardType={
-        !isRoutineInterval && (kind === 'weight' || kind === 'addedWeight' || kind === 'duration')
+        !isRoutineInterval
           ? 'decimal-pad'
           : rangeKeyboardType
       }
-      accessibilityLabel={`${isRoutineInterval ? 'Routine' : 'Next-time'} ${trackingFieldLabel(trackingType, kind).toLowerCase()} ${isRoutineInterval ? 'interval' : 'target'} for ${setLabel.toLowerCase()}`}
+      accessibilityLabel={`${isRoutineInterval ? 'Routine' : 'Next-time'} ${trackingFieldLabel(trackingType, kind, units).toLowerCase()} ${isRoutineInterval ? 'interval' : 'target'} for ${setLabel.toLowerCase()}`}
       onChangeText={(value) =>
         onChange({
           ...(isRoutineInterval
@@ -610,16 +641,17 @@ function TargetsSection({
                   value,
                   commaAsDecimal,
                   true,
+                  units,
                 ),
                 ...withoutRecordedInterval(set, kind),
               }
             : {
                 ...(kind === 'reps'
-                  ? { targetReps: value }
+                  ? { targetReps: canonicalMeasurementText(value, kind, units) }
                   : kind === 'weight' || kind === 'addedWeight'
-                    ? { targetWeight: value }
+                    ? { targetWeight: canonicalMeasurementText(value, kind, units) }
                     : {}),
-                targets: updateTargets(targetList, set.id, kind, value, commaAsDecimal),
+                targets: updateTargets(targetList, set.id, kind, value, commaAsDecimal, false, units),
               }),
         })
       }
@@ -648,6 +680,7 @@ function targetText(
   set: WorkoutSet,
   kind: SetMeasurementKind,
   isRoutineInterval: boolean,
+  units: UnitsPreference,
 ): string {
   const target = targets?.find((item) => item.kind === kind);
   // The user's decimal separator lives on in the raw legacy string (written
@@ -660,20 +693,23 @@ function targetText(
         ? set.targetWeight
         : undefined;
   if (target?.minValue !== undefined) {
-    if (isRoutineInterval) return formatRangeEntry(kind, target.minValue, target.maxValue);
+    if (isRoutineInterval) return formatRangeEntry(kind, target.minValue, target.maxValue, units);
     if (kind === 'duration')
       return formatTargetValues(target.minValue, target.maxValue, '.', true);
+    if (units === 'imperial' && (kind === 'weight' || kind === 'addedWeight' || kind === 'distance')) {
+      return formatRangeEntry(kind, target.minValue, target.maxValue, units);
+    }
     return formatTargetValues(
       target.minValue,
       target.maxValue,
       isRoutineInterval ? '.' : decimalSeparatorOf(legacyRaw),
     );
   }
-  if (isRoutineInterval) return recordedIntervalText(set, kind);
-  return legacyRaw ?? '';
+  if (isRoutineInterval) return recordedIntervalText(set, kind, units);
+  return displayMeasurementText(legacyRaw ?? '', kind, units);
 }
-function targetUnitLabel(kind: SetMeasurementKind): string {
-  return kind === 'reps' ? 'reps' : measurementUnit[kind];
+function targetUnitLabel(kind: SetMeasurementKind, units: UnitsPreference): string {
+  return kind === 'reps' ? 'reps' : displayMeasurementUnit(kind, units);
 }
 function updateTargets(
   targets: WorkoutSet['targets'] | undefined,
@@ -682,12 +718,14 @@ function updateTargets(
   text: string,
   commaAsDecimal: boolean,
   routineInterval = false,
+  units: UnitsPreference = 'metric',
 ): NonNullable<WorkoutSet['targets']> {
   const values = routineInterval
-    ? rangeEntryValues(text, kind)
-    : targetValues(text, commaAsDecimal, commaAsDecimal && kind === 'duration');
+    ? rangeEntryValues(text, kind, units)
+    : targetValues(text, commaAsDecimal, kind === 'duration')
+        .map((value) => parseDecimalEntry(canonicalMeasurementText(String(value), kind, units)));
   const retained = (targets ?? []).filter((target) => target.kind !== kind);
-  if (!values.length) return retained;
+  if (!values.length || values.some((value) => !Number.isFinite(value) || value < 0)) return retained;
   return [
     ...retained,
     {
@@ -867,7 +905,6 @@ function TargetRow({
               // format after leaving the field (for example `8–12`).
               draftValueRef.current = canonicalValue;
               setDraftValue(canonicalValue);
-              onChangeText(rawValue);
             }}
             onTouchStart={(event) => event.stopPropagation()}
             focusRequest={focusRequest}

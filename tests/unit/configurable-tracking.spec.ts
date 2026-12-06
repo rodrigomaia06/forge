@@ -185,7 +185,8 @@ for (const side of [false, true])
   });
 test('history matches mode and occurrence', () => {
   const first = exercise();
-  const second = { ...exercise(), id: 'second', sets: [{ ...exercise().sets[0], weight: '80' }] };
+  first.sets[0].completed = true;
+  const second = { ...exercise(), id: 'second', sets: [{ ...first.sets[0], weight: '80' }] };
   const timed = { ...exercise(), id: 'timed', trackingOverride: 'duration-weight' as const };
   const result = exercisesWithAddedPrevious(
     [first, second, timed],

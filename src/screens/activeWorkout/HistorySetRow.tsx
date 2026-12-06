@@ -1,3 +1,4 @@
+import { useSettings } from '../../state/SettingsContext';
 import { useSetRowLayout } from './useSetRowLayout';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React from 'react';
@@ -7,6 +8,7 @@ import { ForgeText as Text } from '../../components/ui';
 import { formatRangeEntry } from '../../domain/workouts/rangeEntry';
 import {
   measurementDisplay,
+  previousMeasurementSummary,
   measurementText,
   trackingFieldLabel,
   trackingFields,
@@ -44,18 +46,19 @@ export function HistorySetRow({
   onOpenDetails: () => void;
 }) {
   const theme = useForgeTheme();
+  const { preferences: { units } } = useSettings();
   const styles = useThemedStyles(createStyles);
   const { stacked, onLayout, probe } = useSetRowLayout(trackingFields[trackingType].length, showPrevious);
   const badgeLayout = useSetNumberBadgeLayout();
   const formatTarget = (item: NonNullable<WorkoutSet['plannedTargets']>[number]): string => {
     const lower = item.minValue ?? item.maxValue;
-    return lower === undefined ? '' : formatRangeEntry(item.kind, lower, item.maxValue);
+    return lower === undefined ? '' : formatRangeEntry(item.kind, lower, item.maxValue, units);
   };
   // A recorded value wins; otherwise show the set's planned target (routines
   // have targets, not recordings) and fall back to a clean dash rather than a
   // wrapping "Not recorded" inside the narrow value box.
   const valueFor = (kind: SetMeasurementKind): string => {
-    const recorded = measurementDisplay(set, kind);
+    const recorded = measurementDisplay(set, kind, units);
     if (recorded) return recorded;
     const targetForKind =
       set.plannedTargets?.find((item) => item.kind === kind) ??
@@ -94,13 +97,13 @@ export function HistorySetRow({
           style={[styles.previousColumn, stacked && styles.stackedPrevious]}
           textStyle={[styles.previous, stacked && styles.stackedPreviousText]}
         >
-          {`${stacked ? 'Previous: ' : ''}${set.previous?.trim() || 'Not recorded'}`}
+          {`${stacked ? 'Previous: ' : ''}${previousMeasurementSummary(set, units) || 'Not recorded'}`}
         </PreviousValueText>
       ) : null}
       {trackingFields[trackingType].map((kind) => (
         <View
           key={kind}
-          accessibilityLabel={trackingFieldLabel(trackingType, kind)}
+          accessibilityLabel={trackingFieldLabel(trackingType, kind, units)}
           style={[
             styles.value,
             !showPrevious && styles.flexibleValue,
@@ -109,7 +112,7 @@ export function HistorySetRow({
             compact && { borderWidth: 0, backgroundColor: 'transparent' },
           ]}
         >
-          {stacked ? <Text style={styles.valueText}>{trackingFieldLabel(trackingType, kind)}</Text> : null}
+          {stacked ? <Text style={styles.valueText}>{trackingFieldLabel(trackingType, kind, units)}</Text> : null}
           <Text style={styles.valueText}>
             {valueFor(kind)}
           </Text>

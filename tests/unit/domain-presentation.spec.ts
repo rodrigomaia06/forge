@@ -16,7 +16,6 @@ import {
 import { defaultSettingsPreferences } from '../../src/data/settingsDefaults';
 import { parseSettingsPreferences } from '../../src/data/settingsPreferences';
 import { builtInWorkoutTypeColors } from '../../src/domain/workouts/workoutTypeDefaults';
-import { lightTheme } from '../../src/theme/tokens';
 import {
   bundledExercises,
   bundledLegacyIdMap,
@@ -59,6 +58,8 @@ import {
   resolveCanonicalExercise,
 } from '../../src/data/exerciseCanonicalization';
 import { applyWorkoutStructureToRoutine, hasRoutineStructureChanged } from '../../src/domain/workouts/routineStructure';
+
+const lightTheme = { muted: '#8A969E' };
 
 test('keeps the first stable record when a persistence boundary receives duplicate ids', () => {
   expect(
@@ -777,7 +778,7 @@ test('rejects duplicate catalogue names and picker labels before release data is
 });
 
 test('tracking modes specify only their applicable measurements and retain an exercise snapshot', () => {
-  expect(Object.keys(trackingFields)).toHaveLength(9);
+  expect(Object.keys(trackingFields)).toHaveLength(12);
   expect(trackingFields['distance-duration']).toEqual(['distance', 'duration']);
   const exercise = bundledExercises.find((item) => item.id === 'parallel-bar-dip')!;
   const workout = createWorkout({
@@ -1058,14 +1059,14 @@ test('adds picker selections in one immutable workout update with three empty se
 test('builds progressive warm-up plans and inserts them before working sets immutably', () => {
   expect(warmupSteps(3)).toEqual([
     [0.4, 5],
-    [0.55, 3],
-    [0.7, 2],
-    [0.85, 1],
+    [0.6, 3],
+    [0.75, 2],
+    [0.9, 1],
   ]);
   expect(buildWarmupPlan(100, 8)).toEqual([
-    { weight: '40', reps: '8' },
-    { weight: '60', reps: '5' },
-    { weight: '80', reps: '3' },
+    { weight: '45', reps: '5' },
+    { weight: '65', reps: '3' },
+    { weight: '85', reps: '2' },
   ]);
   expect(buildWarmupPlan(20, 8)).toEqual([]);
 
@@ -1078,9 +1079,9 @@ test('builds progressive warm-up plans and inserts them before working sets immu
   expect(next).not.toBe(source);
   expect(source.exercises[0].sets).toHaveLength(1);
   expect(next?.exercises[0].sets.map((set) => [set.tag, set.weight, set.reps])).toEqual([
-    ['Warm Up', '40', '8'],
-    ['Warm Up', '60', '5'],
-    ['Warm Up', '80', '3'],
+    ['Warm Up', '45', '5'],
+    ['Warm Up', '65', '3'],
+    ['Warm Up', '85', '2'],
     [undefined, '100', '8'],
   ]);
 

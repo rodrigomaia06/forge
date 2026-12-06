@@ -21,9 +21,11 @@ function renderRow(props: Record<string, unknown>) {
     '../../domain/exercises/tracking': {
       measurementDisplay: (set: any, kind: string) => set[kind] ?? '',
       measurementText: (set: any, kind: string) => set[kind] ?? '',
+      previousMeasurementSummary: (set: any) => set.previous?.trim() ?? '',
       trackingFieldLabel: (_tracking: string, kind: string) => kind,
       trackingFields: { 'weight-reps': ['weight', 'reps'], reps: ['reps'] },
     },
+    '../../state/SettingsContext': { useSettings: () => ({ preferences: { units: 'metric' } }) },
     '../../domain/workouts/rangeEntry': {
       formatRangeEntry: (_kind: string, min: number, max?: number) =>
         max !== undefined && max !== min ? `${min}–${max}` : String(min),
