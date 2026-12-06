@@ -52,7 +52,7 @@ import { useFocusedSetKeyboardLift } from './activeWorkout/useFocusedSetKeyboard
 import { calendarDateKey } from '../domain/workouts/calendarDate';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
 import { withPreviousRefreshed } from '../domain/workouts/nextSessionTargets';
-import { recordRestTimerSample } from '../state/workoutMutations';
+import { duplicateWorkoutSet, hasWorkToPreserve, recordRestTimerSample, replaceWorkoutExercise } from '../state/workoutMutations';
 import { useSynchronizedNow } from '../domain/rest/synchronizedClock';
 
 type ActiveWorkoutScreenProps = RootTabScreenProps<'ActiveWorkout'>;
@@ -63,6 +63,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const reducedMotion = useForgeReducedMotion();
   const dockScrollInset = useForgeDockScrollInset();
   const currentWorkout = useActiveWorkout();
+  const liveWorkoutRef = useRef(currentWorkout);
+  liveWorkoutRef.current = currentWorkout;
   const [finishSnapshot, setFinishSnapshot] = useState<Workout | null>(null);
   const activeWorkout = currentWorkout ?? finishSnapshot;
   const {
@@ -77,6 +79,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     toggleSet,
     updateActiveWorkout,
     cancelWorkout,
+    activeSaveError,
+    retryActiveSave,
     finishWorkout,
     completedWorkouts,
   } = useWorkouts();
@@ -92,6 +96,18 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const directFinishLocked = useRef(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [replacingExerciseId, setReplacingExerciseId] = useState<string | null>(null);
+  const [replacementPickerClosing, setReplacementPickerClosing] = useState(false);
+  const [pendingReplacement, setPendingReplacement] = useState<{
+    exerciseId: string;
+    replacement: import('../data/exerciseCatalog').ExerciseCatalogItem;
+  } | null>(null);
+  const [deletedSet, setDeletedSet] = useState<{
+    workoutId: string;
+    exercise: WorkoutExercise;
+    index: number;
+    exerciseIndex: number;
+  } | null>(null);
+  const discarding = useRef(false);
   const [addExerciseSession, setAddExerciseSession] = useState(0);
   const [headerElevated, setHeaderElevated] = useState(false);
   const { preferences } = useSettings();
@@ -192,6 +208,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     if (route.params?.openAddExercises === 'open') return;
     setSheetOpen(false);
     setReplacingExerciseId(null);
+    setPendingReplacement(null);
+    setDeletedSet(null);
   }, [activeWorkoutId, route.params?.openAddExercises]);
   const adjustRestTimer = (amount: number): void => {
     lightHaptic();
@@ -251,24 +269,71 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     },
     [addExercises, reducedMotion],
   );
-  const replaceExercise = useCallback((exercises: import('../data/exerciseCatalog').ExerciseCatalogItem[]) => {
-    const replacement = exercises[0];
-    const exerciseId = replacingExerciseId;
-    if (!replacement || !exerciseId) return;
+  const applyReplacement = (exerciseId: string, replacement: import('../data/exerciseCatalog').ExerciseCatalogItem) => {
     updateActiveWorkout((current) => ({
       ...current,
-      // The replacement is a different movement, so its "previous" comes
-      // from its own history rather than the replaced exercise's.
-      exercises: withPreviousRefreshed(current.exercises.map((exercise) => exercise.id === exerciseId ? {
-        ...exercise,
-        exerciseId: replacement.id,
-        name: replacement.name,
-        trackingType: replacement.trackingType,
-        exerciseSnapshot: createExerciseSnapshot(replacement),
-      } : exercise), exerciseId, completedWorkouts),
+      exercises: withPreviousRefreshed(current.exercises.map((exercise) => exercise.id === exerciseId
+        ? replaceWorkoutExercise(exercise, {
+            exerciseId: replacement.id,
+            name: replacement.name,
+            trackingType: replacement.trackingType,
+            exerciseSnapshot: createExerciseSnapshot(replacement),
+          })
+        : exercise), exerciseId, completedWorkouts),
     }));
+  };
+
+  const replaceExercise = (exercises: import('../data/exerciseCatalog').ExerciseCatalogItem[]) => {
+    const replacement = exercises[0];
+    const exercise = currentWorkout?.exercises.find((item) => item.id === replacingExerciseId);
     setReplacingExerciseId(null);
-  }, [completedWorkouts, replacingExerciseId, updateActiveWorkout]);
+    if (!replacement || !exercise || replacement.id === exercise.exerciseId) return;
+    if (hasWorkToPreserve(exercise)) {
+      setReplacementPickerClosing(true);
+      setPendingReplacement({ exerciseId: exercise.id, replacement });
+    } else {
+      applyReplacement(exercise.id, replacement);
+    }
+  };
+
+  const deleteSetWithUndo = useCallback((exerciseId: string, setId: string) => {
+    const workout = liveWorkoutRef.current;
+    if (!workout) return;
+    const exerciseIndex = workout.exercises.findIndex((item) => item.id === exerciseId);
+    const exercise = workout.exercises[exerciseIndex];
+    const index = exercise?.sets.findIndex((set) => set.id === setId) ?? -1;
+    if (!exercise || index < 0) return;
+    setDeletedSet({ workoutId: workout.id, exercise, index, exerciseIndex });
+    removeSet(exerciseId, setId);
+  }, [removeSet]);
+
+  const undoDeleteSet = () => {
+    if (!deletedSet) return;
+    const { workoutId, exercise, index, exerciseIndex } = deletedSet;
+    const set = exercise.sets[index];
+    updateActiveWorkout((current) => {
+      if (current.id !== workoutId) return current;
+      if (!current.exercises.some((item) => item.id === exercise.id)) {
+        const exercises = [...current.exercises];
+        exercises.splice(exerciseIndex, 0, { ...exercise, sets: [set] });
+        return { ...current, exercises };
+      }
+      return {
+        ...current,
+        exercises: current.exercises.map((item) => {
+          if (item.id !== exercise.id || item.sets.some((entry) => entry.id === set.id)) return item;
+          const sets = [...item.sets];
+          sets.splice(index, 0, set);
+          return { ...item, sets };
+        }),
+      };
+    });
+    setDeletedSet(null);
+  };
+
+  const duplicateSet = useCallback((exerciseId: string, setId: string) => {
+    updateActiveWorkout((workout) => duplicateWorkoutSet(workout, exerciseId, setId));
+  }, [updateActiveWorkout]);
   const returnToDashboard = (finished: Workout | null): void =>
     navigation.navigate(
       'Dashboard',
@@ -350,9 +415,15 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     }
   };
 
-  const discardWorkout = (): void => {
-    cancelWorkout();
-    returnToDashboard(null);
+  const discardWorkout = async (): Promise<void> => {
+    if (discarding.current) return;
+    discarding.current = true;
+    try {
+      if (await cancelWorkout()) returnToDashboard(null);
+      else setFinishError('The workout could not be discarded. Try again.');
+    } finally {
+      discarding.current = false;
+    }
   };
   // A workout the user opened but never logged into — whether blank or started
   // from a routine (which pre-fills empty exercises) — has nothing to lose, so
@@ -374,7 +445,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const handleCancel = (): void => {
     if (finishSnapshot || directFinishLocked.current) return;
     if (workoutUntouched) {
-      discardWorkout();
+      void discardWorkout();
       return;
     }
     setDiscardConfirmationOpen(true);
@@ -422,6 +493,21 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
             {finishError}
           </Text>
         ) : null}
+        {activeSaveError ? (
+          <View style={{ paddingHorizontal: 12 }}>
+            <Text accessibilityRole="alert" style={{ color: theme.textDestructive }}>
+              Recent workout changes could not be saved.
+            </Text>
+            <Button label="Retry saving workout" variant="ghost" onPress={() => void retryActiveSave()} />
+          </View>
+        ) : null}
+        {deletedSet ? (
+          <Button
+            label="Undo set deletion"
+            variant="ghost"
+            onPress={undoDeleteSet}
+          />
+        ) : null}
         <View testID="workout-timer-strip" style={styles.elapsedPanel}>
         <Pressable
           accessibilityRole="button"
@@ -456,7 +542,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         contentTitle={contentTitle}
         workout={activeWorkout}
         addSet={addSet}
-        removeSet={removeSet}
+        removeSet={deleteSetWithUndo}
+        duplicateSet={duplicateSet}
         removeExercise={removeExercise}
         updateExercise={updateExercise}
         addWarmupSets={addWarmupSets}
@@ -488,6 +575,19 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         selectionLimit={1}
         onClose={() => setReplacingExerciseId(null)}
         onSubmit={replaceExercise}
+        onClosed={() => setReplacementPickerClosing(false)}
+      />
+      <ForgeConfirmationDialog
+        visible={pendingReplacement !== null && !replacementPickerClosing}
+        title="Replace exercise?"
+        message="This clears the original exercise’s sets, targets and note. Keep the exercise if you want to save its recorded work."
+        cancelLabel="Keep exercise"
+        confirmLabel="Replace and clear"
+        onCancel={() => setPendingReplacement(null)}
+        onConfirm={() => {
+          if (pendingReplacement) applyReplacement(pendingReplacement.exerciseId, pendingReplacement.replacement);
+          setPendingReplacement(null);
+        }}
       />
       <WorkoutDurationSheet
         visible={durationSheetOpen}
@@ -530,7 +630,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         onCancel={() => setDiscardConfirmationOpen(false)}
         onConfirm={() => {
           setDiscardConfirmationOpen(false);
-          discardWorkout();
+          void discardWorkout();
         }}
         testID="discard-live-workout-confirmation"
       />
@@ -614,6 +714,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
   workout,
   addSet,
   removeSet,
+  duplicateSet,
   removeExercise,
   updateExercise,
   addWarmupSets,
@@ -631,6 +732,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
   workout: Workout;
   addSet: (exerciseId: string) => void;
   removeSet: (exerciseId: string, setId: string) => void;
+  duplicateSet: (exerciseId: string, setId: string) => void;
   removeExercise: (exerciseId: string) => void;
   updateExercise: (exerciseId: string, changes: import('../types').WorkoutExerciseChanges) => void;
   addWarmupSets: (exerciseId: string, sets: readonly { weight: string; reps: string }[]) => void;
@@ -745,6 +847,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
         index={index}
         addSet={addSet}
         removeSet={removeSet}
+        duplicateSet={duplicateSet}
         removeExercise={removeExercise}
         updateExercise={updateExercise}
         addWarmupSets={addWarmupSets}
@@ -771,6 +874,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
       openExerciseId,
       removeExercise,
       removeSet,
+      duplicateSet,
       toggleSet,
       updateExercise,
       updateSet,

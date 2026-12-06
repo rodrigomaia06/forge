@@ -15,6 +15,7 @@ export interface ExerciseSectionProps {
   exercise: WorkoutExercise;
   index: number;
   addSet: (exerciseId: string) => void;
+  duplicateSet?: (exerciseId: string, setId: string) => void;
   removeSet: (exerciseId: string, setId: string) => void;
   removeExercise: (exerciseId: string) => void;
   onTrackingChange?: (
@@ -68,6 +69,7 @@ export interface SwipeableSetRowProps {
   /** Which side a unilateral set completes first; defaults to the left. */
   leadSide?: WorkoutSide;
   onSetSides?: (next: { left: boolean; right: boolean }) => void;
+  onDuplicate?: () => void;
   onDelete: () => void;
   deleteRevealed: boolean;
   onDeleteRevealChange: (revealed: boolean) => void;

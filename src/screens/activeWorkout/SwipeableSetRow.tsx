@@ -36,6 +36,7 @@ function SwipeableSetRowComponent({
   leadSide = 'left',
   onSetSides,
   onDelete,
+  onDuplicate,
   deleteRevealed,
   onDeleteRevealChange,
   showCompletion = true,
@@ -237,6 +238,7 @@ function SwipeableSetRowComponent({
               index={index}
               onChange={onChange}
               onDelete={handleDelete}
+              onDuplicate={onDuplicate}
               onDone={() => setDetailsOpen(false)}
               trackingType={trackingType}
               targetMode={setTargetMode}
@@ -254,6 +256,7 @@ export const SwipeableSetRow = React.memo(
   SwipeableSetRowComponent,
   (previous, next) =>
     previous.set === next.set &&
+    Boolean(previous.onDuplicate) === Boolean(next.onDuplicate) &&
     previous.index === next.index &&
     previous.deleteRevealed === next.deleteRevealed &&
     previous.showCompletion === next.showCompletion &&

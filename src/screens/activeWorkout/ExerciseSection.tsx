@@ -49,6 +49,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   exercise,
   addSet,
   removeSet,
+  duplicateSet,
   removeExercise,
   updateExercise,
   onTrackingChange,
@@ -320,7 +321,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                   <Text style={[styles.setHeaderText, styles.setColumn]}>Set</Text>
                   <Text style={[styles.setHeaderText, styles.previousColumn]}>Previous</Text>
                   {trackingFields[trackingType].map((kind) => (
-                    <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, setTargetMode === 'routine' && kind === 'duration' && styles.timeIntervalColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind)}</Text>
+                    <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, setTargetMode === 'routine' && kind === 'duration' && styles.timeIntervalColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units)}</Text>
                   ))}
                   <View style={styles.checkColumn} />
                 </View> : null}</View>
@@ -329,6 +330,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                     key={set.id}
                     set={set}
                     index={setIndex}
+                    onDuplicate={duplicateSet ? () => duplicateSet(exercise.id, set.id) : undefined}
                     onChange={(changes) => updateSet(exercise.id, set.id, changes)}
                     onToggle={() => {
                       const now = Date.now();
@@ -425,6 +427,7 @@ export function ReadOnlyExerciseSection({
   showOptions?: boolean;
 }) {
   const theme = useForgeTheme();
+  const { preferences } = useSettings();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useForgeReducedMotion();
   const [expanded, setExpanded] = useState(false);
@@ -505,7 +508,7 @@ export function ReadOnlyExerciseSection({
             <Text style={[styles.setHeaderText, styles.setColumn]}>Set</Text>
             <Text style={[styles.setHeaderText, styles.previousColumn]}>Previous</Text>
             {trackingFields[trackingType].map((kind) => (
-              <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind)}</Text>
+              <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units)}</Text>
             ))}
             {showCompletion ? <View style={styles.checkColumn} /> : null}
           </View> : null}</View>

@@ -2,6 +2,8 @@ import type {
   StartWorkoutOptions,
   Workout,
   WorkoutExerciseChanges,
+  WorkoutExercise,
+  WorkoutSet,
   WorkoutExerciseInput,
   WorkoutSetChanges,
 } from '../types';
@@ -43,6 +45,7 @@ export function createWorkout(options: StartWorkoutOptions): Workout {
         weight: set.weight || '',
         reps: set.reps || '',
         previous: set.previous,
+        previousMeasurements: set.previousMeasurements,
         tag: set.tag,
         comment: set.comment,
         measurements: set.measurements,
@@ -146,6 +149,61 @@ export function addSetToWorkout(workout: Workout | null, exerciseId: string): Wo
           }
         : exercise,
     ),
+  };
+}
+
+export function hasWorkToPreserve(exercise: WorkoutExercise): boolean {
+  return Boolean(exercise.note?.trim()) || exercise.sets.some((set) =>
+    set.completed || set.sideCompletion?.left || set.sideCompletion?.right ||
+    set.weight.trim() || set.reps.trim() || set.comment?.trim() || set.tag ||
+    set.measurements?.length || set.plannedTargets?.length || set.targets?.length ||
+    set.targetWeight?.trim() || set.targetReps?.trim(),
+  );
+}
+
+export function replaceWorkoutExercise(
+  exercise: WorkoutExercise,
+  replacement: Pick<WorkoutExercise, 'exerciseId' | 'name' | 'trackingType' | 'exerciseSnapshot'>,
+): WorkoutExercise {
+  return {
+    id: exercise.id,
+    ...replacement,
+    supersetId: exercise.supersetId,
+    offSession: exercise.offSession,
+    sets: exercise.sets.map(() => ({
+      id: makeWorkoutId('set'),
+      weight: '',
+      reps: '',
+      completed: false,
+    })),
+  };
+}
+
+export function duplicateWorkoutSet(
+  workout: Workout,
+  exerciseId: string,
+  setId: string,
+): Workout {
+  return {
+    ...workout,
+    exercises: workout.exercises.map((exercise) => {
+      if (exercise.id !== exerciseId) return exercise;
+      const index = exercise.sets.findIndex((set) => set.id === setId);
+      const source = exercise.sets[index];
+      if (!source) return exercise;
+      const id = makeWorkoutId('set');
+      const set: WorkoutSet = {
+        id,
+        weight: source.weight,
+        reps: source.reps,
+        tag: source.tag,
+        measurements: source.measurements?.filter((item) => item.kind !== 'rpe')
+          .map((item) => ({ ...item, id: `${id}-${item.kind}` })),
+        plannedTargets: source.plannedTargets?.map((item) => ({ ...item, id: `${id}-planned-${item.kind}` })),
+        completed: false,
+      };
+      return { ...exercise, sets: [...exercise.sets.slice(0, index + 1), set, ...exercise.sets.slice(index + 1)] };
+    }),
   };
 }
 

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addExerciseFromPicker } from '../support/workoutFlow';
 
 async function startEmptyWorkoutWithExercise(page: Page): Promise<void> {
   await page.goto('/');
@@ -190,7 +191,7 @@ test.describe('Active workout flow', () => {
     await expect(page.getByRole('button', { name: 'Edit Location attribute' })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('live-workout-editor-dark.png') });
     await page.getByRole('button', { name: 'Save workout' }).click();
-    await expect(page.getByText('Upper body', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('live-workout-header-title')).toHaveText('Upper body');
   });
 
   test('reorders an active-workout draft and confirms before discarding it', async ({ page }, testInfo) => {
@@ -256,7 +257,7 @@ test.describe('Active workout flow', () => {
     await page.goto('/');
 
     await startBlankWorkout(page);
-    await expect(page.getByText('Workout', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('live-workout-header-title')).toHaveText('Workout');
     await expect(page.getByRole('tab', { name: 'Workout', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cancel workout' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Finish workout' })).toBeVisible();
@@ -1120,7 +1121,7 @@ test.describe('Active workout flow', () => {
     await page.getByRole('tab', { name: 'Workout', exact: true }).click();
 
     await expect(page.getByRole('button', { name: 'Finish workout' })).toBeVisible();
-    await expect(page.getByText('Workout', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('live-workout-header-title')).toHaveText('Workout');
   });
 
   test('removes an exercise from its options sheet', async ({ page }) => {
@@ -1164,7 +1165,7 @@ test.describe('Active workout flow', () => {
       await expect(title).toHaveCSS('height', '28px');
       await expect(title).toHaveCSS('font-family', /Manrope_600SemiBold/);
       await expect(sheet.getByText('Barbell Bench Press', { exact: true })).toHaveCount(0);
-      for (const name of ['Log & setup', 'Review', 'Change exercise']) {
+      for (const name of ['Log & setup', 'Explore', 'Change exercise']) {
         const heading = sheet.getByRole('heading', { name, exact: true });
         await expect(heading).toHaveCSS('font-size', '18px');
         await expect(heading).toHaveCSS('font-family', /Manrope_600SemiBold/);
@@ -1181,7 +1182,7 @@ test.describe('Active workout flow', () => {
       const warmup = (await setup.getByRole('button', { name: 'Warm-up sets', exact: true }).boundingBox())!;
       expect(warmup.x).toBeGreaterThan(tracking.x + tracking.width);
       expect(Math.abs(warmup.y - tracking.y)).toBeLessThan(2);
-      const review = page.getByTestId('action-section-Review');
+      const review = page.getByTestId('action-section-Explore');
       await expect(review.getByRole('button', { name: 'Previous sessions', exact: true })).toBeVisible();
       await expect(review.getByRole('button', { name: 'Exercise info', exact: true })).toBeVisible();
       await expect(page.getByTestId('action-section-Change exercise').getByRole('button', { name: 'Replace exercise', exact: true })).toBeVisible();
@@ -1192,7 +1193,7 @@ test.describe('Active workout flow', () => {
       await page.getByRole('button', { name: 'More options for Barbell Bench Press' }).click();
       await expect(page.getByRole('button', { name: 'Count Barbell Bench Press in this session', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Close Exercise options', exact: true }).click();
-      await expect(page.getByTestId('action-section-Review')).toHaveCount(0);
+      await expect(page.getByTestId('action-section-Explore')).toHaveCount(0);
     });
   }
 
@@ -1311,6 +1312,8 @@ test.describe('Active workout flow', () => {
       await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
       await page.getByLabel('Kg for set 1').fill(kg);
       await page.getByLabel('Reps for set 1').fill('8');
+      // Exercise history lists completed sets only.
+      await page.getByRole('checkbox', { name: 'Complete set 1' }).click();
       await page.getByRole('button', { name: 'Finish workout' }).click();
       await page.getByTestId('finish-workout-sheet').getByRole('radio', { name: 'History only', exact: true }).click();
       await page.getByTestId('finish-workout-sheet').getByRole('button', { name: /^Finish (workout|with)/ }).click();
@@ -1337,10 +1340,61 @@ test.describe('Active workout flow', () => {
     await page.getByRole('button', { name: /^Back to/ }).last().click();
 
     await expect(page.getByTestId('workout-details-summary')).toHaveCount(1);
-    await expect(page.getByText('Previous sessions', { exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'History', checked: true })).toBeVisible();
     await expect(priorCard).toBeVisible();
     if (testInfo.project.use.isMobile === true) {
       await page.screenshot({ path: testInfo.outputPath('previous-sessions-restored.png') });
     }
   });
+});
+
+test('duplicates an incomplete set and restores a deleted set in a live workout', async ({ page }, info) => {
+  await startEmptyWorkoutWithExercise(page);
+  await page.getByLabel('Kg for set 1').fill('65');
+  await page.getByLabel('Reps for set 1').fill('8');
+  await page.getByLabel('Open details for set 1').click();
+  const sheet = page.getByTestId('set-details-sheet');
+  await expect(sheet.getByRole('button', { name: 'Duplicate set' })).toBeVisible();
+  if (info.project.use.isMobile) {
+    await sheet.screenshot({ animations: 'disabled', path: info.outputPath('duplicate-set-options.png') });
+  }
+  await sheet.getByRole('button', { name: 'Duplicate set' }).click();
+  await expect(page.getByLabel('Kg for set 2')).toHaveValue('65');
+  await expect(page.getByLabel('Reps for set 2')).toHaveValue('8');
+  await expect(page.getByLabel('Complete set 2')).toBeVisible();
+  await page.getByLabel('Open details for set 1').click();
+  await sheet.getByRole('button', { name: 'Delete Set 1' }).click();
+  await expect(page.getByLabel(/^Kg for set/)).toHaveCount(3);
+  const undo = page.getByRole('button', { name: 'Undo set deletion' });
+  await expect(undo).toBeVisible();
+  if (info.project.use.isMobile) {
+    await page.screenshot({ animations: 'disabled', path: info.outputPath('undo-set-deletion.png') });
+  }
+  await undo.click();
+  await expect(page.getByLabel(/^Kg for set/)).toHaveCount(4);
+  await expect(page.getByLabel('Kg for set 1')).toHaveValue('65');
+});
+
+test('protects recorded sets when replacing an exercise', async ({ page }, info) => {
+  await startEmptyWorkoutWithExercise(page);
+  await page.getByLabel('Kg for set 1').fill('65');
+  await page.getByLabel('Reps for set 1').fill('8');
+  const more = page.getByRole('button', { name: 'More options for Barbell Bench Press' });
+  const pickReplacement = async () => {
+    await more.click();
+    await page.getByRole('button', { name: 'Replace exercise', exact: true }).click();
+    await addExerciseFromPicker(page, 'Scissor Kick', 'Scissor Kick, variation');
+  };
+  await pickReplacement();
+  const confirm = page.getByRole('button', { name: 'Replace and clear' });
+  await expect(confirm).toBeVisible();
+  if (info.project.use.isMobile) {
+    await page.screenshot({ animations: 'disabled', path: info.outputPath('replace-exercise-review.png') });
+  }
+  await page.getByRole('button', { name: 'Keep exercise', exact: true }).click();
+  await expect(page.getByLabel('Kg for set 1')).toHaveValue('65');
+  await pickReplacement();
+  await confirm.click();
+  await expect(page.getByLabel('Kg for set 1')).toHaveCount(0);
+  await expect(page.getByLabel('Reps for set 1')).toHaveValue('');
 });
