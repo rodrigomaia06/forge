@@ -16,6 +16,8 @@ export function ForgeSearchField({
   accessibilityLabel,
   placeholder = 'Search',
   autoFocus = false,
+  compact = false,
+  clearAccessibilityLabel = 'Clear search',
   style,
   testID,
 }: {
@@ -24,14 +26,16 @@ export function ForgeSearchField({
   accessibilityLabel: string;
   placeholder?: string;
   autoFocus?: boolean;
+  compact?: boolean;
+  clearAccessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={[styles.field, style]}>
-      <Icon name="search" size={19} color={theme.slate} />
+    <View style={[styles.field, compact && styles.compactField, style]}>
+      <Icon name="search" size={compact ? 22 : 19} color={theme.slate} />
       <ForgeTextInput
         testID={testID}
         autoFocus={autoFocus}
@@ -43,17 +47,18 @@ export function ForgeSearchField({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.muted}
-        style={styles.input}
+        style={[styles.input, compact && styles.compactInput]}
       />
       {value ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={clearAccessibilityLabel}
           pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14))}
           onPress={() => onChangeText('')}
-          hitSlop={14}
+          hitSlop={compact ? 8 : 14}
+          style={compact ? styles.compactClear : undefined}
         >
-          <Icon name="close" size={18} color={theme.slate} />
+          <Icon name="close" size={compact ? 16 : 18} color={theme.slate} />
         </Pressable>
       ) : null}
     </View>
@@ -73,6 +78,22 @@ const createStyles = (theme: ReturnType<typeof useForgeTheme>) => StyleSheet.cre
     // Dark is the reference (unchanged): the `input` tone. Light uses an elevated
     // fill so the field reads on the page/base surface (its `input` sat on the page).
     backgroundColor: theme.colorScheme === 'light' ? theme.surfaceElevated : theme.input,
+  },
+  compactField: {
+    minHeight: 42,
+    paddingHorizontal: 12,
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: theme.colorScheme === 'light' ? 1 : 0,
+    backgroundColor: theme.colorScheme === 'light' ? theme.surfaceElevated : theme.surfaceMuted,
+  },
+  compactInput: { minHeight: 40, paddingVertical: 0, ...typeScale.label },
+  compactClear: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
   },
   input: { flex: 1, minWidth: 0, color: theme.textPrimary, ...typeScale.body },
 });

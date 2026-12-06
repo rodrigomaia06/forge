@@ -1,3 +1,4 @@
+import { moveListItem, reorderAccessibility } from '../components/ui/forgeReorder';
 import { useForgeDetailHeading } from '../components/ui';
 import { scaleUI } from '../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from '../components/ui/ForgePressable';
@@ -352,6 +353,14 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
           <WorkoutExerciseDragHandle
             name={exercise.name}
             disabled={isDragging}
+              reorderActions={reorderAccessibility(
+              index,
+              draft.exercises.length,
+              isDragging || reorderingExercises ? undefined : (direction) => updateDraft((current) => {
+                const from = current.exercises.findIndex((item) => item.id === exercise.id);
+                return { ...current, exercises: moveListItem(current.exercises, from, from + direction) };
+              }),
+            )}
             onDrag={drag}
           />
         ) : undefined}
@@ -915,10 +924,12 @@ function WorkoutExerciseDragHandle({
   name,
   disabled,
   onDrag,
+  reorderActions,
 }: {
   name: string;
   disabled: boolean;
   onDrag: () => void;
+  reorderActions: ReturnType<typeof reorderAccessibility>;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
@@ -927,7 +938,8 @@ function WorkoutExerciseDragHandle({
       accessibilityRole="button"
       accessibilityLabel={`Drag to reorder ${name}`}
       pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14), scaleUI(40))}
-      accessibilityHint="Hold, then drag to change exercise order"
+      accessibilityHint="Hold to drag, or use the Move up and Move down actions"
+      {...reorderActions}
       disabled={disabled}
       delayLongPress={180}
       onLongPress={() => {

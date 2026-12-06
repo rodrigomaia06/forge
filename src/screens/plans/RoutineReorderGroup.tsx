@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { selectionHaptic } from '../../components/ui';
+import { moveListItem } from '../../components/ui/forgeReorder';
 
 const DASHBOARD_REORDER_SPRING = {
   damping: 20,
@@ -27,6 +28,7 @@ export type RoutineReorderRenderItem<T> = {
   index: number;
   last: boolean;
   dragGesture: PanGesture;
+  moveBy: (direction: -1 | 1) => void;
 };
 
 type Props<T> = {
@@ -42,13 +44,6 @@ type Props<T> = {
   onDragBoundsChange: (canMoveUp: boolean, canMoveDown: boolean) => void;
   renderItem: (info: RoutineReorderRenderItem<T>) => React.ReactNode;
 };
-
-function moveItem<T>(data: T[], from: number, to: number): T[] {
-  const next = [...data];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-}
 
 function sameKeys<T>(before: T[], after: T[], keyExtractor: (item: T) => string): boolean {
   if (before.length !== after.length) return false;
@@ -149,7 +144,7 @@ export function RoutineReorderGroup<T>({
         return;
       }
 
-      const next = moveItem(current, from, to);
+      const next = moveListItem(current, from, to);
       const valid = sameKeys(current, next, latest.current.keyExtractor);
       if (__DEV__) {
         console.assert(valid, 'Routine reorder must preserve every routine id.', {
@@ -239,6 +234,15 @@ export function RoutineReorderGroup<T>({
               index,
               last: index === renderedData.length - 1,
               dragGesture,
+              moveBy: (direction) => {
+                if (!enabled || activeIndex.value >= 0) return;
+                const current = latest.current.renderedData;
+                const from = current.findIndex((entry) => keyExtractor(entry) === keyExtractor(item));
+                const next = moveListItem(current, from, from + direction);
+                if (next === current) return;
+                setRenderedData(next);
+                latest.current.onReorder(next);
+              },
             })
           }
         </RoutineReorderItem>

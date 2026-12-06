@@ -18,6 +18,7 @@ import {
   ForgeDurationWheel,
   ForgeEditorBackButton,
   ForgeFloatingCta,
+  ForgeSearchField,
   ForgeSheetHeader,
   ForgeText as Text,
   ForgeExerciseName,
@@ -81,6 +82,7 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
   title = 'Add exercises',
   persistDerivedExercises = true,
   onClose,
+  onClosed,
   onSubmit,
 }: {
   visible: boolean;
@@ -94,6 +96,7 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
   /** Import keeps newly resolved variations in its draft until the atomic save. */
   persistDerivedExercises?: boolean;
   onClose: () => void;
+  onClosed?: () => void;
   onSubmit: (exercises: ExerciseCatalogItem[]) => void;
 }) {
   const reducedMotion = useForgeReducedMotion();
@@ -305,6 +308,7 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
     <ForgeBottomSheet
       visible={visible}
       onClose={onClose}
+      onClosed={onClosed}
       // Clear the picker's own selection state as the exit begins. The shared
       // sheet already notifies the parent synchronously on every close intent,
       // so this no longer needs to force the close itself.
@@ -362,31 +366,15 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
               horizontalInset={0}
             />
           <View style={styles.searchRow}>
-            <View style={styles.searchField}>
-              <Icon name="search" size={22} color={dashboardTheme.slate} />
-              <TextInput
-                accessibilityLabel="Search exercises"
-                placeholder="Search exercises"
-                placeholderTextColor={dashboardTheme.muted}
-                value={query}
-                onChangeText={setQuery}
-                style={styles.searchInput}
-                returnKeyType="search"
-              />
-              {!!query && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear exercise search"
-                  onPress={() => setQuery('')}
-                  style={({ pressed }) => [
-                    styles.searchClear,
-                    pressed && styles.searchClearPressed,
-                  ]}
-                >
-                  <Icon name="close" size={16} color={dashboardTheme.slate} />
-                </Pressable>
-              )}
-            </View>
+            <ForgeSearchField
+              accessibilityLabel="Search exercises"
+              clearAccessibilityLabel="Clear exercise search"
+              placeholder="Search exercises"
+              value={query}
+              onChangeText={setQuery}
+              compact
+              style={styles.searchField}
+            />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}
@@ -1157,30 +1145,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
       alignItems: 'center',
       gap: 8,
     },
-    searchField: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 42,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      // Dark (reference, unchanged): surfaceMuted fill, no border. Light: elevated fill
-      // + visible border so the field reads on the sheet surface (its muted fill blended).
-      ...(dashboardTheme.colorScheme === 'light'
-        ? { borderWidth: 1, borderColor: dashboardTheme.border, backgroundColor: dashboardTheme.surfaceElevated }
-        : { backgroundColor: dashboardTheme.surfaceMuted }),
-    },
-    searchClear: {
-      width: 28,
-      height: 28,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 14,
-      backgroundColor: 'rgba(85,88,92,0.10)',
-    },
-    searchClearPressed: { opacity: 0.65 },
+    searchField: { flex: 1, minWidth: 0 },
     filterButton: {
       minHeight: 42,
       flexDirection: 'row',
@@ -1219,14 +1184,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     filterChoiceActive: { backgroundColor: dashboardTheme.selectionIndicator },
     filterChoiceText: { color: dashboardTheme.slate, ...typeScale.label },
     filterChoiceTextActive: { color: dashboardTheme.surface },
-    searchInput: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 40,
-      paddingVertical: 0,
-      color: dashboardTheme.ink,
-      ...typeScale.label,
-    },
     pickerList: { flex: 1, marginTop: 10 },
     pickerListContent: { paddingBottom: 22 },
     categoryTitle: {

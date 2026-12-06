@@ -1,4 +1,4 @@
-import { AppState, Keyboard, Platform, type KeyboardEvent, type KeyboardEventName } from 'react-native';
+import { AppState, Dimensions, Keyboard, Platform, type KeyboardEvent, type KeyboardEventName } from 'react-native';
 
 export function dismissForgeKeyboard() {
   Keyboard.dismiss();
@@ -64,4 +64,29 @@ export function addForgeKeyboardListener(name: KeyboardEventName, callback: (eve
     dismissal?.remove();
     system.remove();
   } };
+}
+
+
+/** Own the modal's visible keyboard frame, including iOS changes between fields. */
+export function addForgeSheetKeyboardListener(callback: (height: number, event: KeyboardEvent) => void) {
+  const ios = Platform.OS === 'ios';
+  let height = 0;
+  const update = (next: number, event: KeyboardEvent) => {
+    if (next === height) return;
+    height = next;
+    callback(height, event);
+  };
+  const show = addForgeKeyboardListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (event) => {
+    update(event.endCoordinates.height, event);
+  });
+  const hide = addForgeKeyboardListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (event) => {
+    update(0, event);
+  });
+  const frame = ios ? addForgeKeyboardListener('keyboardWillChangeFrame', (event) => {
+    const { height, screenY } = event.endCoordinates;
+    // The offscreen target during dismissal also carries the keyboard's full height.
+    if (screenY < Dimensions.get('screen').height) update(height, event);
+  }) : null;
+
+  return { remove() { show.remove(); hide.remove(); frame?.remove(); } };
 }

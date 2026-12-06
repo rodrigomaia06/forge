@@ -10,7 +10,6 @@ import {
   UIManager,
   View,
   useWindowDimensions,
-  type KeyboardEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -24,7 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useForgeTheme } from '../../theme/ThemeProvider';
-import { addForgeKeyboardListener, dismissForgeKeyboard } from './forgeKeyboard';
+import { addForgeSheetKeyboardListener, dismissForgeKeyboard } from './forgeKeyboard';
 import { ForgeControlSurface } from './ForgeControlSurface';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { scaleUI } from '../../theme/scale';
@@ -306,32 +305,18 @@ export function ForgeBottomSheet({
       setKeyboardHeight(0);
       return undefined;
     }
-    const transition = (nextVisible: boolean, event: KeyboardEvent) => {
-      if (reducedMotion) {
-        setKeyboardVisible(nextVisible);
-        setKeyboardHeight(nextVisible ? event.endCoordinates.height : 0);
-        return;
+    const subscription = addForgeSheetKeyboardListener((height, event) => {
+      if (!reducedMotion) {
+        if (Platform.OS === 'ios') Keyboard.scheduleLayoutAnimation(event);
+        else {
+          UIManager.setLayoutAnimationEnabledExperimental?.(true);
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        }
       }
-      if (Platform.OS === 'ios') Keyboard.scheduleLayoutAnimation(event);
-      else {
-        UIManager.setLayoutAnimationEnabledExperimental?.(true);
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      }
-      setKeyboardVisible(nextVisible);
-      setKeyboardHeight(nextVisible ? event.endCoordinates.height : 0);
-    };
-    const show = addForgeKeyboardListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      (event) => transition(true, event),
-    );
-    const hide = addForgeKeyboardListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      (event) => transition(false, event),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
+      setKeyboardVisible(height > 0);
+      setKeyboardHeight(height);
+    });
+    return () => subscription.remove();
   }, [keyboardAvoiding, reducedMotion, visible]);
 
   const createPan = useCallback(() => Gesture.Pan()
@@ -383,6 +368,10 @@ export function ForgeBottomSheet({
       statusBarTranslucent={Platform.OS === 'android'}
       navigationBarTranslucent={Platform.OS === 'android'}
       onRequestClose={() => {
+        if (Platform.OS === 'android' && Keyboard.isVisible()) {
+          dismissForgeKeyboard();
+          return;
+        }
         if (!onBackRequest?.()) close(true);
       }}
     >
@@ -419,7 +408,11 @@ export function ForgeBottomSheet({
             ]}
           />
         ) : null}
-        <View style={[styles.keyboardArea, styles.pointerEventsBoxNone]} accessibilityElementsHidden={Boolean(overlay)} importantForAccessibility={overlay ? 'no-hide-descendants' : 'auto'}>
+        <View style={[styles.keyboardArea, styles.pointerEventsBoxNone]} accessibilityViewIsModal={!overlay}
+          accessibilityElementsHidden={Boolean(overlay)}
+          importantForAccessibility={overlay ? 'no-hide-descendants' : 'auto'}
+          onAccessibilityEscape={!overlay ? () => { if (!onBackRequest?.()) close(true); } : undefined}
+        >
           <SheetDragContext.Provider value={dragEnabled ? createPan : null}>
           <SheetKeyboardContext.Provider value={keyboardVisible}>
             <Animated.View

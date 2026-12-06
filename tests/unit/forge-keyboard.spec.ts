@@ -26,7 +26,7 @@ function keyboardBridge(platform = 'android') {
     clearTimeout: (id: number) => timers.delete(id),
     require: (name: string) => {
     if (name === 'react-native') return {
-      Platform: { OS: platform }, AppState: appState,
+      Platform: { OS: platform }, AppState: appState, Dimensions: { get: () => ({ height: 852 }) },
       Keyboard: { metrics: () => ({ height: 200 }), dismiss: () => systemDismissals++,
         addListener: (name: string, callback: (event: unknown) => void) => {
           const listeners = systemListeners.get(name) ?? new Set();
@@ -114,4 +114,24 @@ test('Android forwards system keyboard events and dismisses the system keyboard'
   expect(bridge.dismissals()).toBe(1);
   show.remove(); hide.remove();
   expect(bridge.system.size).toBe(0);
+});
+
+
+test('a sheet tracks iPhone keyboard resizing and ignores the disappearing frame until hide', () => {
+  const bridge = keyboardBridge('ios');
+  const heights: number[] = [];
+  const subscription = bridge.exports.addForgeSheetKeyboardListener((height: number) => heights.push(height));
+  const frame = { height: 300, width: 393, screenX: 0, screenY: 552 };
+  bridge.system.get('keyboardWillShow')!({ endCoordinates: frame });
+  bridge.system.get('keyboardWillChangeFrame')!({ endCoordinates: frame });
+  bridge.system.get('keyboardWillChangeFrame')!({ endCoordinates: { ...frame, height: 350, screenY: 502 } });
+  bridge.system.get('keyboardWillChangeFrame')!({ endCoordinates: { ...frame, height: 350, screenY: 852 } });
+  expect(heights).toEqual([300, 350]);
+
+  bridge.system.get('keyboardWillHide')!({ endCoordinates: frame });
+  bridge.flush();
+  expect(heights).toEqual([300, 350, 0]);
+
+  subscription.remove();
+  expect(bridge.lifecycle.size).toBe(0);
 });

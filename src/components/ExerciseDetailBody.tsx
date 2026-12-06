@@ -46,22 +46,28 @@ export function ExerciseDetailBody({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const essentials: DetailFact[] = [
+    { label: 'Category', value: detail.category, icon: 'tag' },
+    { label: 'Equipment', value: detail.equipment, icon: 'weight' },
+    { label: 'Tracking', value: formatTrackingType(detail.trackingType), icon: 'task-list' },
+    { label: 'Movement family', value: detail.group, icon: 'layers' },
+  ];
+  const types = detail.workoutTypeIds.map((id) => {
+    const type = workoutTypes.find((item) => item.id === id);
+    return { id, name: type?.name ?? id, icon: type ? workoutTypeIcon(type) : 'layers' as const };
+  });
+  const muscles: DetailFact[] = [
+    { label: 'Primary muscle', value: detail.primaryMuscle, icon: 'goal' },
+    { label: 'Secondary muscles', value: detail.secondaryMuscles.join(', '), icon: 'fitness-outline' },
+  ];
   if (presentation === 'screen') {
-    const essentials: DetailFact[] = [
-      { label: 'Category', value: detail.category, icon: 'tag' },
-      { label: 'Equipment', value: detail.equipment, icon: 'weight' },
-      { label: 'Tracking', value: formatTrackingType(detail.trackingType), icon: 'task-list' },
-      { label: 'Movement family', value: detail.group, icon: 'layers' },
-    ];
-    const muscles: DetailFact[] = [
-      { label: 'Primary muscle', value: detail.primaryMuscle, icon: 'goal' },
-      { label: 'Secondary muscles', value: detail.secondaryMuscles.join(', '), icon: 'fitness-outline' },
-      { label: 'Workout types', value: detail.workoutTypeIds.map(id => workoutTypes.find(type => type.id === id)?.name ?? id).join(', '), icon: 'clipboard' },
-    ];
     return (
       <View style={[styles.detailContent, styles.screenContent, bottomPadding !== undefined && { paddingBottom: bottomPadding }]}>
         <DetailFactSection title="Exercise essentials" facts={essentials} />
-        <DetailFactSection title="Muscle profile" facts={muscles} />
+        <DetailFactSection title="Muscle profile" facts={[
+          ...muscles,
+          { label: 'Workout types', value: types.map(({ name }) => name).join(', '), icon: 'clipboard' },
+        ]} />
         <View style={styles.screenSection}>
           <Text accessibilityRole="header" style={styles.screenSectionLabel}>Exercise settings</Text>
           <ForgeCard testID="exercise-settings-group">
@@ -89,40 +95,30 @@ export function ExerciseDetailBody({
 
       <Text style={styles.detailSectionLabel}>Essentials</Text>
       <ForgeCard variant="nested" size="compact" style={styles.detailFactGrid}>
-        <Fact label="Category" value={detail.category} />
-        <Fact label="Equipment" value={detail.equipment} />
-        <Fact label="Tracking" value={formatTrackingType(detail.trackingType)} />
-        <Fact label="Movement family" value={detail.group} />
+        {essentials.map(({ label, value }) => <Fact key={label} label={label} value={value} />)}
       </ForgeCard>
 
       <Text style={styles.detailSectionLabel}>Training profile</Text>
       <ForgeCard variant="nested" size="compact" style={styles.detailProfileCard}>
-        {detail.workoutTypeIds.length > 0 ? (
+        {types.length > 0 ? (
           <View style={styles.detailProfileRow}>
             <Text style={styles.detailProfileLabel}>Workout types</Text>
             <View style={styles.sectionTypes}>
-              {detail.workoutTypeIds.map((id) => {
-                const type = workoutTypes.find((item) => item.id === id);
-                return (
-                  <View key={id} testID={`exercise-section-type-${id}`} style={styles.sectionType}>
-                    <Icon name={type ? workoutTypeIcon(type) : 'layers'} size={scaleUI(17)} color={theme.textSecondary} />
-                    <Text style={styles.sectionTypeName}>{type?.name ?? id}</Text>
-                  </View>
-                );
-              })}
+              {types.map(({ id, name, icon }) => (
+                <View key={id} testID={`exercise-section-type-${id}`} style={styles.sectionType}>
+                  <Icon name={icon} size={scaleUI(17)} color={theme.textSecondary} />
+                  <Text style={styles.sectionTypeName}>{name}</Text>
+                </View>
+              ))}
             </View>
           </View>
         ) : null}
-        <View style={styles.detailProfileRow}>
-          <Text style={styles.detailProfileLabel}>Primary muscle</Text>
-          <Text style={styles.detailProfileValue}>{detail.primaryMuscle}</Text>
-        </View>
-        {detail.secondaryMuscles.length > 0 ? (
-          <View style={styles.detailProfileRow}>
-            <Text style={styles.detailProfileLabel}>Secondary muscles</Text>
-            <Text style={styles.detailProfileValue}>{detail.secondaryMuscles.join(', ')}</Text>
+        {muscles.filter(({ value }) => value).map(({ label, value }) => (
+          <View key={label} style={styles.detailProfileRow}>
+            <Text style={styles.detailProfileLabel}>{label}</Text>
+            <Text style={styles.detailProfileValue}>{value}</Text>
           </View>
-        ) : null}
+        ))}
       </ForgeCard>
 
       {footer}
