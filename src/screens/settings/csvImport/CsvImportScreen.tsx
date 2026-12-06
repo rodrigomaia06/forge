@@ -608,7 +608,7 @@ export function CsvImportScreen({ navigation }: Props) {
           navigation={{ goBack: back }}
           backAccessibilityLabel="Back in CSV import"
           elevated={elevated}
-          rightAction={
+          rightAction={stage === 'file' ? undefined : (
             <HeaderAction
               accessibilityLabel="Cancel CSV import"
               icon="close"
@@ -618,7 +618,7 @@ export function CsvImportScreen({ navigation }: Props) {
               }}
               disabled={busy}
             />
-          }
+          )}
         />
         <FlatList
           key={stage}
@@ -678,9 +678,6 @@ export function CsvImportScreen({ navigation }: Props) {
               {stage === 'file' ? (
                 <>
                   <Text style={styles.heading}>Choose your app</Text>
-                  <Text style={styles.copy}>
-                    Select an app to open its export. Review everything before saving to Forge.
-                  </Text>
                   <ForgeCard size="compact">
                     {(
                       [

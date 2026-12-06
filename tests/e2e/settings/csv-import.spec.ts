@@ -179,6 +179,10 @@ for (const appearance of ['light', 'dark'] as const) {
     page,
   }, info) => {
     await open(page, appearance);
+    await expect(page.getByText('Choose your app', { exact: true })).toBeVisible();
+    await expect(page.getByText('Select an app to open its export.', { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cancel CSV import', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back in CSV import', exact: true })).toBeVisible();
     await capture(page, info, 'export-instructions-list');
     await pick(page, `${header}\n${row('Morning workout')}\n${row('Evening workout')}`);
     await advance(page);

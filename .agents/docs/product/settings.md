@@ -1,5 +1,7 @@
 # Settings
 
+- The import source chooser shows Back in its header and moves directly from “Choose your app” to the source rows. Each row keeps its own export instructions.
+
 - Catalogue variation names use a constrained title column with up to two visible lines and reserved trailing space for badges and disclosure controls. The full name remains accessible; long titles never push adjacent controls outside the row.
 
 - Import from another app presents each supported app as a joined, tappable source row with its outline brand icon and export instructions. Selecting a source opens its file picker; validated headers must agree with that choice. There is no separate generic Choose CSV action. The Strive row ends its export instructions at “.sqlite backup.” Browser builds disable that row and explain native availability inside it; its title and icon retain the same colors as the other sources.
