@@ -4,6 +4,7 @@
 - Routine and plan action popups retain their generic titles and actions without repeating the selected routine or plan name. Destructive confirmations still identify the affected item.
 - The tile-and-group exercise popup is exclusive to Live Workout. Routine preview and other shorter exercise menus use a flat list, without setup tiles or repeated exercise-name context.
 
+- Plan and routine changes are saved in order outside the state update. If a write fails, Forge reloads the saved library so the screen never shows a change that was not stored, and shows a dismissible alert, "Plans could not be saved. Your last change was not kept.", above every screen.
 - A failed saved-library load is distinct from an empty library. Forge preserves unreadable records, offers an explicit retry and the existing Backup & Export recovery route, and keeps ordinary collection editing unavailable until hydration succeeds.
 
 - Plans can contain routines, and routines may also exist without a plan. In edit mode, every standalone or plan routine has the same direct drag-handle reorder interaction as a Dashboard tile. A routine can be reordered within its current group, and its resulting order persists without removing any routine. Screen readers can move routines and editable exercise rows up or down from the reorder handle. Moving a routine between standalone Routines and a plan uses the routine's Move to action. Plans use their visible up/down controls for ordering.

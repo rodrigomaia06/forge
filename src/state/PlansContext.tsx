@@ -1,4 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { ForgeCard, ForgeText } from '../components/ui';
+import { typeScale } from '../theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useForgeTheme } from '../theme/ThemeProvider';
 import { loadPlansState, savePlansState } from '../data/plansRepository';
 import type {
   ChildrenProps,
@@ -16,10 +21,18 @@ export function PlansProvider({ children }: ChildrenProps) {
   const [state, setState] = useState<PlansState>(emptyState);
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const theme = useForgeTheme();
+  const insets = useSafeAreaInsets();
+  // Mirrors `state` so commit can compute the next state outside a setState updater.
+  const stateRef = useRef(emptyState);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   const reload = useCallback(async (): Promise<void> => {
     try {
-      setState(await loadPlansState());
+      const loaded = await loadPlansState();
+      stateRef.current = loaded;
+      setState(loaded);
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -29,12 +42,19 @@ export function PlansProvider({ children }: ChildrenProps) {
   }, []);
   useEffect(() => { void reload(); }, [reload]);
   const commit = useCallback((update: (current: PlansState) => PlansState): void => {
-    setState((current) => {
-      const next = update(current);
-      void savePlansState(next);
-      return next;
-    });
-  }, []);
+    const next = update(stateRef.current);
+    if (next === stateRef.current) return;
+    stateRef.current = next;
+    setState(next);
+    // Writes run in order and save the latest state, so a write queued behind a failed one is
+    // a no-op after the failure's reload. A failed write reloads storage so state never keeps an unsaved change.
+    saveQueue.current = saveQueue.current
+      .then(() => savePlansState(stateRef.current))
+      .catch(() => {
+        setSaveError(true);
+        return reload();
+      });
+  }, [reload]);
   const findRoutine = useCallback(
     (routineId: string): WorkoutRoutine | undefined => {
       const standalone = state.standaloneRoutines.find((routine) => routine.id === routineId);
@@ -342,7 +362,23 @@ export function PlansProvider({ children }: ChildrenProps) {
       findRoutine,
     ],
   );
-  return <PlansContext.Provider value={value}>{children}</PlansContext.Provider>;
+  return (
+    <PlansContext.Provider value={value}>
+      {children}
+      {saveError ? (
+        <View style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8 }}>
+          <ForgeCard variant="nested" size="compact" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1, borderColor: theme.textDestructive }}>
+            <ForgeText accessibilityRole="alert" testID="plans-save-error" style={{ ...typeScale.controlLabel, flex: 1, color: theme.textDestructive }}>
+              Plans could not be saved. Your last change was not kept.
+            </ForgeText>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss save error" onPress={() => setSaveError(false)}>
+              <ForgeText style={{ ...typeScale.controlLabel, color: theme.textPrimary }}>Dismiss</ForgeText>
+            </Pressable>
+          </ForgeCard>
+        </View>
+      ) : null}
+    </PlansContext.Provider>
+  );
 }
 
 export function usePlans(): PlansContextValue {
