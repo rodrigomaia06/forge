@@ -9,6 +9,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { enableFreeze } from 'react-native-screens';
 import { ExerciseInfoScreen } from '../screens/ExerciseInfoScreen';
 import { WorkoutDetailsScreen } from '../screens/WorkoutDetailsScreen';
+import { WorkoutShareImageScreen } from '../screens/WorkoutShareImageScreen';
 import { HistoryWorkoutEditorScreen } from '../screens/HistoryWorkoutEditorScreen';
 import { RoutineEditorScreen } from '../screens/RoutineEditorScreen';
 import { GeneralSettingsScreen } from '../screens/settings/GeneralSettingsScreen';
@@ -99,6 +100,7 @@ export function AppNavigator() {
         <Stack.Screen name="MainTabs" component={RecoverableMainTabs} options={{ gestureEnabled: false }} />
         <Stack.Screen name="ExerciseInfo" component={ExerciseInfoScreen} options={{ gestureEnabled: true }} />
         <Stack.Screen name="WorkoutDetails" component={WorkoutDetailsScreen} options={{ gestureEnabled: true }} />
+        <Stack.Screen name="WorkoutShareImage" component={WorkoutShareImageScreen} options={{ gestureEnabled: true }} />
         <Stack.Screen
           name="HistoryWorkoutEditor"
           component={HistoryWorkoutEditorScreen}

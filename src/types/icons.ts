@@ -85,6 +85,7 @@ export type IconName =
   | 'download'
   | 'copy'
   | 'share'
+  | 'image'
   | 'sparkles'
   | 'tag'
   | 'clipboard'

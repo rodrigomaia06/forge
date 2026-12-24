@@ -37,7 +37,9 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
   const { preferences } = useSettings();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
+  const { runAfterClose: runAfterShareClose, onClosed: onShareClosed } = useAfterSheetClose();
   const [headerElevated, setHeaderElevated] = useState(false);
   const workout = completedWorkouts.find((item) => item.id === route.params.workoutId);
   // "Previous" is derived live from earlier sessions so imported/legacy workouts
@@ -133,11 +135,22 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           accessibilityLabel="Close workout options"
           title="Workout options"
           actions={[
-            { label: 'Share workout', icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'workout', id: workout.id })) },
+            { label: 'Share workout', icon: 'share', onPress: () => runAfterClose(() => setShareOpen(true)) },
             { label: 'Edit workout', icon: 'note', onPress: () => navigation.navigate('HistoryWorkoutEditor', { mode: 'edit', workoutId: workout.id }) },
             // Confirm only after the options sheet has dismissed; iOS drops a
             // Modal presented while another is still closing.
             { label: 'Delete workout', icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(() => setConfirmDelete(true)) },
+          ]}
+        />
+        <ForgeActionSheet
+          visible={shareOpen}
+          onClose={() => setShareOpen(false)}
+          onClosed={onShareClosed}
+          accessibilityLabel="Close share workout"
+          title="Share workout"
+          actions={[
+            { label: 'Share as image', icon: 'image', onPress: () => runAfterShareClose(() => navigation.navigate('WorkoutShareImage', { workoutId: workout.id })) },
+            { label: 'Share Forge file', icon: 'share', onPress: () => runAfterShareClose(() => shareItem({ kind: 'workout', id: workout.id })) },
           ]}
         />
         <ForgeConfirmationDialog
