@@ -58,6 +58,7 @@ import { describeImplausibleSetValue, implausibleSetValues, type ImplausibleSetV
 import { useSettings } from '../state/SettingsContext';
 import { usePlans } from '../state/PlansContext';
 import { parseCalendarDate } from '../domain/workouts/calendarDate';
+import { resolveEditedDuration, timingEdited } from '../domain/workouts/editedDuration';
 import {
   addExerciseToWorkout,
   addSetToWorkout,
@@ -130,6 +131,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   );
   const sourceActionTakenRef = useRef(false);
   const allowNavigationRef = useRef(false);
+  const savingRef = useRef(false);
   const pendingNavigationActionRef = useRef<(() => void) | null>(null);
   const exerciseListRef = useRef<GestureHandlerFlatList<WorkoutExercise>>(null);
   const { onSetInputFocus, onScrollOffsetChange } = useFocusedSetKeyboardLift(exerciseListRef);
@@ -186,6 +188,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
     setDiscardConfirmationOpen(true);
   });
   const save = async (checkPlausibility = true): Promise<void> => {
+    if (savingRef.current) return;
     const currentDraft = draftRef.current;
     if (!currentDraft) return;
     if (!currentDraft.name.trim() || !currentDraft.type.trim())
@@ -197,10 +200,12 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       Number.isNaN(new Date(currentDraft.startedAt).getTime()) ||
       Number.isNaN(new Date(completedAt).getTime())
     )) return setError('Choose a valid date and time.');
+    const original = isCreating ? null : initialDraftRef.current;
     const durationSeconds = isActive
       ? currentDraft.durationSeconds
-      : Math.round((completedAt - currentDraft.startedAt) / 1000);
-    if (!isActive && (durationSeconds ?? 0) < 1) return setError('End time must be after the start time.');
+      : resolveEditedDuration(original, currentDraft);
+    // An untouched interval keeps the stored duration, so only a new or moved one must be positive.
+    if (!isActive && (!original || timingEdited(original, currentDraft)) && (durationSeconds ?? 0) < 1) return setError('End time must be after the start time.');
     // Saving a past workout commits it to history like finishing one, so it
     // gets the same check for a mistyped value. The live workout's editor
     // defers to the check on Finish.
@@ -220,9 +225,15 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       averageRestSeconds: currentDraft.averageRestSeconds,
       durationSeconds,
     };
-    if (isCreating) await createCompletedWorkout(saved);
-    else if (isActive) updateActiveWorkout(() => saved);
-    else await updateCompletedWorkout(saved.id, () => saved);
+    savingRef.current = true;
+    try {
+      if (isCreating) await createCompletedWorkout(saved);
+      else if (isActive) updateActiveWorkout(() => saved);
+      else await updateCompletedWorkout(saved.id, () => saved);
+    } catch {
+      savingRef.current = false;
+      return setError('Could not save the workout. Try again.');
+    }
     successHaptic();
     leaveEditor(completedAt);
   };
@@ -266,7 +277,8 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       else setEndTimeChosen(true);
     }
   };
-  const timingInvalid = !isActive && startTimeChosen && endTimeChosen && completedAt.getTime() <= startedAt.getTime();
+  const timingInvalid = !isActive && startTimeChosen && endTimeChosen && completedAt.getTime() <= startedAt.getTime()
+    && (isCreating || !initialDraftRef.current || timingEdited(initialDraftRef.current, draft));
   const saveDisabled = !draft.name.trim() || !draft.type.trim() || (isCreating && (!startTimeChosen || !endTimeChosen || timingInvalid));
   const validationMessage = error || (timingInvalid ? 'End time must be after the start time.' : null);
   const availableWorkoutTypes = preferences.workoutTypes.filter(
