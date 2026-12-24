@@ -1,7 +1,12 @@
 import { reorderAccessibility } from '../components/ui/forgeReorder';
 import { ForgeSheetScrollView } from '../components/ui/ForgeSheetScrollView';
 import { ForgeEntityName } from '../components/ui';
-import { ForgePressable as Pressable, ForgePressableGroup } from '../components/ui/ForgePressable';
+import {
+  centeredPressFeedback,
+  ForgePressable as Pressable,
+  ForgePressableGroup,
+  PressStateLayer,
+} from '../components/ui/ForgePressable';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { animateNextLayout } from '../theme/layoutMotion';
@@ -60,6 +65,7 @@ import { shareItem } from '../utils/shareItem';
 
 type Props = RootTabScreenProps<'Plans'>;
 const ROUTINE_ROW_HEIGHT = 76;
+const routineGripFeedback = centeredPressFeedback(scaleUI(28), scaleUI(14), scaleUI(40));
 const AUTOSCROLL_EDGE = 72;
 const AUTOSCROLL_MAX_STEP = 12;
 
@@ -422,6 +428,7 @@ export function PlansScreen({ navigation, route }: Props) {
                             editing={editing}
                             dragging={routineDragging}
                             dragGesture={dragGesture}
+                            canReorder={standaloneRoutines.length > 1}
                             reorderActions={reorderAccessibility(index, standaloneRoutines.length, moveBy)}
                             closeSignal={swipeCloseSignal}
                             onStart={() => startRoutine(item)}
@@ -836,6 +843,7 @@ function PlanCard({
                 editing={editing}
                 dragging={coordination.dragging}
                 dragGesture={dragGesture}
+                canReorder={plan.routines.length > 1}
                 reorderActions={reorderAccessibility(index, plan.routines.length, moveBy)}
                 closeSignal={swipeCloseSignal}
                 onStart={() => onStartRoutine(item)}
@@ -875,6 +883,7 @@ function RoutineRow({
   editing,
   dragging,
   dragGesture,
+  canReorder,
   reorderActions,
   closeSignal,
   onStart,
@@ -887,6 +896,7 @@ function RoutineRow({
   editing: boolean;
   dragging: boolean;
   dragGesture?: PanGesture;
+  canReorder: boolean;
   reorderActions: ReturnType<typeof reorderAccessibility>;
   closeSignal: number;
   onStart: () => void;
@@ -902,7 +912,11 @@ function RoutineRow({
     theme.colorScheme === 'dark' ? 0.24 : 0.14,
   );
   const typeIcon = (
-    <Icon name={getRoutineTypeIcon(routine.type, workoutTypes)} size={26} color={presentation.color} />
+    <Icon
+      name={getRoutineTypeIcon(routine.type, workoutTypes)}
+      size={26}
+      color={presentation.color}
+    />
   );
   return (
     <SwipeToDeleteRow
@@ -922,28 +936,37 @@ function RoutineRow({
         {/* The handle is the only drag activator; a deliberate 140 ms long press
             keeps a horizontal swipe from ever starting a reorder. */}
         {editing && dragGesture ? (
-          <RoutineDragHandle gesture={dragGesture}>
-            <View
-              accessible
-              accessibilityRole="button"
-              accessibilityLabel={`Reorder ${routine.name}`}
-              {...reorderActions}
-              hitSlop={8}
-              style={styles.dragRail}
-            >
-              <Icon name="drag" size={18} color={theme.muted} />
-            </View>
+          <RoutineDragHandle gesture={dragGesture} enabled={canReorder}>
+            {(held) => (
+              <View
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={`Reorder ${routine.name}`}
+                {...reorderActions}
+                hitSlop={8}
+                style={styles.dragRail}
+              >
+                {held ? <PressStateLayer surface={{}} style={routineGripFeedback} /> : null}
+                <Icon name="drag" size={18} color={theme.muted} />
+              </View>
+            )}
           </RoutineDragHandle>
         ) : null}
         {editing ? (
-          <View style={[styles.typeMarker, { backgroundColor: presentation.background }]}>{typeIcon}</View>
+          <View style={[styles.typeMarker, { backgroundColor: presentation.background }]}>
+            {typeIcon}
+          </View>
         ) : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Start ${routine.name}`}
             unstable_pressDelay={80}
             onPress={onStart}
-            style={({ pressed }) => [styles.typeMarker, { backgroundColor: presentation.background }, pressed && pressedFeedbackSubtle]}
+            style={({ pressed }) => [
+              styles.typeMarker,
+              { backgroundColor: presentation.background },
+              pressed && pressedFeedbackSubtle,
+            ]}
           >
             {typeIcon}
           </Pressable>
@@ -957,8 +980,12 @@ function RoutineRow({
           style={({ pressed }) => [styles.routineCopy, pressed && pressedFeedback]}
         >
           <View style={styles.routineText}>
-            <ForgeEntityName style={styles.routineName} presentation="preview">{routine.name}</ForgeEntityName>
-            <Text style={styles.routineSummary} numberOfLines={1}>{routineSummary(routine)}</Text>
+            <ForgeEntityName style={styles.routineName} presentation="preview">
+              {routine.name}
+            </ForgeEntityName>
+            <Text style={styles.routineSummary} numberOfLines={1}>
+              {routineSummary(routine)}
+            </Text>
           </View>
           <Icon name="chevron-forward" size={19} color={theme.slate} />
         </Pressable>

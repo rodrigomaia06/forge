@@ -65,6 +65,7 @@ async function heldShape(
   await page.mouse.move(1, 1);
   await page.clock.runFor(16);
   await page.mouse.up();
+  await page.clock.runFor(16);
   await expect(layer).toHaveCount(0);
   await page.clock.resume();
 }
@@ -78,7 +79,10 @@ for (const appearance of ['light', 'dark'] as const) {
           localStorage.setItem(
             '@forge/plans-v1',
             JSON.stringify({
-              standaloneRoutines: [routine],
+              standaloneRoutines: [
+                routine,
+                { ...routine, id: 'oval-routine-2', name: 'Second routine' },
+              ],
               plans: [
                 { id: 'plan-a', name: 'First plan', routines: [], createdAt: 1, updatedAt: 1 },
                 { id: 'plan-b', name: 'Second plan', routines: [], createdAt: 1, updatedAt: 1 },
@@ -161,6 +165,41 @@ for (const appearance of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('button', { name: 'Move First plan up', exact: true }),
       ).toBeEnabled();
+    });
+
+    test(`${appearance} plans routine grips use inset oval feedback while held`, async ({
+      page,
+    }, info) => {
+      await page.getByRole('tab', { name: 'Plans', exact: true }).click();
+      await page.getByRole('button', { name: 'Edit plans', exact: true }).click();
+      await heldShape(
+        page,
+        page.getByRole('button', { name: 'Reorder Oval routine', exact: true }),
+        info,
+        'plans-routine-grip',
+        28,
+        40,
+        14,
+      );
+    });
+
+    test(`${appearance} plans routine grip shows no oval when it cannot move`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const plans = JSON.parse(localStorage.getItem('@forge/plans-v1')!);
+        plans.standaloneRoutines = plans.standaloneRoutines.slice(0, 1);
+        localStorage.setItem('@forge/plans-v1', JSON.stringify(plans));
+      });
+      await page.reload();
+      await page.getByRole('tab', { name: 'Plans', exact: true }).click();
+      await page.getByRole('button', { name: 'Edit plans', exact: true }).click();
+      const grip = page.getByRole('button', { name: 'Reorder Oval routine', exact: true });
+      await expect(grip).toBeVisible();
+      const box = await grip.boundingBox();
+      await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await page.mouse.down();
+      await page.clock.runFor(80);
+      await expect(grip.getByTestId('forge-press-state-layer')).toHaveCount(0);
+      await page.mouse.up();
     });
 
     test(`${appearance} search clear feedback is circular and clearing still works`, async ({
