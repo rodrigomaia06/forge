@@ -63,8 +63,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const reducedMotion = useForgeReducedMotion();
   const dockScrollInset = useForgeDockScrollInset();
   const currentWorkout = useActiveWorkout();
-  const liveWorkoutRef = useRef(currentWorkout);
-  liveWorkoutRef.current = currentWorkout;
   const [finishSnapshot, setFinishSnapshot] = useState<Workout | null>(null);
   const activeWorkout = currentWorkout ?? finishSnapshot;
   const {
@@ -100,12 +98,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const [pendingReplacement, setPendingReplacement] = useState<{
     exerciseId: string;
     replacement: import('../data/exerciseCatalog').ExerciseCatalogItem;
-  } | null>(null);
-  const [deletedSet, setDeletedSet] = useState<{
-    workoutId: string;
-    exercise: WorkoutExercise;
-    index: number;
-    exerciseIndex: number;
   } | null>(null);
   const discarding = useRef(false);
   const [addExerciseSession, setAddExerciseSession] = useState(0);
@@ -209,7 +201,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     setSheetOpen(false);
     setReplacingExerciseId(null);
     setPendingReplacement(null);
-    setDeletedSet(null);
   }, [activeWorkoutId, route.params?.openAddExercises]);
   const adjustRestTimer = (amount: number): void => {
     lightHaptic();
@@ -294,41 +285,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     } else {
       applyReplacement(exercise.id, replacement);
     }
-  };
-
-  const deleteSetWithUndo = useCallback((exerciseId: string, setId: string) => {
-    const workout = liveWorkoutRef.current;
-    if (!workout) return;
-    const exerciseIndex = workout.exercises.findIndex((item) => item.id === exerciseId);
-    const exercise = workout.exercises[exerciseIndex];
-    const index = exercise?.sets.findIndex((set) => set.id === setId) ?? -1;
-    if (!exercise || index < 0) return;
-    setDeletedSet({ workoutId: workout.id, exercise, index, exerciseIndex });
-    removeSet(exerciseId, setId);
-  }, [removeSet]);
-
-  const undoDeleteSet = () => {
-    if (!deletedSet) return;
-    const { workoutId, exercise, index, exerciseIndex } = deletedSet;
-    const set = exercise.sets[index];
-    updateActiveWorkout((current) => {
-      if (current.id !== workoutId) return current;
-      if (!current.exercises.some((item) => item.id === exercise.id)) {
-        const exercises = [...current.exercises];
-        exercises.splice(exerciseIndex, 0, { ...exercise, sets: [set] });
-        return { ...current, exercises };
-      }
-      return {
-        ...current,
-        exercises: current.exercises.map((item) => {
-          if (item.id !== exercise.id || item.sets.some((entry) => entry.id === set.id)) return item;
-          const sets = [...item.sets];
-          sets.splice(index, 0, set);
-          return { ...item, sets };
-        }),
-      };
-    });
-    setDeletedSet(null);
   };
 
   const duplicateSet = useCallback((exerciseId: string, setId: string) => {
@@ -501,13 +457,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
             <Button label="Retry saving workout" variant="ghost" onPress={() => void retryActiveSave()} />
           </View>
         ) : null}
-        {deletedSet ? (
-          <Button
-            label="Undo set deletion"
-            variant="ghost"
-            onPress={undoDeleteSet}
-          />
-        ) : null}
         <View testID="workout-timer-strip" style={styles.elapsedPanel}>
         <Pressable
           accessibilityRole="button"
@@ -542,7 +491,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         contentTitle={contentTitle}
         workout={activeWorkout}
         addSet={addSet}
-        removeSet={deleteSetWithUndo}
+        removeSet={removeSet}
         duplicateSet={duplicateSet}
         removeExercise={removeExercise}
         updateExercise={updateExercise}

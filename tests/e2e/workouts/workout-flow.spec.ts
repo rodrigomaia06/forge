@@ -1348,7 +1348,7 @@ test.describe('Active workout flow', () => {
   });
 });
 
-test('duplicates an incomplete set and restores a deleted set in a live workout', async ({ page }, info) => {
+test('duplicates an incomplete set and deletes a set without undo in a live workout', async ({ page }, info) => {
   await startEmptyWorkoutWithExercise(page);
   await page.getByLabel('Kg for set 1').fill('65');
   await page.getByLabel('Reps for set 1').fill('8');
@@ -1365,14 +1365,10 @@ test('duplicates an incomplete set and restores a deleted set in a live workout'
   await page.getByLabel('Open details for set 1').click();
   await sheet.getByRole('button', { name: 'Delete Set 1' }).click();
   await expect(page.getByLabel(/^Kg for set/)).toHaveCount(3);
-  const undo = page.getByRole('button', { name: 'Undo set deletion' });
-  await expect(undo).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo set deletion' })).toHaveCount(0);
   if (info.project.use.isMobile) {
-    await page.screenshot({ animations: 'disabled', path: info.outputPath('undo-set-deletion.png') });
+    await page.screenshot({ animations: 'disabled', path: info.outputPath('set-deleted.png') });
   }
-  await undo.click();
-  await expect(page.getByLabel(/^Kg for set/)).toHaveCount(4);
-  await expect(page.getByLabel('Kg for set 1')).toHaveValue('65');
 });
 
 test('protects recorded sets when replacing an exercise', async ({ page }, info) => {
