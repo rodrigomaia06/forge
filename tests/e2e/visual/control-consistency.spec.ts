@@ -146,7 +146,7 @@ test.describe('Interactive control consistency', () => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises' }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
     await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('button', { name: 'Edit Equipment filter, Any' }).click();
 
@@ -162,7 +162,7 @@ test.describe('Interactive control consistency', () => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises' }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
     await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('button', { name: 'Edit Equipment filter, Any' }).click();
 

@@ -631,13 +631,13 @@ test('expands abbreviations/synonyms and tolerates one unknown word in a multi-w
   expect(filterCatalog(items, { query: 'xyzzy qwerty' })).toHaveLength(0);
 });
 
-test('ships the validated v7 compact Strength baseline, unique picker identities, and all built-in workout types', () => {
-  expect(bundledCatalogVersion).toBe(7);
-  expect(bundledExercises).toHaveLength(608);
-  expect(new Set(bundledExercises.map((exercise) => exercise.id)).size).toBe(608);
+test('ships the validated v8 compact Strength baseline, unique picker identities, and all built-in workout types', () => {
+  expect(bundledCatalogVersion).toBe(8);
+  expect(bundledExercises).toHaveLength(628);
+  expect(new Set(bundledExercises.map((exercise) => exercise.id)).size).toBe(628);
   expect(taxonomyLabel('equipment', 'none')).toBe('Bodyweight');
   const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
-  expect(new Set(bundledExercises.map((exercise) => normalize(exercise.name))).size).toBe(608);
+  expect(new Set(bundledExercises.map((exercise) => normalize(exercise.name))).size).toBe(628);
   expect(
     bundledExercises.some(
       (exercise) =>
@@ -651,7 +651,7 @@ test('ships the validated v7 compact Strength baseline, unique picker identities
       normalize(exercise.variation || exercise.name),
     ].join('::'),
   );
-  expect(new Set(pickerKeys).size).toBe(608);
+  expect(new Set(pickerKeys).size).toBe(628);
   const byId = new Map(bundledExercises.map((exercise) => [exercise.id, exercise]));
   const canonicalName = (value: string) => value
     .toLocaleLowerCase()
@@ -661,7 +661,7 @@ test('ships the validated v7 compact Strength baseline, unique picker identities
     .split(' ')
     .map((word) => word === 'ups' ? 'up' : word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word)
     .join(' ');
-  expect(new Set(bundledExercises.map((exercise) => canonicalName(exercise.name))).size).toBe(608);
+  expect(new Set(bundledExercises.map((exercise) => canonicalName(exercise.name))).size).toBe(628);
   expect(byId.get('weighted-wide-pronated-pull-up')).toMatchObject({
     group: 'Pull-Up',
     variation: 'Weighted · Wide · Pronated',
@@ -692,7 +692,7 @@ test('ships the validated v7 compact Strength baseline, unique picker identities
       .filter((exercise) => exercise.group === 'Bench Press')
       .map((exercise) => exercise.id)
       .sort(),
-  ).toEqual(['barbell-bench-press', 'dumbbell-bench-press', 'smith-machine-bench-press']);
+  ).toEqual(['barbell-bench-press', 'dumbbell-bench-press', 'larsen-press', 'smith-machine-bench-press']);
   expect(byId.get('floor-press-barbell')).toMatchObject({
     familyId: 'floor-press',
     group: 'Floor Press',
@@ -731,7 +731,7 @@ test('ships the validated v7 compact Strength baseline, unique picker identities
 
 test('groups imported exercise variants into Forge movement and equipment paths', () => {
   const triceps = groupCatalogByMovement(exerciseCatalog).find(([group]) => group === 'Triceps Extension')?.[1] ?? [];
-  expect(triceps).toHaveLength(12);
+  expect(triceps).toHaveLength(13);
   expect(triceps.find((exercise) => exercise.id === 'kinetic-kneeling-cable-triceps-extension')).toMatchObject({
     primaryEquipment: 'cable', variation: 'Kneeling', familyId: 'triceps-extension',
   });

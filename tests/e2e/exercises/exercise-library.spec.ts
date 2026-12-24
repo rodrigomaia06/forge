@@ -4,7 +4,7 @@ async function openAllExercises(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Exercises' }).click();
-  await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+  await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
 }
 
 // Playwright's iPhone viewport reports zero CSS safe-area insets. Drive the
@@ -96,7 +96,7 @@ test.describe('Exercise library', () => {
     await about.click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
     const browser = page.getByTestId('exercise-browser-scroll');
     await expect.poll(async () => {
       const box = await browser.boundingBox();
@@ -179,11 +179,11 @@ test.describe('Exercise library', () => {
   test('reaches and activates the last browser action after expanded and filtered results', async ({ page }) => {
     await openAllExercises(page);
     const browser = page.getByTestId('exercise-browser-scroll');
-    await page.getByRole('button', { name: 'Bench Press & 3 variations' }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations' }).click();
     await expect(page.getByRole('button', { name: 'Open Flat' }).first()).toBeVisible();
 
     const finalAction = browser.getByRole('button').last();
-    // With a group expanded, the 608-item list is virtualized and grows as rows
+    // With a group expanded, the 628-item list is virtualized and grows as rows
     // render, so a single scrollToEnd may not settle at the true bottom. Re-scroll
     // and re-measure until the scroller is pinned to its end and the last action's
     // bottom sits within the viewport.
@@ -210,8 +210,8 @@ test.describe('Exercise library', () => {
   test('groups movement variations and stages multi-select facets before applying them', async ({ page }) => {
     await openAllExercises(page);
     await expect(page.getByTestId('settings-detail-title').last()).toHaveText('All exercises');
-    await expect(page.getByRole('button', { name: 'Bench Press & 3 variations' })).toBeVisible();
-    await page.getByRole('button', { name: 'Bench Press & 3 variations' }).click();
+    await expect(page.getByRole('button', { name: 'Bench Press & 4 variations' })).toBeVisible();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations' }).click();
     await expect(page.getByRole('button', { name: 'Open Flat' }).first()).toBeVisible();
 
     // The search is deferred and the list re-lays out with LayoutAnimation, which
@@ -287,7 +287,7 @@ test.describe('Exercise library', () => {
     await page.getByRole('button', { name: 'Back to exercise form' }).click();
     await page.getByRole('button', { name: 'Close custom exercise form' }).last().click();
     await page.getByRole('button', { name: 'Back to Exercises' }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
     await page.getByRole('button', { name: 'Filters' }).click();
     const apply = page.getByRole('button', { name: 'Apply filters' });
     await expect(apply).toBeDisabled();
@@ -308,7 +308,7 @@ test.describe('Exercise library', () => {
 
   test('shows built-in exercise metadata and persists its rest override', async ({ page }, testInfo) => {
     await openAllExercises(page);
-    await page.getByRole('button', { name: 'Bench Press & 3 variations' }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations' }).click();
     await page.getByRole('button', { name: 'Open Flat' }).first().click();
     const screen = page.getByTestId('exercise-info-screen');
     await expect(screen).toBeVisible();
@@ -378,7 +378,7 @@ test.describe('Exercise library', () => {
   test('keeps Add variation equipment choices scrollable above its fixed Apply action', async ({ page }, testInfo) => {
     await openAllExercises(page);
     await page.getByLabel('Search exercises').fill('Biceps Curl');
-    await page.getByRole('button', { name: 'Biceps Curl & 11 variations' }).click();
+    await page.getByRole('button', { name: 'Biceps Curl & 16 variations' }).click();
     await page.getByRole('button', { name: 'Add variation to Biceps Curl' }).click();
     await page.getByRole('button', { name: 'Equipment' }).click();
 

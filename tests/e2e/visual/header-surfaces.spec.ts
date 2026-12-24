@@ -82,7 +82,7 @@ for (const appearance of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Close default rest time picker', exact: true }).click();
     await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises', exact: true }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises', exact: true }).click();
     await inspectControls(page, info, 'exercise-browser', [
       'Back to Exercises',
       'Filters',

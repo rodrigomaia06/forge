@@ -247,7 +247,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await seed(page, appearance);
     await page.getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises', exact: true }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises', exact: true }).click();
     await page.getByRole('textbox', { name: 'Search exercises', exact: true }).fill('Pistol Squat');
     await page.getByRole('button', { name: 'Open Pistol Squat', exact: true }).click();
     await page.waitForTimeout(350);

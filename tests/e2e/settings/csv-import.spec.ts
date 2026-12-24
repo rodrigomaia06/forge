@@ -54,7 +54,13 @@ async function chooseBench(page: Page, keyboard = false) {
   await page
     .getByRole('textbox', { name: 'Search exercises', exact: true })
     .fill('Barbell Bench Press');
-  const bench = page.getByRole('checkbox', { name: 'Bench Press, variation', exact: true });
+  const group = page.getByRole('button', { name: /^Bench Press & \d+ variations$/ });
+  if (keyboard) await group.press('Enter');
+  else await group.click();
+  const barbell = page.getByRole('button', { name: /^Barbell & \d+ variations$/ });
+  if (keyboard) await barbell.press('Enter');
+  else await barbell.click();
+  const bench = page.getByRole('checkbox', { name: 'Bench Press, Barbell, Flat', exact: true });
   if (keyboard) await bench.press('Enter');
   else await bench.click();
   const confirm = page.getByRole('button', { name: 'Confirm selected exercises', exact: true });

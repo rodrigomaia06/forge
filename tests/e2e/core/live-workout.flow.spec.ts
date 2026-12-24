@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExerciseFromPicker, replaceClearedSetValue, startBlankWorkout } from '../support/workoutFlow';
+import { addBarbellBenchPressFromPicker, addExerciseFromPicker, replaceClearedSetValue, startBlankWorkout } from '../support/workoutFlow';
 
 async function clearInitialWorkoutTypeScope(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Filters, 1 active' }).click();
@@ -20,7 +20,7 @@ test.describe('Core flow: live workout', () => {
     await expect(page.getByRole('button', { name: 'Add exercise', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Add exercise', exact: true }).click();
-    await addExerciseFromPicker(page, 'barbell bench press', 'Bench Press, variation');
+    await addBarbellBenchPressFromPicker(page);
     await expect(page.getByText('Barbell Bench Press', { exact: true })).toBeVisible();
     await expect(page.getByText('Flat', { exact: true })).toBeVisible();
     await expect(page.getByText('Flat · Barbell', { exact: true })).toHaveCount(0);

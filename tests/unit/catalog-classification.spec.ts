@@ -14,7 +14,7 @@ test('reviewed movement instructions determine categories and measurements', () 
     ['kinetic-superman', 'back', 'calisthenics', 'bodyweight-reps'],
     ['kinetic-romanian-deadlift-from-deficit', 'hamstrings', 'strength', 'weight-reps'],
     ['kinetic-carioca-quick-step', 'cardio', 'cardio', 'duration'],
-    ['kinetic-hamstring-smr', 'mobility', 'mobility', 'duration'],
+    ['foam-roll-hamstrings', 'mobility', 'mobility', 'duration'],
     ['kinetic-arm-circles', 'mobility', 'mobility', 'reps-only'],
     ['running', 'cardio', 'cardio', 'distance-duration'],
     ['cycling', 'cardio', 'cardio', 'distance-duration'],
@@ -53,9 +53,9 @@ test('release audit rejects independently corrupted category, tracking, and appa
   try {
     for (const [id, patch] of [
       ['running', { workoutTypeIds: ['strength'] }],
-      ['kinetic-hamstring-smr', { trackingType: 'weight-reps' }],
+      ['foam-roll-hamstrings', { trackingType: 'weight-reps' }],
       ['kinetic-frog-hops', { category: 'mobility', workoutTypeIds: ['mobility'] }],
-      ['kinetic-stairmaster', { primaryEquipment: 'machine', equipment: ['machine'] }],
+      ['kinetic-box-skip', { primaryEquipment: 'machine', equipment: ['machine'] }],
     ] as const) {
       const catalog = JSON.parse(
         readFileSync('src/data/catalog/forge_exercise_catalog_v3_flat.json', 'utf8'),

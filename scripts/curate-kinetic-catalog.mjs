@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { applyReviewedClassification } from './catalog-classification.mjs';
+import { applyAliasEdits, curatedEquipment, curatedExercises, dropSharedKineticAliases, mergeDuplicateExercises } from './catalog-additions.mjs';
 
 const sourcePath = new URL('../data/catalog/source/kinetic-exercises-2026-09-15.json', import.meta.url);
 const outputPath = new URL('../src/data/catalog/forge_exercise_catalog_v3_flat.json', import.meta.url);
@@ -136,6 +137,12 @@ if (!existingById.has('weighted-wide-pronated-pull-up')) {
     });
   }
 }
+// Reviewed additions (audit 2026-12-24) join before the Kinetic loop so its picker-key check sees them.
+const curatedIds = new Set(curatedExercises.map((exercise) => exercise.id));
+catalog.exercises = [...catalog.exercises.filter((exercise) => !curatedIds.has(exercise.id)), ...structuredClone(curatedExercises)];
+for (const entry of curatedEquipment) {
+  if (!catalog.taxonomies.equipment.some((item) => item.id === entry.id)) catalog.taxonomies.equipment.push(entry);
+}
 existingNames.clear();
 for (const exercise of catalog.exercises) existingNames.add(canonicalNameKey(exercise.name));
 const pickerKeys = new Set(catalog.exercises.map((exercise) => `${normalize(exercise.group)}::${exercise.primaryEquipment}::${normalize(exercise.variation || exercise.name)}`));
@@ -168,11 +175,14 @@ for (const exercise of source) {
 for (const exercise of catalog.exercises) {
   if (cardioTracking[exercise.id]) exercise.trackingType = cardioTracking[exercise.id];
 }
+applyAliasEdits(catalog.exercises);
+dropSharedKineticAliases(catalog.exercises);
 catalog.exercises = catalog.exercises.map(applyReviewedClassification);
+if (!catalog.taxonomies.trackingTypes.includes('weighted-bodyweight-duration')) catalog.taxonomies.trackingTypes.push('weighted-bodyweight-duration');
 if (!catalog.taxonomies.equipment.some((entry) => entry.id === 'sledgehammer')) {
   catalog.taxonomies.equipment.push({ id: 'sledgehammer', label: 'Sledgehammer' });
 }
-catalog.version = 7;
+catalog.version = 8;
 catalog.schemaVersion = '5.0.0-flat';
 catalog.description = 'Forge flattened runtime exercise catalog. Compact strength curation from Forge v3 and the Kinetic Exercises Database source snapshot; do not hand-edit.';
 catalog.generatedFrom = 'forge_exercise_catalog_v3.json + data/catalog/source/kinetic-exercises-2026-09-15.json';
@@ -201,6 +211,9 @@ const releaseIds = new Set(catalog.exercises.map((exercise) => exercise.id));
 catalog.legacyIdMap = Object.fromEntries(
   Object.entries(catalog.legacyIdMap).filter(([, current]) => releaseIds.has(current)),
 );
+// D5/D6 merges run last so every removed id is a legacy id of its kept row.
+catalog.exercises = mergeDuplicateExercises(catalog.exercises, catalog.legacyIdMap);
+
 // Retain published ordering when correcting metadata; append genuinely new entries.
 catalog.exercises.sort((a, b) => (releaseOrder.get(a.id) ?? Infinity) - (releaseOrder.get(b.id) ?? Infinity));
 catalog.counts.exercises = catalog.exercises.length;

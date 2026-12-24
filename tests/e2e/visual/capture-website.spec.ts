@@ -262,7 +262,7 @@ for (const appearance of ['light', 'dark'] as const) {
 
       await page.getByRole('tab', { name: 'Settings' }).click();
       await page.getByRole('button', { name: 'Exercises' }).click();
-      await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+      await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
       await expect(page.getByTestId('settings-detail-title').last()).toHaveText('All exercises');
       await shot(page, `exercises-${appearance}`);
     });
@@ -288,7 +288,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.goBack();
       await page.getByRole('tab', { name: 'Settings' }).click();
       await page.getByRole('button', { name: 'Exercises' }).click();
-      await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+      await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
       await shot(page, `readme-exercises-${appearance}`);
     });
   });

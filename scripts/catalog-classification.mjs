@@ -96,7 +96,6 @@ export const staticMobilityIds = new Set([
 ]);
 
 export const dynamicMobilityIds = new Set([
-  'kinetic-crossover-reverse-lunge',
   'kinetic-dynamic-back-stretch',
   'kinetic-dynamic-chest-stretch',
   'kinetic-front-leg-raises',
@@ -234,6 +233,29 @@ export const classificationOverrides = {
     bodyRegion: 'full-body',
   },
   'kinetic-side-hop-sprint': { workoutTypeIds: ['plyometrics', 'cardio'] },
+  // Audit 2026-12-24 B1-B6: external load is logged like the other weighted bodyweight and
+  // neck movements; CARs are counted in rotations. Recorded workouts keep their own tracking.
+  'weighted-plank': { trackingType: 'weighted-bodyweight-duration' },
+  'weighted-dead-hang': { trackingType: 'weighted-bodyweight-duration' },
+  'weighted-sit-up': { trackingType: 'weighted-bodyweight' },
+  'weighted-back-extension': { trackingType: 'weighted-bodyweight' },
+  'neck-extension': { trackingType: 'weight-reps' },
+  'neck-flexion': { trackingType: 'weight-reps' },
+  'neck-lateral-flexion': { trackingType: 'weight-reps' },
+  'hip-cars': { trackingType: 'reps-only' },
+  // Audit D7: primary muscle or movement class contradicted the exercise name.
+  'kinetic-intermediate-groin-stretch': { primaryMuscle: 'adductors' },
+  'kinetic-crossover-reverse-lunge': {
+    category: 'quads',
+    workoutTypeIds: ['strength'],
+    trackingType: 'bodyweight-reps',
+    movementPattern: 'lunge',
+    mechanics: 'compound',
+    bodyRegion: 'lower-body',
+    primaryMuscle: 'quads',
+    secondaryMuscles: ['abs', 'abductors', 'glutes', 'hamstrings'],
+  },
+  'kinetic-push-press-behind-the-neck': { primaryMuscle: 'front-delts', secondaryMuscles: ['side-delts', 'calves', 'quads', 'triceps'] },
 };
 
 // Running technique is locomotion/conditioning, rather than jumping or throwing.

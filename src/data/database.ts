@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SQLite from 'expo-sqlite';
 import { bundledCatalogTaxonomies, bundledCatalogVersion, bundledExercises } from './catalog/loadCatalog';
-import { canonicalizeExerciseRecord } from './exerciseCanonicalization';
+import { canonicalizeStoredValue, migrateRetiredExerciseIds } from './retiredExerciseMigration';
 
 import { migrateAppState } from './appStateMigration';
 import { migrateLegacyWorkoutData } from './legacyWorkoutMigration';
@@ -56,6 +56,7 @@ export function openForgeDatabase(): Promise<ForgeDatabase> {
     await migrateLegacyWorkoutData(db, AsyncStorage);
     await migrateAppState(db, AsyncStorage);
     await migrateCanonicalExerciseRecords(db);
+    await migrateRetiredExerciseIds(db);
     return db;
   });
   return opening.catch((error) => {
@@ -76,21 +77,6 @@ async function migrateBundledCatalog(db: ForgeDatabase): Promise<void> {
   for (const exercise of bundledExercises) await db.runAsync('INSERT INTO bundled_exercises (id, catalog_version, value_json) VALUES (?, ?, ?)', exercise.id, BUNDLED_CATALOG_VERSION, JSON.stringify(exercise));
   for (const [kind, value] of Object.entries(bundledCatalogTaxonomies)) await db.runAsync('INSERT INTO bundled_catalog_taxonomies (catalog_version, kind, value_json) VALUES (?, ?, ?)', BUNDLED_CATALOG_VERSION, kind, JSON.stringify(value));
   await db.runAsync('INSERT OR REPLACE INTO forge_meta (key, value) VALUES (?, ?)', 'bundled-catalog-version', String(BUNDLED_CATALOG_VERSION));
-}
-
-function canonicalizeStoredValue<T>(value: T, preserveRecordedTracking: boolean): T {
-  if (!value || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map((child) => canonicalizeStoredValue(child, preserveRecordedTracking)) as T;
-  const record = value as Record<string, unknown>;
-  const migrated = Object.fromEntries(Object.entries(record).map(([key, child]) => [key, canonicalizeStoredValue(child, preserveRecordedTracking)]));
-  if (Array.isArray(migrated.exercises)) {
-    migrated.exercises = migrated.exercises.map((exercise) =>
-      exercise && typeof exercise === 'object'
-        ? canonicalizeExerciseRecord(exercise as Record<string, unknown>, preserveRecordedTracking)
-        : exercise,
-    );
-  }
-  return migrated as T;
 }
 
 async function migrateCanonicalExerciseRecords(db: ForgeDatabase): Promise<void> {

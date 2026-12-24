@@ -702,9 +702,10 @@ test.describe('Plans and routines', () => {
     await page.getByRole('button', { name: 'Add exercises to routine' }).click();
     // The catalogue is windowed; search so the Bench Press group renders.
     await page.getByRole('textbox', { name: 'Search exercises' }).fill('Bench Press');
-    await page.getByRole('button', { name: 'Bench Press & 3 variations', exact: true }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations', exact: true }).click();
+    await page.getByRole('button', { name: 'Barbell & 2 variations', exact: true }).click();
     await page
-      .getByRole('checkbox', { name: 'Bench Press, Barbell', exact: true })
+      .getByRole('checkbox', { name: 'Bench Press, Barbell, Flat', exact: true })
       .click({ force: true });
     await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
 
@@ -782,9 +783,10 @@ test.describe('Plans and routines', () => {
     await page.getByRole('button', { name: 'Add exercises to routine' }).click();
     // The catalogue is windowed; search so the Bench Press group renders.
     await page.getByRole('textbox', { name: 'Search exercises' }).fill('Bench Press');
-    await page.getByRole('button', { name: 'Bench Press & 3 variations', exact: true }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations', exact: true }).click();
+    await page.getByRole('button', { name: 'Barbell & 2 variations', exact: true }).click();
     await page
-      .getByRole('checkbox', { name: 'Bench Press, Barbell', exact: true })
+      .getByRole('checkbox', { name: 'Bench Press, Barbell, Flat', exact: true })
       .click({ force: true });
     await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
     await page.getByRole('button', { name: 'Save routine' }).click();

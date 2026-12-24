@@ -17,6 +17,7 @@ const trackingTypes = new Set([
   'distance-duration',
   'weight-distance',
   'weighted-bodyweight',
+  'weighted-bodyweight-duration',
 ]);
 const sourceNoise = /(?:exercise ball|balance trainer|bosu|anti.gravity|rocky|pirate ships|otis.up|cocoons|spell caster|body.up|london bridges|judo flip|car drivers?)/i;
 const canonicalStrengthKey = (value) => String(value)

@@ -1,10 +1,10 @@
 {
-  "version": 7,
+  "version": 8,
   "schemaVersion": "5.0.0-flat",
   "description": "Forge flattened runtime exercise catalog. Compact strength curation from Forge v3 and the Kinetic Exercises Database source snapshot; do not hand-edit.",
   "generatedFrom": "forge_exercise_catalog_v3.json + data/catalog/source/kinetic-exercises-2026-09-15.json",
   "counts": {
-    "exercises": 608
+    "exercises": 628
   },
   "taxonomies": {
     "workoutTypes": [
@@ -398,6 +398,10 @@
       {
         "id": "sledgehammer",
         "label": "Sledgehammer"
+      },
+      {
+        "id": "climbing-rope",
+        "label": "Climbing Rope"
       }
     ],
     "trackingTypes": [
@@ -409,7 +413,8 @@
       "duration",
       "duration-weight",
       "distance-duration",
-      "weight-distance"
+      "weight-distance",
+      "weighted-bodyweight-duration"
     ],
     "movementPatterns": [
       "horizontal-push",
@@ -480,6 +485,26 @@
     "kinetic-rack-pulls": "rack-pull",
     "kinetic-seated-cable-rows": "seated-cable-row",
     "kinetic-weighted-pull-ups": "weighted-pull-up",
+    "kinetic-running-treadmill": "treadmill-running",
+    "kinetic-jogging-treadmill": "treadmill-running",
+    "kinetic-walking-treadmill": "treadmill-walking",
+    "kinetic-elliptical-trainer": "elliptical",
+    "kinetic-bicycling-stationary": "stationary-bike",
+    "kinetic-recumbent-bike": "stationary-bike",
+    "kinetic-bicycling": "cycling",
+    "kinetic-rope-jumping": "jump-rope",
+    "kinetic-rowing-stationary": "rowing-machine",
+    "kinetic-stairmaster": "stair-climber",
+    "kinetic-step-mill": "stair-climber",
+    "kinetic-trail-running-walking": "trail-running",
+    "kinetic-hamstring-smr": "foam-roll-hamstrings",
+    "kinetic-calves-smr": "foam-roll-calves",
+    "kinetic-quadriceps-smr": "foam-roll-quads",
+    "kinetic-kneeling-hip-flexor": "hip-flexor-stretch",
+    "kinetic-standing-hip-flexors": "hip-flexor-stretch",
+    "kinetic-lying-hamstring": "hamstring-stretch",
+    "kinetic-overhead-triceps": "triceps-stretch",
+    "kinetic-behind-head-chest-stretch": "chest-stretch",
     "kneeling-triceps-extension-with-cable-2": "kinetic-kneeling-cable-triceps-extension"
   },
   "exercises": [
@@ -609,7 +634,8 @@
       "laterality": "bilateral",
       "aliases": [
         "bike",
-        "ride"
+        "ride",
+        "assault bike"
       ],
       "searchTerms": [
         "Air Bike",
@@ -738,10 +764,7 @@
       "movementPattern": "vertical-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "shoulder press",
-        "ohp"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Arnold Press",
         "Overhead Press",
@@ -775,9 +798,7 @@
       "movementPattern": "vertical-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "dip"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Assisted Dip",
         "Dip",
@@ -1084,9 +1105,7 @@
       "movementPattern": "hip-extension",
       "mechanics": "isolation",
       "laterality": "unilateral",
-      "aliases": [
-        "kickback"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Band Glute Kickback",
         "Glute Kickback",
@@ -1254,9 +1273,7 @@
       "movementPattern": "vertical-pull",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "muscle up"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Band-Assisted Bar Muscle-Up",
         "Muscle-Up",
@@ -1435,8 +1452,8 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "bench",
-        "press"
+        "bench press",
+        "flat bench press"
       ],
       "tags": [
         "push"
@@ -1476,9 +1493,7 @@
       "movementPattern": "squat",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "squat"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Barbell Box Squat",
         "Back Squat",
@@ -1612,10 +1627,7 @@
       "movementPattern": "horizontal-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "bench",
-        "press"
-      ],
+      "aliases": [],
       "tags": [
         "push"
       ],
@@ -1788,7 +1800,7 @@
       "laterality": "bilateral",
       "aliases": [
         "shoulder press",
-        "ohp"
+        "overhead press"
       ],
       "searchTerms": [
         "Barbell Overhead Press",
@@ -1958,7 +1970,8 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "row"
+        "row",
+        "bent over row"
       ],
       "tags": [
         "pull"
@@ -2294,9 +2307,7 @@
       "movementPattern": "vertical-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "dip"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Bench Dip",
         "Dip",
@@ -2703,7 +2714,8 @@
       "searchTerms": [
         "Burpee",
         "Standard"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "burpee-box-jump",
@@ -2933,7 +2945,8 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "facepull"
+        "facepull",
+        "face pull"
       ],
       "searchTerms": [
         "Cable Face Pull",
@@ -2998,9 +3011,7 @@
       "movementPattern": "hip-extension",
       "mechanics": "isolation",
       "laterality": "unilateral",
-      "aliases": [
-        "kickback"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Cable Glute Kickback",
         "Glute Kickback",
@@ -3165,7 +3176,8 @@
       "laterality": "bilateral",
       "aliases": [
         "reverse fly",
-        "rear delt"
+        "rear delt",
+        "rear delt reverse fly"
       ],
       "searchTerms": [
         "Cable Rear Delt Fly",
@@ -3288,7 +3300,8 @@
       "mechanics": "isolation",
       "laterality": "bilateral",
       "aliases": [
-        "tricep extension"
+        "tricep extension",
+        "triceps pushdown straight bar"
       ],
       "searchTerms": [
         "Cable Triceps Pushdown",
@@ -3482,7 +3495,8 @@
       "mechanics": "mobility",
       "laterality": "bilateral",
       "aliases": [
-        "stretch"
+        "stretch",
+        "Behind Head Chest Stretch"
       ],
       "searchTerms": [
         "Chest Stretch",
@@ -3517,9 +3531,7 @@
       "movementPattern": "horizontal-pull",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "row"
-      ],
+      "aliases": [],
       "tags": [
         "pull"
       ],
@@ -3699,7 +3711,8 @@
       "searchTerms": [
         "Clean",
         "Full"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "clean-and-jerk",
@@ -4077,7 +4090,8 @@
       "searchTerms": [
         "Crunch",
         "Standard"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "cycling",
@@ -4106,7 +4120,8 @@
       "laterality": "bilateral",
       "aliases": [
         "bike",
-        "ride"
+        "ride",
+        "Bicycling"
       ],
       "searchTerms": [
         "Cycling",
@@ -4343,9 +4358,7 @@
       "movementPattern": "hinge",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "deadlift"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Deficit Deadlift",
         "Deadlift",
@@ -4554,7 +4567,8 @@
       "mechanics": "compound",
       "laterality": "unilateral",
       "aliases": [
-        "split squat"
+        "split squat",
+        "bulgarian split squat"
       ],
       "searchTerms": [
         "Dumbbell Bulgarian Split Squat",
@@ -4655,10 +4669,7 @@
       "movementPattern": "horizontal-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "bench",
-        "press"
-      ],
+      "aliases": [],
       "tags": [
         "push"
       ],
@@ -5032,7 +5043,8 @@
       "laterality": "bilateral",
       "aliases": [
         "reverse fly",
-        "rear delt"
+        "rear delt",
+        "rear delt reverse fly"
       ],
       "searchTerms": [
         "Dumbbell Rear Delt Fly",
@@ -5066,9 +5078,7 @@
       "movementPattern": "lunge",
       "mechanics": "compound",
       "laterality": "alternating",
-      "aliases": [
-        "lunge"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Dumbbell Reverse Lunge",
         "Lunge",
@@ -5168,7 +5178,7 @@
       "laterality": "bilateral",
       "aliases": [
         "shoulder press",
-        "ohp"
+        "dumbbell overhead press"
       ],
       "searchTerms": [
         "Dumbbell Shoulder Press",
@@ -5391,9 +5401,7 @@
       "movementPattern": "lunge",
       "mechanics": "compound",
       "laterality": "alternating",
-      "aliases": [
-        "lunge"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Dumbbell Walking Lunge",
         "Lunge",
@@ -5487,7 +5495,8 @@
       "mechanics": "cardio",
       "laterality": "bilateral",
       "aliases": [
-        "cross trainer"
+        "cross trainer",
+        "Elliptical Trainer"
       ],
       "searchTerms": [
         "Elliptical",
@@ -5654,7 +5663,9 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "carry"
+        "carry",
+        "farmer's walk",
+        "farmers walk"
       ],
       "searchTerms": [
         "Farmer's Carry",
@@ -5719,7 +5730,8 @@
       "laterality": "bilateral",
       "aliases": [
         "foam roll",
-        "recovery"
+        "recovery",
+        "Calves-SMR"
       ],
       "searchTerms": [
         "Foam Roll Calves",
@@ -5751,7 +5763,8 @@
       "laterality": "bilateral",
       "aliases": [
         "foam roll",
-        "recovery"
+        "recovery",
+        "Hamstring-SMR"
       ],
       "searchTerms": [
         "Foam Roll Hamstrings",
@@ -5783,7 +5796,8 @@
       "laterality": "bilateral",
       "aliases": [
         "foam roll",
-        "recovery"
+        "recovery",
+        "Quadriceps-SMR"
       ],
       "searchTerms": [
         "Foam Roll Quads",
@@ -6129,7 +6143,8 @@
       "mechanics": "mobility",
       "laterality": "bilateral",
       "aliases": [
-        "stretch"
+        "stretch",
+        "Lying Hamstring"
       ],
       "searchTerms": [
         "Hamstring Stretch",
@@ -6596,7 +6611,7 @@
       "workoutTypeIds": [
         "mobility"
       ],
-      "trackingType": "duration",
+      "trackingType": "reps-only",
       "movementPattern": "mobility",
       "mechanics": "mobility",
       "laterality": "bilateral",
@@ -6633,7 +6648,9 @@
       "mechanics": "mobility",
       "laterality": "bilateral",
       "aliases": [
-        "stretch"
+        "stretch",
+        "Kneeling Hip Flexor",
+        "Standing Hip Flexors"
       ],
       "searchTerms": [
         "Hip Flexor Stretch",
@@ -6990,7 +7007,8 @@
       "mechanics": "cardio",
       "laterality": "bilateral",
       "aliases": [
-        "walk"
+        "walk",
+        "incline walk"
       ],
       "searchTerms": [
         "Incline Treadmill Walking",
@@ -7133,7 +7151,8 @@
       "mechanics": "cardio",
       "laterality": "bilateral",
       "aliases": [
-        "skipping"
+        "skipping",
+        "Rope Jumping"
       ],
       "searchTerms": [
         "Jump Rope",
@@ -7375,8 +7394,7 @@
       "mechanics": "compound",
       "laterality": "unilateral",
       "aliases": [
-        "shoulder press",
-        "ohp"
+        "shoulder press"
       ],
       "searchTerms": [
         "Kettlebell Press",
@@ -7452,7 +7470,8 @@
         "Kettlebell Swing",
         "Kettlebell Ballistic",
         "Swing"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "kickboxing-drills",
@@ -7815,7 +7834,8 @@
       "searchTerms": [
         "Leg Press",
         "45 Degree"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "leg-press-calf-raise",
@@ -7872,9 +7892,7 @@
       "movementPattern": "squat",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "squat"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Low-Bar Back Squat",
         "Back Squat",
@@ -8077,9 +8095,7 @@
       "movementPattern": "hip-extension",
       "mechanics": "isolation",
       "laterality": "unilateral",
-      "aliases": [
-        "kickback"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Machine Glute Kickback",
         "Glute Kickback",
@@ -8282,7 +8298,8 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "row"
+        "row",
+        "iso lateral row"
       ],
       "tags": [
         "pull"
@@ -8319,7 +8336,7 @@
       "laterality": "bilateral",
       "aliases": [
         "shoulder press",
-        "ohp"
+        "machine overhead press"
       ],
       "searchTerms": [
         "Machine Shoulder Press",
@@ -8724,7 +8741,7 @@
       "workoutTypeIds": [
         "strength"
       ],
-      "trackingType": "reps-only",
+      "trackingType": "weight-reps",
       "movementPattern": "mobility",
       "mechanics": "isolation",
       "laterality": "bilateral",
@@ -8757,7 +8774,7 @@
       "workoutTypeIds": [
         "strength"
       ],
-      "trackingType": "reps-only",
+      "trackingType": "weight-reps",
       "movementPattern": "mobility",
       "mechanics": "isolation",
       "laterality": "bilateral",
@@ -8790,7 +8807,7 @@
       "workoutTypeIds": [
         "strength"
       ],
-      "trackingType": "reps-only",
+      "trackingType": "weight-reps",
       "movementPattern": "mobility",
       "mechanics": "isolation",
       "laterality": "unilateral",
@@ -8941,7 +8958,8 @@
       "mechanics": "compound",
       "laterality": "unilateral",
       "aliases": [
-        "row"
+        "row",
+        "dumbbell row"
       ],
       "tags": [
         "pull"
@@ -9249,7 +9267,9 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "dip"
+        "dip",
+        "triceps dip",
+        "chest dip"
       ],
       "legacyIds": [
         "dips"
@@ -9319,7 +9339,8 @@
       "laterality": "bilateral",
       "aliases": [
         "fly",
-        "flye"
+        "flye",
+        "machine chest fly"
       ],
       "searchTerms": [
         "Pec Deck",
@@ -9497,7 +9518,8 @@
       "searchTerms": [
         "Plank",
         "Forearm"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "plate-front-raise",
@@ -9834,9 +9856,7 @@
       "movementPattern": "hinge",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "deadlift"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Rack Pull",
         "Deadlift"
@@ -9899,9 +9919,7 @@
       "movementPattern": "trunk-extension",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "hyperextension"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Reverse Hyperextension",
         "Back Extension",
@@ -9935,7 +9953,8 @@
       "laterality": "bilateral",
       "aliases": [
         "reverse fly",
-        "rear delt"
+        "rear delt",
+        "rear delt reverse fly"
       ],
       "searchTerms": [
         "Reverse Pec Deck",
@@ -10036,7 +10055,8 @@
       "laterality": "bilateral",
       "aliases": [
         "rower",
-        "erg"
+        "erg",
+        "Rowing, Stationary"
       ],
       "searchTerms": [
         "Rowing Machine",
@@ -10310,10 +10330,7 @@
       "movementPattern": "vertical-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "shoulder press",
-        "ohp"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Seated Barbell Overhead Press",
         "Overhead Press",
@@ -10348,7 +10365,8 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "row"
+        "row",
+        "seated cable row v grip"
       ],
       "tags": [
         "pull"
@@ -10710,8 +10728,7 @@
       "mechanics": "compound",
       "laterality": "unilateral",
       "aliases": [
-        "shoulder press",
-        "ohp"
+        "shoulder press"
       ],
       "searchTerms": [
         "Single-Arm Landmine Press",
@@ -11353,8 +11370,7 @@
       "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
-        "shoulder press",
-        "ohp"
+        "shoulder press"
       ],
       "searchTerms": [
         "Smith Machine Shoulder Press",
@@ -11422,9 +11438,7 @@
       "movementPattern": "squat",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "squat"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Smith Machine Squat",
         "Back Squat",
@@ -11463,7 +11477,8 @@
       "searchTerms": [
         "Snatch",
         "Full"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "snatch-pull",
@@ -11730,7 +11745,9 @@
       "laterality": "bilateral",
       "aliases": [
         "stairs",
-        "stepper"
+        "stepper",
+        "Stairmaster",
+        "Step Mill"
       ],
       "searchTerms": [
         "Stair Climber",
@@ -11828,10 +11845,7 @@
       "movementPattern": "vertical-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "shoulder press",
-        "ohp"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Standing Dumbbell Shoulder Press",
         "Overhead Press",
@@ -11900,7 +11914,9 @@
       "laterality": "bilateral",
       "aliases": [
         "bike",
-        "ride"
+        "ride",
+        "Bicycling, Stationary",
+        "Recumbent Bike"
       ],
       "searchTerms": [
         "Stationary Bike",
@@ -12006,9 +12022,7 @@
       "movementPattern": "hinge",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "deadlift"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Sumo Deadlift",
         "Deadlift",
@@ -12354,7 +12368,8 @@
       "laterality": "bilateral",
       "aliases": [
         "run",
-        "jog"
+        "jog",
+        "Trail Running/Walking"
       ],
       "searchTerms": [
         "Trail Running",
@@ -12427,9 +12442,7 @@
       "movementPattern": "hinge",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "deadlift"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Trap Bar Deadlift",
         "Deadlift",
@@ -12497,7 +12510,10 @@
       "laterality": "bilateral",
       "aliases": [
         "run",
-        "jog"
+        "jog",
+        "treadmill",
+        "Running, Treadmill",
+        "Jogging, Treadmill"
       ],
       "searchTerms": [
         "Treadmill Running",
@@ -12533,7 +12549,8 @@
       "mechanics": "cardio",
       "laterality": "bilateral",
       "aliases": [
-        "walk"
+        "walk",
+        "Walking, Treadmill"
       ],
       "searchTerms": [
         "Treadmill Walking",
@@ -12563,7 +12580,8 @@
       "mechanics": "mobility",
       "laterality": "bilateral",
       "aliases": [
-        "stretch"
+        "stretch",
+        "Overhead Triceps"
       ],
       "searchTerms": [
         "Triceps Stretch",
@@ -12928,13 +12946,11 @@
       "workoutTypeIds": [
         "strength"
       ],
-      "trackingType": "weight-reps",
+      "trackingType": "weighted-bodyweight",
       "movementPattern": "trunk-extension",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "hyperextension"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Weighted Back Extension",
         "Back Extension",
@@ -13004,7 +13020,7 @@
       "workoutTypeIds": [
         "strength"
       ],
-      "trackingType": "duration-weight",
+      "trackingType": "weighted-bodyweight-duration",
       "movementPattern": "carry",
       "mechanics": "isometric",
       "laterality": "bilateral",
@@ -13042,9 +13058,7 @@
       "movementPattern": "vertical-push",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "dip"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Weighted Dip",
         "Dip",
@@ -13108,7 +13122,7 @@
         "strength",
         "calisthenics"
       ],
-      "trackingType": "duration-weight",
+      "trackingType": "weighted-bodyweight-duration",
       "movementPattern": "anti-extension",
       "mechanics": "isometric",
       "laterality": "bilateral",
@@ -13255,7 +13269,7 @@
         "strength",
         "calisthenics"
       ],
-      "trackingType": "weight-reps",
+      "trackingType": "weighted-bodyweight",
       "movementPattern": "trunk-flexion",
       "mechanics": "compound",
       "laterality": "bilateral",
@@ -13685,36 +13699,6 @@
       ]
     },
     {
-      "id": "kinetic-calves-smr",
-      "name": "Calves-SMR",
-      "familyId": "calves-smr",
-      "group": "Calves Smr",
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "foam-roller"
-      ],
-      "primaryEquipment": "foam-roller",
-      "primaryMuscle": "calves",
-      "secondaryMuscles": [],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Calves Smr"
-      ],
-      "searchTerms": [
-        "Calves-SMR",
-        "Calves Smr",
-        "Foam Roll",
-        "Calves"
-      ]
-    },
-    {
       "id": "kinetic-cat-stretch",
       "name": "Cat Stretch",
       "familyId": "cat-stretch",
@@ -13826,26 +13810,25 @@
       "variationFacets": {
         "grip": "Reverse"
       },
-      "category": "mobility",
-      "bodyRegion": "full-body",
+      "category": "quads",
+      "bodyRegion": "lower-body",
       "equipment": [
         "none"
       ],
       "primaryEquipment": "none",
-      "primaryMuscle": "lower-back",
+      "primaryMuscle": "quads",
       "secondaryMuscles": [
         "abs",
         "abductors",
         "glutes",
-        "hamstrings",
-        "quads"
+        "hamstrings"
       ],
       "workoutTypeIds": [
-        "mobility"
+        "strength"
       ],
-      "trackingType": "reps-only",
-      "movementPattern": "mobility",
-      "mechanics": "mobility",
+      "trackingType": "bodyweight-reps",
+      "movementPattern": "lunge",
+      "mechanics": "compound",
       "laterality": "bilateral",
       "aliases": [
         "Crossover Lunge"
@@ -14018,9 +14001,7 @@
       "movementPattern": "mobility",
       "mechanics": "mobility",
       "laterality": "bilateral",
-      "aliases": [
-        "Leg Raise"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Front Leg Raises",
         "Leg Raise",
@@ -14311,45 +14292,6 @@
       ]
     },
     {
-      "id": "kinetic-lying-hamstring",
-      "name": "Lying Hamstring",
-      "familyId": "hamstring",
-      "group": "Hamstring",
-      "variation": "Lying",
-      "variationFacets": {
-        "setup": "Lying"
-      },
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "none"
-      ],
-      "primaryEquipment": "none",
-      "primaryMuscle": "hamstrings",
-      "secondaryMuscles": [
-        "calves"
-      ],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Hamstring"
-      ],
-      "searchTerms": [
-        "Lying Hamstring",
-        "Hamstring",
-        "Lying",
-        "Lying",
-        "Other",
-        "Hamstrings",
-        "Calves"
-      ]
-    },
-    {
       "id": "kinetic-neck-smr",
       "name": "Neck-SMR",
       "familyId": "neck-smr",
@@ -14525,9 +14467,7 @@
       "movementPattern": "stretch",
       "mechanics": "mobility",
       "laterality": "bilateral",
-      "aliases": [
-        "Lat"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Overhead Lat",
         "Lat",
@@ -14536,45 +14476,6 @@
         "Other",
         "Lats",
         "Triceps"
-      ]
-    },
-    {
-      "id": "kinetic-overhead-triceps",
-      "name": "Overhead Triceps",
-      "familyId": "triceps",
-      "group": "Triceps",
-      "variation": "Overhead",
-      "variationFacets": {
-        "setup": "Overhead"
-      },
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "none"
-      ],
-      "primaryEquipment": "none",
-      "primaryMuscle": "triceps",
-      "secondaryMuscles": [
-        "lats"
-      ],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Triceps"
-      ],
-      "searchTerms": [
-        "Overhead Triceps",
-        "Triceps",
-        "Overhead",
-        "Overhead",
-        "Body Only",
-        "Triceps",
-        "Lats"
       ]
     },
     {
@@ -14701,9 +14602,7 @@
       "movementPattern": "mobility",
       "mechanics": "mobility",
       "laterality": "bilateral",
-      "aliases": [
-        "Leg Raise"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Rear Leg Raises",
         "Leg Raise",
@@ -15151,9 +15050,7 @@
       "movementPattern": "mobility",
       "mechanics": "mobility",
       "laterality": "bilateral",
-      "aliases": [
-        "Leg Raise"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Side Leg Raises",
         "Leg Raise",
@@ -15229,9 +15126,7 @@
       "movementPattern": "jump",
       "mechanics": "power",
       "laterality": "bilateral",
-      "aliases": [
-        "Split Squat"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Split Squats",
         "Split Squat",
@@ -15421,267 +15316,6 @@
       ]
     },
     {
-      "id": "kinetic-bicycling-stationary",
-      "name": "Bicycling, Stationary",
-      "familyId": "bicycling-stationary",
-      "group": "Bicycling Stationary",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "bike"
-      ],
-      "primaryEquipment": "bike",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Bicycling Stationary"
-      ],
-      "searchTerms": [
-        "Bicycling, Stationary",
-        "Bicycling Stationary",
-        "Machine",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-elliptical-trainer",
-      "name": "Elliptical Trainer",
-      "familyId": "elliptical-trainer",
-      "group": "Elliptical Trainer",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "elliptical"
-      ],
-      "primaryEquipment": "elliptical",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Elliptical Trainer"
-      ],
-      "searchTerms": [
-        "Elliptical Trainer",
-        "Elliptical Trainer",
-        "Machine",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-jogging-treadmill",
-      "name": "Jogging, Treadmill",
-      "familyId": "jogging-treadmill",
-      "group": "Jogging Treadmill",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "treadmill"
-      ],
-      "primaryEquipment": "treadmill",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Jogging Treadmill"
-      ],
-      "searchTerms": [
-        "Jogging, Treadmill",
-        "Jogging Treadmill",
-        "Machine",
-        "Quadriceps",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-recumbent-bike",
-      "name": "Recumbent Bike",
-      "familyId": "recumbent-bike",
-      "group": "Recumbent Bike",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "bike"
-      ],
-      "primaryEquipment": "bike",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Recumbent Bike"
-      ],
-      "searchTerms": [
-        "Recumbent Bike",
-        "Recumbent Bike",
-        "Machine",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-rowing-stationary",
-      "name": "Rowing, Stationary",
-      "familyId": "rowing-stationary",
-      "group": "Rowing Stationary",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "rower"
-      ],
-      "primaryEquipment": "rower",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "biceps",
-        "calves",
-        "glutes",
-        "hamstrings",
-        "lower-back",
-        "upper-back"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Rowing Stationary"
-      ],
-      "searchTerms": [
-        "Rowing, Stationary",
-        "Rowing Stationary",
-        "Machine",
-        "Quadriceps",
-        "Biceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings",
-        "Lower Back",
-        "Middle Back"
-      ]
-    },
-    {
-      "id": "kinetic-rope-jumping",
-      "name": "Rope Jumping",
-      "familyId": "jumping",
-      "group": "Jumping",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "jump-rope"
-      ],
-      "primaryEquipment": "jump-rope",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Jumping"
-      ],
-      "searchTerms": [
-        "Rope Jumping",
-        "Jumping",
-        "Other",
-        "Quadriceps",
-        "Calves",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-running-treadmill",
-      "name": "Running, Treadmill",
-      "familyId": "running-treadmill",
-      "group": "Running Treadmill",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "treadmill"
-      ],
-      "primaryEquipment": "treadmill",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Running Treadmill"
-      ],
-      "searchTerms": [
-        "Running, Treadmill",
-        "Running Treadmill",
-        "Machine",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
       "id": "kinetic-skating",
       "name": "Skating",
       "familyId": "skating",
@@ -15717,154 +15351,6 @@
         "Quadriceps",
         "Abductors",
         "Adductors",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-stairmaster",
-      "name": "Stairmaster",
-      "familyId": "stairmaster",
-      "group": "Stairmaster",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "stair-climber"
-      ],
-      "primaryEquipment": "stair-climber",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Stairmaster"
-      ],
-      "searchTerms": [
-        "Stairmaster",
-        "Stairmaster",
-        "Machine",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-step-mill",
-      "name": "Step Mill",
-      "familyId": "step-mill",
-      "group": "Step Mill",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "stair-climber"
-      ],
-      "primaryEquipment": "stair-climber",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Step Mill"
-      ],
-      "searchTerms": [
-        "Step Mill",
-        "Step Mill",
-        "Machine",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-trail-running-walking",
-      "name": "Trail Running/Walking",
-      "familyId": "trail-running-walking",
-      "group": "Trail Running Walking",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "none"
-      ],
-      "primaryEquipment": "none",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Trail Running Walking"
-      ],
-      "searchTerms": [
-        "Trail Running/Walking",
-        "Trail Running Walking",
-        "Body Only",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
-      ]
-    },
-    {
-      "id": "kinetic-walking-treadmill",
-      "name": "Walking, Treadmill",
-      "familyId": "walking-treadmill",
-      "group": "Walking Treadmill",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "treadmill"
-      ],
-      "primaryEquipment": "treadmill",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Walking Treadmill"
-      ],
-      "searchTerms": [
-        "Walking, Treadmill",
-        "Walking Treadmill",
-        "Machine",
-        "Quadriceps",
         "Calves",
         "Glutes",
         "Hamstrings"
@@ -16178,7 +15664,7 @@
         "none"
       ],
       "primaryEquipment": "none",
-      "primaryMuscle": "hamstrings",
+      "primaryMuscle": "adductors",
       "secondaryMuscles": [],
       "workoutTypeIds": [
         "mobility"
@@ -16656,47 +16142,6 @@
       ]
     },
     {
-      "id": "kinetic-behind-head-chest-stretch",
-      "name": "Behind Head Chest Stretch",
-      "familyId": "chest-stretch",
-      "group": "Chest Stretch",
-      "variation": "Behind Head",
-      "variationFacets": {
-        "other": [
-          "Behind Head"
-        ]
-      },
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "none"
-      ],
-      "primaryEquipment": "none",
-      "primaryMuscle": "chest",
-      "secondaryMuscles": [
-        "side-delts"
-      ],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Chest Stretch"
-      ],
-      "searchTerms": [
-        "Behind Head Chest Stretch",
-        "Chest Stretch",
-        "Behind Head",
-        "Behind Head",
-        "Other",
-        "Chest",
-        "Shoulders"
-      ]
-    },
-    {
       "id": "kinetic-bench-jump",
       "name": "Bench Jump",
       "familyId": "jump",
@@ -16720,9 +16165,7 @@
       "movementPattern": "jump",
       "mechanics": "power",
       "laterality": "bilateral",
-      "aliases": [
-        "Jump"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Bench Jump",
         "Jump",
@@ -16801,43 +16244,6 @@
         "Body Only",
         "Shoulders",
         "Traps"
-      ]
-    },
-    {
-      "id": "kinetic-bicycling",
-      "name": "Bicycling",
-      "familyId": "bicycling",
-      "group": "Bicycling",
-      "category": "cardio",
-      "bodyRegion": "cardio",
-      "equipment": [
-        "bike"
-      ],
-      "primaryEquipment": "bike",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
-      "workoutTypeIds": [
-        "cardio"
-      ],
-      "trackingType": "distance-duration",
-      "movementPattern": "locomotion",
-      "mechanics": "cardio",
-      "laterality": "bilateral",
-      "aliases": [
-        "Bicycling"
-      ],
-      "searchTerms": [
-        "Bicycling",
-        "Bicycling",
-        "Other",
-        "Quadriceps",
-        "Calves",
-        "Glutes",
-        "Hamstrings"
       ]
     },
     {
@@ -17924,36 +17330,6 @@
       ]
     },
     {
-      "id": "kinetic-hamstring-smr",
-      "name": "Hamstring-SMR",
-      "familyId": "hamstring-smr",
-      "group": "Hamstring Smr",
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "foam-roller"
-      ],
-      "primaryEquipment": "foam-roller",
-      "primaryMuscle": "hamstrings",
-      "secondaryMuscles": [],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Hamstring Smr"
-      ],
-      "searchTerms": [
-        "Hamstring-SMR",
-        "Hamstring Smr",
-        "Foam Roll",
-        "Hamstrings"
-      ]
-    },
-    {
       "id": "kinetic-hang-snatch-below-knees",
       "name": "Hang Snatch - Below Knees",
       "familyId": "hang-snatch-below-knees",
@@ -18581,43 +17957,6 @@
         "Kneeling",
         "Body Only",
         "Forearms"
-      ]
-    },
-    {
-      "id": "kinetic-kneeling-hip-flexor",
-      "name": "Kneeling Hip Flexor",
-      "familyId": "hip-flexor",
-      "group": "Hip Flexor",
-      "variation": "Kneeling",
-      "variationFacets": {
-        "setup": "Kneeling"
-      },
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "none"
-      ],
-      "primaryEquipment": "none",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Hip Flexor"
-      ],
-      "searchTerms": [
-        "Kneeling Hip Flexor",
-        "Hip Flexor",
-        "Kneeling",
-        "Kneeling",
-        "Body Only",
-        "Quadriceps",
-        "Quadriceps"
       ]
     },
     {
@@ -19287,9 +18626,7 @@
       "movementPattern": "olympic",
       "mechanics": "compound",
       "laterality": "bilateral",
-      "aliases": [
-        "Squat"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Overhead Squat",
         "Squat",
@@ -19335,9 +18672,7 @@
       "movementPattern": "stretch",
       "mechanics": "mobility",
       "laterality": "bilateral",
-      "aliases": [
-        "Stretch"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Overhead Stretch",
         "Stretch",
@@ -19531,36 +18866,6 @@
       ]
     },
     {
-      "id": "kinetic-quadriceps-smr",
-      "name": "Quadriceps-SMR",
-      "familyId": "quadriceps-smr",
-      "group": "Quadriceps Smr",
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "foam-roller"
-      ],
-      "primaryEquipment": "foam-roller",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Quadriceps Smr"
-      ],
-      "searchTerms": [
-        "Quadriceps-SMR",
-        "Quadriceps Smr",
-        "Foam Roll",
-        "Quadriceps"
-      ]
-    },
-    {
       "id": "kinetic-power-snatch-from-blocks",
       "name": "Power Snatch from Blocks",
       "familyId": "power-snatch-from-blocks",
@@ -19624,8 +18929,9 @@
         "barbell"
       ],
       "primaryEquipment": "barbell",
-      "primaryMuscle": "side-delts",
+      "primaryMuscle": "front-delts",
       "secondaryMuscles": [
+        "side-delts",
         "calves",
         "quads",
         "triceps"
@@ -20037,9 +19343,7 @@
       "movementPattern": "stretch",
       "mechanics": "mobility",
       "laterality": "bilateral",
-      "aliases": [
-        "Stretch"
-      ],
+      "aliases": [],
       "searchTerms": [
         "Seated Overhead Stretch",
         "Stretch",
@@ -20978,42 +20282,6 @@
         "Body Only",
         "Abductors",
         "Adductors"
-      ]
-    },
-    {
-      "id": "kinetic-standing-hip-flexors",
-      "name": "Standing Hip Flexors",
-      "familyId": "hip-flexors",
-      "group": "Hip Flexors",
-      "variation": "Standing",
-      "variationFacets": {
-        "setup": "Standing"
-      },
-      "category": "mobility",
-      "bodyRegion": "full-body",
-      "equipment": [
-        "none"
-      ],
-      "primaryEquipment": "none",
-      "primaryMuscle": "quads",
-      "secondaryMuscles": [],
-      "workoutTypeIds": [
-        "mobility"
-      ],
-      "trackingType": "duration",
-      "movementPattern": "stretch",
-      "mechanics": "mobility",
-      "laterality": "bilateral",
-      "aliases": [
-        "Hip Flexors"
-      ],
-      "searchTerms": [
-        "Standing Hip Flexors",
-        "Hip Flexors",
-        "Standing",
-        "Standing",
-        "Body Only",
-        "Quadriceps"
       ]
     },
     {
@@ -21963,6 +21231,1263 @@
         "JM Press",
         "Triceps",
         "Press"
+      ]
+    },
+    {
+      "id": "bayesian-cable-curl",
+      "name": "Bayesian Cable Curl",
+      "familyId": "curl",
+      "group": "Biceps Curl",
+      "category": "biceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "cable"
+      ],
+      "primaryEquipment": "cable",
+      "variation": "Bayesian",
+      "primaryMuscle": "biceps",
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "elbow-flexion",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "aliases": [
+        "bayesian curl",
+        "behind the body cable curl"
+      ],
+      "searchTerms": [
+        "Bayesian Cable Curl",
+        "Biceps Curl",
+        "Bayesian",
+        "bayesian curl",
+        "behind the body cable curl"
+      ]
+    },
+    {
+      "id": "barbell-skull-crusher",
+      "name": "Barbell Skull Crusher",
+      "familyId": "triceps-extension",
+      "group": "Triceps Extension",
+      "category": "triceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Skull Crusher",
+      "primaryMuscle": "triceps",
+      "secondaryMuscles": [],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "elbow-extension",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Barbell Skull Crusher",
+        "Triceps Extension",
+        "Skull Crusher"
+      ]
+    },
+    {
+      "id": "preacher-curl-barbell",
+      "name": "Barbell Preacher Curl",
+      "familyId": "curl",
+      "group": "Biceps Curl",
+      "category": "biceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Preacher",
+      "primaryMuscle": "biceps",
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "elbow-flexion",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Barbell Preacher Curl",
+        "Biceps Curl",
+        "Preacher"
+      ]
+    },
+    {
+      "id": "preacher-curl-dumbbell",
+      "name": "Dumbbell Preacher Curl",
+      "familyId": "curl",
+      "group": "Biceps Curl",
+      "category": "biceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "dumbbell",
+        "bench"
+      ],
+      "primaryEquipment": "dumbbell",
+      "variation": "Preacher",
+      "primaryMuscle": "biceps",
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "elbow-flexion",
+      "mechanics": "isolation",
+      "laterality": "alternating",
+      "aliases": [],
+      "searchTerms": [
+        "Dumbbell Preacher Curl",
+        "Biceps Curl",
+        "Preacher"
+      ]
+    },
+    {
+      "id": "machine-dip",
+      "name": "Machine Dip",
+      "familyId": "dip",
+      "group": "Dip",
+      "category": "triceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "machine"
+      ],
+      "primaryEquipment": "machine",
+      "variation": "Machine",
+      "primaryMuscle": "triceps",
+      "secondaryMuscles": [
+        "chest",
+        "front-delts"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "vertical-push",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [
+        "seated dip"
+      ],
+      "searchTerms": [
+        "Machine Dip",
+        "Dip",
+        "Machine",
+        "seated dip"
+      ]
+    },
+    {
+      "id": "z-press",
+      "name": "Z Press",
+      "familyId": "overhead-press",
+      "group": "Overhead Press",
+      "category": "shoulders",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Seated on Floor",
+      "primaryMuscle": "front-delts",
+      "secondaryMuscles": [
+        "triceps",
+        "side-delts",
+        "abs"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "vertical-push",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Z Press",
+        "Overhead Press",
+        "Seated on Floor"
+      ]
+    },
+    {
+      "id": "seal-row",
+      "name": "Seal Row",
+      "familyId": "row",
+      "group": "Row",
+      "category": "back",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Seal",
+      "primaryMuscle": "upper-back",
+      "secondaryMuscles": [
+        "lats",
+        "rear-delts",
+        "biceps"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "horizontal-pull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Seal Row",
+        "Row",
+        "Seal"
+      ]
+    },
+    {
+      "id": "belt-squat",
+      "name": "Belt Squat",
+      "familyId": "belt-squat",
+      "group": "Belt Squat",
+      "category": "quads",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "machine"
+      ],
+      "primaryEquipment": "machine",
+      "variation": "Machine",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes",
+        "adductors"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Belt Squat",
+        "Machine"
+      ]
+    },
+    {
+      "id": "larsen-press",
+      "name": "Larsen Press",
+      "familyId": "bench-press",
+      "group": "Bench Press",
+      "category": "chest",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Larsen",
+      "primaryMuscle": "chest",
+      "secondaryMuscles": [
+        "triceps",
+        "front-delts"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "horizontal-push",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Larsen Press",
+        "Bench Press",
+        "Larsen"
+      ]
+    },
+    {
+      "id": "cossack-squat",
+      "name": "Cossack Squat",
+      "familyId": "cossack-squat",
+      "group": "Cossack Squat",
+      "category": "quads",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "dumbbell"
+      ],
+      "primaryEquipment": "dumbbell",
+      "variation": "Dumbbell",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes",
+        "adductors"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "squat",
+      "mechanics": "compound",
+      "laterality": "alternating",
+      "aliases": [],
+      "searchTerms": [
+        "Cossack Squat",
+        "Dumbbell"
+      ]
+    },
+    {
+      "id": "jefferson-curl",
+      "name": "Jefferson Curl",
+      "familyId": "jefferson-curl",
+      "group": "Jefferson Curl",
+      "category": "back",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Barbell",
+      "primaryMuscle": "lower-back",
+      "secondaryMuscles": [
+        "hamstrings",
+        "glutes"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Jefferson Curl",
+        "Barbell"
+      ]
+    },
+    {
+      "id": "glute-ham-raise",
+      "name": "Glute-Ham Raise",
+      "familyId": "glute-ham-raise",
+      "group": "Glute-Ham Raise",
+      "category": "hamstrings",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "machine"
+      ],
+      "primaryEquipment": "machine",
+      "variation": "GHD",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [
+        "glutes",
+        "calves",
+        "lower-back"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "bodyweight-reps",
+      "movementPattern": "knee-flexion",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [
+        "ghr"
+      ],
+      "searchTerms": [
+        "Glute-Ham Raise",
+        "GHD",
+        "ghr"
+      ]
+    },
+    {
+      "id": "dumbbell-side-bend",
+      "name": "Dumbbell Side Bend",
+      "familyId": "side-bend",
+      "group": "Side Bend",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "dumbbell"
+      ],
+      "primaryEquipment": "dumbbell",
+      "variation": "Dumbbell",
+      "primaryMuscle": "obliques",
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "trunk-flexion",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Dumbbell Side Bend",
+        "Side Bend",
+        "Dumbbell"
+      ]
+    },
+    {
+      "id": "cable-side-bend",
+      "name": "Cable Side Bend",
+      "familyId": "side-bend",
+      "group": "Side Bend",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "cable"
+      ],
+      "primaryEquipment": "cable",
+      "variation": "Cable",
+      "primaryMuscle": "obliques",
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "trunk-flexion",
+      "mechanics": "isolation",
+      "laterality": "unilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Cable Side Bend",
+        "Side Bend",
+        "Cable"
+      ]
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead Bug",
+      "familyId": "dead-bug",
+      "group": "Dead Bug",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "none"
+      ],
+      "primaryEquipment": "none",
+      "variation": "Standard",
+      "primaryMuscle": "abs",
+      "secondaryMuscles": [
+        "obliques",
+        "hip-flexors"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "reps-only",
+      "movementPattern": "anti-extension",
+      "mechanics": "isolation",
+      "laterality": "alternating",
+      "aliases": [],
+      "searchTerms": [
+        "Dead Bug",
+        "Standard"
+      ]
+    },
+    {
+      "id": "bird-dog",
+      "name": "Bird Dog",
+      "familyId": "bird-dog",
+      "group": "Bird Dog",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "none"
+      ],
+      "primaryEquipment": "none",
+      "variation": "Standard",
+      "primaryMuscle": "lower-back",
+      "secondaryMuscles": [
+        "glutes",
+        "abs"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "reps-only",
+      "movementPattern": "anti-rotation",
+      "mechanics": "compound",
+      "laterality": "alternating",
+      "aliases": [],
+      "searchTerms": [
+        "Bird Dog",
+        "Standard"
+      ]
+    },
+    {
+      "id": "hollow-body-hold",
+      "name": "Hollow Body Hold",
+      "familyId": "hollow-body-hold",
+      "group": "Hollow Body Hold",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "none"
+      ],
+      "primaryEquipment": "none",
+      "variation": "Standard",
+      "primaryMuscle": "abs",
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "duration",
+      "movementPattern": "anti-extension",
+      "mechanics": "isometric",
+      "laterality": "bilateral",
+      "aliases": [
+        "hollow hold"
+      ],
+      "searchTerms": [
+        "Hollow Body Hold",
+        "Standard",
+        "hollow hold"
+      ]
+    },
+    {
+      "id": "dragon-flag",
+      "name": "Dragon Flag",
+      "familyId": "leg-raise",
+      "group": "Leg Raise",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "bench"
+      ],
+      "primaryEquipment": "bench",
+      "variation": "Bench",
+      "primaryMuscle": "abs",
+      "secondaryMuscles": [
+        "hip-flexors",
+        "lower-back"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "bodyweight-reps",
+      "movementPattern": "trunk-flexion",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Dragon Flag",
+        "Leg Raise",
+        "Bench"
+      ]
+    },
+    {
+      "id": "v-up",
+      "name": "V-Up",
+      "familyId": "crunch",
+      "group": "Crunch",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "none"
+      ],
+      "primaryEquipment": "none",
+      "variation": "Jackknife",
+      "primaryMuscle": "abs",
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "bodyweight-reps",
+      "movementPattern": "trunk-flexion",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [
+        "v up"
+      ],
+      "searchTerms": [
+        "V-Up",
+        "Crunch",
+        "Jackknife",
+        "v up"
+      ]
+    },
+    {
+      "id": "bicycle-crunch",
+      "name": "Bicycle Crunch",
+      "familyId": "crunch",
+      "group": "Crunch",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "none"
+      ],
+      "primaryEquipment": "none",
+      "variation": "Bicycle",
+      "primaryMuscle": "abs",
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "bodyweight-reps",
+      "movementPattern": "trunk-flexion",
+      "mechanics": "isolation",
+      "laterality": "alternating",
+      "aliases": [],
+      "searchTerms": [
+        "Bicycle Crunch",
+        "Crunch",
+        "Bicycle"
+      ]
+    },
+    {
+      "id": "hanging-windshield-wiper",
+      "name": "Hanging Windshield Wiper",
+      "familyId": "leg-raise",
+      "group": "Leg Raise",
+      "category": "core",
+      "bodyRegion": "core",
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "primaryEquipment": "pull-up-bar",
+      "variation": "Windshield Wiper",
+      "primaryMuscle": "abs",
+      "secondaryMuscles": [
+        "obliques",
+        "forearms"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "bodyweight-reps",
+      "movementPattern": "rotation",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Hanging Windshield Wiper",
+        "Leg Raise",
+        "Windshield Wiper"
+      ]
+    },
+    {
+      "id": "wall-sit",
+      "name": "Wall Sit",
+      "familyId": "wall-sit",
+      "group": "Wall Sit",
+      "category": "quads",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "none"
+      ],
+      "primaryEquipment": "none",
+      "variation": "Standard",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes",
+        "calves"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "duration",
+      "movementPattern": "squat",
+      "mechanics": "isometric",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Wall Sit",
+        "Standard"
+      ]
+    },
+    {
+      "id": "cable-pull-through",
+      "name": "Cable Pull-Through",
+      "familyId": "pull-through",
+      "group": "Pull-Through",
+      "category": "glutes",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "cable"
+      ],
+      "primaryEquipment": "cable",
+      "variation": "Cable",
+      "primaryMuscle": "glutes",
+      "secondaryMuscles": [
+        "hamstrings",
+        "lower-back"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Cable Pull-Through",
+        "Pull-Through",
+        "Cable"
+      ]
+    },
+    {
+      "id": "donkey-calf-raise",
+      "name": "Donkey Calf Raise",
+      "familyId": "calf-raise",
+      "group": "Calf Raise",
+      "category": "calves",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "machine"
+      ],
+      "primaryEquipment": "machine",
+      "variation": "Donkey",
+      "primaryMuscle": "calves",
+      "secondaryMuscles": [],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "plantar-flexion",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Donkey Calf Raise",
+        "Calf Raise",
+        "Donkey"
+      ]
+    },
+    {
+      "id": "dumbbell-standing-calf-raise",
+      "name": "Dumbbell Standing Calf Raise",
+      "familyId": "calf-raise",
+      "group": "Calf Raise",
+      "category": "calves",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "dumbbell"
+      ],
+      "primaryEquipment": "dumbbell",
+      "variation": "Dumbbell Standing",
+      "primaryMuscle": "calves",
+      "secondaryMuscles": [],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "plantar-flexion",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Dumbbell Standing Calf Raise",
+        "Calf Raise",
+        "Dumbbell Standing"
+      ]
+    },
+    {
+      "id": "reverse-hack-squat",
+      "name": "Reverse Hack Squat",
+      "familyId": "hack-squat",
+      "group": "Hack Squat",
+      "category": "glutes",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "machine"
+      ],
+      "primaryEquipment": "machine",
+      "variation": "Reverse",
+      "primaryMuscle": "glutes",
+      "secondaryMuscles": [
+        "quads",
+        "hamstrings"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "squat",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Reverse Hack Squat",
+        "Hack Squat",
+        "Reverse"
+      ]
+    },
+    {
+      "id": "barbell-walking-lunge",
+      "name": "Barbell Walking Lunge",
+      "familyId": "lunge",
+      "group": "Lunge",
+      "category": "quads",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "barbell"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Walking Barbell",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "alternating",
+      "aliases": [],
+      "searchTerms": [
+        "Barbell Walking Lunge",
+        "Lunge",
+        "Walking Barbell"
+      ]
+    },
+    {
+      "id": "barbell-step-up",
+      "name": "Barbell Step-Up",
+      "familyId": "step-up",
+      "group": "Step-Up",
+      "category": "quads",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "barbell",
+        "box"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Barbell",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Barbell Step-Up",
+        "Step-Up",
+        "Barbell"
+      ]
+    },
+    {
+      "id": "smith-machine-split-squat",
+      "name": "Smith Machine Split Squat",
+      "familyId": "split-squat",
+      "group": "Split Squat",
+      "category": "quads",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "smith-machine"
+      ],
+      "primaryEquipment": "smith-machine",
+      "variation": "Smith Machine",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "lunge",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Smith Machine Split Squat",
+        "Split Squat",
+        "Smith Machine"
+      ]
+    },
+    {
+      "id": "reverse-grip-lat-pulldown",
+      "name": "Reverse-Grip Lat Pulldown",
+      "familyId": "lat-pulldown",
+      "group": "Lat Pulldown",
+      "category": "back",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "cable"
+      ],
+      "primaryEquipment": "cable",
+      "variation": "Reverse Grip",
+      "primaryMuscle": "lats",
+      "secondaryMuscles": [
+        "biceps",
+        "upper-back"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "vertical-pull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Reverse-Grip Lat Pulldown",
+        "Lat Pulldown",
+        "Reverse Grip"
+      ]
+    },
+    {
+      "id": "machine-pullover",
+      "name": "Machine Pullover",
+      "familyId": "chest-pullover",
+      "group": "Pullover",
+      "category": "chest",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "machine"
+      ],
+      "primaryEquipment": "machine",
+      "variation": "Machine",
+      "primaryMuscle": "lats",
+      "secondaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "shoulder-extension",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Machine Pullover",
+        "Pullover",
+        "Machine"
+      ]
+    },
+    {
+      "id": "cable-upright-row",
+      "name": "Cable Upright Row",
+      "familyId": "upright-row",
+      "group": "Upright Row",
+      "category": "shoulders",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "cable"
+      ],
+      "primaryEquipment": "cable",
+      "variation": "Cable",
+      "primaryMuscle": "side-delts",
+      "secondaryMuscles": [
+        "traps",
+        "biceps"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "vertical-pull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Cable Upright Row",
+        "Upright Row",
+        "Cable"
+      ]
+    },
+    {
+      "id": "barbell-reverse-curl",
+      "name": "Barbell Reverse Curl",
+      "familyId": "reverse-curl",
+      "group": "Reverse Curl",
+      "category": "biceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Barbell",
+      "primaryMuscle": "forearms",
+      "secondaryMuscles": [
+        "biceps"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "elbow-flexion",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Barbell Reverse Curl",
+        "Reverse Curl",
+        "Barbell"
+      ]
+    },
+    {
+      "id": "zottman-curl",
+      "name": "Zottman Curl",
+      "familyId": "curl",
+      "group": "Biceps Curl",
+      "category": "biceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "dumbbell"
+      ],
+      "primaryEquipment": "dumbbell",
+      "variation": "Zottman",
+      "primaryMuscle": "biceps",
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "elbow-flexion",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Zottman Curl",
+        "Biceps Curl",
+        "Zottman"
+      ]
+    },
+    {
+      "id": "drag-curl",
+      "name": "Drag Curl",
+      "familyId": "curl",
+      "group": "Biceps Curl",
+      "category": "biceps",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "barbell"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Drag",
+      "primaryMuscle": "biceps",
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "elbow-flexion",
+      "mechanics": "isolation",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Drag Curl",
+        "Biceps Curl",
+        "Drag"
+      ]
+    },
+    {
+      "id": "snatch-grip-deadlift",
+      "name": "Snatch-Grip Deadlift",
+      "familyId": "deadlift",
+      "group": "Deadlift",
+      "category": "hamstrings",
+      "bodyRegion": "lower-body",
+      "equipment": [
+        "barbell"
+      ],
+      "primaryEquipment": "barbell",
+      "variation": "Snatch Grip",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [
+        "glutes",
+        "lower-back",
+        "upper-back"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "hinge",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Snatch-Grip Deadlift",
+        "Deadlift",
+        "Snatch Grip"
+      ]
+    },
+    {
+      "id": "turkish-get-up",
+      "name": "Turkish Get-Up",
+      "familyId": "turkish-get-up",
+      "group": "Turkish Get-Up",
+      "category": "full-body",
+      "bodyRegion": "full-body",
+      "equipment": [
+        "kettlebell"
+      ],
+      "primaryEquipment": "kettlebell",
+      "variation": "Kettlebell",
+      "primaryMuscle": "full-body",
+      "secondaryMuscles": [
+        "front-delts",
+        "abs",
+        "glutes"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "functional"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "conditioning",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "aliases": [
+        "tgu"
+      ],
+      "searchTerms": [
+        "Turkish Get-Up",
+        "Kettlebell",
+        "tgu"
+      ]
+    },
+    {
+      "id": "kettlebell-row",
+      "name": "Kettlebell Row",
+      "familyId": "row",
+      "group": "Row",
+      "category": "back",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "kettlebell"
+      ],
+      "primaryEquipment": "kettlebell",
+      "variation": "Kettlebell",
+      "primaryMuscle": "upper-back",
+      "secondaryMuscles": [
+        "lats",
+        "biceps"
+      ],
+      "workoutTypeIds": [
+        "strength"
+      ],
+      "trackingType": "weight-reps",
+      "movementPattern": "horizontal-pull",
+      "mechanics": "compound",
+      "laterality": "unilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Kettlebell Row",
+        "Row",
+        "Kettlebell"
+      ]
+    },
+    {
+      "id": "hiking",
+      "name": "Hiking",
+      "familyId": "walking",
+      "group": "Walking",
+      "category": "cardio",
+      "bodyRegion": "cardio",
+      "equipment": [
+        "none"
+      ],
+      "primaryEquipment": "none",
+      "variation": "Hike",
+      "primaryMuscle": "cardiovascular",
+      "secondaryMuscles": [
+        "quads",
+        "glutes",
+        "calves"
+      ],
+      "workoutTypeIds": [
+        "cardio"
+      ],
+      "trackingType": "distance-duration",
+      "movementPattern": "locomotion",
+      "mechanics": "cardio",
+      "laterality": "bilateral",
+      "aliases": [
+        "hike"
+      ],
+      "searchTerms": [
+        "Hiking",
+        "Walking",
+        "Hike",
+        "hike"
+      ]
+    },
+    {
+      "id": "rope-climb",
+      "name": "Rope Climb",
+      "familyId": "rope-climb",
+      "group": "Rope Climb",
+      "category": "back",
+      "bodyRegion": "upper-body",
+      "equipment": [
+        "climbing-rope"
+      ],
+      "primaryEquipment": "climbing-rope",
+      "variation": "Standard",
+      "primaryMuscle": "lats",
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "abs"
+      ],
+      "workoutTypeIds": [
+        "strength",
+        "calisthenics"
+      ],
+      "trackingType": "reps-only",
+      "movementPattern": "vertical-pull",
+      "mechanics": "compound",
+      "laterality": "bilateral",
+      "aliases": [],
+      "searchTerms": [
+        "Rope Climb",
+        "Standard"
       ]
     }
   ]

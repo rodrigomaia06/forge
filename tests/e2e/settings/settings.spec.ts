@@ -81,7 +81,7 @@ test.describe('Settings', () => {
     const exerciseLibrary = page.getByTestId('exercise-library-screen');
     const exerciseLibraryBox = await exerciseLibrary.boundingBox();
     expect(exerciseLibraryBox?.height ?? 0).toBeCloseTo(page.viewportSize()?.height ?? 0, 0);
-    await expect(page.getByRole('button', { name: 'All exercises, 608 exercises' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'All exercises, 628 exercises' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Strength, \d+ exercises$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Mobility, \d+ exercises$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Cardio, \d+ exercises$/ })).toBeVisible();
@@ -240,7 +240,7 @@ test.describe('Settings', () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises' }).click();
     await page.getByRole('button', { name: /^Strength, \d+ exercises$/ }).click();
-    await page.getByRole('button', { name: 'Bench Press & 3 variations' }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations' }).click();
 
     const expansion = page.getByTestId('exercise-variations-Bench Press');
     await expect(expansion).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -271,8 +271,8 @@ test.describe('Settings', () => {
     const libraryRow = page.getByTestId('exercise-library-type-strength');
     await expectRowHeight(libraryRow, 68);
     await expectFontSize(page.getByTestId('exercise-library-type-strength-title'), 16);
-    await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
-    const movementRow = page.getByRole('button', { name: 'Bench Press & 3 variations' });
+    await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
+    const movementRow = page.getByRole('button', { name: 'Bench Press & 4 variations' });
     await expectRowHeight(movementRow, 68);
     await expectFontSize(page.getByText('Bench Press', { exact: true }), 16);
 

@@ -123,6 +123,63 @@ export function resolveCanonicalExercise(value: string | undefined): ExerciseCat
   return uniqueAliases.get(identity(value));
 }
 
+/** The kept id for a retired catalogue id (merged duplicates, old ids); undefined for current or custom ids. */
+export function retiredExerciseIdTarget(id: string): string | undefined {
+  if (byId.has(id)) return undefined;
+  const target = approvedLegacyExerciseIds[id] ?? bundledLegacyIdMap[id as keyof typeof bundledLegacyIdMap];
+  return target && byId.has(target) ? target : undefined;
+}
+
+function remapKeys<V>(record: Record<string, V>): Record<string, V> {
+  const remapped: Record<string, V> = {};
+  // The kept id's own value wins over a retired id's value.
+  for (const [key, value] of Object.entries(record)) if (retiredExerciseIdTarget(key) === undefined) remapped[key] = value;
+  for (const [key, value] of Object.entries(record)) {
+    const target = retiredExerciseIdTarget(key);
+    if (target !== undefined && !Object.hasOwn(remapped, target)) remapped[target] = value;
+  }
+  return remapped;
+}
+
+/** Saved import matches store target exercise ids; follow retired ids to the kept exercise. */
+export function remapRetiredCsvMappings<T extends Record<string, string>>(mappings: T): T {
+  return Object.fromEntries(Object.entries(mappings).map(([name, id]) => [name, retiredExerciseIdTarget(id) ?? id])) as T;
+}
+
+/**
+ * Preferences keyed by exercise id (rest times, lead side, progress include/exclude
+ * choices) follow a retired id to the kept one. Progress scopes are JSON
+ * `["id:<exerciseId>", tracking, metric]`; per-workout choices of both scopes are merged.
+ */
+export function remapRetiredExerciseSettings<T extends object>(settings: T): T {
+  const value = settings as Record<string, unknown>;
+  const next: Record<string, unknown> = { ...value };
+  const isRecord = (item: unknown): item is Record<string, unknown> => !!item && typeof item === 'object' && !Array.isArray(item);
+  for (const key of ['exerciseRestSeconds', 'exerciseUnilateralRestSeconds', 'exerciseLeadSide']) {
+    if (isRecord(value[key])) next[key] = remapKeys(value[key]);
+  }
+  if (isRecord(value.exerciseProgressOverrides)) {
+    const merged: Record<string, unknown> = {};
+    const entries = Object.entries(value.exerciseProgressOverrides).map(([scope, choices]) => {
+      try {
+        const parsed: unknown = JSON.parse(scope);
+        if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed[0].startsWith('id:')) {
+          const target = retiredExerciseIdTarget(parsed[0].slice(3));
+          if (target !== undefined) return [JSON.stringify([`id:${target}`, ...parsed.slice(1)]), choices, true] as const;
+        }
+      } catch { /* an unreadable scope is left for the validator to drop */ }
+      return [scope, choices, false] as const;
+    });
+    for (const [scope, choices, retired] of entries) if (!retired) merged[scope] = choices;
+    for (const [scope, choices, retired] of entries) {
+      if (!retired) continue;
+      merged[scope] = isRecord(merged[scope]) && isRecord(choices) ? { ...choices, ...merged[scope] as object } : (merged[scope] ?? choices);
+    }
+    next.exerciseProgressOverrides = merged;
+  }
+  return next as T;
+}
+
 function resolveApprovedLegacyAlias(value: unknown): ExerciseCatalogItem | undefined {
   if (typeof value !== 'string' || !value.trim()) return undefined;
   const id = approvedLegacyExerciseAliases[identity(value)];
