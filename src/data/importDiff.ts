@@ -4,6 +4,7 @@ import type { ExerciseCatalogItem } from './exerciseCatalog';
 import type { ForgeDataTransfer, ShareKind } from './transferFormat';
 import { contentSignature } from './importMatch';
 import { normalizeName } from './dataTransferPlans';
+import { calendarDateKey } from '../domain/workouts/calendarDate';
 
 export type ShareChangeType = 'added' | 'removed' | 'changed';
 /** Which section a change unit belongs to: a scalar field or a child record. */
@@ -25,7 +26,7 @@ export type ShareChange = {
   /** Field unit: the target property key and the incoming value to assign (empty/undefined clears). */
   field?: { key: string; value: unknown };
   /** Child unit: the on-device match name and the incoming child to add/replace (absent for a removal). */
-  child?: { name: string; incoming?: unknown };
+  child?: { name: string; /** 0-based position among same-named children. */ occurrence: number; incoming?: unknown };
   /** A child's own workout type (routines), for the per-kind leading icon. */
   childType?: string;
 };
@@ -135,19 +136,30 @@ type Child = { name: string; signature: string; count: number; raw: unknown; typ
  * apply that single change. Deliberately not a word-level text diff.
  */
 function childChanges(incoming: readonly Child[], existing: readonly Child[], unit: string): ShareChange[] {
-  const existingByName = new Map(existing.map((item) => [normalizeName(item.name), item]));
-  const incomingNames = new Set(incoming.map((item) => normalizeName(item.name)));
+  // Same-named children match by occurrence (2nd "Squat" with 2nd "Squat"), so repeats stay distinct.
+  const keyed = (items: readonly Child[]) => {
+    const seen = new Map<string, number>();
+    return items.map((item) => {
+      const name = normalizeName(item.name);
+      const occurrence = seen.get(name) ?? 0;
+      seen.set(name, occurrence + 1);
+      return { item, occurrence, key: `${name}#${occurrence}` };
+    });
+  };
+  const incomingKeyed = keyed(incoming);
+  const existingKeyed = keyed(existing);
+  const existingByKey = new Map(existingKeyed.map((entry) => [entry.key, entry.item]));
+  const incomingKeys = new Set(incomingKeyed.map((entry) => entry.key));
   const changes: ShareChange[] = [];
-  for (const item of incoming) {
-    const key = normalizeName(item.name);
-    const match = existingByName.get(key);
+  for (const { item, occurrence, key } of incomingKeyed) {
+    const match = existingByKey.get(key);
     if (!match) {
       changes.push({
         id: `child:added:${key}`,
         label: item.name,
         type: 'added',
         group: 'child',
-        child: { name: item.name, incoming: item.raw },
+        child: { name: item.name, occurrence, incoming: item.raw },
         childType: item.type,
       });
       continue;
@@ -163,20 +175,19 @@ function childChanges(incoming: readonly Child[], existing: readonly Child[], un
         type: 'changed',
         detail,
         group: 'child',
-        child: { name: item.name, incoming: item.raw },
+        child: { name: item.name, occurrence, incoming: item.raw },
         childType: item.type,
       });
     }
   }
-  for (const item of existing) {
-    const key = normalizeName(item.name);
-    if (!incomingNames.has(key))
+  for (const { item, occurrence, key } of existingKeyed) {
+    if (!incomingKeys.has(key))
       changes.push({
         id: `child:removed:${key}`,
         label: item.name,
         type: 'removed',
         group: 'child',
-        child: { name: item.name },
+        child: { name: item.name, occurrence },
         childType: item.type,
       });
   }
@@ -226,11 +237,17 @@ function allRoutines(plans: PlansState): WorkoutRoutine[] {
   return [...plans.standaloneRoutines, ...plans.plans.flatMap((plan) => plan.routines)];
 }
 
-/** null when the shared item is identical (would be skipped) or new; a conflict when same name + different content. */
+const sameName = (a: { name: string }, b: { name: string }) => normalizeName(a.name) === normalizeName(b.name);
+// A workout is a dated session: only the same-named one on the same local day is "the same".
+const sameWorkoutDay = (a: Workout, b: Workout) =>
+  sameName(a, b) && calendarDateKey(a.startedAt) === calendarDateKey(b.startedAt);
+
+/** null when the shared item is identical (would be skipped) or new; a conflict when same name (and, for workouts, same start day) + different content. */
 function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: ShareCurrentState): ShareConflict | null {
   const build = <T extends { id: string; name: string }>(
     item: T | undefined,
     candidates: readonly T[],
+    sameItem: (incomingItem: T, candidate: T) => boolean,
     diff: (incomingItem: T, existingItem: T) => {
       fields: ShareChange[];
       children: ShareChange[];
@@ -239,7 +256,7 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
     },
   ): ShareConflict | null => {
     if (!item) return null;
-    const match = candidates.find((candidate) => normalizeName(candidate.name) === normalizeName(item.name));
+    const match = candidates.find((candidate) => sameItem(item, candidate));
     if (!match) return null; // new item, not a conflict
     if (contentSignature(item) === contentSignature(match)) return null; // identical, skipped upstream
     const { fields, children, childNoun, type } = diff(item, match);
@@ -255,7 +272,7 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
 
   switch (kind) {
     case 'routine':
-      return build(firstRoutine(incoming.plans), allRoutines(current.plans), (incomingItem, existingItem) => ({
+      return build(firstRoutine(incoming.plans), allRoutines(current.plans), sameName, (incomingItem, existingItem) => ({
         fields: scalarChanges([
           { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
           { label: 'Type', key: 'type', before: existingItem.type, after: incomingItem.type },
@@ -270,7 +287,7 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
         type: incomingItem.type,
       }));
     case 'plan':
-      return build(incoming.plans.plans[0], current.plans.plans, (incomingItem, existingItem) => ({
+      return build(incoming.plans.plans[0], current.plans.plans, sameName, (incomingItem, existingItem) => ({
         fields: scalarChanges([
           { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
           { label: 'Description', key: 'description', before: existingItem.description, after: incomingItem.description },
@@ -283,7 +300,7 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
         childNoun: 'routine',
       }));
     case 'workout':
-      return build(incoming.workouts.completedWorkouts[0], current.workouts, (incomingItem, existingItem) => ({
+      return build(incoming.workouts.completedWorkouts[0], current.workouts, sameWorkoutDay, (incomingItem, existingItem) => ({
         fields: scalarChanges([
           { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
           { label: 'Type', key: 'type', before: existingItem.type, after: incomingItem.type },
@@ -298,7 +315,7 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
         type: incomingItem.type,
       }));
     case 'exercise':
-      return build(incoming.customExercises[0], current.exercises, (incomingItem, existingItem) => ({
+      return build(incoming.customExercises[0], current.exercises, sameName, (incomingItem, existingItem) => ({
         fields: scalarChanges([
           { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
           { label: 'Muscle', key: 'primaryMuscle', before: existingItem.primaryMuscle, after: incomingItem.primaryMuscle },
@@ -354,7 +371,7 @@ function deepClone<T>(value: T): T {
  * change units. Starts from a deep clone of `existing` (so its id / planId /
  * position / timestamps are preserved by the caller writing it back in place),
  * then, for each selected unit: sets a scalar field, appends an added child,
- * replaces a changed child (matched by normalized name), or drops a removed one.
+ * replaces a changed child (matched by normalized name + occurrence index), or drops a removed one.
  * Nothing new is introduced beyond checked "added" children. Pure.
  */
 export function applyShareUpdate<T>(
@@ -365,6 +382,7 @@ export function applyShareUpdate<T>(
   const selected = selectedIds instanceof Set ? selectedIds : new Set(selectedIds as readonly string[]);
   const clone = deepClone(existing) as Record<string, unknown>;
   const childKey = CHILD_KEY[conflict.kind];
+  const originals = (childKey && Array.isArray(clone[childKey]) ? [...(clone[childKey] as { name: string }[])] : []);
   for (const unit of conflict.changes) {
     if (!selected.has(unit.id)) continue;
     if (unit.group === 'field' && unit.field) {
@@ -372,17 +390,13 @@ export function applyShareUpdate<T>(
       continue;
     }
     if (unit.group === 'child' && childKey && unit.child) {
-      const list = Array.isArray(clone[childKey]) ? (clone[childKey] as { name: string }[]) : [];
+      const list = (Array.isArray(clone[childKey]) ? clone[childKey] : []) as { name: string }[];
+      // Resolve the nth same-named child in the untouched original so earlier edits cannot shift it.
       const target = normalizeName(unit.child.name);
-      if (unit.type === 'removed') {
-        clone[childKey] = list.filter((child) => normalizeName(child.name) !== target);
-      } else if (unit.type === 'added') {
-        clone[childKey] = [...list, deepClone(unit.child.incoming)];
-      } else {
-        clone[childKey] = list.map((child) =>
-          normalizeName(child.name) === target ? deepClone(unit.child!.incoming) : child,
-        );
-      }
+      const match = originals.filter((child) => normalizeName(child.name) === target)[unit.child.occurrence];
+      if (unit.type === 'added') clone[childKey] = [...list, deepClone(unit.child.incoming)];
+      else if (unit.type === 'removed') clone[childKey] = list.filter((child) => child !== match);
+      else clone[childKey] = list.map((child) => (child === match ? deepClone(unit.child!.incoming) : child));
     }
   }
   return clone as T;
