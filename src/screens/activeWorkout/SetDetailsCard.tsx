@@ -56,6 +56,8 @@ interface SetDetailsCardProps {
   onDone: () => void;
   editable?: boolean;
   trackingType?: TrackingType;
+  /** Enter and show distance in metres (yards for imperial) instead of km (mi). */
+  shortDistance?: boolean;
   /** Routines edit their own interval, never the next-session target. */
   targetMode?: 'next-session' | 'routine';
 }
@@ -71,6 +73,7 @@ export function SetDetailsCard({
   onDone,
   editable = true,
   trackingType = 'weight-reps',
+  shortDistance = false,
   targetMode = 'next-session',
 }: SetDetailsCardProps) {
   const styles = useThemedStyles(createStyles);
@@ -194,6 +197,7 @@ export function SetDetailsCard({
                 <TargetsSection
                   set={set}
                   trackingType={trackingType}
+                  shortDistance={shortDistance}
                   editable={editable}
                   setLabel={setLabel}
                   mode={targetMode}
@@ -579,6 +583,7 @@ function SetDetailChoice({
 function TargetsSection({
   set,
   trackingType,
+  shortDistance,
   editable,
   setLabel,
   mode,
@@ -587,6 +592,7 @@ function TargetsSection({
 }: {
   set: WorkoutSet;
   trackingType: TrackingType;
+  shortDistance: boolean;
   editable: boolean;
   setLabel: string;
   mode: 'next-session' | 'routine';
@@ -610,12 +616,12 @@ function TargetsSection({
       showDivider={isRoutineInterval && index > 0}
       label={
         isRoutineInterval
-          ? `${trackingFieldLabel(trackingType, kind, units)} interval`
-          : trackingFieldLabel(trackingType, kind, units)
+          ? `${trackingFieldLabel(trackingType, kind, units, shortDistance)} interval`
+          : trackingFieldLabel(trackingType, kind, units, shortDistance)
       }
-      value={targetText(targetList, set, kind, isRoutineInterval, units)}
+      value={targetText(targetList, set, kind, isRoutineInterval, units, shortDistance)}
       placeholder={isRoutineInterval ? (kind === 'duration' ? 'e.g. 0:30–1:00' : 'e.g. 8–12') : '—'}
-      unit={kind === 'duration' ? 'mm:ss' : targetUnitLabel(kind, units)}
+      unit={kind === 'duration' ? 'mm:ss' : targetUnitLabel(kind, units, shortDistance)}
       editable={editable}
       commaAsDecimal={commaAsDecimal}
       timeValue={kind === 'duration'}
@@ -629,7 +635,7 @@ function TargetsSection({
           ? 'decimal-pad'
           : rangeKeyboardType
       }
-      accessibilityLabel={`${isRoutineInterval ? 'Routine' : 'Next-time'} ${trackingFieldLabel(trackingType, kind, units).toLowerCase()} ${isRoutineInterval ? 'interval' : 'target'} for ${setLabel.toLowerCase()}`}
+      accessibilityLabel={`${isRoutineInterval ? 'Routine' : 'Next-time'} ${trackingFieldLabel(trackingType, kind, units, shortDistance).toLowerCase()} ${isRoutineInterval ? 'interval' : 'target'} for ${setLabel.toLowerCase()}`}
       onChangeText={(value) =>
         onChange({
           ...(isRoutineInterval
@@ -642,16 +648,17 @@ function TargetsSection({
                   commaAsDecimal,
                   true,
                   units,
+                  shortDistance,
                 ),
                 ...withoutRecordedInterval(set, kind),
               }
             : {
                 ...(kind === 'reps'
-                  ? { targetReps: canonicalMeasurementText(value, kind, units) }
+                  ? { targetReps: canonicalMeasurementText(value, kind, units, shortDistance) }
                   : kind === 'weight' || kind === 'addedWeight'
-                    ? { targetWeight: canonicalMeasurementText(value, kind, units) }
+                    ? { targetWeight: canonicalMeasurementText(value, kind, units, shortDistance) }
                     : {}),
-                targets: updateTargets(targetList, set.id, kind, value, commaAsDecimal, false, units),
+                targets: updateTargets(targetList, set.id, kind, value, commaAsDecimal, false, units, shortDistance),
               }),
         })
       }
@@ -681,6 +688,7 @@ function targetText(
   kind: SetMeasurementKind,
   isRoutineInterval: boolean,
   units: UnitsPreference,
+  short: boolean,
 ): string {
   const target = targets?.find((item) => item.kind === kind);
   // The user's decimal separator lives on in the raw legacy string (written
@@ -693,11 +701,11 @@ function targetText(
         ? set.targetWeight
         : undefined;
   if (target?.minValue !== undefined) {
-    if (isRoutineInterval) return formatRangeEntry(kind, target.minValue, target.maxValue, units);
+    if (isRoutineInterval) return formatRangeEntry(kind, target.minValue, target.maxValue, units, short);
     if (kind === 'duration')
       return formatTargetValues(target.minValue, target.maxValue, '.', true);
     if (units === 'imperial' && (kind === 'weight' || kind === 'addedWeight' || kind === 'distance')) {
-      return formatRangeEntry(kind, target.minValue, target.maxValue, units);
+      return formatRangeEntry(kind, target.minValue, target.maxValue, units, short);
     }
     return formatTargetValues(
       target.minValue,
@@ -705,11 +713,11 @@ function targetText(
       isRoutineInterval ? '.' : decimalSeparatorOf(legacyRaw),
     );
   }
-  if (isRoutineInterval) return recordedIntervalText(set, kind, units);
-  return displayMeasurementText(legacyRaw ?? '', kind, units);
+  if (isRoutineInterval) return recordedIntervalText(set, kind, units, short);
+  return displayMeasurementText(legacyRaw ?? '', kind, units, short);
 }
-function targetUnitLabel(kind: SetMeasurementKind, units: UnitsPreference): string {
-  return kind === 'reps' ? 'reps' : displayMeasurementUnit(kind, units);
+function targetUnitLabel(kind: SetMeasurementKind, units: UnitsPreference, short: boolean): string {
+  return kind === 'reps' ? 'reps' : displayMeasurementUnit(kind, units, short);
 }
 function updateTargets(
   targets: WorkoutSet['targets'] | undefined,
@@ -719,11 +727,12 @@ function updateTargets(
   commaAsDecimal: boolean,
   routineInterval = false,
   units: UnitsPreference = 'metric',
+  short = false,
 ): NonNullable<WorkoutSet['targets']> {
   const values = routineInterval
-    ? rangeEntryValues(text, kind, units)
+    ? rangeEntryValues(text, kind, units, short)
     : targetValues(text, commaAsDecimal, kind === 'duration')
-        .map((value) => parseDecimalEntry(canonicalMeasurementText(String(value), kind, units)));
+        .map((value) => parseDecimalEntry(canonicalMeasurementText(String(value), kind, units, short)));
   const retained = (targets ?? []).filter((target) => target.kind !== kind);
   if (!values.length || values.some((value) => !Number.isFinite(value) || value < 0)) return retained;
   return [

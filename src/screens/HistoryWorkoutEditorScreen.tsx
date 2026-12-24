@@ -771,7 +771,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       <ForgeConfirmationDialog
         visible={implausibleValues.length > 0}
         title="Check these values"
-        message={`${implausibleValues.length === 1 ? 'This value looks' : 'These values look'} unusually high:\n${implausibleValues.map(describeImplausibleSetValue).join('\n')}`}
+        message={`${implausibleValues.length === 1 ? 'This value looks' : 'These values look'} unusually high:\n${implausibleValues.map((issue) => describeImplausibleSetValue(issue, preferences.units)).join('\n')}`}
         cancelLabel="Edit"
         confirmLabel="Save anyway"
         confirmTone="success"

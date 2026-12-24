@@ -155,3 +155,19 @@ test('routine editor shows recorded values as intervals and replaces them on edi
   expect(withoutRecordedInterval({ ...set, measurements: undefined }, 'reps')).toMatchObject({ reps: '' });
   expect(withoutRecordedInterval({ ...set, measurements: [] , reps: '' }, 'distance')).toEqual({});
 });
+
+test('plausibility warnings show values in the user unit', () => {
+  const live = workout('live', [
+    exercise('Bench Press', 'weight-reps', [measured({ weight: 500.1, reps: 5 })]),
+    exercise('Running', 'distance-duration', [measured({ distance: 160.9344 })]),
+  ], null);
+  const issues = implausibleSetValues(live, []);
+  expect(describeImplausibleSetValue(issues[0], 'imperial')).toBe('Bench Press, set 1: 1,102.5 lb');
+  expect(describeImplausibleSetValue(issues[0], 'metric')).toBe('Bench Press, set 1: 500.1 kg');
+  expect(describeImplausibleSetValue(issues[1], 'imperial')).toBe('Running, set 1: 100 mi');
+  const history = [workout('old', [exercise('Curl', 'weight-reps', [measured({ weight: 20, reps: 10 })])])];
+  const jump = implausibleSetValues(workout('live', [exercise('Curl', 'weight-reps', [measured({ weight: 201, reps: 10 })])], null), history);
+  expect(describeImplausibleSetValue(jump[0], 'imperial')).toBe(
+    'Curl, set 1: 443.1 lb (best so far 44.1 lb)',
+  );
+});

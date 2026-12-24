@@ -4,10 +4,11 @@ import { ForgeSegmentedSwitch } from '../ui';
 import { ForgeSheetScrollView } from '../ui/ForgeSheetScrollView';
 import { ExerciseProgressPanel } from './ExerciseProgressPanel';
 import { ExerciseHistory } from './ExerciseHistory';
-import { effectiveTracking } from '../../domain/exercises/tracking';
+import { effectiveTracking, usesShortDistance } from '../../domain/exercises/tracking';
 import {
   exerciseProgress,
   exerciseSessions,
+  defaultMetricFor,
   metricsFor,
   progressInRange,
   type ProgressMetric,
@@ -86,11 +87,7 @@ export function ExerciseInfoTabs({
   const mode = effectiveTracking(exercise);
   const metrics = metricsFor(mode);
   const metric =
-    review.metric && metrics.includes(review.metric)
-      ? review.metric
-      : metrics.includes('volume')
-        ? 'volume'
-        : metrics[0];
+    review.metric && metrics.includes(review.metric) ? review.metric : defaultMetricFor(mode);
   const range = review.range ?? '90';
   const sessions = useMemo(
     () =>
@@ -185,6 +182,7 @@ export function ExerciseInfoTabs({
                 mode={mode}
                 range={range}
                 units={preferences.units}
+                shortDistance={usesShortDistance(exercise)}
                 hasHistory={points.length > 0}
                 onMetricChange={(metric) => updateReview({ metric })}
                 onRangeChange={(range) => updateReview({ range })}

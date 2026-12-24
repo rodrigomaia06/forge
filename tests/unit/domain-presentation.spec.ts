@@ -23,7 +23,7 @@ import {
   validateCatalog,
 } from '../../src/data/catalog/loadCatalog';
 import catalogSource from '../../src/data/catalog/forge_exercise_catalog_v3_flat.json';
-import { trackingFields } from '../../src/domain/exercises/tracking';
+import { displayMeasurementText, trackingFields } from '../../src/domain/exercises/tracking';
 import {
   addExercisesToWorkout,
   addWarmupSetsToWorkout,
@@ -1097,4 +1097,16 @@ test('v3 multi-equipment facets remain individual taxonomy labels', () => {
   const facets = catalogFacets([multiEquipment]);
   expect(facets.equipment).toEqual(multiEquipment.equipment.split(' & ').sort());
   expect(facets.equipment).not.toContain(multiEquipment.equipment);
+});
+
+test('warm-up plans in lb use 5 lb steps above a 45 lb bar and display clean values', () => {
+  const kg = (lb: number) => lb * 0.45359237;
+  const shown = (plan: ReturnType<typeof buildWarmupPlan>) =>
+    plan.map((set) => displayMeasurementText(set.weight, 'weight', 'imperial'));
+  expect(shown(buildWarmupPlan(kg(225), 8, 'imperial'))).toEqual(['100', '145', '190']);
+  expect(shown(buildWarmupPlan(kg(315), 3, 'imperial'))).toEqual(['125', '190', '235', '285']);
+  expect(buildWarmupPlan(kg(45), 8, 'imperial')).toEqual([]);
+  expect(shown(buildWarmupPlan(kg(95), 8, 'imperial'))).toEqual(['45', '60', '80']);
+  // Metric is unchanged.
+  expect(buildWarmupPlan(100, 8, 'metric')).toEqual(buildWarmupPlan(100, 8));
 });

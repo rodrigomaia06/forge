@@ -461,3 +461,19 @@ test('Strive ignores unknown version fields and absent optional tables without u
   delete invalid.tables.routine_logs[0].started_at;
   expect(parseStriveSnapshot(invalid).excluded).toBe(1);
 });
+test('Strive weighted and assisted time exercises import as loaded bodyweight time', () => {
+  const source = snapshot(),
+    exercise = source.tables.exercises[0],
+    set = source.tables.routine_exercise_set_logs[0];
+  exercise.category = 'duration';
+  set.reps = 60;
+  set.weight = 10;
+  const kinds = (name: string) => {
+    exercise.name_en = name;
+    const block = parseStriveSnapshot(source).workouts[0].exercises[0];
+    return [block.trackingType, block.sets[0].measurements?.map((entry) => entry.kind).filter((kind) => kind !== 'rpe').sort()];
+  };
+  expect(kinds('Plank')).toEqual(['duration-weight', ['duration', 'weight']]);
+  expect(kinds('Weighted Plank')).toEqual(['weighted-bodyweight-duration', ['addedWeight', 'duration']]);
+  expect(kinds('Assisted Hang')).toEqual(['assisted-bodyweight-duration', ['addedWeight', 'duration']]);
+});

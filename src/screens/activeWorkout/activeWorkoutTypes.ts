@@ -78,6 +78,8 @@ export interface SwipeableSetRowProps {
   showPrevious?: boolean;
   onInputFocus?: (measure: MeasureSetInput) => void;
   trackingType?: import('../../types').TrackingType;
+  /** Enter and show distance in metres (yards for imperial) instead of km (mi). */
+  shortDistance?: boolean;
   setTargetMode?: 'next-session' | 'routine';
 }
 

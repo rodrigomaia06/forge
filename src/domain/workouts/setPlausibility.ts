@@ -1,5 +1,5 @@
-import { effectiveTracking, formatDuration, measurementsFor, trackingFields } from '../exercises/tracking';
-import type { SetMeasurementKind, Workout, WorkoutExercise, WorkoutSet } from '../../types';
+import { displayMeasurementText, displayMeasurementUnit, effectiveTracking, formatDuration, measurementsFor, trackingFields } from '../exercises/tracking';
+import type { SetMeasurementKind, UnitsPreference, Workout, WorkoutExercise, WorkoutSet } from '../../types';
 
 /** A completed set above any of these is almost certainly a typing mistake. */
 export const MAX_PLAUSIBLE_WEIGHT_KG = 500;
@@ -96,18 +96,20 @@ export function implausibleSetValues(
   });
 }
 
-function formatValue(kind: CheckedKind, value: number): string {
-  const number = Number(value.toFixed(2)).toLocaleString('en-US');
+/** Values are stored in kg and km; the warning shows them in the user's unit. */
+function formatValue(kind: CheckedKind, value: number, units: UnitsPreference): string {
   if (kind === 'duration') return formatDuration(value);
-  if (kind === 'reps') return `${number} reps`;
-  if (kind === 'distance') return `${number} km`;
-  return `${number} kg`;
+  if (kind === 'reps') return `${Number(value.toFixed(2)).toLocaleString('en-US')} reps`;
+  const number = Number(
+    displayMeasurementText(String(value), kind, units, false, true),
+  ).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return `${number} ${displayMeasurementUnit(kind, units)}`;
 }
 
 /** One readable line per flagged value, e.g. "Bench Press, set 2: 1,000 kg". */
-export function describeImplausibleSetValue(issue: ImplausibleSetValue): string {
+export function describeImplausibleSetValue(issue: ImplausibleSetValue, units: UnitsPreference = 'metric'): string {
   const detail = issue.reason === 'jump' && issue.previousBest !== undefined
-    ? ` (best so far ${formatValue(issue.kind, issue.previousBest)})`
+    ? ` (best so far ${formatValue(issue.kind, issue.previousBest, units)})`
     : '';
-  return `${issue.exerciseName}, set ${issue.setNumber}: ${formatValue(issue.kind, issue.value)}${detail}`;
+  return `${issue.exerciseName}, set ${issue.setNumber}: ${formatValue(issue.kind, issue.value, units)}${detail}`;
 }

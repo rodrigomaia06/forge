@@ -18,6 +18,7 @@ import {
   effectiveTracking,
   trackingFieldLabel,
   trackingFields,
+  usesShortDistance,
 } from '../../domain/exercises/tracking';
 import { exerciseSessions, type ExerciseSession } from '../../domain/exercises/progress';
 import { isCompletedSet } from '../../domain/workouts/recordedSets';
@@ -65,6 +66,7 @@ export function ExerciseHistory({
     set: WorkoutSet;
     index: number;
     trackingType: TrackingType;
+    shortDistance: boolean;
   } | null>(null);
   const page = presentation === 'screen';
   const showAll = controlledShowAll ?? expanded;
@@ -199,7 +201,7 @@ export function ExerciseHistory({
                       { color: theme.textSecondary },
                     ]}
                   >
-                    {trackingFieldLabel(effectiveTracking(block), kind, units)}
+                    {trackingFieldLabel(effectiveTracking(block), kind, units, usesShortDistance(block))}
                   </Text>
                 ))}
               </View>
@@ -211,8 +213,9 @@ export function ExerciseHistory({
                     compact
                     isLast={visibleIndex === sets.length - 1}
                     trackingType={effectiveTracking(block)}
+                    shortDistance={usesShortDistance(block)}
                     onOpenDetails={() =>
-                      setOpenSet({ set, index, trackingType: effectiveTracking(block) })
+                      setOpenSet({ set, index, trackingType: effectiveTracking(block), shortDistance: usesShortDistance(block) })
                     }
                   />
                 </View>
@@ -308,6 +311,7 @@ export function ExerciseHistory({
           onDelete={() => undefined}
           onDone={() => setOpenSet(null)}
           trackingType={openSet.trackingType}
+          shortDistance={openSet.shortDistance}
         />
       ) : null}
     </>

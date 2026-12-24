@@ -42,6 +42,7 @@ export function SetRow({
   showCompletion = true,
   showPrevious = true,
   trackingType = 'weight-reps',
+  shortDistance = false,
   setTargetMode = 'next-session',
 }: SetRowProps) {
   const theme = useForgeTheme();
@@ -55,7 +56,7 @@ export function SetRow({
   const [routineRangeDrafts, setRoutineRangeDrafts] = useState<Partial<Record<import('../../types').SetMeasurementKind, string>>>({});
   const [focusedInputs, setFocusedInputs] = useState<Partial<Record<import('../../types').SetMeasurementKind, boolean>>>({});
   const { stacked, onLayout, probe } = useSetRowLayout(trackingFields[trackingType].length, showPrevious);
-  const previous = previousMeasurementSummary(set, units) || '—';
+  const previous = previousMeasurementSummary(set, units, shortDistance) || '—';
   const badgeLayout = useSetNumberBadgeLayout();
 
   useEffect(
@@ -188,7 +189,9 @@ export function SetRow({
       ) : null}
       {trackingFields[trackingType].map((kind) => {
         const allowsRange = setTargetMode === 'routine' && (kind === 'reps' || kind === 'duration' || kind === 'distance');
-        const planned = plannedIntervalText(set, kind, units) || (allowsRange ? recordedIntervalText(set, kind, units) : '');
+        const planned = plannedIntervalText(set, kind, units, shortDistance) || (allowsRange ? recordedIntervalText(set, kind, units, shortDistance) : '');
+        // The exact text is the editable value; the placeholder and accessibility label are read-only, so they round.
+        const plannedShown = plannedIntervalText(set, kind, units, shortDistance, true) || (allowsRange ? recordedIntervalText(set, kind, units, shortDistance, true) : '');
         // Prefer the raw legacy string so a decimal being typed ("9.5", "9,5")
         // is preserved as-is; formatting through the parsed number would drop a
         // trailing separator mid-entry. Fall back to the structured value only
@@ -197,7 +200,7 @@ export function SetRow({
         const storedValue =
           kind === 'duration' && !allowsRange && measurementText(set, kind)
             ? formatDuration(Number(measurementText(set, kind)))
-            : allowsRange ? planned : displayMeasurementText(legacyRaw || measurementText(set, kind), kind, units);
+            : allowsRange ? planned : displayMeasurementText(legacyRaw || measurementText(set, kind), kind, units, shortDistance);
         const draftValue = routineRangeDrafts[kind];
         const value = draftValue !== undefined ? draftValue : storedValue;
         // Every set field keeps its normal neutral box. A live empty field is
@@ -211,7 +214,7 @@ export function SetRow({
             const draft = rangeEntryText(text, kind);
             setRoutineRangeDrafts((current) => ({ ...current, [kind]: draft }));
             onChange({
-              plannedTargets: updateRoutineRangeTargets(set.plannedTargets, set.id, kind, draft, units),
+              plannedTargets: updateRoutineRangeTargets(set.plannedTargets, set.id, kind, draft, units, shortDistance),
               ...withoutRecordedInterval(set, kind),
             });
             return;
@@ -220,7 +223,7 @@ export function SetRow({
             text = text.replace(/[,.]/g, ':').replace(/[^0-9:]/g, '');
           }
           setRoutineRangeDrafts((current) => ({ ...current, [kind]: text }));
-          const canonical = canonicalMeasurementText(text, kind, units);
+          const canonical = canonicalMeasurementText(text, kind, units, shortDistance);
           onChange({
             // Legacy rows still read weight/reps when their structured entry
             // is absent. Use the incoming text—not the previous rendered
@@ -236,11 +239,11 @@ export function SetRow({
         };
         return (
           <View key={kind} style={stacked ? styles.stackedField : undefined}>
-            {stacked ? <Text style={styles.fieldLabel}>{trackingFieldLabel(trackingType, kind, units)}</Text> : null}
+            {stacked ? <Text style={styles.fieldLabel}>{trackingFieldLabel(trackingType, kind, units, shortDistance)}</Text> : null}
             {allowsRange ? (
               <ForgeNumericRangeInput
                 lockCursorToEnd
-                accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units)} for set ${index + 1}${planned ? `, routine interval ${planned}` : ''}`}
+                accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units, shortDistance)} for set ${index + 1}${plannedShown ? `, routine interval ${plannedShown}` : ''}`}
                 value={value}
                 onChangeText={writeMeasurement}
                 onTouchStart={onInputTouchStart}
@@ -258,7 +261,7 @@ export function SetRow({
                     return next;
                   });
                 }}
-                placeholder={planned || '—'}
+                placeholder={plannedShown || '—'}
                 placeholderTextColor={theme.textDisabled}
                 textAlign="center"
                 textColor={inputTextColor}
@@ -277,7 +280,7 @@ export function SetRow({
               />
             ) : (
               <AnimatedTextInput
-              accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units)} for set ${index + 1}${planned ? `, routine interval ${planned}` : ''}`}
+              accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units, shortDistance)} for set ${index + 1}${plannedShown ? `, routine interval ${plannedShown}` : ''}`}
               value={value}
               lockCursorToEnd
               onChangeText={writeMeasurement}
@@ -300,7 +303,7 @@ export function SetRow({
               keyboardType="decimal-pad"
               returnKeyType="done"
               selectTextOnFocus={false}
-              placeholder={planned || '—'}
+              placeholder={plannedShown || '—'}
               placeholderTextColor={theme.textDisabled}
               style={[
                 styles.input,
@@ -353,8 +356,9 @@ function updateRoutineRangeTargets(
   kind: import('../../types').SetMeasurementKind,
   text: string,
   units: import('../../types').UnitsPreference,
+  short: boolean,
 ): NonNullable<import('../../types').WorkoutSet['plannedTargets']> {
-  const values = rangeEntryValues(text, kind, units);
+  const values = rangeEntryValues(text, kind, units, short);
   const retained = (targets ?? []).filter((target) => target.kind !== kind);
   if (!values.length) return retained;
   return [
@@ -370,10 +374,10 @@ function updateRoutineRangeTargets(
 }
 
 
-function plannedIntervalText(set: import('../../types').WorkoutSet, kind: import('../../types').SetMeasurementKind, units: import('../../types').UnitsPreference): string {
+function plannedIntervalText(set: import('../../types').WorkoutSet, kind: import('../../types').SetMeasurementKind, units: import('../../types').UnitsPreference, short: boolean, readOnly = false): string {
   const target = set.plannedTargets?.find((item) => item.kind === kind);
   if (target?.minValue === undefined) return '';
-  return formatRangeEntry(kind, target.minValue, target.maxValue, units);
+  return formatRangeEntry(kind, target.minValue, target.maxValue, units, short, readOnly);
 }
 
 const createStyles = (theme: import('../../types').ForgeTheme) => {

@@ -162,3 +162,14 @@ D5 and D6 merged, still catalogue version 8 (628 exercises, 20 rows removed). On
 - Stretch and foam roll: `foam-roll-hamstrings` <- `kinetic-hamstring-smr`; `foam-roll-calves` <- `kinetic-calves-smr`; `foam-roll-quads` <- `kinetic-quadriceps-smr`; `hip-flexor-stretch` <- `kinetic-kneeling-hip-flexor`, `kinetic-standing-hip-flexors`; `hamstring-stretch` <- `kinetic-lying-hamstring`; `triceps-stretch` <- `kinetic-overhead-triceps`; `chest-stretch` <- `kinetic-behind-head-chest-stretch`.
 
 Every kept and removed row in a group had the same tracking type, so no Progress mode changes. Stored data is rewritten by the `retired-exercise-ids-v6` migration; settings and saved CSV matches also follow retired ids when loaded or imported.
+
+## Outcome 2026-12-24 (step 19c, part 3)
+
+C1-C6 done, catalogue unchanged (still version 8).
+
+- C1: distance is entered, listed and totalled in metres (yards for imperial) for every `weight-distance` exercise (carries, sleds) and for the cardio ids `sprint`, `shuttle-run`, `soccer-sprint-drills`, `bear-crawl`, `kinetic-linear-3-part-start-technique` and the five `swimming*` rows (`usesShortDistance` in `tracking.ts`). Running, cycling, rowing, hiking and the rest keep km / mi. Storage stays km (40 m is 0.04 km); display rounds to one decimal. A list in code was chosen over a new catalogue field to avoid a schema, snapshot and migration change.
+- C2: short-distance totals and the Progress chart use m / yd, so 3 x 25 m shows 75 m. Other distances keep 2 decimals.
+- C3: plausibility warnings use the selected unit (lb, mi).
+- C4: weighted-bodyweight exercises get a Volume series (added weight x reps), matching workout volume; it is now their default metric.
+- C5: imperial warm-ups step in 5 lb above a 45 lb bar and store exact kg, so values read clean (135 lb, not 134.9).
+- C6: the audit premise did not match the code. Strive's `duration` category never overlaps its weighted and assisted categories, and CSV rows carry only "weight". Both importers now read Weighted / Assisted in the exercise name, giving `weighted-bodyweight(-duration)` and `assisted-bodyweight(-duration)`; other names are unchanged.
