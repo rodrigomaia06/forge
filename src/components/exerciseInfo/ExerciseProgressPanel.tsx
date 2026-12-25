@@ -15,7 +15,10 @@ import {
   progressChange,
   progressRecord,
 } from '../../domain/exercises/progressStats';
-import { formatProgressValue } from '../../domain/exercises/progressPresentation';
+import {
+  formatProgressValue,
+  progressAxisScale,
+} from '../../domain/exercises/progressPresentation';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { scaleUI } from '../../theme/scale';
 import { typeScale } from '../../theme/tokens';
@@ -40,6 +43,7 @@ export function ExerciseProgressPanel({
   mode,
   range,
   units,
+  shortDistance = false,
   hasHistory,
   onMetricChange,
   onRangeChange,
@@ -51,6 +55,7 @@ export function ExerciseProgressPanel({
   mode: TrackingType;
   range: string;
   units: UnitsPreference;
+  shortDistance?: boolean;
   hasHistory: boolean;
   onMetricChange: (metric: ProgressMetric) => void;
   onRangeChange: (range: string) => void;
@@ -73,7 +78,9 @@ export function ExerciseProgressPanel({
   const [labelWidth, setLabelWidth] = useState(0);
   const stacked =
     width > 0 && Math.max(scaleUI(150), labelWidth + scaleUI(32)) * 2 + scaleUI(12) > width;
-  const format = (value: number) => formatProgressValue(metric, value, units);
+  const format = (value: number) => formatProgressValue(metric, value, units, shortDistance);
+  // The chart axis has no unit label, so it plots in the displayed unit (lb, mi, m, yd) like the point labels.
+  const chartScale = progressAxisScale(metric, units, shortDistance);
   const color = { color: theme.textPrimary };
   const secondary = { color: theme.textSecondary };
   const toolbar = (
@@ -158,11 +165,11 @@ export function ExerciseProgressPanel({
               height={250}
               selectedIndex={selectedIndex}
               onSelectionChange={setIndex}
-              formatValue={format}
+              formatValue={(value) => format(value / chartScale)}
               data={included.map((point) => ({
-                value: point.value,
+                value: point.value * chartScale,
                 date: point.date,
-                trend: point.trend,
+                trend: point.trend === undefined ? undefined : point.trend * chartScale,
                 label: new Date(point.date).toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',
@@ -208,7 +215,12 @@ export function ExerciseProgressPanel({
           </Text>
           <Text style={[typeScale.metricMedium, color]}>
             {record
-              ? formatProgressValue(mode === 'weight-reps' ? 'load' : metric, record.value, units)
+              ? formatProgressValue(
+                  mode === 'weight-reps' ? 'load' : metric,
+                  record.value,
+                  units,
+                  shortDistance,
+                )
               : '—'}
           </Text>
           <Text style={[typeScale.label, secondary]}>

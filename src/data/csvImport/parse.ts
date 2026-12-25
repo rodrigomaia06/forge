@@ -8,6 +8,7 @@ import type {
 import { readCsv, readCsvAsync } from './csv';
 import { adaptRow, detectCsvSource, type CsvRecord } from './adapters';
 import type { CsvDraft, CsvOptions } from './types';
+import { bodyweightLoadFromName } from '../../domain/exercises/tracking';
 
 /** Two independent lanes make stable ids without truncating identity to a date. */
 export function csvId(text: string): string {
@@ -200,7 +201,7 @@ function seconds(text: string): number | undefined {
   if (!duration || !duration.slice(1).some(Boolean)) throw new Error('Invalid duration.');
   return Number(duration[1] ?? 0) * 3600 + Number(duration[2] ?? 0) * 60 + Number(duration[3] ?? 0);
 }
-export function inferTracking(sets: WorkoutSet[]): TrackingType {
+export function inferTracking(sets: WorkoutSet[], name = ''): TrackingType {
   const kinds = new Set(
     sets.flatMap(
       (set) =>
@@ -215,7 +216,12 @@ export function inferTracking(sets: WorkoutSet[]): TrackingType {
       : kinds.has('weight')
         ? 'weight-distance'
         : 'distance';
-  if (kinds.has('duration')) return kinds.has('weight') ? 'duration-weight' : 'duration';
+  const load = kinds.has('weight') ? bodyweightLoadFromName(name) : undefined;
+  if (kinds.has('duration')) {
+    if (!kinds.has('weight')) return 'duration';
+    return load ? `${load}-bodyweight-duration` : 'duration-weight';
+  }
+  if (load) return `${load}-bodyweight`;
   return kinds.has('weight') ? 'weight-reps' : 'reps-only';
 }
 export function parseWorkoutCsv(text: string, options: CsvOptions = {}): CsvDraft {
@@ -502,7 +508,7 @@ function* parseChunks(
     for (const notes of group.pendingNotes.values()) orphanNotes += notes.length;
     group.workout.importSource!.fingerprint = csvId(JSON.stringify(group.records));
     for (const exercise of group.workout.exercises)
-      exercise.trackingType = inferTracking(exercise.sets);
+      exercise.trackingType = inferTracking(exercise.sets, exercise.name);
     draft.workouts.push(group.workout);
   }
   if (restRows)

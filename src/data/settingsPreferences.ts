@@ -5,6 +5,7 @@ import type {
   IconName,
   SettingsPreferences,
 } from '../types';
+import { remapRetiredExerciseSettings } from './exerciseCanonicalization';
 import { defaultSettingsPreferences } from './settingsDefaults';
 import { uniqueById } from './uniqueById';
 import { isWorkoutTypeIcon } from '../domain/workouts/workoutTypeMetadata';
@@ -69,7 +70,7 @@ export function parseSettingsPreferences(value: string | null): SettingsPreferen
           : [],
       ), ...defaultSettingsPreferences.workoutTypes.filter((defaultType) => !parsed.workoutTypes?.some((item) => item?.id === defaultType.id))] as SettingsPreferences['workoutTypes']
     : defaultSettingsPreferences.workoutTypes);
-  return {
+  return remapRetiredExerciseSettings({
     logsEnabled: parsed.logsEnabled === true,
     autoBackupEnabled: parsed.autoBackupEnabled !== false,
     iCloudBackupEnabled: parsed.iCloudBackupEnabled === true,
@@ -120,5 +121,5 @@ export function parseSettingsPreferences(value: string | null): SettingsPreferen
         ? { ...item, color: builtInWorkoutTypeColors[item.id] }
         : item,
     ),
-  };
+  });
 }

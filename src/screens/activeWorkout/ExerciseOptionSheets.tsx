@@ -67,7 +67,7 @@ export function WarmupSetsContent({
   // Scroll only when the ramp overflows the sheet — a short plan stays static.
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
-  const plan = buildWarmupPlan(parseDecimalEntry(canonicalMeasurementText(weight, 'weight', units)), parseDecimalEntry(reps));
+  const plan = buildWarmupPlan(parseDecimalEntry(canonicalMeasurementText(weight, 'weight', units)), parseDecimalEntry(reps), units);
   const scrollable = contentHeight > viewportHeight + 1;
   const add = (): void => {
     if (!plan.length) return;
@@ -110,7 +110,7 @@ export function WarmupSetsContent({
         {plan.length ? plan.map((set, index) => (
           <View key={`${set.weight}-${set.reps}`} style={[styles.planRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider }]}>
             <Text style={styles.planIndex}>{index + 1}</Text>
-            <Text style={styles.planWeight}>{`${displayMeasurementText(set.weight, 'weight', units)} ${displayMeasurementUnit('weight', units)}`}</Text>
+            <Text style={styles.planWeight}>{`${displayMeasurementText(set.weight, 'weight', units, false, true)} ${displayMeasurementUnit('weight', units)}`}</Text>
             <Text style={[styles.planReps, { color: theme.textSecondary }]}>{`× ${set.reps}`}</Text>
           </View>
         )) : (

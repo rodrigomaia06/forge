@@ -37,7 +37,7 @@ import { ExerciseOptionsController } from './ExerciseOptionsController';
 import { useSettings } from '../../state/SettingsContext';
 import type { ExerciseSectionProps } from './activeWorkoutTypes';
 import type { RootNavigationProp, WorkoutExercise, WorkoutSet } from '../../types';
-import { measurementText, trackingFieldLabel, trackingFields } from '../../domain/exercises/tracking';
+import { measurementText, trackingFieldLabel, trackingFields, usesShortDistance } from '../../domain/exercises/tracking';
 import { formatExerciseMetadata } from '../../domain/exercises/exercisePresentation';
 import { isUnilateralExercise } from '../../domain/exercises/laterality';
 import { exerciseCatalogById } from '../../data/exerciseCatalog';
@@ -95,6 +95,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
     : null;
   const { completedWorkouts } = useWorkouts();
   const trackingType = effectiveTracking(exercise);
+  const shortDistance = usesShortDistance(exercise);
   const { stacked, onLayout: onTableLayout, probe: tableProbe } = useSetRowLayout(trackingFields[trackingType].length, true);
   // Unilateral exercises complete per side. Prefer the workout-owned snapshot,
   // falling back to the catalog for exercises added before laterality was captured.
@@ -321,7 +322,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                   <Text style={[styles.setHeaderText, styles.setColumn]}>Set</Text>
                   <Text style={[styles.setHeaderText, styles.previousColumn]}>Previous</Text>
                   {trackingFields[trackingType].map((kind) => (
-                    <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, setTargetMode === 'routine' && kind === 'duration' && styles.timeIntervalColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units)}</Text>
+                    <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, setTargetMode === 'routine' && kind === 'duration' && styles.timeIntervalColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
                   ))}
                   <View style={styles.checkColumn} />
                 </View> : null}</View>
@@ -372,6 +373,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                     showCompletion={showSetCompletion}
                     showPrevious={showPrevious}
                     trackingType={trackingType}
+                    shortDistance={shortDistance}
                     setTargetMode={setTargetMode}
                     onInputFocus={onSetInputFocus}
                   />
@@ -443,6 +445,7 @@ export function ReadOnlyExerciseSection({
   const screenIsFocused = useIsFocused();
   const openSet = openSetIndex === null ? null : exercise.sets[openSetIndex];
   const trackingType = effectiveTracking(exercise);
+  const shortDistance = usesShortDistance(exercise);
   const { stacked, onLayout: onTableLayout, probe: tableProbe } = useSetRowLayout(trackingFields[trackingType].length, true);
   const unilateral = isUnilateralExercise(exercise)
     || exerciseCatalogById.get(exercise.exerciseId ?? '')?.laterality === 'unilateral';
@@ -508,7 +511,7 @@ export function ReadOnlyExerciseSection({
             <Text style={[styles.setHeaderText, styles.setColumn]}>Set</Text>
             <Text style={[styles.setHeaderText, styles.previousColumn]}>Previous</Text>
             {trackingFields[trackingType].map((kind) => (
-              <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units)}</Text>
+              <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
             ))}
             {showCompletion ? <View style={styles.checkColumn} /> : null}
           </View> : null}</View>
@@ -519,6 +522,7 @@ export function ReadOnlyExerciseSection({
               index={index}
               isLast={index === exercise.sets.length - 1}
               trackingType={trackingType}
+              shortDistance={shortDistance}
               showPrevious
               showCompletion={showCompletion}
               onOpenDetails={() => setOpenSetIndex(index)}
@@ -536,6 +540,7 @@ export function ReadOnlyExerciseSection({
           onDelete={() => undefined}
           onDone={() => setOpenSetIndex(null)}
           trackingType={trackingType}
+          shortDistance={shortDistance}
         />
       )}
       {showOptions && optionsOpen ? <ExerciseOptionsSheet

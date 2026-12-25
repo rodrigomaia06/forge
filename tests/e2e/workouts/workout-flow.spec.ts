@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addExerciseFromPicker } from '../support/workoutFlow';
+import { addExerciseFromPicker, selectBarbellBenchPress } from '../support/workoutFlow';
 
 async function startEmptyWorkoutWithExercise(page: Page): Promise<void> {
   await page.goto('/');
@@ -15,9 +15,7 @@ async function startEmptyWorkoutWithExercise(page: Page): Promise<void> {
 }
 
 async function selectStandardBarbellBenchPress(page: Page): Promise<void> {
-  await page.getByLabel('Search exercises').fill('barbell bench press');
-  const variation = page.getByRole('checkbox', { name: 'Bench Press, variation' });
-  await variation.click();
+  await selectBarbellBenchPress(page);
 }
 
 test('completes a unilateral exercise one side at a time', async ({ page }) => {
@@ -335,7 +333,7 @@ test.describe('Active workout flow', () => {
     await page.getByRole('button', { name: 'Add exercise' }).click();
 
     const search = page.getByLabel('Search exercises');
-    const benchPress = page.getByRole('button', { name: 'Bench Press & 3 variations', exact: true });
+    const benchPress = page.getByRole('button', { name: 'Bench Press & 4 variations', exact: true });
     await revealCatalogueItem(page, benchPress);
     await expect(page.getByText('Chest', { exact: true })).toBeVisible();
     await expect(page.getByText('Chest · 12', { exact: true })).toHaveCount(0);
@@ -357,7 +355,10 @@ test.describe('Active workout flow', () => {
     await search.fill('bench press');
     await revealCatalogueItem(page, benchPress);
     await benchPress.click();
-    await expect(page.getByRole('checkbox')).toHaveCount(5);
+    // Barbell holds two sub-variations, so it stays a collapsed equipment row;
+    // the dumbbell and smith machine benches plus the selected pec deck remain.
+    await expect(page.getByRole('button', { name: /^Barbell & 2 variations$/ })).toBeVisible();
+    await expect(page.getByRole('checkbox')).toHaveCount(4);
   });
 
   test('distinguishes assisted machine movements and avoids repeating variation metadata', async ({ page }, testInfo) => {
@@ -367,10 +368,12 @@ test.describe('Active workout flow', () => {
 
     const search = page.getByLabel('Search exercises');
     await search.fill('dip');
-    const dip = page.getByRole('button', { name: 'Dip & 4 variations', exact: true });
+    const dip = page.getByRole('button', { name: 'Dip & 5 variations', exact: true });
     await revealCatalogueItem(page, dip);
     await dip.click();
-    await expect(page.getByRole('checkbox', { name: 'Dip, Machine · Assisted' })).toBeVisible();
+    // Machine now holds the assisted and the plated machine dip, so it expands once more.
+    await page.getByRole('button', { name: 'Machine & 2 variations', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Dip, Machine, Assisted Dip' })).toBeVisible();
 
     await search.fill('weighted dip');
     await page.getByRole('checkbox', { name: 'Dip, variation' }).click({ force: true });

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { addExerciseFromPicker, expectVerticalOrder, startBlankWorkout } from '../support/workoutFlow';
+import { addBarbellBenchPressFromPicker, expectVerticalOrder, startBlankWorkout } from '../support/workoutFlow';
 
 test.describe('Core flow: history and data', () => {
   test('persists a completed workout and imports plans in source order', async ({ page }) => {
     await page.goto('/');
     await startBlankWorkout(page);
     await page.getByRole('button', { name: 'Add exercise', exact: true }).click();
-    await addExerciseFromPicker(page, 'barbell bench press', 'Bench Press, variation');
+    await addBarbellBenchPressFromPicker(page);
     await page.getByLabel('Kg for set 1').fill('60');
     await page.getByLabel('Reps for set 1').fill('10');
     await page.getByRole('button', { name: 'Finish workout' }).click();

@@ -28,6 +28,7 @@ export function HistorySetRow({
   set,
   index,
   trackingType,
+  shortDistance = false,
   compact = false,
   isLast = false,
   showPrevious = false,
@@ -37,6 +38,8 @@ export function HistorySetRow({
   set: WorkoutSet;
   index: number;
   trackingType: TrackingType;
+  /** Show distance in metres (yards for imperial) instead of km (mi). */
+  shortDistance?: boolean;
   compact?: boolean;
   isLast?: boolean;
   /** Workout detail tables share the live-workout Previous column. */
@@ -52,13 +55,15 @@ export function HistorySetRow({
   const badgeLayout = useSetNumberBadgeLayout();
   const formatTarget = (item: NonNullable<WorkoutSet['plannedTargets']>[number]): string => {
     const lower = item.minValue ?? item.maxValue;
-    return lower === undefined ? '' : formatRangeEntry(item.kind, lower, item.maxValue, units);
+    return lower === undefined
+      ? ''
+      : formatRangeEntry(item.kind, lower, item.maxValue, units, shortDistance, true);
   };
   // A recorded value wins; otherwise show the set's planned target (routines
   // have targets, not recordings) and fall back to a clean dash rather than a
   // wrapping "Not recorded" inside the narrow value box.
   const valueFor = (kind: SetMeasurementKind): string => {
-    const recorded = measurementDisplay(set, kind, units);
+    const recorded = measurementDisplay(set, kind, units, shortDistance, true);
     if (recorded) return recorded;
     const targetForKind =
       set.plannedTargets?.find((item) => item.kind === kind) ??
@@ -97,13 +102,13 @@ export function HistorySetRow({
           style={[styles.previousColumn, stacked && styles.stackedPrevious]}
           textStyle={[styles.previous, stacked && styles.stackedPreviousText]}
         >
-          {`${stacked ? 'Previous: ' : ''}${previousMeasurementSummary(set, units) || 'Not recorded'}`}
+          {`${stacked ? 'Previous: ' : ''}${previousMeasurementSummary(set, units, shortDistance) || 'Not recorded'}`}
         </PreviousValueText>
       ) : null}
       {trackingFields[trackingType].map((kind) => (
         <View
           key={kind}
-          accessibilityLabel={trackingFieldLabel(trackingType, kind, units)}
+          accessibilityLabel={trackingFieldLabel(trackingType, kind, units, shortDistance)}
           style={[
             styles.value,
             !showPrevious && styles.flexibleValue,
@@ -112,7 +117,7 @@ export function HistorySetRow({
             compact && { borderWidth: 0, backgroundColor: 'transparent' },
           ]}
         >
-          {stacked ? <Text style={styles.valueText}>{trackingFieldLabel(trackingType, kind, units)}</Text> : null}
+          {stacked ? <Text style={styles.valueText}>{trackingFieldLabel(trackingType, kind, units, shortDistance)}</Text> : null}
           <Text style={styles.valueText}>
             {valueFor(kind)}
           </Text>

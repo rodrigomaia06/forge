@@ -99,7 +99,7 @@ test.describe('Forge screen captures', () => {
     await expect(page.getByTestId('settings-detail-title')).toHaveText('Exercises');
     await capture(page, 'settings-exercises');
 
-    await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
     await expect(page.getByTestId('settings-detail-title').last()).toHaveText('All exercises');
     await capture(page, 'settings-exercise-browser');
     await page.getByRole('button', { name: 'Filters' }).click();
@@ -113,7 +113,7 @@ test.describe('Forge screen captures', () => {
     await capture(page, 'settings-new-exercise-equipment-selector');
     await page.getByRole('button', { name: 'Back to exercise form' }).click();
     await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close custom exercise form' }).click();
-    await page.getByRole('button', { name: 'Bench Press & 3 variations' }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations' }).click();
     await page.getByRole('button', { name: 'Open Flat' }).first().click();
     await capture(page, 'settings-exercise-detail');
     await page.getByRole('button', { name: 'Change rest time, currently Default' }).click();
@@ -133,7 +133,7 @@ test.describe('Forge screen captures', () => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises' }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
     await page.getByRole('button', { name: 'Create custom exercise' }).click();
     await expect(page.getByTestId('custom-exercise-form-surface')).toBeVisible();
     await capture(page, 'settings-new-exercise-sheet');
@@ -250,7 +250,7 @@ test.describe('Forge screen captures', () => {
     await expect(page.getByTestId('add-exercise-catalogue')).toBeVisible();
     await capture(page, 'add-exercises-catalogue');
     await page.getByLabel('Search exercises').fill('bench press');
-    await page.getByRole('button', { name: 'Bench Press & 3 variations', exact: true }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations', exact: true }).click();
     await capture(page, 'add-exercises-bench-press');
     await page
       .getByRole('checkbox', { name: 'Bench Press, Barbell' })

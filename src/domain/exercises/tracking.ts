@@ -9,21 +9,58 @@ export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]>
 export const measurementUnit: Record<SetMeasurementKind, SetMeasurement['unit']> = { reps: 'count', weight: 'kg', addedWeight: 'kg', duration: 'sec', distance: 'km', rpe: 'rpe' };
 export const trackingLabels: Record<SetMeasurementKind, string> = { reps: 'Reps', weight: 'Kg', addedWeight: 'Kg', duration: 'Time', distance: 'KM', rpe: 'RPE',
 };
-const displayFactors = {
-  kg: 1 / 0.45359237,
-  km: 1 / 1.609344,
-};
+const KG_PER_LB = 0.45359237;
+const KM_PER_MI = 1.609344;
+const KM_PER_YD = 0.0009144;
 
-function displayFactor(kind: SetMeasurementKind, units: UnitsPreference): number {
-  const unit = measurementUnit[kind];
-  return units === 'imperial' && (unit === 'kg' || unit === 'km') ? displayFactors[unit] : 1;
+/**
+ * Distance is stored in km. Weight-distance movements (carries, sleds) and a
+ * few short cardio efforts (sprints, pool swims) are entered and shown in
+ * metres, or yards for imperial users, so 40 m is not typed as 0.04 km.
+ */
+const SHORT_DISTANCE_EXERCISE_IDS: ReadonlySet<string> = new Set([
+  'sprint', 'shuttle-run', 'soccer-sprint-drills', 'bear-crawl', 'kinetic-linear-3-part-start-technique',
+  'swimming', 'swimming-freestyle', 'swimming-backstroke', 'swimming-breaststroke', 'swimming-butterfly',
+]);
+
+export function usesShortDistance(exercise: Parameters<typeof effectiveTracking>[0] & { exerciseId?: string; exerciseSnapshot?: { id?: string; trackingType?: TrackingType } }): boolean {
+  const mode = effectiveTracking(exercise);
+  if (mode === 'weight-distance') return true;
+  const id = exercise.exerciseSnapshot?.id ?? exercise.exerciseId;
+  return trackingFields[mode].includes('distance') && id !== undefined && SHORT_DISTANCE_EXERCISE_IDS.has(id);
 }
 
-export function displayMeasurementUnit(kind: SetMeasurementKind, units: UnitsPreference): string {
-  const unit = measurementUnit[kind];
-  if (units === 'imperial' && unit === 'kg') return 'lb';
-  if (units === 'imperial' && unit === 'km') return 'mi';
-  return unit;
+/** Short-distance units (m, or yd for imperial) in one stored km. */
+export function shortDistancePerKm(units: UnitsPreference): number {
+  return units === 'imperial' ? 1 / KM_PER_YD : 1000;
+}
+
+/**
+ * Display factor from the stored unit, the unit label and the decimals kept when showing a stored value.
+ * Entry fields keep 3 decimals so editing never rewrites what was typed (70.25 lb stays 70.25);
+ * read-only text rounds converted imperial values (70.548 lb shows 70.5, 3.107 mi shows 3.11).
+ */
+function displayScale(kind: SetMeasurementKind, units: UnitsPreference, short: boolean, readOnly = false): { factor: number; unit: string; decimals: number } {
+  const imperial = units === 'imperial';
+  if (kind === 'distance' && short) return { factor: shortDistancePerKm(units), unit: imperial ? 'yd' : 'm', decimals: 1 };
+  if (imperial && measurementUnit[kind] === 'kg')
+    return { factor: 1 / KG_PER_LB, unit: 'lb', decimals: readOnly ? 1 : 3 };
+  if (imperial && measurementUnit[kind] === 'km')
+    return { factor: 1 / KM_PER_MI, unit: 'mi', decimals: readOnly ? 2 : 3 };
+  return { factor: 1, unit: measurementUnit[kind], decimals: 3 };
+}
+
+export function displayMeasurementUnit(kind: SetMeasurementKind, units: UnitsPreference, short = false): string {
+  return displayScale(kind, units, short).unit;
+}
+
+/**
+ * Imports carry only "weight". A source name that says "Weighted ..." or
+ * "... (Assisted)" tells that the weight is added to, or taken off, bodyweight.
+ */
+export function bodyweightLoadFromName(name: string): 'weighted' | 'assisted' | undefined {
+  if (/\bassisted\b/i.test(name)) return 'assisted';
+  return /\bweighted\b/i.test(name) ? 'weighted' : undefined;
 }
 
 export function parseDecimalEntry(text: string): number {
@@ -31,23 +68,26 @@ export function parseDecimalEntry(text: string): number {
   return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal) ? Number(decimal) : NaN;
 }
 
-export function canonicalMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference): string {
-  const factor = displayFactor(kind, units);
+export function canonicalMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference, short = false): string {
+  const { factor } = displayScale(kind, units, short);
   const number = parseDecimalEntry(text);
-  return factor !== 1 && Number.isFinite(number) ? String(number / factor) : text;
+  if (factor === 1 || !Number.isFinite(number)) return text;
+  // A short distance is stored as km; 12 significant digits drop the float tail (40 m is exactly 0.04).
+  return String(short && kind === 'distance' ? Number((number / factor).toPrecision(12)) : number / factor);
 }
 
-export function displayMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference): string {
-  const factor = displayFactor(kind, units);
+/** `readOnly` rounds converted imperial values for display; leave it off for anything the user edits. */
+export function displayMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference, short = false, readOnly = false): string {
+  const { factor, decimals } = displayScale(kind, units, short, readOnly);
   const number = parseDecimalEntry(text);
-  return factor !== 1 && Number.isFinite(number) ? String(Number((number * factor).toFixed(3))) : text;
+  return factor !== 1 && Number.isFinite(number) ? String(Number((number * factor).toFixed(decimals))) : text;
 }
 
-export function trackingFieldLabel(type: TrackingType, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): string {
-  const unit = displayMeasurementUnit(kind, units);
+export function trackingFieldLabel(type: TrackingType, kind: SetMeasurementKind, units: UnitsPreference = 'metric', short = false): string {
+  const unit = displayMeasurementUnit(kind, units, short);
   if (kind === 'addedWeight') return type.startsWith('assisted-bodyweight') ? `Assisted ${unit}` : `Added ${unit}`;
   if (units === 'imperial' && kind === 'weight') return 'Lb';
-  if (units === 'imperial' && kind === 'distance') return 'MI';
+  if (kind === 'distance' && (short || units === 'imperial')) return unit.toUpperCase();
   return trackingLabels[kind];
 }
 export function measurementsFor(mode: TrackingType | undefined, set: WorkoutSet): SetMeasurement[] {
@@ -100,25 +140,33 @@ export function formatDuration(seconds: number): string {
   if (seconds >= 3600) return `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
-export function measurementDisplay(set: WorkoutSet, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): string {
+export function measurementDisplay(
+  set: WorkoutSet,
+  kind: SetMeasurementKind,
+  units: UnitsPreference = 'metric',
+  short = false,
+  readOnly = false,
+): string {
   const text = measurementText(set, kind);
-  return kind === 'duration' && text ? formatDuration(Number(text)) : displayMeasurementText(text, kind, units);
+  return kind === 'duration' && text
+    ? formatDuration(Number(text))
+    : displayMeasurementText(text, kind, units, short, readOnly);
 }
 /**
  * A recorded value for compact summaries (the Previous column, previous
  * sessions): distance carries its unit so `5 km × 30:00` never reads as
  * weight × reps; time is already unmistakable as mm:ss.
  */
-export function measurementSummary(set: WorkoutSet, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): string {
-  const text = measurementDisplay(set, kind, units);
-  return kind === 'distance' && text ? `${text} ${displayMeasurementUnit(kind, units)}` : text;
+export function measurementSummary(set: WorkoutSet, kind: SetMeasurementKind, units: UnitsPreference = 'metric', short = false): string {
+  const text = measurementDisplay(set, kind, units, short, true);
+  return kind === 'distance' && text ? `${text} ${displayMeasurementUnit(kind, units, short)}` : text;
 }
-export function previousMeasurementSummary(set: Pick<WorkoutSet, 'previous' | 'previousMeasurements'>, units: UnitsPreference): string {
+export function previousMeasurementSummary(set: Pick<WorkoutSet, 'previous' | 'previousMeasurements'>, units: UnitsPreference, short = false): string {
   if (!set.previousMeasurements?.length) return set.previous?.trim() ?? '';
   return set.previousMeasurements.map(({ kind, value }) => {
     if (kind === 'duration') return formatDuration(value);
-    const text = displayMeasurementText(String(value), kind, units);
-    return kind === 'distance' ? `${text} ${displayMeasurementUnit(kind, units)}` : text;
+    const text = displayMeasurementText(String(value), kind, units, short, true);
+    return kind === 'distance' ? `${text} ${displayMeasurementUnit(kind, units, short)}` : text;
   }).join(' × ');
 }
 

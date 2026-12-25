@@ -1,11 +1,16 @@
 import { sessionChartLayout } from '../../src/components/charts/sessionChartLayout';
-import { formatProgressValue } from '../../src/domain/exercises/progressPresentation';
+import {
+  formatProgressValue,
+  progressAxisScale,
+} from '../../src/domain/exercises/progressPresentation';
 import { test, expect } from '@playwright/test';
 import {
   exerciseSessions,
   exerciseProgress,
   classifyProgress,
   metricsFor,
+  metricLabel,
+  defaultMetricFor,
   progressScope,
   progressInRange,
   validateProgressOverrides,
@@ -50,7 +55,7 @@ for (const mode of Object.keys(trackingFields) as TrackingType[]) {
     const sessions = exerciseSessions(ex, [workout([ex])]);
     const expected = {
       load: mode.startsWith('assisted') || mode.startsWith('weighted-bodyweight') ? 20 : 50,
-      volume: 400,
+      volume: mode === 'weighted-bodyweight' ? 160 : 400,
       'best-reps': 8,
       'total-reps': 8,
       'longest-duration': 120,
@@ -266,4 +271,48 @@ test('positions chart points by actual session time and centres a constant serie
   expect(layout.x(100)).toBe(216);
   expect(layout.y(50)).toBe(90);
   expect(sessionChartLayout([{ date: 0, value: 50 }], 232, 180).x(0)).toBe(116);
+});
+
+test('short distance totals show in metres or yards, not fractions of a km', () => {
+  // 3 x 25 m is 0.075 km stored.
+  expect(formatProgressValue('distance', 0.075, 'metric', true)).toBe('75 m');
+  expect(formatProgressValue('distance', 0.075, 'imperial', true)).toBe('82 yd');
+  expect(formatProgressValue('distance', 0.3, 'metric')).toBe('0.3 km');
+  expect(formatProgressValue('distance', 5, 'imperial')).toBe('3.11 mi');
+});
+test('weighted bodyweight has a Volume series from added weight times reps', () => {
+  const ex = exercise('weighted-bodyweight');
+  ex.sets = [
+    { id: 'a', weight: '20', reps: '5', completed: true, measurements: [{ id: 'a1', kind: 'addedWeight', unit: 'kg', value: 20 }, { id: 'a2', kind: 'reps', unit: 'count', value: 5 }] },
+    { id: 'b', weight: '10', reps: '10', completed: true, measurements: [{ id: 'b1', kind: 'addedWeight', unit: 'kg', value: 10 }, { id: 'b2', kind: 'reps', unit: 'count', value: 10 }] },
+  ];
+  expect(metricsFor('weighted-bodyweight')).toContain('volume');
+  expect(metricsFor('assisted-bodyweight')).not.toContain('volume');
+  expect(exerciseProgress(ex, exerciseSessions(ex, [workout([ex])]), 'volume')[0].value).toBe(200);
+});
+
+test('weighted bodyweight opens on Added weight and keeps Volume selectable; weight/reps opens on Volume', () => {
+  expect(defaultMetricFor('weighted-bodyweight')).toBe('load');
+  expect(metricsFor('weighted-bodyweight')).toContain('volume');
+  expect(metricLabel('load', 'weighted-bodyweight')).toBe('Added weight');
+  expect(defaultMetricFor('weight-reps')).toBe('volume');
+  expect(defaultMetricFor('assisted-bodyweight')).toBe('load');
+  expect(defaultMetricFor('distance-duration')).toBe('distance');
+});
+test('imperial chart axes plot in the unit the point labels show', () => {
+  // Before this change the axis plotted raw kg / km for an imperial user (scale 1) while labels read lb / mi.
+  expect(progressAxisScale('load', 'imperial')).toBeCloseTo(2.2046, 4);
+  expect(progressAxisScale('volume', 'imperial')).toBeCloseTo(2.2046, 4);
+  expect(progressAxisScale('distance', 'imperial')).toBeCloseTo(0.6214, 4);
+  expect(progressAxisScale('distance', 'imperial', true)).toBeCloseTo(1093.6133, 3);
+  expect(progressAxisScale('distance', 'metric', true)).toBe(1000);
+  expect(progressAxisScale('pace', 'imperial')).toBeCloseTo(1.609344, 6);
+  expect(progressAxisScale('load', 'metric')).toBe(1);
+  expect(progressAxisScale('best-reps', 'imperial')).toBe(1);
+  // A 32 kg point plots at 70.5 lb, so axis ticks and its label agree.
+  const plotted = 32 * progressAxisScale('load', 'imperial');
+  expect(
+    formatProgressValue('load', plotted / progressAxisScale('load', 'imperial'), 'imperial'),
+  ).toBe('70.5 lb');
+  expect(Number(plotted.toFixed(1))).toBe(70.5);
 });

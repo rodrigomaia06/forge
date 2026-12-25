@@ -590,3 +590,14 @@ test('native CSV import uses one transaction and rolls back when a mapping write
   expect(stored.some((sql) => sql.includes('INSERT INTO custom_exercises'))).toBe(true);
   expect(transactions).toBe(4);
 });
+test('CSV infers weighted and assisted bodyweight tracking from the exercise name', () => {
+  const tracking = (exercise: string, reps = '8', duration = '') =>
+    parseWorkoutCsv(`${header}\n${record('Morning', undefined, '10', exercise).replace(',8,,,8', `,${reps},,${duration},8`)}`).workouts[0].exercises[0].trackingType;
+  expect(tracking('Pull Up (Weighted)')).toBe('weighted-bodyweight');
+  expect(tracking('Weighted Dip')).toBe('weighted-bodyweight');
+  expect(tracking('Pull Up (Assisted)')).toBe('assisted-bodyweight');
+  expect(tracking('Weighted Plank', '', '60')).toBe('weighted-bodyweight-duration');
+  expect(tracking('Assisted Dead Hang', '', '30')).toBe('assisted-bodyweight-duration');
+  expect(tracking('Bench Press')).toBe('weight-reps');
+  expect(tracking('Plank', '', '60')).toBe('duration-weight');
+});

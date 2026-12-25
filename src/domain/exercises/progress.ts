@@ -61,7 +61,7 @@ export function metricsFor(mode: TrackingType): ProgressMetric[] {
   const fields = trackingFields[mode];
   return [
     ...(fields.includes('weight') || fields.includes('addedWeight') ? ['load' as const] : []),
-    ...(mode === 'weight-reps' ? ['volume' as const] : []),
+    ...(mode === 'weight-reps' || mode === 'weighted-bodyweight' ? ['volume' as const] : []),
     ...(fields.includes('reps') ? ['best-reps' as const, 'total-reps' as const] : []),
     ...(fields.includes('distance') ? ['distance' as const] : []),
     ...(fields.includes('duration')
@@ -69,6 +69,11 @@ export function metricsFor(mode: TrackingType): ProgressMetric[] {
       : []),
     ...(mode === 'distance-duration' ? ['pace' as const] : []),
   ];
+}
+/** Weight/reps opens on Volume; every other mode (weighted bodyweight: Added weight, as in Hevy/Strong) on its first metric. */
+export function defaultMetricFor(mode: TrackingType): ProgressMetric {
+  const metrics = metricsFor(mode);
+  return mode === 'weight-reps' && metrics.includes('volume') ? 'volume' : metrics[0];
 }
 export function metricLabel(metric: ProgressMetric, mode: TrackingType): string {
   return {
@@ -116,7 +121,7 @@ function sessionValue(
         ? Math.min(...values.map((set) => set.addedWeight!))
         : maximum(trackingFields[mode].includes('weight') ? 'weight' : 'addedWeight');
     case 'volume':
-      return values.reduce((total, set) => total + set.weight! * set.reps!, 0);
+      return values.reduce((total, set) => total + (set.weight ?? set.addedWeight)! * set.reps!, 0);
     case 'best-reps':
       return maximum('reps');
     case 'total-reps':

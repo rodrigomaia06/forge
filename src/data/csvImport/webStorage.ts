@@ -2,6 +2,7 @@ import type { CsvImportRequest } from './types';
 import type { ExerciseCatalogItem } from '../exerciseCatalog';
 import type { Workout } from '../../types';
 import { prepareCsvCommit } from './review';
+import { remapRetiredCsvMappings } from '../exerciseCanonicalization';
 
 export interface CsvStorage {
   getItem(key: string): Promise<string | null>;
@@ -24,7 +25,7 @@ export function parseCsvMappings(value: string | null): Record<string, string> {
     Object.values(parsed).some((id) => typeof id !== 'string')
   )
     throw new Error('Saved import exercise matches could not be read.');
-  return parsed as Record<string, string>;
+  return remapRetiredCsvMappings(parsed as Record<string, string>);
 }
 export async function recoverCsvImport(storage: CsvStorage): Promise<void> {
   const value = await storage.getItem(JOURNAL);

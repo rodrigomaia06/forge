@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExerciseFromPicker } from '../support/workoutFlow';
+import { addBarbellBenchPressFromPicker } from '../support/workoutFlow';
 
 test('a failed start and a failed draft edit can both be retried', async ({ page }, info) => {
   await page.goto('/');
@@ -27,7 +27,7 @@ test('a failed start and a failed draft edit can both be retried', async ({ page
   await expect(failure).toBeHidden();
 
   await page.getByRole('button', { name: 'Add exercise', exact: true }).click();
-  await addExerciseFromPicker(page, 'barbell bench press', 'Bench Press, variation');
+  await addBarbellBenchPressFromPicker(page);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('@forge/active-workout') ?? 'null')?.exercises?.length)).toBe(1);
 
   await page.evaluate(() => {

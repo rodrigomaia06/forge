@@ -5,6 +5,7 @@ import type { Workout, WorkoutRoutine } from '../types';
 import { completedWorkoutUpsert } from './workoutRepository';
 import { normalizePersistedWorkout } from './workoutNormalization';
 import { prepareCsvCommit } from './csvImport/review';
+import { remapRetiredCsvMappings } from './exerciseCanonicalization';
 import type { CsvImportRequest, CsvImportResult, CsvMappings } from './csvImport/types';
 
 const MAPPINGS_KEY = 'csv-exercise-mappings-v1';
@@ -24,7 +25,7 @@ export function parseCsvMappings(value: string | null): CsvMappings {
     Object.values(parsed).some((id) => typeof id !== 'string')
   )
     throw new Error('Saved import exercise matches could not be read.');
-  return parsed as CsvMappings;
+  return remapRetiredCsvMappings(parsed as CsvMappings);
 }
 export async function commitCsvImport(request: CsvImportRequest): Promise<CsvImportResult> {
   let result: CsvImportResult | undefined;

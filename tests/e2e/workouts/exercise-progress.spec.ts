@@ -293,8 +293,8 @@ for (const appearance of ['light', 'dark']) {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises', exact: true }).click();
-    await page.getByRole('button', { name: 'Bench Press & 3 variations', exact: true }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises', exact: true }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations', exact: true }).click();
     await page.getByRole('button', { name: 'Open Flat', exact: true }).first().click();
     await expect(page.getByTestId('exercise-info-name')).toHaveText('Barbell Bench Press');
     await expect(page.getByRole('radio', { name: 'Info', exact: true })).toHaveAttribute(
@@ -389,8 +389,8 @@ for (const appearance of ['light', 'dark']) {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
-    await page.getByRole('button', { name: 'All exercises, 608 exercises', exact: true }).click();
-    await page.getByRole('button', { name: 'Bench Press & 3 variations', exact: true }).click();
+    await page.getByRole('button', { name: 'All exercises, 628 exercises', exact: true }).click();
+    await page.getByRole('button', { name: 'Bench Press & 4 variations', exact: true }).click();
     await page.getByRole('button', { name: 'Open Flat', exact: true }).first().click();
     await expect(page.getByTestId('exercise-info-name')).toHaveText('Barbell Bench Press');
     await page.getByRole('radio', { name: 'Progress', exact: true }).click();

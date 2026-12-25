@@ -1,3 +1,7 @@
+import type { UnitsPreference } from '../../types';
+
+const KG_PER_LB = 0.45359237;
+
 export interface WarmupSetPlan {
   weight: string;
   reps: string;
@@ -32,14 +36,22 @@ export function warmupSteps(workingReps: number): readonly WarmupStep[] {
   return [[0.45, 5], [0.65, 3], [0.85, 2]];
 }
 
-/** Builds unique, lighter-than-working-set weights rounded to a 2.5 kg increment. */
-export function buildWarmupPlan(workingWeight: number, workingReps: number): WarmupSetPlan[] {
+/**
+ * Builds unique, lighter-than-working-set weights. `workingWeight` and the
+ * returned weights are kg; metric rounds to 2.5 kg above a 20 kg bar, imperial
+ * to 5 lb above a 45 lb bar so the sets are plates a lifter can load.
+ */
+export function buildWarmupPlan(workingWeight: number, workingReps: number, units: UnitsPreference = 'metric'): WarmupSetPlan[] {
   if (!Number.isFinite(workingWeight) || workingWeight <= 0) return [];
+  const imperial = units === 'imperial';
+  const working = imperial ? workingWeight / KG_PER_LB : workingWeight;
+  const step = imperial ? 5 : 2.5;
+  const bar = imperial ? 45 : 20;
   const roundedWeights = new Set<number>();
   return warmupSteps(workingReps).flatMap(([fraction, reps]) => {
-    const rounded = Math.max(20, Math.round((workingWeight * fraction) / 2.5) * 2.5);
-    if (rounded >= workingWeight || roundedWeights.has(rounded)) return [];
+    const rounded = Math.max(bar, Math.round((working * fraction) / step) * step);
+    if (rounded >= working - 1e-6 || roundedWeights.has(rounded)) return [];
     roundedWeights.add(rounded);
-    return [{ weight: String(rounded), reps: String(reps) }];
+    return [{ weight: String(imperial ? Number((rounded * KG_PER_LB).toPrecision(12)) : rounded), reps: String(reps) }];
   });
 }

@@ -59,13 +59,13 @@ test('captures primary Forge surfaces in Dark appearance', async ({ page }) => {
   await capture(page, 'settings');
   await page.getByRole('button', { name: 'Exercises' }).click();
   await capture(page, 'exercise-library');
-  await page.getByRole('button', { name: 'All exercises, 608 exercises' }).click();
+  await page.getByRole('button', { name: 'All exercises, 628 exercises' }).click();
   await capture(page, 'exercise-browser');
   await page.getByRole('button', { name: 'Filters' }).click();
   await capture(page, 'exercise-filter-sheet');
   // The filter sheet dismisses via Cancel now (there is no 'Show all exercises').
   await page.getByRole('button', { name: 'Cancel exercise filters' }).click();
-  await page.getByRole('button', { name: 'Bench Press & 3 variations' }).click();
+  await page.getByRole('button', { name: 'Bench Press & 4 variations' }).click();
   await page.getByRole('button', { name: 'Open Flat' }).first().click();
   await capture(page, 'exercise-detail');
   await page.getByRole('button', { name: 'Change rest time, currently Default' }).click();

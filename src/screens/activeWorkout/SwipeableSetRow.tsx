@@ -43,6 +43,7 @@ function SwipeableSetRowComponent({
   showPrevious = true,
   onInputFocus,
   trackingType,
+  shortDistance = false,
   setTargetMode = 'next-session',
 }: SwipeableSetRowProps) {
   const theme = useForgeTheme();
@@ -229,6 +230,7 @@ function SwipeableSetRowComponent({
             showCompletion={showCompletion}
             showPrevious={showPrevious}
             trackingType={trackingType}
+            shortDistance={shortDistance}
             setTargetMode={setTargetMode}
           />
           {detailsOpen ? (
@@ -241,6 +243,7 @@ function SwipeableSetRowComponent({
               onDuplicate={onDuplicate}
               onDone={() => setDetailsOpen(false)}
               trackingType={trackingType}
+              shortDistance={shortDistance}
               targetMode={setTargetMode}
             />
           ) : null}
@@ -265,6 +268,7 @@ export const SwipeableSetRow = React.memo(
     // type (and its columns). Without this the row keeps the old fields, so a
     // reps-only → weighted swap never shows the Kg input.
     previous.trackingType === next.trackingType &&
+    previous.shortDistance === next.shortDistance &&
     previous.setTargetMode === next.setTargetMode &&
     previous.unilateral === next.unilateral &&
     previous.leadSide === next.leadSide,

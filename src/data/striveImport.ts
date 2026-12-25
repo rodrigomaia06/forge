@@ -7,7 +7,7 @@ import type {
   WorkoutRoutine,
 } from '../types';
 import type { CsvDraft, CsvOptions } from './csvImport/types';
-import { trackingFields } from '../domain/exercises/tracking';
+import { bodyweightLoadFromName, trackingFields } from '../domain/exercises/tracking';
 import { csvId } from './csvImport/parse';
 
 export type StriveRow = Record<string, unknown>;
@@ -289,6 +289,8 @@ function* parseStriveChunks(
           throw new Error(`A recorded exercise has no sets: ${name}.`);
         const category = text(sourceExercise.category);
         const duration = category === 'duration';
+        // Strive has no weighted or assisted time category; its names say so.
+        const durationLoad = duration ? bodyweightLoadFromName(name) : undefined;
         const loaded =
           category === 'weigtedBodyweight' ||
           category === 'weightedBodyweight' ||
@@ -332,7 +334,7 @@ function* parseStriveChunks(
               'sec',
               reps === undefined ? undefined : reps * (options.durationUnit === 'min' ? 60 : 1),
             );
-            if (weight) add('weight', 'kg', weight);
+            if (weight) add(durationLoad ? 'addedWeight' : 'weight', 'kg', weight);
           } else {
             if (weight !== undefined && (weight !== 0 || category !== 'reps'))
               add(loaded ? 'addedWeight' : 'weight', 'kg', weight);
@@ -403,9 +405,11 @@ function* parseStriveChunks(
           translated.flatMap((set) => set.measurements!.map((entry) => entry.kind)),
         );
         let trackingType: TrackingType = duration
-          ? kinds.has('weight')
-            ? 'duration-weight'
-            : 'duration'
+          ? kinds.has('addedWeight')
+            ? `${durationLoad!}-bodyweight-duration`
+            : kinds.has('weight')
+              ? 'duration-weight'
+              : 'duration'
           : category === 'assistedBodyweight'
             ? 'assisted-bodyweight'
             : loaded

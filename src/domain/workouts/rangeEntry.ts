@@ -33,7 +33,7 @@ export function rangeEntryText(value: string, kind: SetMeasurementKind): string 
 }
 
 /** Parses a routine interval into its finite bounds (one or two values). */
-export function rangeEntryValues(text: string, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): number[] {
+export function rangeEntryValues(text: string, kind: SetMeasurementKind, units: UnitsPreference = 'metric', short = false): number[] {
   const time = kind === 'duration';
   return text
     .split(RANGE_SEPARATOR)
@@ -41,7 +41,7 @@ export function rangeEntryValues(text: string, kind: SetMeasurementKind, units: 
     // `Number('')` is zero. Ignore empty sides so clearing a routine range
     // removes its planned target instead of silently replacing it with `0`.
     .filter((part) => part.length > 0)
-    .map((part) => (time ? parseDuration(part) : parseDecimalEntry(canonicalMeasurementText(part, kind, units))))
+    .map((part) => (time ? parseDuration(part) : parseDecimalEntry(canonicalMeasurementText(part, kind, units, short))))
     .filter(Number.isFinite)
     .slice(0, 2);
 }
@@ -52,8 +52,13 @@ export function formatRangeEntry(
   minValue: number,
   maxValue?: number,
   units: UnitsPreference = 'metric',
+  short = false,
+  readOnly = false,
 ): string {
-  const format = (value: number) => (kind === 'duration' ? formatDuration(value) : displayMeasurementText(String(value), kind, units));
+  const format = (value: number) =>
+    kind === 'duration'
+      ? formatDuration(value)
+      : displayMeasurementText(String(value), kind, units, short, readOnly);
   return maxValue !== undefined && maxValue !== minValue
     ? `${format(minValue)}–${format(maxValue)}`
     : format(minValue);
@@ -64,10 +69,10 @@ export function formatRangeEntry(
  * planned intervals, but imported routines can store actual measurements; the
  * editor shows them instead of an empty box.
  */
-export function recordedIntervalText(set: WorkoutSet, kind: SetMeasurementKind, units: UnitsPreference = 'metric'): string {
+export function recordedIntervalText(set: WorkoutSet, kind: SetMeasurementKind, units: UnitsPreference = 'metric', short = false, readOnly = false): string {
   const text = measurementText(set, kind).trim();
   const value = Number(text.replace(',', '.'));
-  return text && Number.isFinite(value) ? formatRangeEntry(kind, value, undefined, units) : '';
+  return text && Number.isFinite(value) ? formatRangeEntry(kind, value, undefined, units, short, readOnly) : '';
 }
 
 /**
