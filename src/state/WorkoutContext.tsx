@@ -268,7 +268,7 @@ export function WorkoutProvider({ children }: ChildrenProps) {
 
   const createCompletedWorkout = useCallback(async (workout: Workout): Promise<void> => {
     await appendCompletedWorkout(workout);
-    setCompletedWorkouts((current) => [workout, ...current]);
+    setCompletedWorkouts((current) => [workout, ...current.filter((entry) => entry.id !== workout.id)]);
   }, []);
 
   const updateCompletedWorkout = useCallback(
@@ -276,13 +276,14 @@ export function WorkoutProvider({ children }: ChildrenProps) {
       const existing = completedWorkoutsRef.current.find((workout) => workout.id === workoutId);
       if (!existing) return;
       const updated = update(existing);
+      // A History editor navigates away directly after Save. Persist this single
+      // record before navigation so a provider remount cannot restore the prior
+      // snapshot — and without rewriting the rest of the archive. State follows
+      // the write, so a failed write never leaves memory ahead of storage.
+      await updateCompletedWorkoutRecord(updated);
       setCompletedWorkouts((current) =>
         current.map((workout) => (workout.id === workoutId ? updated : workout)),
       );
-      // A History editor navigates away directly after Save. Persist this single
-      // record before navigation so a provider remount cannot restore the prior
-      // snapshot — and without rewriting the rest of the archive.
-      await updateCompletedWorkoutRecord(updated);
     },
     [],
   );
