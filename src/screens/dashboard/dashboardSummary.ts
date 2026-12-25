@@ -132,3 +132,8 @@ export function formatVolume(kg: number, units: import('../../types').UnitsPrefe
   const scale = units === 'imperial' ? 1 / 0.45359237 : 1;
   return `${Math.round(kg * scale).toLocaleString()} ${units === 'imperial' ? 'lb' : 'kg'}`;
 }
+
+/** Milliseconds from `now` to the next local midnight (the day boundary). */
+export function msUntilNextMidnight(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+}

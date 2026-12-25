@@ -2,7 +2,7 @@ import { moveListItem, reorderAccessibility } from '../components/ui/forgeReorde
 import { scaleUI } from '../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from '../components/ui/ForgePressable';
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { animateNextLayout } from '../theme/layoutMotion';
 import { useNavigation } from '@react-navigation/native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
@@ -53,6 +53,7 @@ import { useWorkoutStarter } from './dashboard/workoutStarter';
 import { TILE_DRAG_RAIL_WIDTH, TILE_PADDING, TileChromeContext } from './dashboard/tileChrome';
 import {
   lastCompletedWorkout,
+  msUntilNextMidnight,
   trainingTimeThisWeek,
   weekStrip,
   weekVolume,
@@ -150,6 +151,18 @@ export function DashboardScreen() {
   // the numbers read like all-time.
   const [dashboardNow, setDashboardNow] = useState(() => new Date());
   useEffect(() => navigation.addListener('focus', () => setDashboardNow(new Date())), [navigation]);
+  // Also refresh on return to the foreground and when the day changes while open.
+  useEffect(() => {
+    const refresh = () => setDashboardNow(new Date());
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    const timer = setTimeout(refresh, msUntilNextMidnight(dashboardNow) + 1000);
+    return () => {
+      subscription.remove();
+      clearTimeout(timer);
+    };
+  }, [dashboardNow]);
   const tileData = useMemo(() => {
     const map: Record<string, unknown> = {};
     for (const tile of layout) {
@@ -166,8 +179,8 @@ export function DashboardScreen() {
           const weeks = s.windowWeeks ?? 4;
           const filter = s.muscleFilter ?? [];
           map[tile.id] = filter.length
-            ? muscleBalanceByMuscle(completedWorkouts, weeks, dashboardNow, filter)
-            : muscleBalance(completedWorkouts, weeks, dashboardNow);
+            ? muscleBalanceByMuscle(completedWorkouts, weeks * 7, dashboardNow, filter)
+            : muscleBalance(completedWorkouts, weeks * 7, dashboardNow);
           break;
         }
         case 'consistency':
@@ -192,7 +205,7 @@ export function DashboardScreen() {
   };
 
   const summary = useMemo(() => {
-    const now = new Date();
+    const now = dashboardNow;
     const { days, workoutCount } = weekStrip(completedWorkouts, now, preferences.weekStartsOn);
     const { totalSeconds, perDaySeconds } = trainingTimeThisWeek(completedWorkouts, now, preferences.weekStartsOn);
     const { thisWeekKg, lastWeekKg, deltaPct } = weekVolume(completedWorkouts, now, preferences.weekStartsOn);
@@ -208,7 +221,7 @@ export function DashboardScreen() {
       suggestion,
       lastWorkout: lastCompletedWorkout(completedWorkouts),
     };
-  }, [completedWorkouts, plans, standaloneRoutines, preferences.weekStartsOn]);
+  }, [completedWorkouts, plans, standaloneRoutines, preferences.weekStartsOn, dashboardNow]);
   const starter = useWorkoutStarter(summary.suggestion);
 
   const startSuggested = () => {
@@ -374,6 +387,7 @@ export function DashboardScreen() {
             workouts={completedWorkouts}
             workoutTypes={preferences.workoutTypes}
             weekStart={preferences.weekStartsOn}
+            now={dashboardNow}
             onOpen={editing ? undefined : () => navigation.navigate('Calendar', { from: 'Dashboard' })}
           />
         );
