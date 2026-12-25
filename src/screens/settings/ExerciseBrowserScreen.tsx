@@ -25,6 +25,7 @@ import {
   ForgeBottomSheetHandle,
   ForgeBackButton,
   ForgeCard,
+  ForgeConfirmationDialog,
   ForgeCatalogFilterSheet,
   ForgeFloatingCta,
   ForgeSearchField,
@@ -53,6 +54,7 @@ import { forgeSheetHeader } from '../../components/ui/ForgeBottomSheet';
 import { catalogTaxonomies, taxonomyLabel, type ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useSettings } from '../../state/SettingsContext';
+import { useWorkouts } from '../../state/WorkoutContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useForgeReducedMotion } from '../../theme/motion';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -105,6 +107,8 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const { preferences } = useSettings();
   const isFocused = useIsFocused();
   const catalog = useExerciseCatalog();
+  const { completedWorkouts } = useWorkouts();
+  const [pendingDelete, setPendingDelete] = useState<ExerciseCatalogItem | null>(null);
   const fixedTypeId = route.params?.workoutTypeId;
   const customOnly = route.params?.custom === true;
   const [query, setQuery] = useState('');
@@ -326,8 +330,15 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
     });
   }, [navigation]);
   const handleRemoveExercise = useCallback(
-    (item: ExerciseCatalogItem) => catalog.removeCustomExercise(item.id),
-    [catalog],
+    // Swipe-delete is immediate (design.md); an exercise logged in workouts asks first.
+    (item: ExerciseCatalogItem) => {
+      const used = completedWorkouts.some((workout) =>
+        workout.exercises.some((exercise) => (exercise.exerciseId ?? exercise.exerciseSnapshot?.id) === item.id),
+      );
+      if (used) setPendingDelete(item);
+      else catalog.removeCustomExercise(item.id);
+    },
+    [catalog, completedWorkouts],
   );
   const openEdit = (item: ExerciseCatalogItem) => {
     lightHaptic();
@@ -892,6 +903,19 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
           )}
         </ForgeBottomSheet>
       </View>
+      <ForgeConfirmationDialog
+        visible={pendingDelete !== null}
+        title="Delete exercise?"
+        message={`${pendingDelete?.name ?? ''}\n\nExisting workouts and routines keep their recorded exercise.`}
+        cancelLabel="Cancel"
+        confirmLabel="Delete exercise"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) catalog.removeCustomExercise(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+        testID="exercise-delete-confirm"
+      />
     </AppScreen>
   );
 }

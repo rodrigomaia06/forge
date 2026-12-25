@@ -147,6 +147,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
           }
           cancelLabel="Cancel"
           confirmLabel={pendingRemoval?.hide ? 'Hide type' : 'Delete type'}
+          confirmTone={pendingRemoval?.hide ? 'neutral' : 'destructive'}
           onCancel={() => {
             setPendingRemoval(null);
             setRevealedId(null);
