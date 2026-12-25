@@ -43,9 +43,9 @@ async function capture(page: Page, info: TestInfo, name: string) {
 async function advance(page: Page) {
   await page.getByRole('button', { name: 'Continue CSV import', exact: true }).click();
 }
-async function asCustom(page: Page) {
-  await page.getByRole('button', { name: 'Mystery Lift', exact: true }).click();
-  await page.getByRole('button', { name: 'Keep “Mystery Lift” as custom', exact: true }).click();
+async function asCustom(page: Page, name = 'Mystery Lift') {
+  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: `Keep “${name}” as custom`, exact: true }).click();
 }
 async function chooseBench(page: Page, keyboard = false) {
   const library = page.getByRole('button', { name: 'Choose from library', exact: true });
@@ -186,9 +186,15 @@ for (const appearance of ['light', 'dark'] as const) {
   }, info) => {
     await open(page, appearance);
     await expect(page.getByText('Choose your app', { exact: true })).toBeVisible();
-    await expect(page.getByText('Select an app to open its export.', { exact: false })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Cancel CSV import', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Back in CSV import', exact: true })).toBeVisible();
+    await expect(page.getByText('Select an app to open its export.', { exact: false })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole('button', { name: 'Cancel CSV import', exact: true })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole('button', { name: 'Back in CSV import', exact: true }),
+    ).toBeVisible();
     await capture(page, info, 'export-instructions-list');
     await pick(page, `${header}\n${row('Morning workout')}\n${row('Evening workout')}`);
     await advance(page);
@@ -230,6 +236,29 @@ for (const appearance of ['light', 'dark'] as const) {
         () => JSON.parse(localStorage.getItem('@forge/completed-workouts') ?? '[]').length,
       ),
     ).toBe(2);
+  });
+  test(`${appearance} confirmation previews the same exercise match count the result reports`, async ({
+    page,
+  }) => {
+    await open(page, appearance);
+    await pick(page, readFileSync(resolve('tests/fixtures/csv-import/hevy-sample.csv'), 'utf8'));
+    await advance(page);
+    await asCustom(page, 'My Custom Cable Row');
+    await advance(page);
+    await page.getByRole('button', { name: 'Review 2 workouts', exact: true }).click();
+    const dialog = page.getByTestId('csv-import-confirmation');
+    await expect(dialog.getByText('Save exercise matches', { exact: true })).toBeVisible();
+    const preview = await dialog
+      .getByText('Save exercise matches', { exact: true })
+      .locator('..')
+      .innerText();
+    await page.getByRole('button', { name: 'Import workouts', exact: true }).click();
+    await expect(page.getByText('Import complete', { exact: true })).toBeVisible();
+    const saved = await page
+      .getByText('Exercise matches saved', { exact: true })
+      .locator('..')
+      .innerText();
+    expect(saved.replace(/\D/g, '')).toBe(preview.replace(/\D/g, ''));
   });
   test(`${appearance} keeps every import outcome readable in a full confirmation`, async ({
     page,
@@ -350,7 +379,9 @@ for (const appearance of ['light', 'dark'] as const) {
       ).toBeVisible();
       await expect(page.getByText('No validation problems', { exact: true })).toBeVisible();
       if (file.startsWith('strong-rest-timer')) {
-        await expect(page.getByText('2 rest timer rows not imported', { exact: true })).toBeVisible();
+        await expect(
+          page.getByText('2 rest timer rows not imported', { exact: true }),
+        ).toBeVisible();
         await expect(page.getByText('1 exercise note not imported', { exact: true })).toBeVisible();
       }
       await capture(page, info, `compat-${file.replace('.csv', '')}-detected`);

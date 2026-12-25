@@ -33,7 +33,7 @@ export interface CsvDraft {
   skipped?: CsvSkipped[];
 }
 export interface CsvSkipped {
-  key: 'rest-timer' | 'orphan-note';
+  key: 'rest-timer' | 'orphan-note' | 'empty-set';
   count: number;
   title: string;
   detail: string;

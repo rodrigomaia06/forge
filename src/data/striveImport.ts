@@ -154,6 +154,9 @@ export function normalizeStriveSnapshot(snapshot: StriveSnapshot): StriveSnapsho
   }
   return { version: snapshot.version, tables };
 }
+function emptyPlaceholder(set: StriveRow): boolean {
+  return set.type === 'none' && ['weight', 'reps', 'distance', 'rpe'].every((key) => !set[key]);
+}
 function stable(row: StriveRow): string {
   return JSON.stringify(metadata(row));
 }
@@ -234,6 +237,7 @@ function* parseStriveChunks(
       'The Strive backup contains orphaned workout records. Repair or re-export it before importing.',
     );
   let ordinal = 0;
+  let emptySets = 0;
   for (const [sourceId, candidates] of logs) {
     const rowNumber = ++ordinal;
     if (ordinal % 20 === 0) yield;
@@ -275,7 +279,8 @@ function* parseStriveChunks(
         stable(a).localeCompare(stable(b)),
       );
       fingerprints.push(...notes.map(stable));
-      const exercises: WorkoutExercise[] = sourceBlocks.map((block) => {
+      let workoutEmptySets = 0;
+      const built = sourceBlocks.map((block) => {
         const matches = catalog.get(requiredText(block.exercise_id, 'Exercise ID'));
         if (matches?.length !== 1)
           throw new Error('A recorded exercise is missing or duplicated in the Strive catalogue.');
@@ -284,9 +289,13 @@ function* parseStriveChunks(
           text(sourceExercise.name_en).trim() || sourceExercise.name_pl,
           'Exercise name',
         );
-        const sourceSets = ordered(sets.get(text(block.id)) ?? []);
-        if (!templates && !sourceSets.length)
+        const allSets = ordered(sets.get(text(block.id)) ?? []);
+        if (!templates && !allSets.length)
           throw new Error(`A recorded exercise has no sets: ${name}.`);
+        // Strive keeps untouched 0 x 0 "none" sets as placeholders; they are not recorded work.
+        // Routine templates keep theirs: there a 0 x 0 set is a planned set.
+        const sourceSets = templates ? allSets : allSets.filter((set) => !emptyPlaceholder(set));
+        workoutEmptySets += allSets.length - sourceSets.length;
         const category = text(sourceExercise.category);
         const duration = category === 'duration';
         // Strive has no weighted or assisted time category; its names say so.
@@ -307,8 +316,9 @@ function* parseStriveChunks(
             category: sourceExercise.category,
           }),
           ...notes.map(stable),
-          ...sourceSets.map(stable),
+          ...allSets.map(stable),
         );
+        if (!templates && !sourceSets.length) return undefined;
         const translated: WorkoutSet[] = sourceSets.map((set) => {
           if (set.routine_log_id !== sourceId || set.exercise_id !== block.exercise_id)
             throw new Error('Set parent links disagree with its exercise or workout.');
@@ -443,8 +453,17 @@ function* parseStriveChunks(
             supersetCounts.get(root(text(block.id)))! > 1
               ? csvId(JSON.stringify(['strive-superset', sourceId, root(text(block.id))]))
               : undefined,
-        };
+        } as WorkoutExercise;
       });
+      const exercises = built.filter((exercise): exercise is WorkoutExercise => !!exercise);
+      if (!templates && !exercises.length) throw new Error('Workout has no recorded sets.');
+      // A superset whose partners were all dropped is no longer a superset.
+      for (const exercise of exercises)
+        if (
+          exercise.supersetId &&
+          exercises.filter((other) => other.supersetId === exercise.supersetId).length < 2
+        )
+          exercise.supersetId = undefined;
       const workout: Workout = {
         id: workoutId,
         name: requiredText(log.name, 'Workout name'),
@@ -471,6 +490,7 @@ function* parseStriveChunks(
         },
       };
       draft.workouts.push(workout);
+      emptySets += workoutEmptySets;
     } catch (error) {
       draft.excluded++;
       draft.issues.push({
@@ -481,6 +501,16 @@ function* parseStriveChunks(
       });
     }
   }
+  if (emptySets)
+    draft.skipped = [
+      {
+        key: 'empty-set',
+        count: emptySets,
+        title: `${emptySets} empty set${emptySets === 1 ? '' : 's'} not imported`,
+        detail:
+          'Strive keeps untouched 0 x 0 placeholder sets in workout history. They are not recorded work, so Forge skips them.',
+      },
+    ];
   return draft;
 }
 

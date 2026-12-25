@@ -286,7 +286,8 @@ export function prepareCsvCommit(
       .filter((resolution) => used.has(resolution.key))
       .map((resolution) => [resolution.key, resolution.exercise!.id]),
   );
-  result.mappingsSaved = Object.keys(mappings).length;
+  // Count only the matches the user confirmed, as the confirmation dialog previews.
+  result.mappingsSaved = Object.keys(mappings).filter((key) => confirmedMappings.has(key)).length;
   const routineSources = new Map(
     (request.draft.routines ?? []).map((routine) => [routine.importSource!.sessionKey, routine]),
   );

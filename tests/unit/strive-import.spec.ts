@@ -267,6 +267,116 @@ test('Strive preserves seconds dates, pounds, ordering, notes, set types and sou
   expect(workout.exercises[0].sets[1].importMetadata?.kcal).toBeUndefined();
   expect(workout.exercises[0].sets[1].importMetadata?.['workout.plan_id']).toBeUndefined();
 });
+test('Strive skips empty placeholder sets but keeps typed or measured 0 sets', () => {
+  const source = snapshot();
+  const base = source.tables.routine_exercise_set_logs[0];
+  const set = (id: string, order: number, fields: Record<string, unknown>) => ({
+    ...base,
+    id,
+    order,
+    weight: 0,
+    reps: 0,
+    type: 'none',
+    rpe: null,
+    ...fields,
+  });
+  source.tables.routine_exercise_set_logs = [
+    set('empty', 0, {}),
+    set('drop', 1, { type: 'dropset' }),
+    set('bodyweight', 2, { reps: 8 }),
+  ];
+  const draft = parseStriveSnapshot(source);
+  expect(draft.issues).toEqual([]);
+  expect(draft.workouts[0].exercises[0].sets.map((s) => s.tag ?? s.reps)).toEqual([
+    'Drop Set',
+    '8',
+  ]);
+  expect(draft.skipped).toMatchObject([{ key: 'empty-set', count: 1 }]);
+  source.tables.routine_exercise_set_logs = [set('only', 0, {})];
+  const allEmpty = parseStriveSnapshot(source);
+  expect(allEmpty.workouts).toEqual([]);
+  expect(allEmpty.excluded).toBe(1);
+});
+
+function withBlocks(
+  blocks: Array<{
+    id: string;
+    exercise: string;
+    superset?: string;
+    sets: Array<Record<string, unknown>>;
+  }>,
+) {
+  const source = snapshot();
+  const base = source.tables.routine_exercise_set_logs[0];
+  source.tables.exercises.push({
+    id: 'plank',
+    name_en: 'Plank',
+    name_pl: 'Plank',
+    category: 'duration',
+  });
+  source.tables.routine_exercise_logs = blocks.map((block, order) => ({
+    id: block.id,
+    routine_log_id: 'session',
+    exercise_id: block.exercise,
+    order,
+    superset_with: block.superset ?? null,
+  }));
+  source.tables.routine_exercise_set_logs = blocks.flatMap((block) =>
+    block.sets.map((fields, order) => ({
+      ...base,
+      id: `${block.id}-${order}`,
+      routine_exercise_log_id: block.id,
+      exercise_id: block.exercise,
+      order,
+      weight: 0,
+      reps: 0,
+      type: 'none',
+      rpe: null,
+      ...fields,
+    })),
+  );
+  return source;
+}
+
+test('Strive skipped placeholders still count in the fingerprint, once per imported workout', () => {
+  const blocks = [
+    { id: 'a', exercise: 'bench', sets: [{ reps: 5, weight: 50 }] },
+    { id: 'b', exercise: 'bench', sets: [{}] },
+  ];
+  const full = parseStriveSnapshot(withBlocks(blocks));
+  const without = parseStriveSnapshot(withBlocks(blocks.slice(0, 1)));
+  expect(full.workouts[0].exercises).toHaveLength(1);
+  expect(full.workouts[0].importSource?.fingerprint).not.toBe(
+    without.workouts[0].importSource?.fingerprint,
+  );
+  expect(full.skipped).toMatchObject([{ key: 'empty-set', count: 1 }]);
+  // An excluded workout does not inflate the skipped count.
+  const bad = withBlocks(blocks);
+  bad.tables.routine_exercise_set_logs[0].reps = 1.5;
+  expect(parseStriveSnapshot(bad).skipped).toBeUndefined();
+});
+
+test('Strive skips 0-second duration sets and keeps supersets when one partner is dropped', () => {
+  const timed = parseStriveSnapshot(
+    withBlocks([{ id: 'p', exercise: 'plank', sets: [{}, { reps: 30 }] }]),
+  );
+  expect(timed.workouts[0].exercises[0].sets).toHaveLength(1);
+  expect(timed.workouts[0].exercises[0].sets[0].measurements).toMatchObject([
+    { kind: 'duration', value: 30 },
+  ]);
+  const draft = parseStriveSnapshot(
+    withBlocks([
+      { id: 'a', exercise: 'bench', sets: [{ reps: 5, weight: 50 }] },
+      { id: 'b', exercise: 'bench', superset: 'a', sets: [{ reps: 6, weight: 50 }] },
+      { id: 'c', exercise: 'bench', superset: 'a', sets: [{}] },
+    ]),
+  );
+  const ids = draft.workouts[0].exercises.map((exercise) => exercise.supersetId);
+  expect(ids).toHaveLength(2);
+  expect(ids[0]).toBeDefined();
+  expect(ids[0]).toBe(ids[1]);
+});
+
 test('Strive uses seconds and source distance flags and preserves bodyweight loading', () => {
   const source = snapshot(),
     exercise = source.tables.exercises[0],
