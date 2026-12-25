@@ -159,6 +159,17 @@ test('returns null when every routine was already done today', () => {
   expect(suggestNextWorkout({ completedWorkouts: completed, plans, standaloneRoutines: [], now: MON })).toBeNull();
 });
 
+test('an overnight workout counts on its start day, not as done today', () => {
+  const only = routine('a', 'A');
+  const overnight = workout({
+    routineId: 'a',
+    startedAt: new Date(2026, 0, 4, 23, 30).getTime(),
+    completedAt: new Date(2026, 0, 5, 0, 30).getTime(),
+  });
+  const suggestion = suggestNextWorkout({ completedWorkouts: [overnight], plans: [], standaloneRoutines: [only], now: MON });
+  expect(suggestion?.routine.id).toBe('a');
+});
+
 test('cold-starts standalone-first when both standalone and plan exist', () => {
   const plans = [plan('p1', [routine('a', 'A', 'p1')])];
   const suggestion = suggestNextWorkout({ completedWorkouts: [], plans, standaloneRoutines: [routine('s', 'S')], now: MON });

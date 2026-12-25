@@ -82,7 +82,7 @@ test('calendar, streak and training time agree across both local DST transitions
   try {
     for (const [month, day] of [[2, 29], [9, 25]]) {
       const lateSunday = new Date(2026, month, day, 23, 30);
-      const session = { ...workout(0, 'Strength', ['Chest']), completedAt: lateSunday.getTime(), durationSeconds: 30 };
+      const session = { ...workout(0, 'Strength', ['Chest']), startedAt: lateSunday.getTime(), completedAt: lateSunday.getTime(), durationSeconds: 30 };
       expect(weekStrip([session], lateSunday, 1).workoutCount).toBe(1);
       expect(streakStats([session], 1, {}, lateSunday, 1).thisWeekCount).toBe(1);
       expect(trainingTimeThisWeek([session], lateSunday, 1).perDaySeconds).toEqual([0, 0, 0, 0, 0, 0, 30]);

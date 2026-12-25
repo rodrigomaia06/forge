@@ -1,3 +1,4 @@
+import { workoutDayTime } from '../../domain/workouts/calendarDate';
 import React, { forwardRef, useMemo } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
@@ -55,7 +56,7 @@ export const WorkoutShareCard = forwardRef<
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(new Date(workout.completedAt ?? workout.startedAt));
+  }).format(new Date(workoutDayTime(workout)));
 
   return (
     <View ref={ref} collapsable={false} testID="workout-share-card" style={styles.card}>
@@ -83,7 +84,7 @@ export const WorkoutShareCard = forwardRef<
       </View>
 
       <View style={styles.stats} testID="workout-share-stats">
-        <Stat label="Duration" value={formatCompactDuration(workout.durationSeconds ?? 0)} />
+        <Stat label="Duration" value={formatCompactDuration(workout.durationSeconds)} />
         <Stat label="Exercises" value={String(exerciseCount)} />
         <Stat label="Sets" value={String(setCount)} />
         {volumeKg > 0 ? <Stat label="Volume" value={formatVolume(volumeKg, units)} /> : null}

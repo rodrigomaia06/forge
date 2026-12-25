@@ -363,7 +363,7 @@ test('merges imported routines into their existing plan without losing device or
 });
 
 test('formats compact workout durations and counts sets', () => {
-  expect([0, 59, 3600, 4320].map(formatCompactDuration)).toEqual(['1m', '1m', '1h 00m', '1h 12m']);
+  expect([59, 3600, 4320].map(formatCompactDuration)).toEqual(['1m', '1h 00m', '1h 12m']);
   expect(countWorkoutSets({ exercises: [{ sets: [] }, { sets: [{}, {}] }] } as never)).toBe(2);
 });
 
@@ -1109,4 +1109,10 @@ test('warm-up plans in lb use 5 lb steps above a 45 lb bar and display clean val
   expect(shown(buildWarmupPlan(kg(95), 8, 'imperial'))).toEqual(['45', '60', '80']);
   // Metric is unchanged.
   expect(buildWarmupPlan(100, 8, 'metric')).toEqual(buildWarmupPlan(100, 8));
+});
+
+test('H6 formatCompactDuration does not invent "1m" for missing or sub-minute durations', () => {
+  expect(formatCompactDuration(undefined)).toBe('—');
+  expect(formatCompactDuration(0)).toBe('—');
+  expect(formatCompactDuration(20)).toBe('<1m');
 });

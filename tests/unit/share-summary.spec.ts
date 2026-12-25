@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { formatShareSetValues, shareExercises } from '../../src/screens/workoutShare/shareSummary';
+import { formatShareSetValues, shareExercises, shareTotals } from '../../src/screens/workoutShare/shareSummary';
 import type { Workout, WorkoutSet } from '../../src/types';
 
 const set = (over: Partial<WorkoutSet> = {}): WorkoutSet => ({
@@ -113,4 +113,40 @@ test('equal distance prefers the shorter duration', () => {
     }) as unknown as Workout;
   expect(shareExercises(run(1800, 1500), 'metric')[0].bestSet).toBe('5 km × 25:00');
   expect(shareExercises(run(1500, 1800), 'metric')[0].bestSet).toBe('5 km × 25:00');
+});
+
+test('S1 share counts only completed working sets', () => {
+  const workout = {
+    exercises: [
+      {
+        id: 'a',
+        name: 'Bench',
+        trackingType: 'weight-reps',
+        sets: [
+          set({ weight: '40', reps: '10', tag: 'Warm Up' }),
+          set({ weight: '80', reps: '8' }),
+          set({ weight: '80', reps: '8', completed: false }),
+        ],
+      },
+    ],
+  } as unknown as Workout;
+  expect(shareTotals(workout).setCount).toBe(1);
+  expect(shareExercises(workout, 'metric')[0].setCount).toBe(1);
+});
+
+test('S1 share set chips list performed sets only and "+N more" counts over them', () => {
+  const sets = [
+    set({ weight: '40', reps: '10', tag: 'Warm Up' }),
+    set({ weight: '80', reps: '8', completed: false }),
+    ...Array.from({ length: 11 }, () => set({ weight: '80', reps: '8' })),
+    set({ weight: '80', reps: '8', completed: false }),
+  ];
+  const workout = {
+    exercises: [{ id: 'a', name: 'Bench', trackingType: 'weight-reps', sets }],
+  } as unknown as Workout;
+  const [bench] = shareExercises(workout, 'metric');
+  expect(bench.setCount).toBe(11);
+  expect(bench.sets).toHaveLength(10);
+  expect(bench.sets[0].label).toBe('W');
+  expect(bench.hiddenSets).toBe(2);
 });

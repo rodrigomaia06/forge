@@ -1,4 +1,4 @@
-import { calendarDateKey } from './calendarDate';
+import { calendarDateKey, workoutDayTime } from './calendarDate';
 import type { Workout, WorkoutPlan, WorkoutRoutine } from '../../types';
 
 /** One signal that moved a routine's priority, strongest contribution first. */
@@ -155,6 +155,8 @@ export function suggestNextWorkout({
     .filter((workout) => workout.completedAt !== null && completedAt(workout) <= nowMs)
     .sort((a, b) => completedAt(a) - completedAt(b));
   const linked = new Map<string, number[]>();
+  // Start-day instants per routine: a workout belongs to the day it began, not the day it ended.
+  const linkedDays = new Map<string, number[]>();
   const lastByPlan = new Map<string, number>();
   let lastSessionRoutineId: string | undefined;
   const doneToday = new Set<string>();
@@ -166,8 +168,9 @@ export function suggestNextWorkout({
     if (!candidate) continue;
     const id = candidate.routine.id;
     linked.set(id, [...(linked.get(id) ?? []), time]);
+    linkedDays.set(id, [...(linkedDays.get(id) ?? []), workoutDayTime(workout)]);
     if (candidate.plan) lastByPlan.set(candidate.plan.id, Math.max(lastByPlan.get(candidate.plan.id) ?? 0, time));
-    if (calendarDateKey(new Date(time)) === todayKey) doneToday.add(id);
+    if (calendarDateKey(new Date(workoutDayTime(workout))) === todayKey) doneToday.add(id);
   }
 
   // Training pace: average days between any sessions in the last four weeks,
@@ -226,7 +229,7 @@ export function suggestNextWorkout({
       else add('overdue', WEIGHT.due * Math.min(WEIGHT.dueCap, daysSince / cadence));
 
       const windowStart = nowMs - 56 * DAY;
-      const sameWeekday = times.filter((time) => time >= windowStart && new Date(time).getDay() === todayWeekday
+      const sameWeekday = (linkedDays.get(routine.id) ?? []).filter((time) => time >= windowStart && new Date(time).getDay() === todayWeekday
         && calendarDateKey(new Date(time)) !== todayKey).length;
       add('weekday-habit', WEIGHT.weekday * Math.min(WEIGHT.weekdayCap, sameWeekday));
 

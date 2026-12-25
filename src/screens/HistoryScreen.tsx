@@ -27,7 +27,7 @@ import {
   ScreenTitle,
   selectionHaptic,
 } from '../components/ui';
-import { calendarDateKey } from '../domain/workouts/calendarDate';
+import { calendarDateKey, workoutDayTime } from '../domain/workouts/calendarDate';
 import { countWorkoutSets, formatCompactDuration, getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import { useWorkouts } from '../state/WorkoutContext';
 import { useStartWorkoutGuard } from './useStartWorkoutGuard';
@@ -183,7 +183,7 @@ export function HistoryScreen({
   }, [completedWorkouts]);
   const filteredWorkouts = useMemo(() => completedWorkouts.filter((workout) => {
     if (filters.types.length && !filters.types.includes(workout.type)) return false;
-    const completedAt = workout.completedAt ?? workout.startedAt;
+    const completedAt = workoutDayTime(workout);
     if (filters.dateMode === 'all') return true;
     if (filters.dateMode === 'month') {
       const start = new Date(filters.month);
@@ -587,7 +587,7 @@ const TimelineRow = React.memo(function TimelineRow({
   const reducedMotion = useForgeReducedMotion();
   const swipeableRef = useRef<SwipeableMethods>(null);
   const suppressNextPress = useRef(false);
-  const date = new Date(workout.completedAt ?? workout.startedAt);
+  const date = new Date(workoutDayTime(workout));
   const type = getWorkoutTypePresentation(workout.type, workoutTypes, theme, 0.14);
   const setCount = countWorkoutSets(workout);
   const hasExerciseSummary = hasWorkoutExerciseSummary(workout);
@@ -702,7 +702,7 @@ function hasWorkoutExerciseSummary(workout: Workout): boolean {
 }
 
 function isSameCalendarDay(a: Workout, b: Workout): boolean {
-  return calendarDateKey(a.completedAt ?? a.startedAt) === calendarDateKey(b.completedAt ?? b.startedAt);
+  return calendarDateKey(workoutDayTime(a)) === calendarDateKey(workoutDayTime(b));
 }
 
 function startOfDay(value: Date): Date {
@@ -744,9 +744,9 @@ function groupByPeriod(workouts: Workout[], now: Date = new Date()): HistoryGrou
   const current = startOfWeek(now);
   const groups = new Map<string, HistoryGroup>();
   [...workouts]
-    .sort((a, b) => (b.completedAt ?? b.startedAt) - (a.completedAt ?? a.startedAt))
+    .sort((a, b) => workoutDayTime(b) - workoutDayTime(a))
     .forEach((workout) => {
-      const date = new Date(workout.completedAt ?? workout.startedAt);
+      const date = new Date(workoutDayTime(workout));
       if (Number.isNaN(date.getTime())) return;
       const week = startOfWeek(date);
       const key = week.toISOString().slice(0, 10);

@@ -21,8 +21,11 @@ export function formatMinutesLabel(minutes: number): string {
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
 }
 
-export function formatCompactDuration(seconds = 0): string {
-  return formatMinutesLabel(Math.max(1, Math.round(seconds / 60)));
+/** "1h 05m" / "45m"; "<1m" under half a minute; "—" when no duration was recorded. */
+export function formatCompactDuration(seconds?: number): string {
+  if (!seconds || seconds <= 0) return '—';
+  const minutes = Math.round(seconds / 60);
+  return minutes < 1 ? '<1m' : formatMinutesLabel(minutes);
 }
 
 export function countWorkoutSets(workout: Pick<Workout, 'exercises'>): number {

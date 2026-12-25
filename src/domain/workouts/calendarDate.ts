@@ -30,3 +30,8 @@ export function parseCalendarDate(value: string | undefined, fallback: Date): Da
   const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
   return Number.isNaN(date.getTime()) ? fallback : date;
 }
+
+/** The instant that decides a workout's calendar day: its start, so an overnight workout stays on the day it began. */
+export function workoutDayTime(workout: { startedAt: number }): number {
+  return workout.startedAt;
+}
