@@ -1,5 +1,6 @@
 import { ForgeEntityName } from '../../components/ui';
-import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
+import { centeredPressFeedback, ForgePressable as Pressable } from '../../components/ui/ForgePressable';
+import { scaleUI } from '../../theme/scale';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +12,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { IconName, RootStackParamList } from '../../types';
+import { CompletionCheck } from '../activeWorkout/CompletionCheck';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { SettingsSection, settingsLayout } from './SettingsRow';
 import { resolveWorkoutTypeIcon } from './workoutTypeIcon';
@@ -167,9 +169,9 @@ export function ImportConflictScreen({ navigation }: Props) {
                     accessibilityLabel={`${allOn ? 'Deselect all' : 'Select all'} ${group.title}`}
                     onPress={() => toggleGroup(group)}
                     hitSlop={10}
-                    style={[styles.check, { borderColor: allOn || someOn ? theme.selectionIndicator : theme.border, backgroundColor: allOn ? theme.selectionIndicator : 'transparent' }]}
+                    pressFeedbackStyle={centeredPressFeedback(scaleUI(30), scaleUI(15))}
                   >
-                    {allOn ? <Icon name="check" size={16} color={theme.onActionPrimary} /> : someOn ? <View style={[styles.partial, { backgroundColor: theme.selectionIndicator }]} /> : null}
+                    <CompletionCheck selected={allOn} partial={someOn} tone="interactive" />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -196,9 +198,7 @@ export function ImportConflictScreen({ navigation }: Props) {
                       onPress={() => toggleUnit(change.id)}
                       style={({ pressed }) => [styles.itemRow, index === 0 && styles.itemFirst, pressed && pressedFeedback]}
                     >
-                      <View style={[styles.check, { borderColor: isChecked ? theme.selectionIndicator : theme.border, backgroundColor: isChecked ? theme.selectionIndicator : 'transparent' }]}>
-                        {isChecked ? <Icon name="check" size={16} color={theme.onActionPrimary} /> : null}
-                      </View>
+                      <CompletionCheck selected={isChecked} tone="interactive" />
                       {showChildIcon ? (
                         <View testID={`import-conflict-icon-${change.id}`}>
                           <Icon name={childIconFor(change)} size={20} color={theme.textSecondary} />
@@ -289,7 +289,4 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     marker: { ...typeScale.controlLabel, width: 14, textAlign: 'center' },
     secondaryActions: { flexDirection: 'row', gap: 12, paddingHorizontal: 6 },
     secondaryButton: { flex: 1 },
-    // Rounded-square, not a full circle, so multi-select reads differently from a radio.
-    check: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-    partial: { width: 10, height: 2, borderRadius: 1 },
   });

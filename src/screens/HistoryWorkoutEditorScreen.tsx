@@ -22,6 +22,7 @@ import DraggableFlatList from 'react-native-draggable-flatlist';
 
 import {
   AppScreen,
+  MissingRecordScreen,
   ForgeActionSheet,
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
@@ -29,6 +30,7 @@ import {
   ForgeConfirmationDialog,
   ForgeDateTimePicker,
   ForgeAttributeEditorSheet,
+  Button,
   ForgeBackButton,
   ForgeSwipeableAttributeRow,
   ForgeSwitch,
@@ -239,7 +241,17 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   };
 
   const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(draft?.name.trim() || draft?.type || 'Workout');
-  if (!draft || (!isCreating && !source)) return null;
+  // A record that vanishes while this screen closes (finished or deleted) renders nothing, not the missing state.
+  if (draft && !isCreating && !source) return null;
+  if (!draft) {
+    return (
+      <MissingRecordScreen
+        title="Workout not found"
+        backLabel="History"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MainTabs', { screen: 'History' }))}
+      />
+    );
+  }
   const startedAt = new Date(draft.startedAt);
   const completedAt = new Date(draft.completedAt ?? draft.startedAt);
   const setDate = (next: Date): void =>
@@ -401,19 +413,17 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
     ) : section;
   };
   const addExerciseButton = (
-    <Pressable
-      accessibilityRole="button"
+    <Button
       accessibilityLabel="Add exercise"
-      onPress={() => {
-        lightHaptic();
-        setAddExerciseOpen(true);
-      }}
-      style={({ pressed }) => [styles.addExercise, pressed && pressedFeedback]}
-    >
-      <Icon name="add" size={17} color={theme.ink} />
-      <Text style={styles.addExerciseText}>Add exercise</Text>
-    </Pressable>
+      label="Add exercise"
+      icon="add"
+      iconSize={17}
+      variant="outline"
+      onPress={() => setAddExerciseOpen(true)}
+      style={styles.addExercise}
+    />
   );
+
   const editorForm = (
     <ForgeCard style={styles.formCard}>
       <View style={styles.identityGroup}>
@@ -1120,13 +1130,14 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
   header: {
     position: 'relative',
     zIndex: 2,
-    paddingHorizontal: 16,
+    paddingHorizontal: scaleUI(20),
     paddingTop: scaleUI(12),
-    paddingBottom: 12,
+    paddingBottom: scaleUI(12),
     backgroundColor: theme.background,
   },
+  // 46 + 12 + 12 padding = the 70 dp detail-header height (SettingsDetailHeader).
   headerTop: {
-    minHeight: 44,
+    minHeight: 46,
     gap: scaleUI(12),
     flexDirection: 'row',
     alignItems: 'center',
@@ -1211,18 +1222,7 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
   },
   error: { color: theme.textDestructive, ...typeScale.label },
   sectionTitle: { color: theme.ink, ...typeScale.sectionTitle },
-  addExercise: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 12,
-    backgroundColor: theme.surface,
-  },
-  addExerciseText: { color: theme.ink, ...typeScale.label },
+  addExercise: { minHeight: 52, borderStyle: 'dashed' },
   exerciseList: { gap: 10 },
   // A wide, tall hold zone down the card's left edge so a reorder grab does not
   // require landing exactly on the grip icon.

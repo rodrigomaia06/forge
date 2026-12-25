@@ -1,4 +1,5 @@
 import appConfig from '../../../app.json';
+import { CompletionCheck } from '../activeWorkout/CompletionCheck';
 import { subscribePersistenceReset } from '../../data/persistenceLifecycle';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -624,9 +625,7 @@ function DataTransferSheet({
                       <Text style={[styles.transferOptionDetail, { color: theme.textSecondary }]}>{detail}</Text>
                     </View>
                   </View>
-                  <View style={[styles.transferCheck, { borderColor: selection[key] ? theme.selectionIndicator : theme.border, backgroundColor: selection[key] ? theme.selectionIndicator : 'transparent' }]}>
-                    {selection[key] ? <Icon name="check" size={16} color={theme.onActionPrimary} /> : null}
-                  </View>
+                  <CompletionCheck selected={selection[key]} tone="interactive" />
                 </Pressable>
               ))}
             </ForgeCard>
@@ -987,7 +986,6 @@ const styles = StyleSheet.create({
   shareBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   transferOptionTitle: { ...typeScale.controlLabel },
   transferOptionDetail: { ...typeScale.caption },
-  transferCheck: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   reviewStack: { gap: 16 },
   reviewRow: { minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   reviewNew: { ...typeScale.controlLabel, textAlign: 'right' },

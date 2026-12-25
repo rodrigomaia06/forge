@@ -11,8 +11,11 @@ export function CompletionCheck({
   selected,
   testID,
   tone = 'success',
+  partial = false,
 }: {
   selected: boolean;
+  /** Mixed state of a select-all control: ring in the selection colour with a dash. */
+  partial?: boolean;
   testID?: string;
   tone?: 'success' | 'interactive' | 'selection';
 }) {
@@ -51,6 +54,7 @@ export function CompletionCheck({
               ? styles.selection
               : styles.interactive
         ),
+        partial && !selected && styles.partialRing,
         {
           transform: [
             {
@@ -65,6 +69,7 @@ export function CompletionCheck({
         size={scaleUI(17)}
         color={tone === 'selection' ? dashboardTheme.success : dashboardTheme.surface}
       />
+      {partial && !selected ? <View style={styles.partialDash} /> : null}
     </Animated.View>
   );
 }
@@ -132,6 +137,8 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   },
   success: { backgroundColor: dashboardTheme.success, borderColor: dashboardTheme.success },
   interactive: { backgroundColor: dashboardTheme.selectionIndicator, borderColor: dashboardTheme.selectionIndicator },
+  partialRing: { borderColor: dashboardTheme.selectionIndicator },
+  partialDash: { position: 'absolute', width: scaleUI(12), height: 2, borderRadius: 1, backgroundColor: dashboardTheme.selectionIndicator },
   selection: { borderColor: dashboardTheme.success, backgroundColor: 'transparent' },
   // The unilateral control reuses the single-check 44pt target, so its column
   // matches every other set row exactly.

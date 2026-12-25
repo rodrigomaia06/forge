@@ -11,6 +11,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppScreen,
+  Button,
   ForgeRestDurationSheet,
   ForgeSearchField,
   ForgeSegmentedSwitch,
@@ -323,9 +324,12 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           </SettingsSection>
           )}
           {!anyMatch ? (
-            <Text style={[styles.noResults, { color: theme.textSecondary }]}>
-              No settings match “{query.trim()}”.
-            </Text>
+            <>
+              <Text style={[styles.noResults, { color: theme.textSecondary }]}>
+                No settings match “{query.trim()}”.
+              </Text>
+              <Button label="Clear search" variant="ghost" onPress={() => setQuery('')} />
+            </>
           ) : null}
         </ScrollView>
         <ForgeRestDurationSheet

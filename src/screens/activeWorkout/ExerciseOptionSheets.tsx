@@ -322,9 +322,9 @@ const createStyles = (theme: import('../../types').ForgeTheme) => StyleSheet.cre
     width: 78,
     minHeight: 38,
     borderWidth: 1,
-    borderColor: theme.divider,
+    borderColor: theme.border,
     borderRadius: 8,
-    backgroundColor: theme.surfaceMuted,
+    backgroundColor: theme.colorScheme === 'light' ? theme.surfaceElevated : theme.input,
     color: theme.ink,
     ...typeScale.body,
     textAlign: 'center',
@@ -348,5 +348,4 @@ const createStyles = (theme: import('../../types').ForgeTheme) => StyleSheet.cre
   infoRow: { minHeight: 54, paddingHorizontal: 16, paddingVertical: 10, gap: 2 },
   infoLabel: { ...typeScale.caption },
   infoValue: { color: theme.ink, ...typeScale.label },
-  emptyCard: { borderWidth: 1, borderRadius: 16 },
 });

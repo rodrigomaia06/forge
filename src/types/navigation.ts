@@ -55,8 +55,9 @@ export type RootStackParamList = {
   ImportConflict: undefined;
   Logs: undefined;
   About: undefined;
-  MuscleHeatmapDetail: undefined;
-  Calendar: undefined;
+  // `from` names the opening screen so Back reads its real destination (default: Settings).
+  MuscleHeatmapDetail: { from?: 'Dashboard' } | undefined;
+  Calendar: { from?: 'Dashboard' } | undefined;
 };
 
 export type RootNavigationProp = CompositeNavigationProp<

@@ -1184,7 +1184,7 @@ const Movement = React.memo(function Movement({
       {expanded && (
         <View testID={`exercise-variations-${group}`} style={styles.variations}>
           {equipment.map(([label, variants]) => (
-            <View key={label} style={styles.equipmentGroup}>
+            <ForgeCard key={label} variant="nested" size="compact" style={styles.equipmentGroup}>
               <Text style={styles.equipmentTitle}>{label}</Text>
               {variants.map((item) => {
                 const label = formatCatalogVariation(item.name, item.variation) || item.name;
@@ -1230,7 +1230,7 @@ const Movement = React.memo(function Movement({
                   </React.Fragment>
                 );
               })}
-            </View>
+            </ForgeCard>
           ))}
           <Button
             onPress={() => onAdd(group)}
@@ -1285,13 +1285,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       borderColor: theme.border,
       gap: 12,
     },
-    equipmentGroup: {
-      overflow: 'hidden',
-      borderRadius: 12,
-      backgroundColor: theme.surfaceElevated,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
+    equipmentGroup: { overflow: 'hidden' },
     equipmentTitle: {
       ...typeScale.label,
       color: theme.slate,
@@ -1351,10 +1345,10 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     formNameInput: {
       minHeight: 52,
       paddingHorizontal: 14,
-      borderRadius: 14,
+      borderRadius: 16,
       borderWidth: 1,
-      borderColor: theme.divider,
-      backgroundColor: theme.input,
+      borderColor: theme.border,
+      backgroundColor: theme.colorScheme === 'light' ? theme.surfaceElevated : theme.input,
       color: theme.ink,
       ...typeScale.body,
     },
@@ -1382,10 +1376,10 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     input: {
       minHeight: 48,
       paddingHorizontal: 14,
-      borderRadius: 14,
-      backgroundColor: theme.input,
+      borderRadius: 16,
+      backgroundColor: theme.colorScheme === 'light' ? theme.surfaceElevated : theme.input,
       borderWidth: 1,
-      borderColor: theme.divider,
+      borderColor: theme.border,
       color: theme.ink,
       ...typeScale.body,
     },

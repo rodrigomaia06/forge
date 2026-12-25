@@ -102,6 +102,36 @@ export function DashboardArt() {
   );
 }
 
+/** A measuring tape curling over a value tile — "track a measurement". */
+export function MeasurementsArt() {
+  const { line, fill, accent } = useArtColors();
+  return (
+    <Svg width={150} height={112} viewBox="0 0 150 112" fill="none">
+      <Rect x={26} y={26} width={98} height={60} rx={14} fill={fill} stroke={line} strokeWidth={2} />
+      <Line x1={44} y1={26} x2={44} y2={40} stroke={line} strokeWidth={2} strokeLinecap="round" />
+      <Line x1={62} y1={26} x2={62} y2={34} stroke={line} strokeWidth={2} strokeLinecap="round" />
+      <Line x1={80} y1={26} x2={80} y2={40} stroke={line} strokeWidth={2} strokeLinecap="round" />
+      <Line x1={98} y1={26} x2={98} y2={34} stroke={line} strokeWidth={2} strokeLinecap="round" />
+      <Line x1={44} y1={66} x2={84} y2={66} stroke={line} strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={104} cy={66} r={6} fill={accent} />
+    </Svg>
+  );
+}
+
+/** A barbell — "a workout with no exercises yet". */
+export function WorkoutArt() {
+  const { line, fill, accent } = useArtColors();
+  return (
+    <Svg width={150} height={112} viewBox="0 0 150 112" fill="none">
+      <Line x1={42} y1={56} x2={108} y2={56} stroke={line} strokeWidth={2} strokeLinecap="round" />
+      <Rect x={26} y={34} width={14} height={44} rx={5} fill={fill} stroke={line} strokeWidth={2} />
+      <Rect x={110} y={34} width={14} height={44} rx={5} fill={fill} stroke={line} strokeWidth={2} />
+      <Rect x={14} y={42} width={10} height={28} rx={4} fill={accent} stroke={accent} strokeWidth={2} />
+      <Rect x={126} y={42} width={10} height={28} rx={4} fill={accent} stroke={accent} strokeWidth={2} />
+    </Svg>
+  );
+}
+
 const createStyles = (theme: ForgeTheme) =>
   StyleSheet.create({
     container: { alignItems: 'center', paddingHorizontal: 28, gap: 8 },

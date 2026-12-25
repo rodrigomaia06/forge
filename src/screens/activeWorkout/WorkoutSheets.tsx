@@ -790,7 +790,6 @@ function AnimatedCount({ count }: { count: number }) {
 export function ExerciseOptionsSheet({
   onTrackingChange,
   resolveTrackingSelection = false,
-  groupedActions = false,
   visible,
   exercise,
   onClose,
@@ -810,7 +809,6 @@ export function ExerciseOptionsSheet({
 }: {
   onTrackingChange?: (mode: import('../../types').TrackingType, confirmed?: boolean) => void | Promise<import('../../domain/exercises/trackingChanges').TrackingChangeResult>;
   resolveTrackingSelection?: boolean;
-  groupedActions?: boolean;
   visible: boolean;
   exercise: WorkoutExercise;
   onClose: () => void;
@@ -898,7 +896,6 @@ export function ExerciseOptionsSheet({
       accessibilityLabel="Close options"
       title="Exercise options"
       appearance="compact"
-      sectionPresentation={groupedActions ? 'grouped' : 'flat'}
       dragEnabled={!trackingConfirmation}
       onBackRequest={() => {
         if (!trackingConfirmation) return false;

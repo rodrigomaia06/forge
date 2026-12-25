@@ -40,6 +40,7 @@ import {
   HeaderEdge,
   Icon,
   lightHaptic,
+  MissingRecordScreen,
   selectionHaptic,
   successHaptic,
   useAfterSheetClose,
@@ -198,9 +199,11 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(creating ? 'New routine' : viewing ? draft?.name.trim() || 'Routine' : 'Edit routine');
   if (!draft || !initialDraft || (!creating && !source)) {
     return (
-      <View style={styles.unavailable}>
-        <Text style={styles.unavailableText}>This routine is unavailable.</Text>
-      </View>
+      <MissingRecordScreen
+        title="Routine not found"
+        backLabel="Plans"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MainTabs', { screen: 'Plans' }))}
+      />
     );
   }
 
@@ -485,15 +488,15 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     );
   };
   const addExercisesButton = !viewing ? (
-    <Pressable
-      accessibilityRole="button"
+    <Button
       accessibilityLabel="Add exercises to routine"
+      label="Add exercises"
+      icon="add"
+      iconSize={17}
+      variant="outline"
       onPress={() => setAddingExercises(true)}
-      style={({ pressed }) => [styles.addExercise, pressed && styles.pressed]}
-    >
-      <Icon name="add" size={17} color={theme.textPrimary} />
-      <Text style={styles.addExerciseText}>Add exercises</Text>
-    </Pressable>
+      style={styles.addExercise}
+    />
   ) : null;
 
   return (
@@ -539,7 +542,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
             />
           )}
           {recordHeaderTitle}
-          <View style={[styles.headerActions, { width: !creating && !viewing ? 90 : 44, justifyContent: 'flex-end' }]}>
+          <View style={[styles.headerActions, { width: 44, justifyContent: 'flex-end' }]}>
             {viewing ? (
               <HeaderAction
                 accessibilityLabel="Routine options"
@@ -1026,8 +1029,6 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between',
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.divider,
     },
     headerTitleWrap: { position: 'absolute', left: 74, right: 74, alignItems: 'center' },
     // Edit mode's leading pill (Cancel + options) is wider than the trailing
@@ -1110,19 +1111,7 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
       justifyContent: 'center',
       marginLeft: -8,
     },
-    addExercise: {
-      minHeight: 50,
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: theme.textSecondary,
-      borderRadius: 14,
-      paddingHorizontal: 16,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 7,
-    },
-    addExerciseText: { ...typeScale.controlLabel, color: theme.textPrimary },
+    addExercise: { minHeight: 52, borderStyle: 'dashed' },
     attributeSheet: { flexShrink: 1 },
     attributeForm: { paddingHorizontal: 20, paddingTop: 8, gap: 12 },
     attributeFields: { flexDirection: 'row', gap: 10 },
@@ -1139,12 +1128,5 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
       flexBasis: 0,
       minWidth: 0,
     },
-    unavailable: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: theme.background,
-    },
-    unavailableText: { ...typeScale.body, color: theme.slate },
     pressed: { opacity: 0.55 },
   });

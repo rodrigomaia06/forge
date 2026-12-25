@@ -274,7 +274,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   header: { zIndex: 2, paddingHorizontal: scaleUI(20), paddingTop: scaleUI(12), paddingBottom: scaleUI(12) },
   topBar: {
-    minHeight: scaleUI(64),
+    minHeight: 46, // 46 + 12 + 12 padding = the 70 dp detail-header height
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

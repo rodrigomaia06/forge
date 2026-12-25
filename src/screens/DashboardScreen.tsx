@@ -352,7 +352,7 @@ export function DashboardScreen() {
             heat={tileData[config.id] as ReturnType<typeof muscleHeatBySlug>}
             windowDays={s.windowDays ?? 30}
             gender={s.gender ?? 'male'}
-            onOpen={editing ? undefined : () => navigation.navigate('MuscleHeatmapDetail')}
+            onOpen={editing ? undefined : () => navigation.navigate('MuscleHeatmapDetail', { from: 'Dashboard' })}
           />
         );
       case 'measurement': {
@@ -374,7 +374,7 @@ export function DashboardScreen() {
             workouts={completedWorkouts}
             workoutTypes={preferences.workoutTypes}
             weekStart={preferences.weekStartsOn}
-            onOpen={editing ? undefined : () => navigation.navigate('Calendar')}
+            onOpen={editing ? undefined : () => navigation.navigate('Calendar', { from: 'Dashboard' })}
           />
         );
       case 'note':
