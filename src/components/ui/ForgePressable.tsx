@@ -59,7 +59,13 @@ function defaultPressFeedback(surface: ViewStyle): ViewStyle | undefined {
     : undefined;
 }
 
-function PressStateLayer({ surface, style }: { surface: ViewStyle; style?: StyleProp<ViewStyle> }) {
+export function PressStateLayer({
+  surface,
+  style,
+}: {
+  surface: ViewStyle;
+  style?: StyleProp<ViewStyle>;
+}) {
   const theme = useForgeTheme();
   const background = surface.backgroundColor;
   const tint =

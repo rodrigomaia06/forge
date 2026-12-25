@@ -388,12 +388,32 @@ function RoutineReorderItem({
 /** Keeps the drag GestureDetector local to the visible handle. */
 export function RoutineDragHandle({
   gesture,
+  enabled,
   children,
 }: {
   gesture: PanGesture;
-  children: React.ReactNode;
+  /** Mirrors the pan's enabled flag: a grip that cannot drag shows no held oval. */
+  enabled: boolean;
+  children: (pressed: boolean) => React.ReactNode;
 }) {
-  return <GestureDetector gesture={gesture}>{children}</GestureDetector>;
+  const [pressed, setPressed] = useState(false);
+  // The pan only activates after 140 ms, so a tap with no practical time or distance limit tracks the touch for
+  // the held oval without changing activation or drag behavior.
+  const pressGesture = useMemo(
+    () =>
+      Gesture.Tap()
+        .enabled(enabled)
+        .maxDuration(600000)
+        .maxDistance(10000)
+        .onBegin(() => scheduleOnRN(setPressed, true))
+        .onFinalize(() => scheduleOnRN(setPressed, false)),
+    [enabled],
+  );
+  const combined = useMemo(
+    () => Gesture.Simultaneous(gesture, pressGesture),
+    [gesture, pressGesture],
+  );
+  return <GestureDetector gesture={combined}>{children(pressed)}</GestureDetector>;
 }
 
 const styles = StyleSheet.create({
