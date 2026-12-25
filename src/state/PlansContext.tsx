@@ -8,7 +8,7 @@ import type {
   WorkoutPlan,
   WorkoutRoutine,
 } from '../types';
-import { makeWorkoutId } from './workoutMutations';
+import { copyRoutineExercises, makeWorkoutId } from './workoutMutations';
 
 const PlansContext = createContext<PlansContextValue | null>(null);
 const emptyState: PlansState = { plans: [], standaloneRoutines: [] };
@@ -309,11 +309,7 @@ export function PlansProvider({ children }: ChildrenProps) {
         id: undefined,
         name: `${source.name} - copy`,
         planId: source.planId,
-        exercises: source.exercises.map((exercise) => ({
-          ...exercise,
-          id: undefined,
-          sets: exercise.sets?.map((set) => ({ ...set, id: undefined })),
-        })),
+        exercises: copyRoutineExercises(source.exercises),
       });
       return copy;
     },

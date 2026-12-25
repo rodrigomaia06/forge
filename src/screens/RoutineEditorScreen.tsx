@@ -60,7 +60,7 @@ import { useWorkouts } from '../state/WorkoutContext';
 import { exercisesWithAddedPrevious, routineExercisesWithNextSessionTargets } from '../domain/workouts/nextSessionTargets';
 import { effectiveTracking } from '../domain/exercises/tracking';
 import { useSettings } from '../state/SettingsContext';
-import { makeWorkoutId } from '../state/workoutMutations';
+import { copyRoutineExercises, makeWorkoutId } from '../state/workoutMutations';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
 import { useShareItem } from '../utils/useShareItem';
 import type { ExerciseCatalogItem } from '../data/exerciseCatalog';
@@ -130,6 +130,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const [addingExercises, setAddingExercises] = useState(false);
   const [replacingExerciseIndex, setReplacingExerciseIndex] = useState<number | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [choosingPlan, setChoosingPlan] = useState(false);
   const { share: shareItem, notice: shareNotice } = useShareItem();
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
   const [attributeSheet, setAttributeSheet] = useState<AttributeSheetState>(null);
@@ -240,13 +241,15 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     change((current) => ({
       ...current,
       exercises: current.exercises.map((exercise, index) => index === replacingExerciseIndex ? {
-        ...exercise,
+        // Like the live workout: keep the slot (id, superset, set count) and start clean,
+        // dropping the old tracking override, note, values and targets.
+        id: exercise.id,
+        supersetId: exercise.supersetId,
         exerciseId: replacement.id,
         name: replacement.name,
         trackingType: replacement.trackingType,
         exerciseSnapshot: createExerciseSnapshot(replacement),
-        // A stored "previous" belongs to the replaced movement.
-        sets: exercise.sets?.map(({ previous: _previous, previousMeasurements: _measurements, ...set }) => set),
+        sets: (exercise.sets ?? []).map(() => ({ id: makeWorkoutId('routine-set'), weight: '', reps: '' })),
       } : exercise),
     }));
     setReplacingExerciseIndex(null);
@@ -307,11 +310,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
       id: undefined,
       name: newName,
       planId: saved.planId,
-      exercises: saved.exercises.map((exercise) => ({
-        ...exercise,
-        id: makeWorkoutId('routine-exercise'),
-        sets: (exercise.sets ?? []).map((set) => ({ ...set, id: makeWorkoutId('routine-set') })),
-      })),
+      exercises: copyRoutineExercises(saved.exercises),
     });
     successHaptic();
     leave(onAfter);
@@ -725,14 +724,33 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                 label: draft.planId ? 'Move to standalone routines' : 'Move to a plan',
                 icon: 'layers' as const,
                 disabled: !draft.planId && !plans[0],
-                onPress: () =>
-                  change((current) => ({ ...current, planId: current.planId ? undefined : plans[0]?.id })),
+                onPress: () => {
+                  if (draft.planId || plans.length === 1) {
+                    change((current) => ({ ...current, planId: current.planId ? undefined : plans[0]?.id }));
+                  } else {
+                    runAfterClose(() => setChoosingPlan(true));
+                  }
+                },
               }] : []),
               { label: 'Share routine', icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: draft.id })) },
               // Confirm only after the options sheet has dismissed; iOS drops a
               // Modal presented while another is still closing.
               { label: 'Delete routine', icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(confirmDelete) },
             ]}
+          />
+        )}
+        {!creating && (
+          <ForgeActionSheet
+            visible={choosingPlan}
+            onClose={() => setChoosingPlan(false)}
+            accessibilityLabel="Close plan choice"
+            title="Move to a plan"
+            testID="routine-plan-choice-sheet"
+            actions={plans.map((plan) => ({
+              label: plan.name,
+              icon: 'layers' as const,
+              onPress: () => change((current) => ({ ...current, planId: plan.id })),
+            }))}
           />
         )}
         {!creating && (

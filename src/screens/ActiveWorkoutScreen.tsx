@@ -53,7 +53,7 @@ import { calendarDateKey } from '../domain/workouts/calendarDate';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
 import { EmptyState, WorkoutArt } from '../components/EmptyState';
 import { withPreviousRefreshed } from '../domain/workouts/nextSessionTargets';
-import { duplicateWorkoutSet, hasWorkToPreserve, recordRestTimerSample, replaceWorkoutExercise } from '../state/workoutMutations';
+import { duplicateWorkoutSet, hasWorkToPreserve, recordRestTimerSample, replaceWorkoutExercise, setWorkoutStartedAt } from '../state/workoutMutations';
 import { useSynchronizedNow } from '../domain/rest/synchronizedClock';
 
 type ActiveWorkoutScreenProps = RootTabScreenProps<'ActiveWorkout'>;
@@ -232,7 +232,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     }));
   };
   const setWorkoutStartTime = (startedAt: number): void => {
-    updateActiveWorkout((current) => ({ ...current, startedAt }));
+    updateActiveWorkout((current) => setWorkoutStartedAt(current, startedAt));
   };
   const handleAddExerciseClose = useCallback(() => setSheetOpen(false), []);
   const openAddExercise = useCallback(() => {

@@ -1,4 +1,5 @@
 import { effectiveTracking, measurementText, previousMeasurementSummary, trackingFields } from '../exercises/tracking';
+import { setTagPresentation } from './setPresentation';
 import { isCompletedWorkingSet, recordedMeasurements } from './recordedSets';
 import type { SetMeasurement, SetMeasurementKind, SetTarget, Workout, WorkoutExercise, WorkoutExerciseInput, WorkoutRoutine, WorkoutSet, WorkoutSetInput } from '../../types';
 
@@ -129,15 +130,33 @@ function latestTargetSets(
   exercise: WorkoutExerciseInput,
   workoutsNewestFirst: readonly Workout[],
   list: readonly WorkoutExerciseInput[],
-): WorkoutSet[] | undefined {
+): Array<WorkoutSet | undefined> | undefined {
   const ordinal = occurrence(list, exercise);
   for (const workout of workoutsNewestFirst) {
     const match = workout.exercises.filter(
       (candidate) => sameMovement(exercise, candidate) && effectiveTracking(candidate) === effectiveTracking(exercise),
     )[ordinal];
-    if (match) return match.sets;
+    if (match) return alignToWorkingSets(exercise.sets ?? [], match.sets);
   }
   return undefined;
+}
+
+function isWarmUp(set: { tag?: string }): boolean {
+  return setTagPresentation(set.tag)?.label === 'Warm Up';
+}
+
+/**
+ * For each target set, the source set at the same working-set position.
+ * Warm-ups are not part of that order: a warm-up target gets none, and the
+ * source's warm-ups are skipped.
+ */
+function alignToWorkingSets<T extends { tag?: string }>(
+  targetSets: readonly { tag?: string }[],
+  sourceSets: readonly T[],
+): Array<T | undefined> {
+  const working = sourceSets.filter((set) => !isWarmUp(set));
+  let ordinal = 0;
+  return targetSets.map((target) => (isWarmUp(target) ? undefined : working[ordinal++]));
 }
 
 function previousForExercise(
@@ -152,7 +171,7 @@ function previousForExercise(
   const ordinal = occurrence(list, exercise);
   // Distinct blocks keep their occurrence even when the matched mode changes.
   const movementOrdinal = list.slice(0, list.indexOf(exercise)).filter((item) => sameMovement(item, exercise)).length;
-  let unfilled = size;
+  let unfilled = (exercise.sets ?? []).filter((set) => !isWarmUp(set)).length;
   for (const sameMode of [true, false]) {
     for (const workout of workoutsNewestFirst) {
       const blocks = workout.exercises.filter((candidate) => sameMovement(exercise, candidate));
@@ -166,9 +185,10 @@ function previousForExercise(
         kind !== 'addedWeight' || sourceMode.startsWith('assisted') === mode.startsWith('assisted'),
       );
       // Fill the original set slot rather than shifting later sets past an incomplete one.
-      for (let index = 0; index < Math.min(size, match.sets.length); index += 1) {
-        const set = match.sets[index];
-        if (result[index] || !isCompletedWorkingSet(set)) continue;
+      const aligned = alignToWorkingSets(exercise.sets ?? [], match.sets);
+      for (let index = 0; index < size; index += 1) {
+        const set = aligned[index];
+        if (!set || result[index] || !isCompletedWorkingSet(set)) continue;
         const measurements = recordedMeasurements(sourceMode, set).filter((entry) => sharedFields.includes(entry.kind));
         if (!measurements.length) continue;
         result[index] = measurements;

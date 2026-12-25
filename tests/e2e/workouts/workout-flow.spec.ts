@@ -622,12 +622,12 @@ test.describe('Active workout flow', () => {
     const datePicker = page.getByTestId('workout-duration-date-picker');
     await expect(datePicker).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('workout-duration-date-picker.png') });
-    await datePicker.getByRole('button', { name: 'Next month' }).click();
+    await datePicker.getByRole('button', { name: 'Previous month' }).click();
     await datePicker.getByRole('button', { name: /^Select / }).first().click();
     await page.getByRole('button', { name: 'Back to workout duration' }).click();
     await expect(startDate).toHaveText(dateBeforeDraft ?? '');
     await startDate.click();
-    await page.getByTestId('workout-duration-date-picker').getByRole('button', { name: 'Next month' }).click();
+    await page.getByTestId('workout-duration-date-picker').getByRole('button', { name: 'Previous month' }).click();
     await page.getByTestId('workout-duration-date-picker').getByRole('button', { name: /^Select / }).first().click();
     await page.getByRole('button', { name: 'Save workout start time' }).click();
     await expect(startDate).not.toHaveText(dateBeforeDraft ?? '');
