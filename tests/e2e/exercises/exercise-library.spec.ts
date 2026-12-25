@@ -419,6 +419,23 @@ test.describe('Exercise library', () => {
     ).toBeVisible();
   });
 
+  test('asks before discarding an edited custom exercise form', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Exercises' }).click();
+    await page.getByRole('button', { name: 'Custom exercises, 0 exercises' }).click();
+    await page.getByRole('button', { name: 'Create custom exercise' }).click();
+    await page.getByLabel('Exercise name').fill('Sled drag');
+    await page.getByRole('button', { name: 'Close custom exercise form' }).last().click();
+    const confirmation = page.getByTestId('discard-sheet-confirmation');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.getByLabel('Exercise name')).toHaveValue('Sled drag');
+    await page.getByRole('button', { name: 'Close custom exercise form' }).last().click();
+    await confirmation.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.getByLabel('Exercise name')).toHaveCount(0);
+  });
+
   test('wires up swipe-to-delete for a custom exercise', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();

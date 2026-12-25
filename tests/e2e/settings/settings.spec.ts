@@ -708,7 +708,76 @@ test.describe('Settings', () => {
     await expect(confirmation).toBeHidden();
     await expect(page.getByText('New workout type', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel new workout type' }).click();
-    await confirmation.getByRole('button', { name: 'Discard type' }).click();
+    await confirmation.getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByTestId('settings-detail-title')).toHaveText('Workout types');
+  });
+  test('guards an edited existing workout type on Back and saves it with the header check', async ({ page }) => {
+    await openWorkoutTypes(page);
+    await page.getByRole('button', { name: 'Strength workout type', exact: true }).click();
+    // Nothing changed: no Save check and Back leaves without a prompt.
+    await expect(page.getByRole('button', { name: 'Save workout type' })).toHaveCount(0);
+    await page.getByRole('switch', { name: 'Show Strength in workout pickers' }).click();
+    await page.getByRole('button', { name: 'Back to Workout types' }).click();
+    const confirmation = page.getByTestId('discard-workout-type-confirmation');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
+    await expect(page.getByTestId('settings-detail-title')).toHaveText('Workout types');
+    const hidden = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('@forge/settings-preferences') ?? '{}').workoutTypes.find(
+        (type: { id: string }) => type.id === 'strength',
+      )?.hidden,
+    );
+    expect(hidden).toBe(true);
+  });
+
+  test('asks before closing an edited measurement sheet and only when it changed', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Measurements' }).click();
+    await page.getByRole('button', { name: 'Add measure', exact: true }).last().click();
+    const close = page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close Add measure' });
+    await close.click();
+    await expect(page.getByLabel('Measure name')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add measure', exact: true }).last().click();
+    await page.getByLabel('Measure name').fill('Body weight');
+    await page.getByLabel('Measure unit').fill('kg');
+    await close.click();
+    const confirmation = page.getByTestId('discard-sheet-confirmation');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.getByLabel('Measure name')).toHaveValue('Body weight');
+    await close.click();
+    await confirmation.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.getByLabel('Measure name')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Record body weight' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add measure', exact: true }).last().click();
+    await page.getByLabel('Measure name').fill('Body weight');
+    await page.getByRole('button', { name: 'Add measure', exact: true }).last().click();
+    await expect(page.getByRole('button', { name: 'Record body weight' })).toBeVisible();
+    await page.getByRole('button', { name: 'Record measurement' }).click();
+    await page.getByLabel('Body weight value').fill('81.4');
+    await page.getByRole('button', { name: 'Save measurement' }).click();
+    await expect(page.getByText('81.4').first()).toBeVisible();
+    await expect(confirmation).toHaveCount(0);
+  });
+
+  test('confirms Clear logs with a Forge decision card instead of a platform alert', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('@forge/settings-preferences', JSON.stringify({ logsEnabled: true }));
+    });
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Logs', exact: true }).click();
+    await page.getByRole('button', { name: 'Clear logs' }).click();
+    const confirmation = page.getByTestId('clear-logs-confirmation');
+    await expect(confirmation).toContainText('Clear diagnostic logs?');
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirmation).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear logs' }).click();
+    await confirmation.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(confirmation).toHaveCount(0);
   });
 });

@@ -6,6 +6,17 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 
+/** Inline red alert for a settings write that storage rejected (D1: editors report inline, not in a dialog). */
+export function SettingsSaveError({ visible }: { visible: boolean }) {
+  const theme = useForgeTheme();
+  if (!visible) return null;
+  return (
+    <Text accessibilityRole="alert" testID="settings-save-error" style={[typeScale.label, { color: theme.textDestructive }]}>
+      Could not save. Your change was not applied. Try again.
+    </Text>
+  );
+}
+
 export function SettingsDetailHeader({
   title,
   navigation,

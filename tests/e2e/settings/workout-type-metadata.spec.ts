@@ -148,7 +148,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath('type-list-icons.png') });
     await page.getByRole('button', { name: 'Cardio workout type', exact: true }).click();
     await page.getByRole('switch', { name: 'Show Cardio in workout pickers' }).click();
-    await page.getByRole('button', { name: 'Back to Workout types' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
     await page.getByRole('button', { name: 'Recovery workout type', exact: true }).click();
     await page.getByRole('button', { name: 'Workout type icon' }).click();
     await expect(page.getByTestId('workout-type-icon-grid')).toBeVisible();
@@ -157,10 +157,12 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('workout-type-icon-scroll')).toHaveCSS('overflow-y', 'hidden');
     await page.screenshot({ path: info.outputPath('icon-grid.png') });
     await page.getByRole('radio', { name: 'Swimming', exact: true }).click();
-    await expect.poll(() => stored(page, 'recovery-custom')).toMatchObject({ icon: 'swimming' });
+    // The choice is a draft until Save (D9).
+    expect(await stored(page, 'recovery-custom')).not.toMatchObject({ icon: 'swimming' });
     const selectedGlyph = await glyph(page, 'workout-type-preview-icon');
     expect(selectedGlyph).not.toBe('');
-    await page.getByRole('button', { name: 'Back to Workout types' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
+    await expect.poll(() => stored(page, 'recovery-custom')).toMatchObject({ icon: 'swimming' });
     await page.getByTestId('workout-types-scroll').evaluate((node) => {
       node.scrollTop = node.scrollHeight;
     });
@@ -221,7 +223,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath('icon-choice-pressed.png') });
     await page.mouse.up();
     await expect(page.getByTestId('workout-type-icon-picker')).toHaveCount(0);
-    await expect.poll(() => stored(page)).toMatchObject({ icon: 'weight' });
+    expect(await stored(page)).not.toMatchObject({ icon: 'weight' });
     const chosenGlyph = await glyph(page, 'workout-type-preview-icon');
     expect(chosenGlyph).not.toBe(originalGlyph);
     await page.screenshot({ path: info.outputPath('icon-and-usage-editor.png') });
@@ -244,7 +246,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Open routine Push' }).click();
     await page.getByRole('button', { name: 'Cancel editing routine' }).click();
     await page.getByRole('button', { name: 'Back to workout type' }).click();
-    await page.getByRole('button', { name: 'Back to Workout types' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
+    await expect.poll(() => stored(page)).toMatchObject({ icon: 'weight' });
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'History' }).click();
     expect(await glyph(page, 'history-type-icon-first')).toBe(chosenGlyph);
@@ -267,24 +270,26 @@ for (const appearance of ['light', 'dark'] as const) {
     );
     await page.getByRole('button', { name: 'Workout type icon' }).click();
     await page.getByRole('button', { name: 'Use default workout type icon' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
     await expect.poll(async () => (await stored(page)).icon).toBeUndefined();
+    await page.getByRole('button', { name: 'Strength workout type', exact: true }).click();
     expect(await glyph(page, 'workout-type-preview-icon')).toBe(originalGlyph);
   });
 
-  test(`${appearance} custom icons and icon-only drafts keep immediate and draft save behavior`, async ({
+  test(`${appearance} custom icons and icon-only drafts save through the header check and keep drafts until then`, async ({
     page,
   }, info) => {
     await seed(page, appearance);
     await page.getByRole('button', { name: 'Recovery workout type', exact: true }).click();
     await page.getByRole('button', { name: 'Workout type icon' }).click();
     await page.getByRole('radio', { name: 'Runner', exact: true }).click();
-    await expect.poll(() => stored(page, 'recovery-custom')).toMatchObject({ icon: 'activity' });
     await expect(
       page.getByRole('button', { name: 'Saved workouts using Recovery, 1' }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Routines using Recovery, 1' })).toBeVisible();
     await page.screenshot({ path: info.outputPath('custom-icon-editor.png') });
-    await page.getByRole('button', { name: 'Back to Workout types' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
+    await expect.poll(() => stored(page, 'recovery-custom')).toMatchObject({ icon: 'activity' });
     await page.getByRole('button', { name: 'Add workout type' }).click();
     await expect(page.getByText('Used in', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Workout type icon' }).click();
@@ -307,7 +312,7 @@ for (const appearance of ['light', 'dark'] as const) {
       'Kettlebell',
     );
     await page.getByRole('button', { name: 'Cancel new workout type' }).click();
-    await page.getByRole('button', { name: 'Discard type', exact: true }).click();
+    await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
     await expect(page.getByRole('button', { name: 'New type workout type' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Add workout type' }).click();
     await page.getByLabel('Workout type name').fill('Intervals');

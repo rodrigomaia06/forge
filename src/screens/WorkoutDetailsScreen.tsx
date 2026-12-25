@@ -21,7 +21,7 @@ import { ReadOnlyExerciseSection } from './activeWorkout/ExerciseSection';
 import { useWorkouts } from '../state/WorkoutContext';
 import { exercisesWithHistoricalPrevious } from '../domain/workouts/nextSessionTargets';
 import { useSettings } from '../state/SettingsContext';
-import { shareItem } from '../utils/shareItem';
+import { useShareItem } from '../utils/useShareItem';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { typeScale } from '../theme/tokens';
@@ -39,6 +39,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
+  const { share: shareItem, notice: shareNotice } = useShareItem();
   const { runAfterClose: runAfterShareClose, onClosed: onShareClosed } = useAfterSheetClose();
   const [headerElevated, setHeaderElevated] = useState(false);
   const workout = completedWorkouts.find((item) => item.id === route.params.workoutId);
@@ -156,9 +157,9 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
         <ForgeConfirmationDialog
           visible={confirmDelete}
           title="Delete workout?"
-          message={`${workout.name}\n\nThis permanently removes this workout and its sets. This can't be undone.`}
+          message={`${workout.name}\n\nThis permanently removes this workout and its sets. This cannot be undone.`}
           cancelLabel="Cancel"
-          confirmLabel="Delete"
+          confirmLabel="Delete workout"
           confirmTone="destructive"
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
@@ -168,6 +169,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           }}
         />
       </View>
+      {shareNotice}
     </AppScreen>
   );
 }

@@ -32,7 +32,7 @@ import type {
   UnitsPreference,
   WeekStartsOn,
 } from '../../types';
-import { SettingsDetailHeader } from './SettingsScreenChrome';
+import { SettingsDetailHeader, SettingsSaveError } from './SettingsScreenChrome';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GeneralSettings'>;
@@ -73,15 +73,17 @@ export function GeneralSettingsScreen({ navigation }: Props) {
     matches('reminders', 'unfinished', 'workout', 'reminder', 'notification');
   const displayedWeight = Number(displayMeasurementText(String(preferences.bodyweightKg), 'weight', preferences.units));
   const roundedWeight = preferences.units === 'imperial' ? Math.round(displayedWeight * 10) / 10 : displayedWeight;
+  const [saveFailed, setSaveFailed] = React.useState(false);
+  const write = async (changes: Partial<SettingsPreferences>) => setSaveFailed(!(await updatePreferences(changes)));
   const choose = (changes: Partial<SettingsPreferences>) => {
     selectionHaptic();
     // An appearance switch re-renders every themed consumer at once. Mark it as a
     // non-urgent transition so React schedules that cascade cooperatively instead of
     // blocking one frame (the "lag spike"); the app stays responsive during the swap.
     if ('appearance' in changes) {
-      startTransition(() => { void updatePreferences(changes); });
+      startTransition(() => { void write(changes); });
     } else {
-      updatePreferences(changes);
+      void write(changes);
     }
   };
   // A local draft holds the raw text while the field is focused, so a trailing
@@ -91,7 +93,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
   const commitWeight = (value: string) => {
     const number = parseDecimalEntry(canonicalMeasurementText(value, 'weight', preferences.units));
     if (value.trim() && (!Number.isFinite(number) || number < 0)) return;
-    void updatePreferences({ bodyweightKg: value.trim() ? number : 0 });
+    void write({ bodyweightKg: value.trim() ? number : 0 });
   };
   const onChangeWeight = (value: string) => {
     setWeightDraft(value);
@@ -112,6 +114,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           onScroll={(event) => setHeaderElevated(event.nativeEvent.contentOffset.y > 1)}
           scrollEventThrottle={16}
         >
+          <SettingsSaveError visible={saveFailed} />
           <ForgeSearchField
             value={query}
             onChangeText={setQuery}
@@ -330,7 +333,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           onClose={() => setRestSheetOpen(false)}
           title="Default rest time"
           selectedDuration={preferences.defaultRestSeconds}
-          onSelect={(value) => updatePreferences({ defaultRestSeconds: value })}
+          onSelect={(value) => void write({ defaultRestSeconds: value })}
           testID="default-rest-sheet"
         />
         <ForgeRestDurationSheet
@@ -338,7 +341,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           onClose={() => setUnilateralRestSheetOpen(false)}
           title="Side rest"
           selectedDuration={preferences.defaultUnilateralRestSeconds}
-          onSelect={(value) => updatePreferences({ defaultUnilateralRestSeconds: value })}
+          onSelect={(value) => void write({ defaultUnilateralRestSeconds: value })}
           testID="unilateral-rest-sheet"
         />
         <ForgeSelectionSheet
@@ -348,7 +351,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           title="Remind after"
           options={reminderOptions}
           selectedValue={preferences.unfinishedWorkoutReminderDelay}
-          onSelect={(value) => updatePreferences({ unfinishedWorkoutReminderDelay: value })}
+          onSelect={(value) => void write({ unfinishedWorkoutReminderDelay: value })}
           testID="reminder-sheet"
         />
       </View>

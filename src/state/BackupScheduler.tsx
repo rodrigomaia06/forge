@@ -129,7 +129,7 @@ export function BackupScheduler() {
       error={failed}
       title={warning?.title ?? ''}
       message={warning?.message ?? ''}
-      cancelLabel={warning?.iCloudFull ? 'OK' : 'Not now'}
+      cancelLabel={warning?.iCloudFull ? 'Done' : 'Not now'}
       confirmLabel={warning?.iCloudFull ? 'Turn off iCloud' : 'Back up now'}
       confirmTone={warning?.iCloudFull ? 'neutral' : 'success'}
       onCancel={() => setWarning(null)}

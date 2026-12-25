@@ -215,8 +215,8 @@ export function SettingsSection({
           visible={infoOpen}
           title={title ?? 'Details'}
           message={typeof info === 'string' ? info : undefined}
-          cancelLabel="Got it"
-          confirmLabel="Got it"
+          cancelLabel="Done"
+          confirmLabel="Done"
           confirmTone="neutral"
           showCancel={false}
           onCancel={() => setInfoOpen(false)}

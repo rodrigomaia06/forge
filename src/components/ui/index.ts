@@ -1,5 +1,6 @@
 export { AppScreen } from './AppScreen';
 export { useAfterSheetClose } from './useAfterSheetClose';
+export { useSheetDiscardGuard } from './useSheetDiscardGuard';
 export { Button } from './Button';
 export { Divider } from './Divider';
 export { ForgeText, ForgeTextInput } from './ForgeText';

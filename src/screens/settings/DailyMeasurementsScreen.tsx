@@ -17,6 +17,7 @@ import {
   AppScreen,
   ForgeConfirmationDialog,
   ForgeBottomSheet,
+  useSheetDiscardGuard,
   ForgeBottomSheetHandle,
   ForgeCard,
   ForgeFloatingCta,
@@ -111,6 +112,8 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   // inside Measurements should replace this content with a lateral motion.
   const [animateMetricChange, setAnimateMetricChange] = useState(false);
   const [recordSaving, setRecordSaving] = useState(false);
+  const savingRef = useRef(false);
+  const recordInitial = useRef('');
   const [recordError, setRecordError] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -222,6 +225,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
     const shown = value === undefined ? '' : String(value);
     setRecordDateKey(dateKey);
     setRecordValue(shown);
+    recordInitial.current = shown;
     setRecordError(false);
     setRecordOpen(true);
   };
@@ -245,19 +249,33 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   };
 
   const saveRecord = async () => {
-    if (!selected || recordSaving) return;
+    if (!selected || recordSaving || savingRef.current) return;
     const value = parseDecimalEntry(recordValue);
     if (!Number.isFinite(value)) return;
     const date = recordDateKey;
+    savingRef.current = true;
     setRecordSaving(true);
     const saved = await updatePreferences((current) => ({
       dailyMeasurementEntries: upsertDailyMeasurement(current.dailyMeasurementEntries, selected.id, date, value),
     }));
+    savingRef.current = false;
     setRecordSaving(false);
     setRecordError(!saved);
     if (saved) setRecordOpen(false);
   };
 
+  const resetMetricForm = () => {
+    setMetricName('');
+    setMetricUnit('');
+    setMetricIcon('measure');
+    setMetricColor(metricColorChoices[0].value);
+  };
+  // D3: both form sheets ask before closing with edits.
+  const recordGuard = useSheetDiscardGuard(() => recordValue !== recordInitial.current, () => setRecordOpen(false));
+  const metricGuard = useSheetDiscardGuard(
+    () => Boolean(metricName.trim() || metricUnit.trim()) || metricIcon !== 'measure' || metricColor !== metricColorChoices[0].value,
+    () => { resetMetricForm(); setMetricOpen(false); },
+  );
   const saveMetric = () => {
     const name = metricName.trim();
     if (!name) return;
@@ -273,10 +291,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
     });
     setAnimateMetricChange(true);
     setSelectedId(definition.id);
-    setMetricName('');
-    setMetricUnit('');
-    setMetricIcon('measure');
-    setMetricColor(metricColorChoices[0].value);
+    resetMetricForm();
     setMetricOpen(false);
   };
 
@@ -575,9 +590,9 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       <ForgeConfirmationDialog
         visible={metricMenu !== null}
         title="Delete metric?"
-        message={`${metricMenu?.name ?? 'Metric'}\n\nThis removes the metric and all ${metricMenu ? preferences.dailyMeasurementEntries.filter((e) => e.definitionId === metricMenu.id).length : 0} records. This can't be undone.`}
+        message={`${metricMenu?.name ?? 'Metric'}\n\nThis removes the metric and all ${metricMenu ? preferences.dailyMeasurementEntries.filter((e) => e.definitionId === metricMenu.id).length : 0} records. This cannot be undone.`}
         cancelLabel="Cancel"
-        confirmLabel="Delete"
+        confirmLabel="Delete metric"
         confirmTone="destructive"
         onCancel={() => setMetricMenu(null)}
         onConfirm={() => { if (metricMenu) deleteMetric(metricMenu.id); }}
@@ -585,6 +600,9 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       <ForgeBottomSheet
         visible={recordOpen}
         onClose={() => { if (!recordSaving) setRecordOpen(false); }}
+        onBeforeClose={() => !recordSaving && recordGuard.onBeforeClose()}
+        onBackRequest={recordGuard.onBackRequest}
+        overlay={recordGuard.overlay}
         accessibilityLabel="Close record measurement"
         keyboardAvoiding
       >
@@ -613,7 +631,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               {recordError ? (
                 <View accessibilityRole="alert" accessibilityLiveRegion="polite">
                   <ForgeCard variant="nested" style={styles.recordError} testID="measurement-save-error">
-                    <Icon name="alert-triangle" size={22} color={theme.textPrimary} />
+                    <Icon name="alert-triangle" size={22} color={theme.textDestructive} />
                     <View style={styles.recordErrorCopy}>
                       <Text style={styles.recordErrorTitle}>Measurement not saved</Text>
                       <Text style={styles.recordErrorBody}>Your edit is still here. Try saving again.</Text>
@@ -635,6 +653,9 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       <ForgeBottomSheet
         visible={metricOpen}
         onClose={() => setMetricOpen(false)}
+        onBeforeClose={metricGuard.onBeforeClose}
+        onBackRequest={metricGuard.onBackRequest}
+        overlay={metricGuard.overlay}
         accessibilityLabel="Close add measure"
         keyboardAvoiding
       >
@@ -864,7 +885,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   recordSheet: { flexShrink: 1 },
   recordError: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, marginHorizontal: 20, marginTop: 16 },
   recordErrorCopy: { flex: 1, minWidth: 0, gap: 4 },
-  recordErrorTitle: { ...typeScale.controlLabel, color: theme.textPrimary },
+  recordErrorTitle: { ...typeScale.controlLabel, color: theme.textDestructive },
   recordErrorBody: { ...typeScale.supporting, color: theme.textSecondary },
   metricSheet: { flexShrink: 1 },
   metricFormScroll: { flexShrink: 1 },
