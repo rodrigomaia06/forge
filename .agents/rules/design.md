@@ -107,7 +107,8 @@ Durable design guardrails, not a complete design specification. Values live in `
 - Bottom-attached lists of discrete actions use `ForgeActionSheet` (handle, centred title, 44 pt
   close, grouped neutral icon rows with chevrons; a primary destructive action moves to the header's
   right edge and Close to the left). Never use it for selection lists, pickers, forms, detail sheets
-  or confirmations.
+  or confirmations. Exception: leaving a changed existing routine offers its three save choices
+  (Update / Save as new / Don't save) in this sheet, by owner decision.
 
 ## Sheets
 

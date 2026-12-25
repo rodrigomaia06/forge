@@ -253,11 +253,10 @@ test.describe('Plans and routines', () => {
     await typeRoutineName(page, 'Upper body updated');
     await expect(page.getByLabel('Routine name')).toHaveValue('Upper body updated');
     await page.getByRole('button', { name: 'Save routine' }).click();
-    // Saving an edited existing routine opens a centred card: Update / Save as new / Don't save.
+    // Saving an edited existing routine opens the bottom sheet: Update / Save as new / Don't save.
     const saveChoice = page.getByTestId('routine-save-choice-sheet');
     await expect(saveChoice.getByRole('button', { name: 'Save as new routine' })).toBeVisible();
     await expect(saveChoice.getByRole('button', { name: "Don't save changes" })).toBeVisible();
-    await expect(saveChoice.getByRole('button', { name: 'Keep editing' })).toBeVisible();
     await saveChoice.getByRole('button', { name: 'Update routine' }).click();
     await expect(page.getByText('Upper body updated', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Start Upper body updated' }).click();

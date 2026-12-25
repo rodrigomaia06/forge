@@ -187,7 +187,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
       onConfirm: () => leave(onDiscard),
     });
   // Leaving a changed EXISTING routine offers Update / Save as new / Don't save in a
-  // centred card (D7); a brand-new routine keeps the simple discard confirmation.
+  // bottom action sheet (owner decision); a brand-new routine keeps the simple discard confirmation.
   const onLeaveAttempt = (onAfter: () => void): void => {
     if (creating) confirmDiscard(onAfter);
     else setSaveChoice({ onAfter });
@@ -736,44 +736,18 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           />
         )}
         {!creating && (
-          <ForgeConfirmationDialog
+          <ForgeActionSheet
             visible={saveChoice !== null}
+            onClose={() => setSaveChoice(null)}
+            accessibilityLabel="Close save options"
             title="Save changes?"
-            message="Update this routine, keep it and save a copy, or leave without saving."
-            cancelLabel="Keep editing"
-            confirmLabel="Update routine"
-            confirmTone="success"
             testID="routine-save-choice-sheet"
-            onCancel={() => setSaveChoice(null)}
-            onConfirm={() => {
-              const choice = saveChoice;
-              setSaveChoice(null);
-              if (choice) doUpdate(choice.onAfter);
-            }}
-          >
-            <View style={styles.saveChoiceActions}>
-              <Button
-                label="Save as new routine"
-                icon="copy"
-                variant="outline"
-                onPress={() => {
-                  const choice = saveChoice;
-                  setSaveChoice(null);
-                  if (choice) doSaveAsNew(choice.onAfter);
-                }}
-              />
-              <Button
-                label="Don't save changes"
-                variant="outline"
-                tone="destructive"
-                onPress={() => {
-                  const choice = saveChoice;
-                  setSaveChoice(null);
-                  if (choice) leave(choice.onAfter);
-                }}
-              />
-            </View>
-          </ForgeConfirmationDialog>
+            actions={[
+              { label: 'Update routine', icon: 'check', onPress: () => { if (saveChoice) doUpdate(saveChoice.onAfter); } },
+              { label: 'Save as new routine', icon: 'copy', onPress: () => { if (saveChoice) doSaveAsNew(saveChoice.onAfter); } },
+              { label: "Don't save changes", icon: 'trash', tone: 'destructive', onPress: () => { if (saveChoice) leave(saveChoice.onAfter); } },
+            ]}
+          />
         )}
         {addingExercises && (
           <AddExerciseSheet visible workoutType={draft.type} onClose={() => setAddingExercises(false)} onSubmit={addExercises} />
@@ -1100,7 +1074,6 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     },
     addAttributeText: { ...typeScale.controlLabel, color: theme.textPrimary },
     error: { ...typeScale.label, color: theme.textDestructive, paddingHorizontal: 4 },
-    saveChoiceActions: { gap: 10 },
     sectionTitle: { ...typeScale.sectionTitle, color: theme.slate },
     exerciseRow: { paddingBottom: 12 },
     exerciseFooter: { marginTop: 0 },
