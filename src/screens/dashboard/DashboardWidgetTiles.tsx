@@ -12,7 +12,7 @@ import { useSettings } from '../../state/SettingsContext';
 import { parseDecimalEntry } from '../../domain/exercises/tracking';
 import { computeWorkoutVolume, formatVolume } from './dashboardSummary';
 import { formatMinutesLabel, getWorkoutTypePresentation } from '../../domain/workouts/presentation';
-import { calendarDateKey } from '../../domain/workouts/calendarDate';
+import { calendarDateKey, workoutDayTime } from '../../domain/workouts/calendarDate';
 import { trendDayLabel } from '../../domain/trends';
 import { useTileChrome, tileBodyPressFeedback, tileHeaderRightInset } from './tileChrome';
 import { useForgeTheme } from '../../theme/ThemeProvider';
@@ -625,7 +625,7 @@ export function DashboardCalendarTile({
     const colorByDay = new Map<number, string[]>();
     let count = 0, seconds = 0, volume = 0;
     for (const w of workouts) {
-      const d = new Date(w.completedAt ?? w.startedAt);
+      const d = new Date(workoutDayTime(w));
       if (d.getFullYear() !== year || d.getMonth() !== month) continue;
       count += 1;
       seconds += w.durationSeconds ?? 0;

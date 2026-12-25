@@ -1,3 +1,4 @@
+import { workoutDayTime } from '../domain/workouts/calendarDate';
 import { ForgeEntityName } from './ui';
 import { ForgePressable as Pressable } from './ui/ForgePressable';
 import React, { useMemo, useState } from 'react';
@@ -44,12 +45,12 @@ export function WorkoutSummaryCard({
   ], [workout.attributeIcons, workout.attributes]);
   const detailPreview = metadata.slice(0, 3).map((item) => item.label).join(', ');
   const remainingDetails = Math.max(0, metadata.length - 3);
-  const duration = formatCompactDuration(workout.durationSeconds ?? 0);
+  const duration = formatCompactDuration(workout.durationSeconds);
   const rest = typeof workout.averageRestSeconds === 'number' &&
     Number.isFinite(workout.averageRestSeconds) && workout.averageRestSeconds >= 0
     ? formatDurationValue(Math.max(0, Math.round(workout.averageRestSeconds)))
     : null;
-  const completedAt = workout.completedAt ?? workout.startedAt;
+  const completedAt = workoutDayTime(workout);
   const note = workout.note?.trim() ?? '';
   const setCount = countWorkoutSets(workout);
 

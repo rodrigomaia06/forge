@@ -7,6 +7,8 @@ import type {
   WorkoutExerciseInput,
   WorkoutSetChanges,
 } from '../types';
+import { effectiveTracking } from '../domain/exercises/tracking';
+import { recordedMeasurements } from '../domain/workouts/recordedSets';
 import { routineStructureBaseline } from '../domain/workouts/routineStructure';
 
 export function makeWorkoutId(prefix: string): string {
@@ -179,6 +181,15 @@ export function replaceWorkoutExercise(
   };
 }
 
+/** Copies routine exercises with fresh exercise and set ids, so edits and finishing can find them. */
+export function copyRoutineExercises(exercises: WorkoutExerciseInput[]): WorkoutExerciseInput[] {
+  return exercises.map((exercise) => ({
+    ...exercise,
+    id: makeWorkoutId('routine-exercise'),
+    sets: exercise.sets?.map((set) => ({ ...set, id: makeWorkoutId('routine-set') })),
+  }));
+}
+
 export function duplicateWorkoutSet(
   workout: Workout,
   exerciseId: string,
@@ -295,11 +306,31 @@ export function updateWorkoutSet(
       exercise.id === exerciseId
         ? {
             ...exercise,
-            sets: exercise.sets.map((set) => (set.id === setId ? { ...set, ...changes } : set)),
+            sets: exercise.sets.map((set) =>
+              set.id === setId ? uncompleteIfEmptied(workout, exercise, { ...set, ...changes }, changes) : set,
+            ),
           }
         : exercise,
     ),
   };
+}
+
+/** Clearing every value of a completed live set un-completes it; a partial clear keeps it. */
+function uncompleteIfEmptied(
+  workout: Workout,
+  exercise: WorkoutExercise,
+  set: WorkoutSet,
+  changes: WorkoutSetChanges,
+): WorkoutSet {
+  const editsValues = 'reps' in changes || 'weight' in changes || 'measurements' in changes;
+  if (workout.completedAt !== null || !set.completed || 'completed' in changes || !editsValues) return set;
+  if (recordedMeasurements(effectiveTracking(exercise), set).length) return set;
+  return { ...set, completed: false, completedAt: undefined, ...(set.sideCompletion ? { sideCompletion: { left: false, right: false } } : {}) };
+}
+
+/** A workout cannot start in the future: that would finish before it began. */
+export function setWorkoutStartedAt(workout: Workout, startedAt: number, now = Date.now()): Workout {
+  return { ...workout, startedAt: Math.min(startedAt, now) };
 }
 
 export function toggleWorkoutSet(

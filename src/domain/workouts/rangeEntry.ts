@@ -43,7 +43,9 @@ export function rangeEntryValues(text: string, kind: SetMeasurementKind, units: 
     .filter((part) => part.length > 0)
     .map((part) => (time ? parseDuration(part) : parseDecimalEntry(canonicalMeasurementText(part, kind, units, short))))
     .filter(Number.isFinite)
-    .slice(0, 2);
+    .slice(0, 2)
+    // A typed "12-8" is the interval 8-12.
+    .sort((left, right) => left - right);
 }
 
 /** Display text for an interval: time as mm:ss (hh:mm:ss), ranges with an en dash. */

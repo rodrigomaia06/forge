@@ -59,7 +59,7 @@ import {
   weekVolume,
 } from './dashboard/dashboardSummary';
 import { suggestNextWorkout } from '../domain/workouts/suggestNextWorkout';
-import { calendarDateKey } from '../domain/workouts/calendarDate';
+import { calendarDateKey, workoutDayTime } from '../domain/workouts/calendarDate';
 import type { WeekStripDay } from './dashboard/dashboardSummary';
 import {
   DASHBOARD_TILE_DEFAULT_SETTINGS,
@@ -232,12 +232,12 @@ export function DashboardScreen() {
   const openDayWorkout = (day: WeekStripDay) => {
     const key = calendarDateKey(day.date);
     const dayWorkouts = completedWorkouts.filter(
-      (workout) => calendarDateKey(workout.completedAt ?? workout.startedAt) === key,
+      (workout) => calendarDateKey(workoutDayTime(workout)) === key,
     );
     if (!dayWorkouts.length) return;
     // Open the most recent session logged that day.
     const target = dayWorkouts.reduce((latest, workout) =>
-      (workout.completedAt ?? workout.startedAt) > (latest.completedAt ?? latest.startedAt) ? workout : latest,
+      workoutDayTime(workout) > workoutDayTime(latest) ? workout : latest,
     );
     navigation.navigate('WorkoutDetails', { workoutId: target.id });
   };

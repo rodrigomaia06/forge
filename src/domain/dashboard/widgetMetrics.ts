@@ -2,11 +2,11 @@ import { dateFormatter } from '../../utils/dateFormatters';
 import type { Workout, WorkoutExercise } from '../../types';
 import type { WeekStartsOn } from '../../types';
 import { exerciseCatalogById } from '../../data/exerciseCatalog';
-import { addCalendarDays as addDays, calendarDateKey, startOfWeek } from '../workouts/calendarDate';
+import { addCalendarDays as addDays, calendarDateKey, startOfWeek, workoutDayTime } from '../workouts/calendarDate';
 import { computeWorkoutVolume, isCompletedWorkingSet } from '../workouts/recordedSets';
 
 function completedAt(workout: Workout): number {
-  return workout.completedAt ?? workout.startedAt;
+  return workoutDayTime(workout);
 }
 
 // Muscle grouping — the catalogue tags a primary muscle (label or slug); both

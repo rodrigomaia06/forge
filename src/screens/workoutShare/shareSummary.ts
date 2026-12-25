@@ -4,9 +4,8 @@ import {
   measurementDisplay,
   trackingFields,
 } from '../../domain/exercises/tracking';
-import { isCompletedWorkingSet, recordedMeasurements } from '../../domain/workouts/recordedSets';
+import { isCompletedSet, isCompletedWorkingSet, recordedMeasurements } from '../../domain/workouts/recordedSets';
 import { setTagPresentation } from '../../domain/workouts/setPresentation';
-import { countWorkoutSets } from '../../domain/workouts/presentation';
 import type {
   SetMeasurementKind,
   TrackingType,
@@ -122,22 +121,24 @@ export function shareExercises(workout: Workout, units: UnitsPreference): ShareE
   return workout.exercises.map((exercise) => {
     const mode = effectiveTracking(exercise);
     const best = bestSetOf(exercise.sets.filter(isCompletedWorkingSet), mode);
-    const shown = exercise.sets.slice(0, SHARE_MAX_SETS_PER_EXERCISE);
+    // Unticked sets are not part of the card; completed warm-ups stay, marked by their letter.
+    const performed = exercise.sets.filter(isCompletedSet);
+    const shown = performed.slice(0, SHARE_MAX_SETS_PER_EXERCISE);
     return {
       key: exercise.id,
       name: exercise.name,
-      setCount: exercise.sets.length,
+      setCount: exercise.sets.filter(isCompletedWorkingSet).length,
       bestSet: best ? formatShareSetValues(best, mode, units) : null,
       sets: shown.map((set, index) => ({
         key: set.id,
         label: setTagPresentation(set.tag)?.letter ?? String(index + 1),
         values: formatShareSetValues(set, mode, units),
       })),
-      hiddenSets: exercise.sets.length - shown.length,
+      hiddenSets: performed.length - shown.length,
     };
   });
 }
 
 export function shareTotals(workout: Workout) {
-  return { exerciseCount: workout.exercises.length, setCount: countWorkoutSets(workout) };
+  return { exerciseCount: workout.exercises.length, setCount: workout.exercises.reduce((total, exercise) => total + exercise.sets.filter(isCompletedWorkingSet).length, 0) };
 }

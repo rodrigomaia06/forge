@@ -1,3 +1,4 @@
+import { workoutDayTime } from '../../domain/workouts/calendarDate';
 import { ForgeEntityName } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React from 'react';
@@ -223,7 +224,7 @@ export function DashboardLastWorkoutTile({
     ? getWorkoutTypePresentation(lastWorkout.type, workoutTypes, theme, 0.14)
     : null;
   const lastDate = lastWorkout
-    ? new Date(lastWorkout.completedAt ?? lastWorkout.startedAt).toLocaleDateString(undefined, {
+    ? new Date(workoutDayTime(lastWorkout)).toLocaleDateString(undefined, {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
