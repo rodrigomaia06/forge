@@ -97,10 +97,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await settings(page, 'General');
     await capture(page, info, `general-restored-${appearance}`);
     await page.getByRole('button', { name: 'Default rest time', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Close default rest time picker', exact: true })).toBeVisible();
+    await expect(page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close default rest time picker', exact: true })).toBeVisible();
     await capture(page, info, `duration-title-${appearance}`);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Close default rest time picker', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close default rest time picker', exact: true })).toHaveCount(0);
   });
 
   test(`${appearance} History uses singular exercise and set labels`, async ({ page }, info) => {

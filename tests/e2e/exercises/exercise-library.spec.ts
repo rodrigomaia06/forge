@@ -323,11 +323,11 @@ test.describe('Exercise library', () => {
     await expect(picker).toBeVisible();
     await picker.getByRole('button', { name: 'Rest duration 01:40' }).click();
     await page.getByRole('button', { name: 'Close Rest time', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Change rest time, currently 1:40' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Change rest time, currently 01:40' })).toBeVisible();
     await page.getByRole('button', { name: 'Back from exercise info', exact: true }).click();
     await page.getByRole('button', { name: 'Open Flat' }).first().click();
-    await expect(page.getByRole('button', { name: 'Change rest time, currently 1:40' })).toBeVisible();
-    await page.getByRole('button', { name: 'Change rest time, currently 1:40' }).click();
+    await expect(page.getByRole('button', { name: 'Change rest time, currently 01:40' })).toBeVisible();
+    await page.getByRole('button', { name: 'Change rest time, currently 01:40' }).click();
     await page.getByRole('button', { name: 'Use default', exact: true }).click();
     await page.getByRole('button', { name: 'Close Rest time', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Change rest time, currently Default' })).toBeVisible();

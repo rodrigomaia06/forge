@@ -53,7 +53,7 @@ const recordedCarry = (id: string, id2: string) => ({
 });
 
 for (const units of ['metric', 'imperial'] as const) {
-  const unit = units === 'metric' ? 'M' : 'YD';
+  const unit = units === 'metric' ? 'm' : 'yd';
   const entered = units === 'metric' ? '40' : '40';
   const storedKm = units === 'metric' ? 0.04 : 0.036576;
 
@@ -79,7 +79,7 @@ for (const units of ['metric', 'imperial'] as const) {
     await expect(page.getByLabel(`${unit} for set 1`)).toBeVisible();
     await page.getByLabel(`${unit} for set 1`).fill(entered);
     await expect(page.getByLabel(`${unit} for set 1`)).toHaveValue(entered);
-    await page.getByLabel(/^(Kg|Lb) for set 1/).fill('20');
+    await page.getByLabel(/^(kg|lb) for set 1/).fill('20');
     await page.getByLabel(`${unit} for set 1`).blur();
     // Storage stays km.
     await expect

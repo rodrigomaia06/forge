@@ -19,6 +19,7 @@ import {
   Icon,
   pressedFeedback,
   pressedFeedbackSubtle,
+  formatDurationValue,
 } from '../../components/ui';
 import { ExerciseDetailBody, UnilateralDetailSection } from '../../components/ExerciseDetailBody';
 import { useSettings } from '../../state/SettingsContext';
@@ -191,7 +192,7 @@ export function PreviousSessionsSheet({
 function restReadout(seconds: number | undefined): string {
   return seconds === undefined
     ? 'Default'
-    : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    : formatDurationValue(seconds);
 }
 
 export function ExerciseInfoContent({

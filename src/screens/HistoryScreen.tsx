@@ -605,9 +605,9 @@ const TimelineRow = React.memo(function TimelineRow({
       <View style={styles.dateColumn}>
         {showDate ? (
           <>
-            <Text style={styles.weekday}>{date.toLocaleDateString('en-GB', { weekday: 'short' })}</Text>
+            <Text style={styles.weekday}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
             <Text style={styles.day}>{date.getDate()}</Text>
-            <Text style={styles.month}>{date.toLocaleDateString('en-GB', { month: 'short' })}</Text>
+            <Text style={styles.month}>{date.toLocaleDateString(undefined, { month: 'short' })}</Text>
           </>
         ) : null}
       </View>
@@ -671,7 +671,7 @@ const TimelineRow = React.memo(function TimelineRow({
               <Icon name={type.icon} size={26} color={type.color} />
             </View>
             <View style={styles.cardCopy}>
-              <ForgeEntityName style={styles.name} presentation="preview">{displayName}</ForgeEntityName>
+              <ForgeEntityName style={styles.name} presentation="compact">{displayName}</ForgeEntityName>
               {hasExerciseSummary && (
                 <Text style={styles.stats} numberOfLines={1}>
                   {`${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}, ${setCount} set${setCount === 1 ? '' : 's'}`}
@@ -679,7 +679,7 @@ const TimelineRow = React.memo(function TimelineRow({
               )}
             </View>
             <View style={styles.durationChip}>
-              <Icon name="time-outline" size={13} color={theme.ink} />
+              <Icon name="time-outline" size={12} color={theme.ink} />
               <Text style={styles.durationText}>{formatCompactDuration(workout.durationSeconds)}</Text>
             </View>
             <Icon name="chevron-forward" size={17} color={theme.slate} />
@@ -792,7 +792,7 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
   // and only scroll past it (ADR 0005), so a short workout-type list doesn't
   // leave dead space above the docked Apply action.
   historyFilterSheetTall: { alignSelf: 'stretch', maxHeight: 620 },
-  historyFilterClear: { minHeight: 38, paddingHorizontal: 12, borderRadius: 14 },
+  historyFilterClear: { minHeight: 44, paddingHorizontal: 12, borderRadius: 14 },
   historyFilterScroll: { flexShrink: 1, minHeight: 0 },
   // Hug-then-scroll (ADR 0005) for the summary/date views whose sheet hugs its
   // content under a maxHeight cap (not the definite-height "…Tall" variant).
@@ -939,8 +939,8 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
   durationChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 7,
+    gap: 2,
+    paddingHorizontal: 5,
     paddingVertical: 4,
     borderRadius: 12,
     backgroundColor: theme.surfaceMuted,

@@ -99,10 +99,10 @@ export function implausibleSetValues(
 /** Values are stored in kg and km; the warning shows them in the user's unit. */
 function formatValue(kind: CheckedKind, value: number, units: UnitsPreference): string {
   if (kind === 'duration') return formatDuration(value);
-  if (kind === 'reps') return `${Number(value.toFixed(2)).toLocaleString('en-US')} reps`;
+  if (kind === 'reps') return `${Number(value.toFixed(2)).toLocaleString()} reps`;
   const number = Number(
     displayMeasurementText(String(value), kind, units, false, true),
-  ).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  ).toLocaleString(undefined, { maximumFractionDigits: 2 });
   return `${number} ${displayMeasurementUnit(kind, units)}`;
 }
 

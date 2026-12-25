@@ -112,7 +112,7 @@ export function FinishWorkoutSheet({
   return (
     <ForgeBottomSheet
       visible={visible}
-      accessibilityLabel="Dismiss Finish workout"
+      accessibilityLabel="Close Finish workout"
       onClose={close}
       onBeforeClose={() => !locked.current}
       dragEnabled={!busy}

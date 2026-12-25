@@ -3,7 +3,7 @@ import { ForgePressable as Pressable } from './ForgePressable';
 import { ForgeSheetScrollView } from './ForgeSheetScrollView';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { animateNextLayout } from '../../theme/layoutMotion';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -54,6 +54,7 @@ export function ForgeAttributeEditorSheet({
   const reducedMotion = useForgeReducedMotion();
   const [draft, setDraft] = useState(value);
   const [selectingIcon, setSelectingIcon] = useState(false);
+  const valueInputRef = useRef<React.ComponentRef<typeof ForgeTextInput>>(null);
   // Ease the sheet height with a classic LayoutAnimation as the icon grid expands
   // and collapses. The host sheets disable the reanimated layout transition, which
   // fails to shrink a native Modal surface back and left dead space beneath.
@@ -85,10 +86,10 @@ export function ForgeAttributeEditorSheet({
           </ForgeCard>
           <View style={styles.attributeFields}>
             <ForgeCard variant="nested" style={styles.fieldCard}>
-              <ForgeTextInput accessibilityLabel="Attribute label" value={draft.label} onChangeText={(label) => setDraft((current) => ({ ...current, label }))} placeholder="Attribute name" placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
+              <ForgeTextInput accessibilityLabel="Attribute label" returnKeyType="next" onSubmitEditing={() => valueInputRef.current?.focus()} value={draft.label} onChangeText={(label) => setDraft((current) => ({ ...current, label }))} placeholder="Attribute name" placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
             </ForgeCard>
             <ForgeCard variant="nested" style={styles.fieldCard}>
-              <ForgeTextInput accessibilityLabel="Attribute value" value={draft.value} onChangeText={(nextValue) => setDraft((current) => ({ ...current, value: nextValue }))} placeholder="Value (optional)" placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
+              <ForgeTextInput ref={valueInputRef} accessibilityLabel="Attribute value" value={draft.value} onChangeText={(nextValue) => setDraft((current) => ({ ...current, value: nextValue }))} placeholder="Value (optional)" placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
             </ForgeCard>
           </View>
         </View>

@@ -7,7 +7,7 @@ export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]>
   'assisted-bodyweight-duration': ['addedWeight', 'duration'],
 };
 export const measurementUnit: Record<SetMeasurementKind, SetMeasurement['unit']> = { reps: 'count', weight: 'kg', addedWeight: 'kg', duration: 'sec', distance: 'km', rpe: 'rpe' };
-export const trackingLabels: Record<SetMeasurementKind, string> = { reps: 'Reps', weight: 'Kg', addedWeight: 'Kg', duration: 'Time', distance: 'KM', rpe: 'RPE',
+export const trackingLabels: Record<SetMeasurementKind, string> = { reps: 'Reps', weight: 'kg', addedWeight: 'kg', duration: 'Time', distance: 'km', rpe: 'RPE',
 };
 const KG_PER_LB = 0.45359237;
 const KM_PER_MI = 1.609344;
@@ -86,8 +86,8 @@ export function displayMeasurementText(text: string, kind: SetMeasurementKind, u
 export function trackingFieldLabel(type: TrackingType, kind: SetMeasurementKind, units: UnitsPreference = 'metric', short = false): string {
   const unit = displayMeasurementUnit(kind, units, short);
   if (kind === 'addedWeight') return type.startsWith('assisted-bodyweight') ? `Assisted ${unit}` : `Added ${unit}`;
-  if (units === 'imperial' && kind === 'weight') return 'Lb';
-  if (kind === 'distance' && (short || units === 'imperial')) return unit.toUpperCase();
+  if (units === 'imperial' && kind === 'weight') return 'lb';
+  if (kind === 'distance' && (short || units === 'imperial')) return unit;
   return trackingLabels[kind];
 }
 export function measurementsFor(mode: TrackingType | undefined, set: WorkoutSet): SetMeasurement[] {

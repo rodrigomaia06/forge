@@ -62,6 +62,7 @@ export const ForgeTextInput = React.forwardRef<
         spellCheck={props.spellCheck ?? props.autoCorrect ?? !numeric}
         autoComplete={props.autoComplete ?? 'off'}
         textContentType={props.textContentType ?? 'none'}
+        returnKeyType={props.returnKeyType ?? (props.multiline ? undefined : 'done')}
         selection={lockCursorToEnd ? endSelection : props.selection}
         onSelectionChange={(event) => {
           // Keep the insertion caret at the end. A deliberate text selection

@@ -304,7 +304,7 @@ test('running supports distance, time and both with deterministic completion', a
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Distance', exact: true }).click();
   await expect(page.getByLabel('Time for set 1')).toHaveCount(0);
-  await page.getByLabel('KM for set 1').fill('2');
+  await page.getByLabel('km for set 1').fill('2');
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Distance + time', exact: true }).click();
   await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).click();
@@ -312,7 +312,7 @@ test('running supports distance, time and both with deterministic completion', a
   await expect(page.getByRole('checkbox', { name: 'Complete set 1', exact: true })).toBeVisible();
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Time', exact: true }).click();
-  await expect(page.getByLabel('KM for set 1')).toHaveCount(0);
+  await expect(page.getByLabel('km for set 1')).toHaveCount(0);
   await page.getByLabel('Time for set 1').fill('60');
   await page.getByLabel('Time for set 1').blur();
 
@@ -321,7 +321,7 @@ test('running supports distance, time and both with deterministic completion', a
   await page.getByRole('radio', { name: 'Distance + time', exact: true }).click();
   await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).click();
   await page.getByLabel('Time for set 1').fill('60');
-  await page.getByLabel('KM for set 1').fill('1');
+  await page.getByLabel('km for set 1').fill('1');
   await page.getByRole('checkbox', { name: 'Complete set 1', exact: true }).click();
   await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
   await page.getByRole('radio', { name: 'History only', exact: true }).click();
@@ -936,7 +936,7 @@ test('routine editor shows recorded distance and time from an imported routine',
   await page.getByRole('button', { name: 'Routine actions for Push', exact: true }).click();
   await page.getByTestId('plans-options-sheet').getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: `Expand ${exercise.name}`, exact: true }).click();
-  const distance = page.getByRole('textbox', { name: 'KM for set 1' });
+  const distance = page.getByRole('textbox', { name: 'km for set 1' });
   const time = page.getByRole('textbox', { name: 'Time for set 1' });
   await expect(distance).toHaveValue('5');
   await expect(time).toHaveValue('30:00');

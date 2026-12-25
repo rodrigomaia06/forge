@@ -15,10 +15,14 @@ const FALLBACK_TYPES: Record<string, { color: string }> = {
   'martial arts': { color: builtInWorkoutTypeColors['martial-arts'] },
 };
 
-export function formatCompactDuration(seconds = 0): string {
-  const minutes = Math.max(1, Math.round(seconds / 60));
+/** "45m" / "1h 05m": the one hour-scale duration format. */
+export function formatMinutesLabel(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}h`;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+}
+
+export function formatCompactDuration(seconds = 0): string {
+  return formatMinutesLabel(Math.max(1, Math.round(seconds / 60)));
 }
 
 export function countWorkoutSets(workout: Pick<Workout, 'exercises'>): number {

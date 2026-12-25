@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { animateNextLayout } from '../theme/layoutMotion';
 import { useForgeReducedMotion } from '../theme/motion';
 
-import { ForgeAttributeRow, ForgeCard, ForgeText as Text, Icon, pressedFeedbackSubtle, selectionHaptic } from './ui';
+import { ForgeAttributeRow, ForgeCard, ForgeText as Text, Icon, formatDurationValue, pressedFeedbackSubtle, selectionHaptic } from './ui';
 import { countWorkoutSets, formatCompactDuration, getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -47,7 +47,7 @@ export function WorkoutSummaryCard({
   const duration = formatCompactDuration(workout.durationSeconds ?? 0);
   const rest = typeof workout.averageRestSeconds === 'number' &&
     Number.isFinite(workout.averageRestSeconds) && workout.averageRestSeconds >= 0
-    ? formatRest(workout.averageRestSeconds)
+    ? formatDurationValue(Math.max(0, Math.round(workout.averageRestSeconds)))
     : null;
   const completedAt = workout.completedAt ?? workout.startedAt;
   const note = workout.note?.trim() ?? '';
@@ -179,10 +179,6 @@ function formatDatePart(value: number, part: 'weekday' | 'month'): string {
   return new Date(value).toLocaleDateString(undefined, { [part]: 'short' });
 }
 
-function formatRest(seconds: number): string {
-  const rounded = Math.max(0, Math.round(seconds));
-  return rounded < 60 ? `${rounded}s` : `${Math.floor(rounded / 60)}m ${rounded % 60}s`;
-}
 
 const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create({
   card: { padding: 0 },

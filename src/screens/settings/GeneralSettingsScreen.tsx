@@ -20,6 +20,7 @@ import {
   ForgeText as Text,
   Icon,
   selectionHaptic,
+  formatDurationValue,
 } from '../../components/ui';
 import type { ForgeSegmentedOption, ForgeSingleSelectOption } from '../../components/ui';
 import { useSettings } from '../../state/SettingsContext';
@@ -218,7 +219,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
                   subtitle="Timer length after each completed set"
                   trailing={
                     <Text style={[styles.value, { color: theme.textSecondary }]}>
-                      {formatRestDuration(preferences.defaultRestSeconds)}
+                      {formatDurationValue(preferences.defaultRestSeconds)}
                     </Text>
                   }
                   disclosure
@@ -231,7 +232,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
                     subtitle="Unilateral exercises, after the first side"
                     trailing={
                       <Text style={[styles.value, { color: theme.textSecondary }]}>
-                        {formatRestDuration(preferences.defaultUnilateralRestSeconds)}
+                        {formatDurationValue(preferences.defaultUnilateralRestSeconds)}
                       </Text>
                     }
                     disclosure
@@ -429,9 +430,6 @@ function formatSeconds(seconds: number) {
     return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
   }
   return `${Math.round(seconds / 60)} min`;
-}
-function formatRestDuration(seconds: number) {
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 },

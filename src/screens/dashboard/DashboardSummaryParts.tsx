@@ -63,7 +63,7 @@ export function DashboardStartCard({
         </View>
       </View>
       <Button
-        label="Start Workout"
+        label="Start workout"
         icon="play"
         accessibilityLabel={routine ? `Start ${routine.name}` : 'Start a workout'}
         onPress={onStart}

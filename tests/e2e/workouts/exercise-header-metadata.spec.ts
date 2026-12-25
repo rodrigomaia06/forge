@@ -18,7 +18,7 @@ const block: WorkoutExercise = {
 async function inspectHeader(page: Page, capture: () => Promise<void>, collapsed = true) {
   if (!collapsed) {
     await expect(page.getByText('Weight + reps', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Kg', { exact: true }).last()).toBeVisible();
+    await expect(page.getByText('kg', { exact: true }).last()).toBeVisible();
     await expect(page.getByText('Reps', { exact: true }).last()).toBeVisible();
     await page.waitForTimeout(350);
     await capture();
@@ -30,7 +30,7 @@ async function inspectHeader(page: Page, capture: () => Promise<void>, collapsed
   await page.waitForTimeout(350);
   await capture();
   await header.click();
-  await expect(page.getByText('Kg', { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('kg', { exact: true }).last()).toBeVisible();
   await expect(page.getByText('Reps', { exact: true }).last()).toBeVisible();
 }
 

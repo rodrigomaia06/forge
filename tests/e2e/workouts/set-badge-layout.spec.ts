@@ -90,7 +90,7 @@ for (const appearance of ['light', 'dark'] as const) {
       }
       if (mode === 'live') {
         await expect(page.getByText('Weighted Pull-Up', { exact: true })).toHaveCSS('text-align', 'start');
-        const weight = page.getByRole('textbox', { name: /^(Added kg|Kg) for set 1$/, exact: true });
+        const weight = page.getByRole('textbox', { name: /^(Added kg|kg) for set 1$/, exact: true });
         const reps = page.getByRole('textbox', { name: 'Reps for set 1', exact: true });
         for (const input of [weight, reps]) {
           const bounds = (await input.boundingBox())!;

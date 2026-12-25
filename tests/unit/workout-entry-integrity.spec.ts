@@ -79,13 +79,13 @@ test('short distances are entered in metres or yards and stored exactly in km', 
   expect(displayMeasurementText('0.04', 'distance', 'metric', true)).toBe('40');
   expect(displayMeasurementText('0.0255', 'distance', 'metric', true)).toBe('25.5');
   expect(displayMeasurementUnit('distance', 'metric', true)).toBe('m');
-  expect(trackingFieldLabel('weight-distance', 'distance', 'metric', true)).toBe('M');
+  expect(trackingFieldLabel('weight-distance', 'distance', 'metric', true)).toBe('m');
   // Imperial: 40 yd is 0.036576 km (1 yd = 0.9144 m) and shows back as 40.
   expect(canonicalMeasurementText('40', 'distance', 'imperial', true)).toBe('0.036576');
   expect(displayMeasurementText('0.036576', 'distance', 'imperial', true)).toBe('40');
   expect(displayMeasurementText('0.04', 'distance', 'imperial', true)).toBe('43.7');
   expect(displayMeasurementUnit('distance', 'imperial', true)).toBe('yd');
-  expect(trackingFieldLabel('weight-distance', 'distance', 'imperial', true)).toBe('YD');
+  expect(trackingFieldLabel('weight-distance', 'distance', 'imperial', true)).toBe('yd');
   // Round trips never show noise such as 39.999.
   for (const units of ['metric', 'imperial'] as const)
     for (const entry of ['1', '7', '12.5', '25', '33', '50', '100', '400'])
