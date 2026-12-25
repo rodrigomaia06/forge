@@ -30,6 +30,7 @@ export type RootStackParamList = {
     returnContext?: 'previous-sessions';
     backAccessibilityLabel?: string;
   };
+  WorkoutShareImage: { workoutId: string };
   HistoryWorkoutEditor:
     | { mode: 'edit'; workoutId: string }
     | { mode: 'create'; selectedDate: string; returnTo?: 'Calendar' }
