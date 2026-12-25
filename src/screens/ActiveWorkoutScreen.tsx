@@ -384,13 +384,20 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   // A workout the user opened but never logged into — whether blank or started
   // from a routine (which pre-fills empty exercises) — has nothing to lose, so
   // cancelling it closes straight away instead of prompting. Any logged work
-  // (a completed set, an entered value, a set note/tag) or a workout note keeps
-  // the discard confirmation.
+  // (a completed set or side, an entered value or target, a set note/tag) or a
+  // workout or exercise note keeps the discard confirmation. plannedTargets are
+  // not counted: a routine seeds them, so they are not user-entered.
   const workoutUntouched =
     !activeWorkout.note?.trim() &&
     !activeWorkout.exercises.some((exercise) =>
+      Boolean(exercise.note?.trim()) ||
       exercise.sets.some((set) =>
         set.completed ||
+        set.sideCompletion?.left ||
+        set.sideCompletion?.right ||
+        (set.targets?.length ?? 0) > 0 ||
+        Boolean(set.targetWeight?.trim()) ||
+        Boolean(set.targetReps?.trim()) ||
         set.weight.trim() !== '' ||
         set.reps.trim() !== '' ||
         (set.measurements?.length ?? 0) > 0 ||

@@ -683,6 +683,26 @@ test.describe('Active workout flow', () => {
     await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
   });
 
+  test('keeps the discard prompt when only an exercise note was entered', async ({ page }, testInfo) => {
+    await page.goto('/');
+    await startEmptyWorkoutWithExercise(page);
+    await page.getByRole('button', { name: 'More options for Barbell Bench Press' }).click();
+    await page.getByRole('button', { name: 'Add note' }).click();
+    await page.getByRole('textbox', { name: 'Exercise note' }).fill('Pause at the chest');
+    await page.getByRole('button', { name: 'Back to exercise options' }).click();
+    await page.getByRole('button', { name: 'Close Exercise options', exact: true }).click();
+    await expect(page.locator('svg[aria-label="Exercise has a comment"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel workout' }).click();
+    const confirmation = page.getByTestId('discard-live-workout-confirmation');
+    await expect(confirmation).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: `tests/results/screenshots/fix-25-cancel-discard-guard-note-prompt-${testInfo.project.name}.png`,
+    });
+    await confirmation.getByRole('button', { name: 'Keep working out' }).click();
+    await expect(confirmation).toBeHidden();
+  });
+
   test('selects a rest duration by tapping a picker value', async ({ page }) => {
     await page.goto('/');
     await startBlankWorkout(page);
