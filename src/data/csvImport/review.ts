@@ -140,8 +140,12 @@ export function matchCsvSessions(workouts: Workout[], current: Workout[]): CsvSe
     const provenance = workout.importSource!;
     const repeated = `${provenance.sessionKey}:${provenance.fingerprint}`;
     const candidates = sessions.get(provenance.sessionKey) ?? [];
+    // Imports saved before the choices joined the fingerprint hold only the record hash.
+    const recordsHash = provenance.fingerprint.split(':')[0];
     const exact = candidates.find(
-      (existing) => existing.importSource?.fingerprint === provenance.fingerprint,
+      (existing) =>
+        existing.importSource?.fingerprint === provenance.fingerprint ||
+        existing.importSource?.fingerprint === recordsHash,
     );
     const sameContent = contents.get(sessionContent(workout)) ?? [];
     // With provenance, changed source fields must remain reviewable even if Forge's visible values match.
@@ -283,11 +287,11 @@ export function prepareCsvCommit(
   result.customExercises = additions.length;
   const mappings = Object.fromEntries(
     resolutions
-      .filter((resolution) => used.has(resolution.key))
+      .filter((resolution) => confirmedMappings.has(resolution.key))
       .map((resolution) => [resolution.key, resolution.exercise!.id]),
   );
-  // Count only the matches the user confirmed, as the confirmation dialog previews.
-  result.mappingsSaved = Object.keys(mappings).filter((key) => confirmedMappings.has(key)).length;
+  // Only matches the user confirmed are remembered; automatic matches stay automatic.
+  result.mappingsSaved = Object.keys(mappings).length;
   const routineSources = new Map(
     (request.draft.routines ?? []).map((routine) => [routine.importSource!.sessionKey, routine]),
   );

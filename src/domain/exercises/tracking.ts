@@ -1,3 +1,4 @@
+import { exerciseCatalog } from '../../data/exerciseCatalog';
 import type { SetMeasurement, SetMeasurementKind, TrackingType, UnitsPreference, WorkoutSet } from '../../types';
 export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]> = {
   'weight-reps': ['weight', 'reps'], 'bodyweight-reps': ['reps'], 'weighted-bodyweight': ['addedWeight', 'reps'], 'assisted-bodyweight': ['addedWeight', 'reps'], 'reps-only': ['reps'],
@@ -42,7 +43,7 @@ export function shortDistancePerKm(units: UnitsPreference): number {
  */
 function displayScale(kind: SetMeasurementKind, units: UnitsPreference, short: boolean, readOnly = false): { factor: number; unit: string; decimals: number } {
   const imperial = units === 'imperial';
-  if (kind === 'distance' && short) return { factor: shortDistancePerKm(units), unit: imperial ? 'yd' : 'm', decimals: 1 };
+  if (kind === 'distance' && short) return { factor: shortDistancePerKm(units), unit: imperial ? 'yd' : 'm', decimals: readOnly ? 1 : 3 };
   if (imperial && measurementUnit[kind] === 'kg')
     return { factor: 1 / KG_PER_LB, unit: 'lb', decimals: readOnly ? 1 : 3 };
   if (imperial && measurementUnit[kind] === 'km')
@@ -194,10 +195,20 @@ export function trackingModeLabel(mode: TrackingType): string {
 }
 export function trackingChoices(
   exercise: Parameters<typeof effectiveTracking>[0] & {
-    exerciseSnapshot?: { trackingType?: TrackingType; workoutTypeIds?: string[] };
+    exerciseSnapshot?: { id?: string; trackingType?: TrackingType; workoutTypeIds?: string[] };
   },
 ): TrackingType[] {
   const base = exercise.exerciseSnapshot?.trackingType ?? exercise.trackingType ?? 'weight-reps';
+  // A custom Cardio exercise saved without a tracking type snapshots as weight + reps; keep that
+  // choice and add the cardio fields. Catalogue exercises keep their curated choices.
+  const snapshotId = exercise.exerciseSnapshot?.id;
+  if (
+    base === 'weight-reps' &&
+    exercise.exerciseSnapshot?.workoutTypeIds?.includes('cardio') &&
+    snapshotId !== undefined &&
+    !exerciseCatalog.some((item) => item.id === snapshotId)
+  )
+    return ['weight-reps', 'distance', 'duration', 'distance-duration'];
   if (base.startsWith('assisted-bodyweight'))
     return ['assisted-bodyweight', 'assisted-bodyweight-duration'];
   if (base.startsWith('weighted-bodyweight'))

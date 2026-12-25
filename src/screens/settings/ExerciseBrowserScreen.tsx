@@ -380,6 +380,8 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
     savingVariation.current = true;
     const parent = catalog.exercises.find((item) => item.group === group);
     const exercise = {
+      // Editing keeps every field the form does not show (trackingType, searchTerms, family, mechanics...).
+      ...editing,
       id: editing?.id ?? `custom-${Date.now()}`,
       name: name.trim(),
       group: group.trim() || name.trim(),

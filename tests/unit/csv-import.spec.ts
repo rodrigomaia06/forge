@@ -601,3 +601,61 @@ test('CSV infers weighted and assisted bodyweight tracking from the exercise nam
   expect(tracking('Bench Press')).toBe('weight-reps');
   expect(tracking('Plank', '', '60')).toBe('duration-weight');
 });
+
+const catalogEntry = (id: string, name: string): ExerciseCatalogItem => ({
+  id,
+  name,
+  aliases: [],
+  group: name,
+  category: 'Strength',
+  equipment: 'Barbell',
+  primaryMuscle: 'Chest',
+  secondaryMuscles: [],
+  workoutTypeIds: [],
+  trackingType: 'weight-reps',
+});
+
+test('re-importing a unitless Strong CSV with a different weight unit is offered as changed', () => {
+  const text = readFileSync(resolve(__dirname, '../fixtures/csv-import/strong-classic-sample.csv'), 'utf8');
+  const asKg = parseWorkoutCsv(text, { weightUnit: 'kg' });
+  const asLb = parseWorkoutCsv(text, { weightUnit: 'lb' });
+  expect(asLb.workouts[0].importSource!.sessionKey).toBe(asKg.workouts[0].importSource!.sessionKey);
+  expect(asLb.workouts[0].importSource!.fingerprint).not.toBe(asKg.workouts[0].importSource!.fingerprint);
+  expect(matchCsvSessions(asLb.workouts, asKg.workouts)[0].status).toBe('changed');
+  expect(matchCsvSessions(parseWorkoutCsv(text, { weightUnit: 'kg' }).workouts, asKg.workouts)[0].status).toBe('duplicate');
+});
+
+test('a file imported before choices joined the fingerprint is still recognised when unchanged', () => {
+  const text = readFileSync(resolve(__dirname, '../fixtures/csv-import/strong-classic-sample.csv'), 'utf8');
+  const fresh = parseWorkoutCsv(text, { weightUnit: 'kg' });
+  const old = fresh.workouts.map((workout) => ({
+    ...workout,
+    importSource: { ...workout.importSource!, fingerprint: workout.importSource!.fingerprint.split(':')[0] },
+  }));
+  expect(old[0].importSource.fingerprint).not.toContain(':');
+  expect(matchCsvSessions(fresh.workouts, old)[0].status).toBe('duplicate');
+});
+
+test('only confirmed exercise matches are saved as remembered mappings', () => {
+  const row = (exercise: string) =>
+    `Morning,2026-09-20 08:00:00,2026-09-20 09:00:00,,${exercise},,,0,normal,50,8,,,8`;
+  const draft: CsvDraft = parseWorkoutCsv(`${header}\n${row('Bench Press')}\n${row('Back Squat')}`);
+  const catalog = [catalogEntry('bench', 'Bench Press'), catalogEntry('squat', 'Back Squat')];
+  const resolutions = resolveCsvExercises(draft, catalog, {});
+  expect(resolutions.every((resolution) => resolution.exercise)).toBe(true);
+  const confirmedKey = resolutions[0].key;
+  resolutions[0].confirmed = true;
+  const incoming = applyCsvResolutions(draft, resolutions);
+  const req: CsvImportRequest = {
+    draft,
+    selected: incoming.map((workout) => workout.id),
+    resolutions,
+    choices: {},
+    acknowledged: true,
+    confirmedMappingKeys: [confirmedKey],
+    reviewed: Object.fromEntries(matchCsvSessions(incoming, []).map((m) => [m.workout.id, reviewStamp(m)])),
+  };
+  const out = prepareCsvCommit(req, [], [], catalog);
+  expect(Object.keys(out.mappings)).toEqual([confirmedKey]);
+  expect(out.result.mappingsSaved).toBe(1);
+});

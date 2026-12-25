@@ -122,11 +122,11 @@ const months: Record<string, number> = {
   dez: 12,
   ene: 1,
 };
-function dateValue(text: string, options: CsvOptions): number {
+function dateValue(text: string, options: CsvOptions, used?: Set<string>): number {
   if (!text?.trim()) throw new Error('Date is missing.');
   const value = text.trim();
   if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/.test(value)) {
-    dateValue(value.slice(0, 10), options);
+    dateValue(value.slice(0, 10), options, used);
     const timestamp = Date.parse(value);
     if (!Number.isFinite(timestamp)) throw new Error('Invalid timestamp.');
     return timestamp;
@@ -143,6 +143,7 @@ function dateValue(text: string, options: CsvOptions): number {
     year = Number(numeric[3]);
     if (first <= 12 && second <= 12 && first !== second && !options.dateOrder)
       throw new NeedsChoice('dateOrder');
+    if (first <= 12 && second <= 12 && first !== second) used?.add(`date:${options.dateOrder}`);
     const dayFirst = first > 12 || (second <= 12 && options.dateOrder !== 'month-first');
     day = dayFirst ? first : second;
     month = dayFirst ? second : first;
@@ -270,6 +271,8 @@ function* parseChunks(
       workout?: Workout;
       invalid: boolean;
       records: CsvRecord[];
+      /** Choices the file left open and the user answered; they change the parsed values. */
+      chosen: Set<string>;
       blocks: Map<string, WorkoutExercise>;
       name: string;
       date?: number;
@@ -304,6 +307,7 @@ function* parseChunks(
     const group = groups.get(rawKey) ?? {
       invalid: false,
       records: [],
+      chosen: new Set<string>(),
       blocks: new Map<string, WorkoutExercise>(),
       name: adapted.name,
       blockNotes: new Map<WorkoutExercise, string>(),
@@ -317,7 +321,7 @@ function* parseChunks(
       if (row.values.length !== headers.length)
         throw new Error(`Expected ${headers.length} columns, found ${row.values.length}.`);
       field = 'Date';
-      const startedAt = dateValue(adapted.date, options);
+      const startedAt = dateValue(adapted.date, options, group.chosen);
       group.date = startedAt;
       field = 'Exercise';
       if (!adapted.exercise) throw new Error('Exercise name is missing.');
@@ -333,7 +337,7 @@ function* parseChunks(
         duration *= 60;
       field = 'End time';
       const end = adapted.end
-        ? dateValue(adapted.end, options)
+        ? dateValue(adapted.end, options, group.chosen)
         : startedAt + (duration ?? 0) * 1000;
       if (end < startedAt) throw new Error('End time precedes the start.');
       if (!group.workout)
@@ -385,6 +389,7 @@ function* parseChunks(
       let weight = numeric(adapted.weight, field);
       if (weight !== undefined) {
         const unit = canonicalUnit(adapted.weightUnit) || options.weightUnit;
+        if (!adapted.weightUnit && unit) group.chosen.add(`weight:${unit}`);
         if (!unit) throw new NeedsChoice('weightUnit');
         if (unit !== 'kg' && unit !== 'lb') throw new Error('Unsupported weight unit.');
         if (unit === 'lb') weight *= 0.45359237;
@@ -399,6 +404,7 @@ function* parseChunks(
       let distance = numeric(adapted.distance, field);
       if (distance !== undefined && distance !== 0) {
         const unit = canonicalUnit(adapted.distanceUnit) || options.distanceUnit;
+        if (!adapted.distanceUnit && unit) group.chosen.add(`distance:${unit}`);
         if (!unit) throw new NeedsChoice('distanceUnit');
         if (!Object.hasOwn(distanceKilometres, unit))
           throw new Error('Unsupported distance unit.');
@@ -506,7 +512,12 @@ function* parseChunks(
       continue;
     }
     for (const notes of group.pendingNotes.values()) orphanNotes += notes.length;
-    group.workout.importSource!.fingerprint = csvId(JSON.stringify(group.records));
+    // Files that answer every choice themselves keep the plain record hash, as before, so imports saved
+    // earlier still match. Answered choices are appended and may differ between two reads of one file.
+    const recordsHash = csvId(JSON.stringify(group.records));
+    group.workout.importSource!.fingerprint = group.chosen.size
+      ? `${recordsHash}:${csvId([...group.chosen].sort().join())}`
+      : recordsHash;
     for (const exercise of group.workout.exercises)
       exercise.trackingType = inferTracking(exercise.sets, exercise.name);
     draft.workouts.push(group.workout);
