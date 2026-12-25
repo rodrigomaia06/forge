@@ -50,10 +50,9 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
 
   const { heat, ranking } = useMemo(() => {
     const now = new Date();
-    const weeks = Math.ceil(windowDays / 7);
     const balance = breakdown === 'muscle'
-      ? muscleBalanceByMuscle(completedWorkouts, weeks, now, MUSCLES_BY_GROUP.flatMap((s) => s.slugs)).filter((r) => r.sets > 0)
-      : muscleBalance(completedWorkouts, weeks, now);
+      ? muscleBalanceByMuscle(completedWorkouts, windowDays, now, MUSCLES_BY_GROUP.flatMap((s) => s.slugs)).filter((r) => r.sets > 0)
+      : muscleBalance(completedWorkouts, windowDays, now);
     return {
       heat: muscleHeatBySlug(completedWorkouts, windowDays, now),
       ranking: [...balance].sort((a, b) => b.sets - a.sets),

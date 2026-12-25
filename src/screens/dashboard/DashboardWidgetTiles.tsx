@@ -605,17 +605,18 @@ export function DashboardCalendarTile({
   workouts,
   workoutTypes,
   weekStart = 1,
+  now = new Date(),
   onOpen,
 }: {
   workouts: Workout[];
   workoutTypes: WorkoutTypePreference[];
   weekStart?: number;
+  now?: Date;
   onOpen?: () => void;
 }) {
   const { preferences: { units } } = useSettings();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
-  const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
   const todayDate = now.getDate();

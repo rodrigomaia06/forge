@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { muscleGroupOf, muscleBalance, measurementSeries, restStats, streakStats, volumeSeries } from '../../src/domain/dashboard/widgetMetrics';
-import { trainingTimeThisWeek, weekStrip } from '../../src/screens/dashboard/dashboardSummary';
+import { consistency, muscleGroupOf, muscleBalance, muscleHeatBySlug, measurementSeries, restStats, streakStats, volumeSeries } from '../../src/domain/dashboard/widgetMetrics';
+import { msUntilNextMidnight, trainingTimeThisWeek, weekStrip } from '../../src/screens/dashboard/dashboardSummary';
 import type { Workout } from '../../src/types';
 
 test('maps muscle labels and slugs to display groups', () => {
@@ -42,7 +42,7 @@ test('muscle balance counts working sets per group and excludes warm-ups', () =>
     { ...chest.sets[0], id: 'legacy-warm', tag: 'warm-up' },
   );
   workouts[0].exercises.push({ ...chest, id: 'off-session', offSession: true });
-  const balance = muscleBalance(workouts, 4, NOW);
+  const balance = muscleBalance(workouts, 28, NOW);
   const byGroup = Object.fromEntries(balance.map((b) => [b.group, b.sets]));
   expect(byGroup.Chest).toBe(1); // one working set (warm-up excluded)
   expect(byGroup.Back).toBe(1);
@@ -52,7 +52,7 @@ test('muscle balance counts working sets per group and excludes warm-ups', () =>
 
 test('muscle balance respects the window', () => {
   const workouts = [workout(60, 'Strength', ['Chest'])]; // 60 days ago
-  const balance = muscleBalance(workouts, 4, NOW); // 4-week window
+  const balance = muscleBalance(workouts, 28, NOW); // 4-week window
   expect(balance.every((b) => b.sets === 0)).toBe(true);
 });
 
@@ -162,4 +162,24 @@ test('volume series is empty when nothing falls in the window', () => {
   expect(series.totalKg).toBe(0);
   expect(series.currentKg).toBe(0);
   expect(series.deltaPct).toBeNull();
+});
+
+test('muscle ranking and heat cover the same exact day window', () => {
+  const workouts = [workout(33, 'Strength', ['Chest'])];
+  const ranked = muscleBalance(workouts, 30, NOW).find((r) => r.label === 'Chest')?.sets ?? 0;
+  expect(ranked).toBe(0);
+  expect(muscleHeatBySlug(workouts, 30, NOW).chest ?? 0).toBe(0);
+  const inside = [workout(29, 'Strength', ['Chest'])];
+  expect(muscleBalance(inside, 30, NOW).find((r) => r.label === 'Chest')?.sets).toBe(1);
+});
+
+test('consistency load counts completed working sets only', () => {
+  const w = workout(0, 'Strength', ['Chest']); // one working set + one warm-up
+  w.exercises[0].sets.push({ ...w.exercises[0].sets[1], id: 'w2' }, { ...w.exercises[0].sets[1], id: 'w3' });
+  expect(Math.max(...consistency([w], 1, NOW).cells)).toBe(1);
+});
+
+test('msUntilNextMidnight measures to the next local midnight', () => {
+  expect(msUntilNextMidnight(new Date(2026, 0, 15, 23, 0, 0))).toBe(3600_000);
+  expect(msUntilNextMidnight(new Date(2026, 0, 15, 0, 0, 0))).toBe(24 * 3600_000);
 });

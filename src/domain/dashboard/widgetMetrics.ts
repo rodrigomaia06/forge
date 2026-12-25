@@ -3,7 +3,7 @@ import type { Workout, WorkoutExercise } from '../../types';
 import type { WeekStartsOn } from '../../types';
 import { exerciseCatalogById } from '../../data/exerciseCatalog';
 import { addCalendarDays as addDays, calendarDateKey, startOfWeek } from '../workouts/calendarDate';
-import { computeWorkoutVolume, isCompletedSet, isCompletedWorkingSet } from '../workouts/recordedSets';
+import { computeWorkoutVolume, isCompletedWorkingSet } from '../workouts/recordedSets';
 
 function completedAt(workout: Workout): number {
   return workout.completedAt ?? workout.startedAt;
@@ -72,13 +72,13 @@ function exercisePrimarySlug(exercise: WorkoutExercise): string | null {
   return label ? normaliseMuscle(label) : null;
 }
 
-/** Working sets per muscle group over the trailing `windowWeeks` weeks. */
+/** Working sets per muscle group over the trailing `windowDays` days. */
 export function muscleBalance(
   completedWorkouts: readonly Workout[],
-  windowWeeks: number,
+  windowDays: number,
   now: Date,
 ): MuscleBalanceEntry[] {
-  const since = addDays(now, -windowWeeks * 7).getTime();
+  const since = addDays(now, -windowDays).getTime();
   const counts = new Map<MuscleGroup, number>(MUSCLE_GROUPS.map((g) => [g, 0]));
   for (const workout of completedWorkouts) {
     if (completedAt(workout) < since) continue;
@@ -92,14 +92,14 @@ export function muscleBalance(
   return MUSCLE_GROUPS.map((group) => ({ label: group, group, sets: counts.get(group) ?? 0 }));
 }
 
-/** Working sets for the chosen individual muscles over `windowWeeks` weeks. */
+/** Working sets for the chosen individual muscles over `windowDays` days. */
 export function muscleBalanceByMuscle(
   completedWorkouts: readonly Workout[],
-  windowWeeks: number,
+  windowDays: number,
   now: Date,
   slugs: string[],
 ): MuscleBalanceEntry[] {
-  const since = addDays(now, -windowWeeks * 7).getTime();
+  const since = addDays(now, -windowDays).getTime();
   const wanted = new Set(slugs);
   const counts = new Map<string, number>(slugs.map((s) => [s, 0]));
   for (const workout of completedWorkouts) {
@@ -253,7 +253,7 @@ export interface Consistency {
 function completedSetCount(workout: Workout): number {
   let n = 0;
   for (const exercise of workout.exercises) {
-    for (const set of exercise.sets) if (isCompletedSet(set)) n += 1;
+    for (const set of exercise.sets) if (isCompletedWorkingSet(set)) n += 1;
   }
   return n;
 }
