@@ -22,6 +22,31 @@ interface HeaderEditActionsProps {
   testID?: string;
 }
 
+/** The check pill that replaces the edit/add pill while a header is in edit mode. */
+export function HeaderDonePill({
+  accessibilityLabel,
+  onPress,
+}: {
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const theme = useForgeTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.donePill,
+        { backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surface },
+        pressed && pressedFeedback,
+      ]}
+    >
+      <Icon name="check" size={22} color={theme.ink} weight="bold" />
+    </Pressable>
+  );
+}
+
 /**
  * The morphing edit/add control that lives at a tab header's top-right. Both
  * states share one fixed pill slot and are absolutely stacked, so toggling
@@ -39,12 +64,9 @@ export function HeaderEditActions({
   addRef,
   testID,
 }: HeaderEditActionsProps) {
-  const theme = useForgeTheme();
   const reducedMotion = useForgeReducedMotion();
   const enter = reducedMotion ? undefined : FadeIn.duration(180);
   const exit = reducedMotion ? undefined : FadeOut.duration(140);
-  const isDark = theme.colorScheme === 'dark';
-
   const addAction = (
     <HeaderAction
       accessibilityLabel={addLabel}
@@ -61,22 +83,7 @@ export function HeaderEditActions({
     <View style={styles.morphSlot}>
       {editing ? (
         <Animated.View key="done" entering={enter} exiting={exit} style={StyleSheet.absoluteFill}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={doneLabel}
-            onPress={onToggleEdit}
-            style={({ pressed }) => [
-              styles.donePill,
-              {
-                backgroundColor: isDark ? theme.surfaceMuted : theme.surface,
-                borderColor: theme.border,
-                borderWidth: 0,
-              },
-              pressed && pressedFeedback,
-            ]}
-          >
-            <Icon name="check" size={22} color={theme.ink} weight="bold" />
-          </Pressable>
+          <HeaderDonePill accessibilityLabel={doneLabel} onPress={onToggleEdit} />
         </Animated.View>
       ) : (
         <Animated.View key="group" entering={enter} exiting={exit} style={StyleSheet.absoluteFill}>

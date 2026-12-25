@@ -470,7 +470,12 @@ function HistoryFilterSheet({
                     {index < visibleTypes.length - 1 && !selected ? <View style={[styles.historyFilterDivider, { backgroundColor: theme.divider }]} /> : null}
                   </Pressable>;
                 })}
-                {!visibleTypes.length ? <Text style={styles.historyFilterEmpty}>No matching workout types.</Text> : null}
+                {!visibleTypes.length ? (
+                  <View style={styles.historyFilterEmptyBlock}>
+                    <Text style={styles.historyFilterEmpty}>No matching workout types.</Text>
+                    <Button label="Clear search" variant="ghost" onPress={() => setQuery('')} theme={theme} />
+                  </View>
+                ) : null}
               </View>
             </ScrollView>
           ) : view === 'dates' ? (
@@ -807,6 +812,7 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
   historyFilterChoice: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   historyFilterChoiceSelected: { position: 'absolute', top: 4, bottom: 4, left: 8, right: 8, borderRadius: 14 },
   historyFilterChoiceText: { flex: 1, color: theme.textPrimary, ...typeScale.cardTitle },
+  historyFilterEmptyBlock: { alignItems: 'center' },
   historyFilterEmpty: { padding: 20, color: theme.textSecondary, ...typeScale.supporting },
   historyDateModeRow: { minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   historyMonthCard: { minHeight: 72, paddingHorizontal: 12, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },

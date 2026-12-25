@@ -25,10 +25,9 @@ import {
   ForgeText as Text,
   ForgeTextInput as TextInput,
   HeaderAction,
-  HeaderActionGroup,
+  HeaderEditActions,
   Icon,
   SwipeToDeleteRow,
-  joinedHeaderAction,
   lightHaptic,
   pressedFeedback,
   selectionHaptic,
@@ -44,6 +43,7 @@ import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { TREND_DAY_OPTIONS, trendDayLabel, type TrendDays } from '../../domain/trends';
 import type { DailyMeasurementDefinition, DailyMeasurementEntry, IconName, RootStackParamList } from '../../types';
 import { dateFormatter } from '../../utils/dateFormatters';
+import { EmptyState, MeasurementsArt } from '../../components/EmptyState';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { settingsLayout } from './SettingsRow';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
@@ -96,8 +96,6 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
   const reducedMotion = useForgeReducedMotion();
-  const enter = reducedMotion ? undefined : FadeIn.duration(180);
-  const exit = reducedMotion ? undefined : FadeOut.duration(140);
   const styles = useThemedStyles(createStyles);
   const floatingCtaClearance = useForgeFloatingCtaClearance();
   const { preferences, updatePreferences } = useSettings();
@@ -304,46 +302,14 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         elevated={headerElevated}
         rightAction={
           preferences.dailyMeasurementDefinitions.length ? (
-            // Both states share one fixed pill slot and are absolutely stacked, so
-            // toggling edit crossfades in place instead of resizing — matching the
-            // dashboard's Done pill footprint.
-            <View style={styles.morphSlot}>
-              {editing ? (
-                <Animated.View key="done" entering={enter} exiting={exit} style={StyleSheet.absoluteFill}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Done editing measurements"
-                    onPress={() => { lightHaptic(); setEditing(false); }}
-                    style={({ pressed }) => [styles.donePill, pressed && { opacity: 0.7 }]}
-                  >
-                    <Icon name="check" size={22} color={theme.textPrimary} weight="bold" />
-                  </Pressable>
-                </Animated.View>
-              ) : (
-                <Animated.View key="group" entering={enter} exiting={exit} style={StyleSheet.absoluteFill}>
-                  <HeaderActionGroup>
-                    <HeaderAction
-                      accessibilityLabel="Edit measurements"
-                      icon="note"
-                      iconSize={20}
-                      iconOnly
-                      variant="ghost"
-                      style={joinedHeaderAction}
-                      onPress={() => { lightHaptic(); setEditing(true); }}
-                    />
-                    <HeaderAction
-                      accessibilityLabel={selected ? 'Record measurement' : 'Add measure'}
-                      icon="add"
-                      iconSize={22}
-                      iconOnly
-                      variant="ghost"
-                      style={joinedHeaderAction}
-                      onPress={selected ? openRecord : () => setMetricOpen(true)}
-                    />
-                  </HeaderActionGroup>
-                </Animated.View>
-              )}
-            </View>
+            <HeaderEditActions
+              editing={editing}
+              onToggleEdit={() => { lightHaptic(); setEditing(!editing); }}
+              onAdd={selected ? openRecord : () => setMetricOpen(true)}
+              editLabel="Edit measurements"
+              doneLabel="Done editing measurements"
+              addLabel={selected ? 'Record measurement' : 'Add measure'}
+            />
           ) : (
             <HeaderAction
               accessibilityLabel="Add measure"
@@ -438,12 +404,18 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
             </ScrollView>
           </View>
         ) : (
-          <Button
-            label="Add measure"
-            icon="add"
-            variant="outline"
-            onPress={() => setMetricOpen(true)}
-            style={styles.addMetric}
+          <EmptyState
+            testID="measurements-empty"
+            illustration={<MeasurementsArt />}
+            title="No measurements yet"
+            subtitle="Add a measure such as body weight to start tracking it."
+            action={(
+              <Button
+                label="Add measure"
+                icon="add"
+                onPress={() => setMetricOpen(true)}
+              />
+            )}
           />
         )}
         {selected ? (
@@ -609,7 +581,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         {(close) => (
           <View style={styles.recordSheet}>
             <ForgeBottomSheetHandle />
-            <ForgeSheetHeader titleInset={50} title="Record measurement" onClose={recordSaving ? undefined : close} />
+            <ForgeSheetHeader title="Record value" onClose={recordSaving ? undefined : close} closePosition="left" />
             <ForgeSheetScrollView contentContainerStyle={{ paddingBottom: floatingCtaClearance }} keyboardShouldPersistTaps="handled">
               <ForgeEntityName style={[typeScale.sectionTitle, { color: theme.textPrimary, marginHorizontal: 20, textAlign: 'center' }]}>{selected?.name}</ForgeEntityName>
               <Text style={styles.recordDate}>
@@ -662,7 +634,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         {(close) => (
           <View style={styles.metricSheet}>
             <ForgeBottomSheetHandle />
-            <ForgeSheetHeader title="Add measure" onClose={close} />
+            <ForgeSheetHeader title="Add measure" onClose={close} closePosition="left" />
             <ScrollView
               style={styles.metricFormScroll}
               contentContainerStyle={[styles.metricForm, { paddingBottom: floatingCtaClearance }]}
@@ -670,7 +642,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
             >
-              <Text style={styles.fieldLabel}>NAME</Text>
+              <Text style={styles.fieldLabel}>Name</Text>
               <ForgeCard variant="nested" style={styles.fieldCard}>
                 <TextInput
                   autoFocus
@@ -682,7 +654,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   style={styles.fieldInput}
                 />
               </ForgeCard>
-              <Text style={styles.fieldLabel}>UNIT</Text>
+              <Text style={styles.fieldLabel}>Unit</Text>
               <ForgeCard variant="nested" style={styles.fieldCard}>
                 <TextInput
                   accessibilityLabel="Measure unit"
@@ -693,7 +665,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   style={styles.fieldInput}
                 />
               </ForgeCard>
-              <Text style={styles.fieldLabel}>ICON</Text>
+              <Text style={styles.fieldLabel}>Icon</Text>
               <View style={styles.iconChoices} accessibilityRole="radiogroup" accessibilityLabel="Measure icon">
                 {metricIcons.map((icon) => (
                   <Pressable
@@ -712,7 +684,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   </Pressable>
                 ))}
               </View>
-              <Text style={styles.fieldLabel}>COLOR</Text>
+              <Text style={styles.fieldLabel}>Color</Text>
               <View style={styles.colorChoices} accessibilityRole="radiogroup" accessibilityLabel="Measure color">
                 {metricColorChoices.map((choice) => (
                   <Pressable
@@ -807,7 +779,6 @@ function MeasurementRecordRow({
 }
 
 const createStyles = (theme: import('../../types').ForgeTheme) => {
-  const isDark = theme.colorScheme === 'dark';
   return StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
@@ -881,7 +852,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   },
   selectedMetricContent: { gap: 14 },
   recordEmpty: { minHeight: 50, borderRadius: 16 },
-  addMetric: { minHeight: 48, borderStyle: 'dashed', borderColor: theme.border },
   recordSheet: { flexShrink: 1 },
   recordError: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, marginHorizontal: 20, marginTop: 16 },
   recordErrorCopy: { flex: 1, minWidth: 0, gap: 4 },
@@ -894,7 +864,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   valueField: { marginHorizontal: 20, minHeight: 72, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
   valueInput: { flex: 1, minWidth: 0, ...typeScale.metricLarge, color: theme.textPrimary, paddingVertical: 0 },
   valueUnit: { ...typeScale.cardTitle, color: theme.textSecondary },
-  fieldLabel: { ...typeScale.caption, color: theme.textSecondary, letterSpacing: 0.8, marginTop: 14, marginBottom: 7 },
+  fieldLabel: { ...typeScale.caption, color: theme.textSecondary, marginTop: 14, marginBottom: 7 },
   fieldCard: { minHeight: 52, paddingHorizontal: 14, justifyContent: 'center' },
   fieldInput: { ...typeScale.body, color: theme.textPrimary, paddingVertical: 0 },
   iconChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -902,17 +872,5 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   colorChoices: { flexDirection: 'row', gap: 10 },
   colorChoice: { width: 44, height: 44, borderRadius: 13, borderWidth: 1, borderColor: theme.border, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface },
   colorSwatch: { width: 20, height: 20, borderRadius: 10 },
-  morphSlot: { width: 90, height: 44 },
-  donePill: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundColor: isDark ? theme.surfaceMuted : theme.surfaceElevated,
-    borderColor: theme.border,
-    borderWidth: 0,
-  },
 });
 };

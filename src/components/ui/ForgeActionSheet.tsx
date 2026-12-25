@@ -56,7 +56,6 @@ interface ForgeActionSheetProps {
   backdropIntensity?: 'default' | 'strong';
   actions: readonly ForgeActionSheetAction[];
   sections?: readonly ForgeActionSheetSection[];
-  sectionPresentation?: 'grouped' | 'flat';
   testID?: string;
   initialOffset?: number;
   closeDistance?: number;
@@ -94,7 +93,6 @@ export function ForgeActionSheet({
   backdropIntensity,
   actions,
   sections,
-  sectionPresentation = 'grouped',
   testID,
   initialOffset,
   closeDistance,
@@ -105,8 +103,8 @@ export function ForgeActionSheet({
   animateContentLayout,
 }: ForgeActionSheetProps) {
   const theme = useForgeTheme();
-  const grouped = sections && sectionPresentation === 'grouped';
-  const neutralActions = [...actions, ...(!grouped ? sections?.flatMap(section => section.actions) ?? [] : [])]
+  const grouped = sections;
+  const neutralActions = actions
     .filter((action) => (action.tone ?? 'neutral') === 'neutral');
   const destructiveActions = [...actions, ...(sections?.flatMap((section) => section.actions) ?? [])]
     .filter((action) => action.tone === 'destructive');

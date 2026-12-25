@@ -43,6 +43,9 @@ Durable design guardrails, not a complete design specification. Values live in `
   legends, and the type editor/colour selector. Never text, buttons, headers, navigation, checks,
   switches, metrics or large backgrounds. Resolve them through the shared workout-type presentation
   helper so custom colours and built-in fallbacks agree.
+- Dashboard data colours (heatmap intensity, streak, volume and similar metric hues) are an accepted
+  data-visualisation exception to "no accent": they encode values, so they stay. Text and icons on
+  them still use theme tokens, never raw `#FFFFFF`.
 
 ## Cards
 
@@ -95,7 +98,7 @@ Durable design guardrails, not a complete design specification. Values live in `
   Left/Right, Info/Progress/History) use `ForgeSegmentedSwitch` with `showLabels`: `standard` fills
   its row, `compact` hugs its labels in card headers with the 15 pt control label and 44 pt
   targets. Never hand-build segment rows; described choices keep the connected list and
-  multi-select keeps chips or checkboxes. In Light the track is a distinct neutral with
+  multi-select keeps chips or the shared check. In Light the track is a distinct neutral with
   primary-colour unselected text. The Appearance switch may use a shorter track with 44 pt targets.
 - Dropdowns use `ForgeDropdown`, sized to their options and checkmark within the viewport, with a
   compact appearance in one panel: inset rounded rows, a quiet tonal selected fill, primary text,
@@ -137,7 +140,12 @@ Durable design guardrails, not a complete design specification. Values live in `
 - Backgrounds exposed during navigation gestures and transitions follow the active theme, including
   the native root.
 - Dashboard, History and Plans empty states share the illustration frame, top anchoring, title
-  baseline and primary-action size and position; supporting copy may grow.
+  baseline and primary-action size and position; supporting copy may grow. Measurements and a live
+  workout with no exercises use the same `EmptyState` frame. A search with no results offers a
+  "Clear search" action. A route to a record that no longer exists shows `MissingRecordScreen`
+  (header Back, message, Back action), never a blank screen or bare text.
+- Multi-select rows and select-all headers use the shared `CompletionCheck` (`tone="interactive"`,
+  `partial` for a mixed select-all), never a hand-built box.
 - Primary tabs use the persistent Forge tab bar: a short cross-fade (never push or slide) with one
   selection indicator, retapping the active tab preserves its navigation and scroll, and scroll
   bodies run behind the safe area and dock fade with only the dock's reachability inset reserved.

@@ -162,6 +162,7 @@ test.describe('Settings', () => {
 
     await expect(page.getByTestId('settings-detail-title')).toHaveText('Measurements');
     await expect(page.getByRole('button', { name: 'Record body weight' })).toHaveCount(0);
+    await expect(page.getByTestId('measurements-empty-title')).toHaveText('No measurements yet');
     await page.getByRole('button', { name: 'Add measure', exact: true }).last().click();
     const addClose = page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close Add measure' });
     const addCloseBox = await addClose.boundingBox();
@@ -171,7 +172,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('button', { name: 'Record body weight' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Record measurement' }).click();
-    const recordCloseBox = await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close Record measurement' }).boundingBox();
+    const recordCloseBox = await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close Record value' }).boundingBox();
     expect(addCloseBox).not.toBeNull();
     expect(recordCloseBox).not.toBeNull();
     expect((addCloseBox?.x ?? 0) + (addCloseBox?.width ?? 0)).toBeCloseTo(
@@ -233,6 +234,16 @@ test.describe('Settings', () => {
     const generalSettingsBefore = await scrollTop(generalSettings);
     await scrollListDown(generalSettings);
     await expect.poll(() => scrollTop(generalSettings)).toBeGreaterThan(generalSettingsBefore + 20);
+  });
+
+  test('offers Clear search when no General setting matches', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'General' }).click();
+    await page.getByLabel('Search settings').fill('zzzqq');
+    await expect(page.getByText('No settings match')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear search', exact: true }).last().click();
+    await expect(page.getByText('No settings match')).toHaveCount(0);
   });
 
   test('keeps expanded exercise variations on their opaque card surface in Light', async ({ page }) => {

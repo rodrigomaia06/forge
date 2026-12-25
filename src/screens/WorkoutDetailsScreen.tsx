@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppScreen,
-  Button,
+  MissingRecordScreen,
   ForgeActionSheet,
   ForgeConfirmationDialog,
   ForgeText as Text,
@@ -65,19 +65,14 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
     );
   if (!workout)
     return (
-      <AppScreen backgroundColor={theme.background}>
-        <View style={styles.center}>
-          <Text style={styles.title}>Workout not found</Text>
-          <Button
-            label="Back to History"
-            onPress={() => {
-              selectionHaptic();
-              returnToHistory();
-            }}
-            theme={theme}
-          />
-        </View>
-      </AppScreen>
+      <MissingRecordScreen
+        title="Workout not found"
+        backLabel="History"
+        onBack={() => {
+          selectionHaptic();
+          returnToHistory();
+        }}
+      />
     );
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
@@ -207,6 +202,5 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     content: { padding: 16, paddingBottom: 32, gap: 12 },
     exerciseList: { gap: 10 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-    title: { color: theme.ink, ...typeScale.sectionTitle },
     muted: { color: theme.slate, ...typeScale.label },
   });

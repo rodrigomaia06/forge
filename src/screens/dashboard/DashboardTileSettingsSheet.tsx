@@ -1,4 +1,5 @@
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
+import { CompletionCheck } from '../activeWorkout/CompletionCheck';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -259,11 +260,7 @@ export function DashboardTileSettingsSheet({
                       >
                         <View style={[styles.cardDot, { backgroundColor: groupColor }]} />
                         <Text style={[styles.cardTitle, { flex: 1 }]}>{section.group}</Text>
-                        <View style={[styles.soloCheck, selected ? { backgroundColor: groupColor, borderColor: groupColor } : { borderColor: theme.border }]}>
-                          {selected ? (
-                          <Icon name="check" size={13} color="#FFFFFF" weight="bold" />
-                        ) : null}
-                        </View>
+                        <CompletionCheck selected={selected} tone="interactive" />
                       </Pressable>
                   </ForgeCard>
                     );
@@ -294,7 +291,7 @@ export function DashboardTileSettingsSheet({
                                 pressed && pressedFeedback,
                               ]}
                             >
-                              <Text style={[styles.chipText, { color: selected ? '#FFFFFF' : theme.slate }]}>{MUSCLE_LABELS[slug] ?? slug}</Text>
+                              <Text style={[styles.chipText, { color: selected ? theme.selectedText : theme.slate }]}>{MUSCLE_LABELS[slug] ?? slug}</Text>
                             </Pressable>
                           );
                         })}
@@ -341,7 +338,6 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   bodyScroll: { flexShrink: 1 },
   body: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, gap: 12 },
   soloCard: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  soloCheck: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12,
       minHeight: 44, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

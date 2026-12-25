@@ -49,7 +49,7 @@ function weekStartDate(date: Date, weekStart: number): Date {
   return d;
 }
 
-export function CalendarScreen({ navigation }: Props) {
+export function CalendarScreen({ navigation, route }: Props) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useForgeReducedMotion();
@@ -165,6 +165,7 @@ export function CalendarScreen({ navigation }: Props) {
         <SettingsDetailHeader
           title="Calendar"
           navigation={navigation}
+          backAccessibilityLabel={route.params?.from === 'Dashboard' ? 'Back to Dashboard' : undefined}
           elevated={elevated}
           rightAction={
             <View collapsable={false}>
@@ -359,13 +360,13 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   monthTitleWrap: { alignSelf: 'flex-start', position: 'relative', marginTop: 12, marginBottom: 24 },
   monthTitle: { ...typeScale.sectionTitle, color: theme.textPrimary },
   monthWeekHead: { flexDirection: 'row', marginBottom: 4 },
-  monthWeekHeadText: { flex: 1, textAlign: 'center', color: theme.muted, fontSize: 11, lineHeight: 14 },
+  monthWeekHeadText: { flex: 1, textAlign: 'center', color: theme.muted, ...typeScale.caption },
   weekRow: { flexDirection: 'row' },
   dayCell: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' },
   dayCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   dayFeedback: centeredPressFeedback(36, 18),
-  dayNum: { fontSize: 15, lineHeight: 18, color: theme.textPrimary, fontVariant: ['tabular-nums'] },
-  dayNumOn: { color: '#FFFFFF', fontWeight: '700' },
+  dayNum: { ...typeScale.supporting, color: theme.textPrimary, fontVariant: ['tabular-nums'] },
+  dayNumOn: { color: theme.selectedText, fontWeight: '700' },
   // Split-circle overlay: equal-width type-colour segments, each carrying the circle's
   // own clip (iOS doesn't reliably clip abs-positioned children to the parent radius).
   daySegments: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row', borderRadius: 18, overflow: 'hidden' },

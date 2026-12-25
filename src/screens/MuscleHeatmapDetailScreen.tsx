@@ -1,12 +1,11 @@
 import { ForgeEntityName, ForgeSegmentedSwitch } from '../components/ui';
-import { ForgePressable as Pressable } from '../components/ui/ForgePressable';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { AppScreen, ForgeCard, ForgeText as Text, HeaderAction, Icon, selectionHaptic } from '../components/ui';
+import { AppScreen, ForgeCard, ForgeText as Text, HeaderAction, HeaderDonePill, selectionHaptic } from '../components/ui';
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { MuscleMap, muscleHeatColors } from '../components/anatomy/MuscleMap';
 import { HEATMAP_ACCENT, MUSCLE_GROUP_COLORS } from './dashboard/DashboardWidgetTiles';
@@ -24,7 +23,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MuscleHeatmapDetail'>;
 
 const WINDOWS = TREND_DAY_OPTIONS;
 
-export function MuscleHeatmapDetailScreen({ navigation }: Props) {
+export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const { bottom: bottomInset } = useSafeAreaInsets();
@@ -72,17 +71,13 @@ export function MuscleHeatmapDetailScreen({ navigation }: Props) {
         <SettingsDetailHeader
           title="Muscle heatmap"
           navigation={navigation}
+          backAccessibilityLabel={route.params?.from === 'Dashboard' ? 'Back to Dashboard' : undefined}
           elevated={elevated}
           rightAction={
             editing ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Done editing"
-                onPress={() => toggleEditing(false)}
-                style={({ pressed }) => [styles.donePill, pressed && { opacity: 0.7 }]}
-              >
-                <Icon name="check" size={22} color={theme.textPrimary} weight="bold" />
-              </Pressable>
+              <View style={styles.doneSlot}>
+                <HeaderDonePill accessibilityLabel="Done editing" onPress={() => toggleEditing(false)} />
+              </View>
             ) : (
               // A lone action is a standard frosted circle, so its tint is the
               // centred circle rather than a joined segment filling the pill.
@@ -188,21 +183,11 @@ export function MuscleHeatmapDetailScreen({ navigation }: Props) {
 }
 
 const createStyles = (theme: ForgeTheme) => {
-  const isDark = theme.colorScheme === 'dark';
   return StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
-  donePill: {
-    height: 40,
-    paddingHorizontal: 22,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: isDark ? theme.surfaceMuted : theme.surfaceElevated,
-    borderColor: theme.border,
-    borderWidth: 0,
-  },
+  doneSlot: { width: 90, height: 44 },
   figuresCard: { padding: 16, gap: 12 },
   figures: { flexDirection: 'row', gap: 8 },
   figureCol: { flex: 1, alignItems: 'center', gap: 4 },

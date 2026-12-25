@@ -69,8 +69,8 @@ for (const appearance of ['light', 'dark']) {
     for (const name of ['View note', 'Previous sessions', 'Exercise info']) {
       await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
     }
-    await expect(page.getByTestId('action-section-Log & setup')).toHaveCount(0);
-    await expect(page.getByTestId('action-section-Explore')).toHaveCount(0);
+    await expect(page.getByTestId('action-section-Log & setup')).toHaveCount(1);
+    await expect(page.getByTestId('action-section-Explore')).toHaveCount(1);
     for (const name of ['Tracking', 'Add note', 'Warm-up sets', 'Replace exercise', 'Remove Barbell Bench Press']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
     }

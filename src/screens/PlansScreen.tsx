@@ -43,7 +43,7 @@ import {
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { scaleUI } from '../theme/scale';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import { spacing, typography, typeScale } from '../theme/tokens';
+import { spacing, typeScale } from '../theme/tokens';
 import { useForgeReducedMotion } from '../theme/motion';
 import { usePlans } from '../state/PlansContext';
 import { useSettings } from '../state/SettingsContext';
@@ -621,7 +621,7 @@ function MoveDestinations({
         onClose={onClose}
         leading={<ForgeBackButton accessibilityLabel="Back to routine options" onPress={onBack} />}
       />
-      <View style={styles.moveList}>
+      <ForgeCard variant="nested" style={styles.moveList}>
         {destinations.map((destination, index) => (
           <Pressable
             key={destination.key}
@@ -635,7 +635,7 @@ function MoveDestinations({
             <Icon name="chevron-forward" size={18} color={theme.slate} />
           </Pressable>
         ))}
-      </View>
+      </ForgeCard>
     </>
   );
 }
@@ -1096,9 +1096,9 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     editDescriptionInput: { minHeight: 60, paddingVertical: 8, color: theme.ink, ...typeScale.body },
     // A confident card header: bolder and a step larger than the routine rows it
     // owns and the section label above it, so the plan reads as their parent.
-    planName: { flexShrink: 1, fontFamily: typography.bold, fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -0.3, color: theme.ink },
+    planName: { flexShrink: 1, ...typeScale.sectionTitle, color: theme.ink },
     planCount: { ...typeScale.caption, color: theme.muted },
-    moveList: { marginHorizontal: 20, marginTop: 4, overflow: 'hidden', borderWidth: 1, borderColor: theme.border, borderRadius: 16, backgroundColor: theme.surface },
+    moveList: { marginHorizontal: 20, marginTop: 4, overflow: 'hidden' },
     moveRow: { minHeight: 56, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
     moveIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceMuted },
     moveLabel: { flex: 1, minWidth: 0, ...typeScale.controlLabel, color: theme.ink },

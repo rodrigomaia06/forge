@@ -51,6 +51,7 @@ import { createActiveWorkoutStyles } from './activeWorkout/activeWorkoutStyles';
 import { useFocusedSetKeyboardLift } from './activeWorkout/useFocusedSetKeyboardLift';
 import { calendarDateKey } from '../domain/workouts/calendarDate';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
+import { EmptyState, WorkoutArt } from '../components/EmptyState';
 import { withPreviousRefreshed } from '../domain/workouts/nextSessionTargets';
 import { duplicateWorkoutSet, hasWorkToPreserve, recordRestTimerSample, replaceWorkoutExercise } from '../state/workoutMutations';
 import { useSynchronizedNow } from '../domain/rest/synchronizedClock';
@@ -901,15 +902,35 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
           ) : null
         }
         ListFooterComponent={
-          <Button
-            accessibilityLabel="Add exercise"
-            label="Add exercise"
-            icon="add"
-            iconSize={17}
-            variant="outline"
-            onPress={onOpenAddExercise}
-            style={styles.addExercise}
-          />
+          workout.exercises.length ? (
+            <Button
+              accessibilityLabel="Add exercise"
+              label="Add exercise"
+              icon="add"
+              iconSize={17}
+              variant="outline"
+              onPress={onOpenAddExercise}
+              style={styles.addExercise}
+            />
+          ) : (
+            <EmptyState
+              testID="live-workout-empty"
+              illustration={<WorkoutArt />}
+              title="No exercises yet"
+              subtitle="Add an exercise to start logging sets."
+              action={(
+                <Button
+                  accessibilityLabel="Add exercise"
+                  label="Add exercise"
+                  icon="add"
+                  iconSize={17}
+                  variant="outline"
+                  onPress={onOpenAddExercise}
+                  style={styles.addExercise}
+                />
+              )}
+            />
+          )
         }
       />
       {optionsSelection && optionsExercise ? (
