@@ -1,9 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { ForgeCard, ForgeText } from '../components/ui';
-import { typeScale } from '../theme/tokens';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useForgeTheme } from '../theme/ThemeProvider';
+import { ForgeConfirmationDialog } from '../components/ui';
 import { loadPlansState, savePlansState } from '../data/plansRepository';
 import type {
   ChildrenProps,
@@ -22,8 +18,6 @@ export function PlansProvider({ children }: ChildrenProps) {
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const theme = useForgeTheme();
-  const insets = useSafeAreaInsets();
   // Mirrors `state` so commit can compute the next state outside a setState updater.
   const stateRef = useRef(emptyState);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -365,18 +359,18 @@ export function PlansProvider({ children }: ChildrenProps) {
   return (
     <PlansContext.Provider value={value}>
       {children}
-      {saveError ? (
-        <View style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8 }}>
-          <ForgeCard variant="nested" size="compact" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1, borderColor: theme.textDestructive }}>
-            <ForgeText accessibilityRole="alert" testID="plans-save-error" style={{ ...typeScale.controlLabel, flex: 1, color: theme.textDestructive }}>
-              Plans could not be saved. Your last change was not kept.
-            </ForgeText>
-            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss save error" onPress={() => setSaveError(false)}>
-              <ForgeText style={{ ...typeScale.controlLabel, color: theme.textPrimary }}>Dismiss</ForgeText>
-            </Pressable>
-          </ForgeCard>
-        </View>
-      ) : null}
+      <ForgeConfirmationDialog
+        visible={saveError}
+        title="Plans not saved"
+        message="Forge could not save your last change, so it was undone. Try again."
+        cancelLabel="Done"
+        confirmLabel="Done"
+        confirmTone="neutral"
+        showCancel={false}
+        onCancel={() => setSaveError(false)}
+        onConfirm={() => setSaveError(false)}
+        testID="plans-save-error"
+      />
     </PlansContext.Provider>
   );
 }
