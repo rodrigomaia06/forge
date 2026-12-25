@@ -26,7 +26,7 @@ import { useSettings } from '../../state/SettingsContext';
 import { exerciseCatalog, taxonomyLabel, type ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import {
   canonicalMeasurementText, displayMeasurementText, displayMeasurementUnit,
-  parseDecimalEntry, trackingFieldLabel, trackingFields,
+  parseDecimalEntry,
 } from '../../domain/exercises/tracking';
 import { isCompletedWorkingSet } from '../../domain/workouts/recordedSets';
 import { buildWarmupPlan } from '../../domain/workouts/warmup';
@@ -147,16 +147,6 @@ export function ExerciseInfoSheet({
   const styles = useThemedStyles(createStyles);
   const detail = useMemo(() => catalogueDetail(exercise), [exercise]);
   if (!detail) return null;
-  const fields = [
-    ['Exercise', detail.name],
-    ...(detail.variation ? [['Variation', detail.variation]] : []),
-    ['Category', detail.category],
-    ['Equipment', detail.equipment],
-    ['Movement family', detail.group],
-    ['Tracking', trackingFields[detail.trackingType ?? 'weight-reps'].map((kind) => trackingFieldLabel(detail.trackingType ?? 'weight-reps', kind)).join(' & ')],
-    ['Primary muscle', detail.primaryMuscle],
-    ...(detail.secondaryMuscles?.length ? [['Secondary muscles', detail.secondaryMuscles.join(' & ')]] : []),
-  ];
   return (
     <ForgeBottomSheet visible={visible} onClose={onClose} accessibilityLabel="Close exercise information">
       <ForgeBottomSheetHandle />
