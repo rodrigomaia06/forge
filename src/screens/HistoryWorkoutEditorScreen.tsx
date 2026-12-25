@@ -60,7 +60,7 @@ import { describeImplausibleSetValue, implausibleSetValues, type ImplausibleSetV
 import { useSettings } from '../state/SettingsContext';
 import { usePlans } from '../state/PlansContext';
 import { parseCalendarDate } from '../domain/workouts/calendarDate';
-import { resolveEditedDuration, timingEdited } from '../domain/workouts/editedDuration';
+import { endForTimeOfDay, futureTimingError, moveWorkoutToDate, resolveEditedDuration, timingEdited } from '../domain/workouts/editedDuration';
 import {
   addExerciseToWorkout,
   addSetToWorkout,
@@ -203,6 +203,10 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       Number.isNaN(new Date(completedAt).getTime())
     )) return setError('Choose a valid date and time.');
     const original = isCreating ? null : initialDraftRef.current;
+    const futureError = !isActive && (!original || timingEdited(original, currentDraft))
+      ? futureTimingError(currentDraft.startedAt, completedAt, Date.now())
+      : null;
+    if (futureError) return setError(futureError);
     const durationSeconds = isActive
       ? currentDraft.durationSeconds
       : resolveEditedDuration(original, currentDraft);
@@ -257,17 +261,13 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   const setDate = (next: Date): void =>
     updateDraft((current) => ({
       ...current,
-      startedAt: setDatePart(new Date(current.startedAt), next).getTime(),
-      completedAt: setDatePart(new Date(current.completedAt ?? current.startedAt), next).getTime(),
+      ...moveWorkoutToDate(current.startedAt, current.completedAt ?? current.startedAt, next),
     }));
   const setTime = (kind: 'start' | 'end', next: Date): void =>
     updateDraft((current) => {
-      const currentValue =
-        kind === 'start' ? current.startedAt : (current.completedAt ?? current.startedAt);
-      const updated = setTimePart(new Date(currentValue), next).getTime();
-      return kind === 'start'
-        ? { ...current, startedAt: updated }
-        : { ...current, completedAt: updated };
+      // Only the end picker reads an earlier clock time as the next day (overnight); moving the start keeps the stored end.
+      if (kind === 'end') return { ...current, completedAt: endForTimeOfDay(current.startedAt, next.getTime()) };
+      return { ...current, startedAt: setTimePart(new Date(current.startedAt), next).getTime() };
     });
   const openPicker = (kind: 'date' | 'start' | 'end'): void => {
     lightHaptic();
@@ -289,10 +289,11 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       else setEndTimeChosen(true);
     }
   };
-  const timingInvalid = !isActive && startTimeChosen && endTimeChosen && completedAt.getTime() <= startedAt.getTime()
-    && (isCreating || !initialDraftRef.current || timingEdited(initialDraftRef.current, draft));
-  const saveDisabled = !draft.name.trim() || !draft.type.trim() || (isCreating && (!startTimeChosen || !endTimeChosen || timingInvalid));
-  const validationMessage = error || (timingInvalid ? 'End time must be after the start time.' : null);
+  const timingChanged = isCreating || !initialDraftRef.current || timingEdited(initialDraftRef.current, draft);
+  const timingInvalid = !isActive && startTimeChosen && endTimeChosen && completedAt.getTime() <= startedAt.getTime() && timingChanged;
+  const futureError = !isActive && timingChanged ? futureTimingError(startedAt.getTime(), completedAt.getTime(), Date.now()) : null;
+  const saveDisabled = !draft.name.trim() || !draft.type.trim() || (isCreating && (!startTimeChosen || !endTimeChosen || timingInvalid || Boolean(futureError)));
+  const validationMessage = error || (futureError ?? (timingInvalid ? 'End time must be after the start time.' : null));
   const availableWorkoutTypes = preferences.workoutTypes.filter(
     (type) => !type.hidden || type.name === draft.type,
   );
@@ -1113,11 +1114,6 @@ function dateInput(date: Date): string {
 }
 function timeInput(date: Date): string {
   return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
-}
-function setDatePart(current: Date, date: Date): Date {
-  const next = new Date(current);
-  next.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
-  return next;
 }
 function setTimePart(current: Date, time: Date): Date {
   const next = new Date(current);

@@ -25,3 +25,47 @@ export function resolveEditedDuration(
   if (original && !timingEdited(original, draft)) return draft.durationSeconds;
   return Math.round(((draft.completedAt ?? draft.startedAt) - draft.startedAt) / 1000);
 }
+
+/**
+ * End timestamp for an end time of day chosen against a start: the same day as
+ * the start, or the next day when that would end before the workout began
+ * (an overnight workout). Equal times stay equal, so the editor can reject them.
+ */
+export function endForTimeOfDay(startedAt: number, endTime: number): number {
+  const next = new Date(startedAt);
+  const time = new Date(endTime);
+  next.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), 0);
+  if (next.getTime() < startedAt) next.setDate(next.getDate() + 1);
+  return next.getTime();
+}
+
+/**
+ * Moves a workout to another calendar day. The start takes the new date and the
+ * end keeps its clock time and its day offset from the start, so an overnight
+ * workout stays overnight and the duration is kept.
+ */
+export function moveWorkoutToDate(
+  startedAt: number,
+  completedAt: number,
+  date: Date,
+): { startedAt: number; completedAt: number } {
+  const start = new Date(startedAt);
+  const end = new Date(completedAt);
+  const dayOffset = Math.round(
+    (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+      Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86_400_000,
+  );
+  const nextStart = new Date(start);
+  nextStart.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  const nextEnd = new Date(nextStart);
+  nextEnd.setDate(nextEnd.getDate() + dayOffset);
+  nextEnd.setHours(end.getHours(), end.getMinutes(), end.getSeconds(), 0);
+  return { startedAt: nextStart.getTime(), completedAt: nextEnd.getTime() };
+}
+
+/** Why a recorded interval cannot be saved because it lies after `now`, or null. */
+export function futureTimingError(startedAt: number, completedAt: number, now: number): string | null {
+  if (startedAt > now) return 'Start time cannot be in the future.';
+  if (completedAt > now) return 'End time cannot be in the future.';
+  return null;
+}

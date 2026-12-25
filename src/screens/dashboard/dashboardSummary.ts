@@ -1,4 +1,4 @@
-import { addCalendarDays, calendarDateKey, startOfDay, startOfWeek } from '../../domain/workouts/calendarDate';
+import { addCalendarDays, calendarDateKey, startOfDay, startOfWeek, workoutDayTime } from '../../domain/workouts/calendarDate';
 import { formatMinutesLabel } from '../../domain/workouts/presentation';
 import { computeWorkoutVolume } from '../../domain/workouts/recordedSets';
 import type { Workout, WeekStartsOn } from '../../types';
@@ -6,7 +6,7 @@ import type { Workout, WeekStartsOn } from '../../types';
 export { computeWorkoutVolume, startOfWeek };
 
 function completedAt(workout: Workout): number {
-  return workout.completedAt ?? workout.startedAt;
+  return workoutDayTime(workout);
 }
 
 export interface WeekStripDay {

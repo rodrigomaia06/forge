@@ -14,7 +14,7 @@ import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { typeScale } from '../theme/tokens';
-import { calendarDateKey } from '../domain/workouts/calendarDate';
+import { calendarDateKey, workoutDayTime } from '../domain/workouts/calendarDate';
 import { getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import type { ForgeTheme, RootStackParamList, Workout } from '../types';
 
@@ -29,7 +29,7 @@ const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const VIEW_LABEL: Record<CalendarView, string> = { month: 'Month', year: 'Year' };
 
 function dayKeyOf(workout: Workout): string {
-  return calendarDateKey(new Date(workout.completedAt ?? workout.startedAt));
+  return calendarDateKey(new Date(workoutDayTime(workout)));
 }
 function monthWeeks(year: number, month: number, weekStart: number): (Date | null)[][] {
   const firstWeekday = (new Date(year, month, 1).getDay() - weekStart + 7) % 7;
@@ -106,13 +106,13 @@ export function CalendarScreen({ navigation, route }: Props) {
       if (list) list.push(workout);
       else map.set(key, [workout]);
     }
-    for (const list of map.values()) list.sort((a, b) => (b.completedAt ?? b.startedAt) - (a.completedAt ?? a.startedAt));
+    for (const list of map.values()) list.sort((a, b) => workoutDayTime(b) - workoutDayTime(a));
     return map;
   }, [completedWorkouts]);
 
   const earliest = useMemo(() => {
     let min = Infinity;
-    for (const w of completedWorkouts) min = Math.min(min, w.completedAt ?? w.startedAt);
+    for (const w of completedWorkouts) min = Math.min(min, workoutDayTime(w));
     return Number.isFinite(min) ? new Date(min) : null;
   }, [completedWorkouts]);
 
