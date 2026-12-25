@@ -5,7 +5,7 @@ import { centeredPressFeedback, ForgePressable as Pressable } from '../component
 import { ForgeSheetScrollView } from '../components/ui/ForgeSheetScrollView';
 import { makeWorkoutId } from '../state/workoutMutations';
 import { withPreviousForAppended } from '../domain/workouts/nextSessionTargets';
-import { changeExerciseTracking } from '../domain/exercises/trackingChanges';
+import { applyLiveTrackingChange, changeExerciseTracking } from '../domain/exercises/trackingChanges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -307,14 +307,29 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         key={exercise.id}
         exercise={exercise}
         index={index}
-        onTrackingChange={(_, mode) =>
+        resolveTrackingSelection={isActive}
+        onTrackingChange={(_, mode, confirmed = false) => {
+          if (isActive) {
+            // The active workout is retyped in place with the live discard confirmation.
+            const ids = Array.from({ length: 3 }, () => makeWorkoutId('tracking'));
+            const { workout, result } = applyLiveTrackingChange(
+              draftRef.current,
+              exercise.id,
+              mode,
+              confirmed,
+              ids,
+              completedWorkouts,
+            );
+            if (result.status === 'applied' && workout) updateDraft(() => workout);
+            return Promise.resolve(result);
+          }
           updateDraft((current) => ({
             ...current,
             exercises: changeExerciseTracking(current.exercises, exercise.id, mode, () =>
               makeWorkoutId('tracking'),
             ),
-          }))
-        }
+          }));
+        }}
         addSet={(exerciseId) =>
           updateDraft((current) => addSetToWorkout(current, exerciseId) as Workout)
         }

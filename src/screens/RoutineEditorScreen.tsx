@@ -2,7 +2,7 @@ import { moveListItem, reorderAccessibility } from '../components/ui/forgeReorde
 import { useForgeDetailHeading } from '../components/ui';
 import { scaleUI } from '../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from '../components/ui/ForgePressable';
-import { changeExerciseTracking } from '../domain/exercises/trackingChanges';
+import { changeExerciseTracking, losesTrackingData, type TrackingChangeResult } from '../domain/exercises/trackingChanges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useMemo, useState } from 'react';
 import {
@@ -395,10 +395,18 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
         index={index}
         testID={`routine-exercise-${exerciseId}`}
         exercise={withDisplayPrevious(asWorkoutExercise(exercise, completedRoutineSetIds, exerciseId), editingPrevious?.[index])}
-        onTrackingChange={(_, mode) => change((current) => ({
-          ...current,
-          exercises: changeExerciseTracking(current.exercises.map((item, index) => asWorkoutExercise(item, [], `routine-exercise-${index}`)), exerciseId, mode, () => makeWorkoutId('routine-tracking')),
-        }))}
+        onTrackingChange={(_, mode, confirmed = false): Promise<TrackingChangeResult> => {
+          // Completion ticks here are display-only, so judge the stored sets; ask before clearing data.
+          const block = asWorkoutExercise(exercise, [], exerciseId);
+          if (!confirmed && losesTrackingData(block, mode))
+            return Promise.resolve({ status: 'confirmation', exercise: block });
+          const [changed] = changeExerciseTracking([block], exerciseId, mode, () => makeWorkoutId('routine-tracking'));
+          change((current) => ({
+            ...current,
+            exercises: current.exercises.map((item, itemIndex) => itemIndex === index ? changed : item),
+          }));
+          return Promise.resolve({ status: 'applied', blockId: exerciseId, mode });
+        }}
         addSet={() => addRoutineSet(index, change)}
         removeSet={(_, setId) => removeRoutineSet(index, setId, change)}
         removeExercise={() =>
