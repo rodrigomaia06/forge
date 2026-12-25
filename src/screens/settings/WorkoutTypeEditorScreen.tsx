@@ -437,6 +437,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
           }
           cancelLabel="Cancel"
           confirmLabel={mustHide ? 'Hide type' : 'Delete type'}
+          confirmTone={mustHide ? 'neutral' : 'destructive'}
           onCancel={() => setRemovalConfirmationOpen(false)}
           onConfirm={() => {
             setRemovalConfirmationOpen(false);

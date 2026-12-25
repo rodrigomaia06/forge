@@ -256,7 +256,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
       <ForgeConfirmationDialog
         visible={confirmDelete}
         title="Delete exercise?"
-        message="Existing workouts and routines keep their recorded exercise."
+        message={`${exercise.name}\n\nExisting workouts and routines keep their recorded exercise.`}
         cancelLabel="Cancel"
         confirmLabel="Delete exercise"
         onCancel={() => setConfirmDelete(false)}

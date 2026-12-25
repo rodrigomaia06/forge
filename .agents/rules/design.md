@@ -32,6 +32,10 @@ Durable design guardrails, not a complete design specification. Values live in `
   line that keeps the user's edits; a dialog is for start/finish and background saves. Leaving an
   editor or form sheet with unsaved edits asks Keep editing / Discard changes; delete dialogs name
   the item on its own line and confirm with verb plus noun ("Delete routine").
+- Swipe-delete of a single row (History workout, live-workout exercise, measurement entry) is
+  immediate with no Undo; the row's menu may confirm. A delete that removes or detaches more than one
+  record (a custom exercise logged in workouts) confirms first, from the swipe too. A reversible Hide
+  confirms in the neutral tone, never red.
 - The single treatment for a form's final confirmation (header Save, in-form Save, sheet confirm)
   is the success outline with a checkmark when enabled and neutral when disabled; never substitute
   a neutral or primary-filled Save.

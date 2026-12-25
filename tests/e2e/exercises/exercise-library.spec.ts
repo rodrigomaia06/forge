@@ -454,6 +454,33 @@ test.describe('Exercise library', () => {
     await expect(page.getByRole('button', { name: 'Delete Swipe Delete Exercise' })).toHaveCount(1);
   });
 
+  test('swipe-delete is immediate unless the custom exercise is logged in a workout', async ({ page }) => {
+    const item = (id: string, name: string) => ({
+      id, name, group: name, equipment: 'Barbell', category: 'Strength', primaryMuscle: 'Chest',
+      secondaryMuscles: [], aliases: [], workoutTypeIds: [],
+    });
+    await page.goto('/');
+    await page.evaluate((exercises) => {
+      localStorage.setItem('@forge/custom-exercises', JSON.stringify(exercises));
+      localStorage.setItem('@forge/completed-workouts', JSON.stringify([{
+        id: 'w1', name: 'Lift', type: 'Strength', startedAt: 1, completedAt: 2, durationSeconds: 1,
+        exercises: [{ id: 'w1-e', exerciseId: 'custom-used', name: 'Used Move', sets: [] }],
+      }]));
+    }, [item('custom-used', 'Used Move'), item('custom-free', 'Free Move')]);
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Exercises' }).click();
+    await page.getByRole('button', { name: /^Custom exercises/ }).click();
+
+    await page.getByRole('button', { name: 'Delete Free Move' }).dispatchEvent('click');
+    await expect(page.getByRole('button', { name: 'Open Free Move' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Delete Used Move' }).dispatchEvent('click');
+    await expect(page.getByText('Delete exercise?')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Open Used Move' })).toBeVisible();
+  });
+
   test('edits custom exercise sections and muscle targets', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
