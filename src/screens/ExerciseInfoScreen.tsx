@@ -32,7 +32,7 @@ import { useWorkouts } from '../state/WorkoutContext';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { scaleUI } from '../theme/scale';
 import { typeScale } from '../theme/tokens';
-import { shareItem } from '../utils/shareItem';
+import { useShareItem } from '../utils/useShareItem';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseInfo'>;
@@ -62,6 +62,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
   const [restError, setRestError] = useState(false);
   const [options, setOptions] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { share: shareItem, notice: shareNotice } = useShareItem();
   const { runAfterClose, onClosed } = useAfterSheetClose();
   const rest = fromLibrary && custom ? custom.restSeconds : preferences.exerciseRestSeconds[id];
   const sidesRest = preferences.exerciseUnilateralRestSeconds[id];
@@ -265,6 +266,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
           navigation.goBack();
         }}
       />
+      {shareNotice}
     </AppScreen>
   );
 }

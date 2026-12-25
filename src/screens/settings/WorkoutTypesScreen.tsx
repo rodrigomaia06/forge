@@ -24,7 +24,7 @@ import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { swipeRevealSettle, swipeRevealShouldOpen } from '../../components/ui/swipeReveal';
 import type { RootStackParamList, WorkoutTypePreference } from '../../types';
-import { SettingsDetailHeader } from './SettingsScreenChrome';
+import { SettingsDetailHeader, SettingsSaveError } from './SettingsScreenChrome';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 import { defaultCustomWorkoutTypeColor } from '../../domain/workouts/workoutTypeDefaults';
 import { workoutTypeIcon } from '../../domain/workouts/workoutTypeMetadata';
@@ -41,6 +41,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
   const { plans, standaloneRoutines } = usePlans();
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<{
     type: WorkoutTypePreference;
     hide: boolean;
@@ -104,6 +105,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
           onScroll={(event) => setHeaderElevated(event.nativeEvent.contentOffset.y > 1)}
           scrollEventThrottle={16}
         >
+          <SettingsSaveError visible={saveFailed} />
           {(['builtIn', 'custom'] as const).map((source) =>
             visible.some((type) => type.source === source) ? (
               <TypeList
@@ -153,7 +155,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
             if (!pendingRemoval) return;
             const { type, hide } = pendingRemoval;
             lightHaptic();
-            updatePreferences({
+            void updatePreferences({
               workoutTypes: hide
                 ? preferences.workoutTypes.map((item) =>
                     item.id === type.id
@@ -165,7 +167,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
                       : item,
                   )
                 : preferences.workoutTypes.filter((item) => item.id !== type.id),
-            });
+            }).then((saved) => setSaveFailed(!saved));
             setPendingRemoval(null);
             setRevealedId(null);
           }}

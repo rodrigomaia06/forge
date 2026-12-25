@@ -27,6 +27,11 @@ Durable design guardrails, not a complete design specification. Values live in `
 - Never infer colour from a label: Save, Add, Start, Finish and Done stay neutral, as do Back,
   Close, Cancel, More, Filter, Skip and reversible Hide. Green is for success and the form-completion
   action below, amber for warnings, red for actions that directly delete, remove or discard data.
+- Failures and notices use `ForgeConfirmationDialog`, never a platform alert; single-button notices
+  say Done. A save that fails inside an editor or form is an inline red (`textDestructive`) alert
+  line that keeps the user's edits; a dialog is for start/finish and background saves. Leaving an
+  editor or form sheet with unsaved edits asks Keep editing / Discard changes; delete dialogs name
+  the item on its own line and confirm with verb plus noun ("Delete routine").
 - The single treatment for a form's final confirmation (header Save, in-form Save, sheet confirm)
   is the success outline with a checkmark when enabled and neutral when disabled; never substitute
   a neutral or primary-filled Save.

@@ -38,6 +38,7 @@ import {
   selectionHaptic,
   successHaptic,
   useAfterSheetClose,
+  useSheetDiscardGuard,
 } from '../components/ui';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { scaleUI } from '../theme/scale';
@@ -61,7 +62,7 @@ import { useForgeDockScrollInset } from '../components/DockChrome';
 import { EmptyState, PlansArt } from '../components/EmptyState';
 import { RoutineDragHandle, RoutineReorderGroup } from './plans/RoutineReorderGroup';
 import { useStartWorkoutGuard } from './useStartWorkoutGuard';
-import { shareItem } from '../utils/shareItem';
+import { useShareItem } from '../utils/useShareItem';
 
 type Props = RootTabScreenProps<'Plans'>;
 const ROUTINE_ROW_HEIGHT = 76;
@@ -93,7 +94,10 @@ export function PlansScreen({ navigation, route }: Props) {
   // Present delete/edit follow-ups only after the options sheet has fully closed,
   // so iOS never drops the second Modal.
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
+  const { share: shareItem, notice: shareNotice } = useShareItem();
   const [planEditTarget, setPlanEditTarget] = useState<WorkoutPlan | null>(null);
+  const planEditDirty = useRef(false);
+  const planEditGuard = useSheetDiscardGuard(() => planEditDirty.current, () => setPlanEditTarget(null));
   const [routinePendingDelete, setRoutinePendingDelete] = useState<WorkoutRoutine | null>(null);
   const [planPendingDelete, setPlanPendingDelete] = useState<WorkoutPlan | null>(null);
   // Bumped to slide an open swipe row closed when its delete confirmation is
@@ -534,6 +538,9 @@ export function PlansScreen({ navigation, route }: Props) {
         <ForgeBottomSheet
           visible={planEditTarget !== null}
           onClose={() => setPlanEditTarget(null)}
+          onBeforeClose={planEditGuard.onBeforeClose}
+          onBackRequest={planEditGuard.onBackRequest}
+          overlay={planEditGuard.overlay}
           accessibilityLabel="Close edit plan"
           keyboardAvoiding
         >
@@ -542,8 +549,12 @@ export function PlansScreen({ navigation, route }: Props) {
               <PlanEditSheet
                 key={planEditTarget.id}
                 plan={planEditTarget}
+                dirtyRef={planEditDirty}
                 onClose={close}
-                onSave={(changes) => updatePlan(planEditTarget.id, (current) => ({ ...current, ...changes }))}
+                onSave={(changes) => {
+                  updatePlan(planEditTarget.id, (current) => ({ ...current, ...changes }));
+                  planEditGuard.release();
+                }}
               />
             ) : null
           }
@@ -551,9 +562,9 @@ export function PlansScreen({ navigation, route }: Props) {
         <ForgeConfirmationDialog
           visible={routinePendingDelete !== null}
           title="Delete routine?"
-          message={`"${routinePendingDelete?.name ?? ''}" will be removed. This can't be undone.`}
+          message={`${routinePendingDelete?.name ?? ''}\n\nThis routine will be removed. This cannot be undone.`}
           cancelLabel="Cancel"
-          confirmLabel="Delete"
+          confirmLabel="Delete routine"
           confirmTone="destructive"
           onCancel={() => { setRoutinePendingDelete(null); setSwipeCloseSignal((n) => n + 1); }}
           onConfirm={confirmDeleteRoutine}
@@ -562,15 +573,16 @@ export function PlansScreen({ navigation, route }: Props) {
         <ForgeConfirmationDialog
           visible={planPendingDelete !== null}
           title="Delete plan?"
-          message={`"${planPendingDelete?.name ?? ''}" will be removed. Its routines are kept and moved to Routines.`}
+          message={`${planPendingDelete?.name ?? ''}\n\nThis plan will be removed. Its routines are kept and moved to Routines.`}
           cancelLabel="Cancel"
-          confirmLabel="Delete"
+          confirmLabel="Delete plan"
           confirmTone="destructive"
           onCancel={() => { setPlanPendingDelete(null); setSwipeCloseSignal((n) => n + 1); }}
           onConfirm={confirmDeletePlan}
           testID="plans-delete-plan-confirm"
         />
         {resumeNotice}
+        {shareNotice}
       </View>
     </AppScreen>
   );
@@ -632,10 +644,13 @@ function MoveDestinations({
 /** Lightweight sheet for editing a plan's name and description from the "…" menu. */
 function PlanEditSheet({
   plan,
+  dirtyRef,
   onClose,
   onSave,
 }: {
   plan: WorkoutPlan;
+  /** Read by the parent sheet's discard guard when the sheet is asked to close. */
+  dirtyRef: React.MutableRefObject<boolean>;
   onClose: () => void;
   onSave: (changes: { name: string; description?: string }) => void;
 }) {
@@ -644,6 +659,7 @@ function PlanEditSheet({
   const [name, setName] = useState(plan.name);
   const [description, setDescription] = useState(plan.description ?? '');
   const canSave = name.trim().length > 0;
+  dirtyRef.current = name !== plan.name || description !== (plan.description ?? '');
   const save = (): void => {
     if (!canSave) return;
     onSave({ name: name.trim(), description: description.trim() || undefined });

@@ -3,7 +3,7 @@ import { subscribePersistenceReset } from '../../data/persistenceLifecycle';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React from 'react';
-import { Alert, Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { setPendingImport } from '../../state/pendingImport';
@@ -693,6 +693,8 @@ function Logs() {
   const [filter, setFilter] = React.useState<DiagnosticKind | 'all'>('all');
   const [copied, setCopied] = React.useState<string | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = React.useState(false);
+  const [exportFailed, setExportFailed] = React.useState(false);
+  const [clearOpen, setClearOpen] = React.useState(false);
   const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const refresh = React.useCallback(() => {
     void Promise.all([loadDiagnostics(), databaseStatus()]).then(([next, database]) => {
@@ -716,14 +718,10 @@ function Logs() {
   const exportLogs = (): void => {
     void exportDiagnostics().catch(async () => {
       await recordDiagnostic('operation-failed', 'unavailable');
-      Alert.alert('Could not export logs', 'Local diagnostics are still available on this device.');
+      setExportFailed(true);
       refresh();
     });
   };
-  const clear = (): void => Alert.alert('Clear diagnostic logs?', 'This removes local technical events. Workout names, values, notes and identifiers are never recorded here.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Clear', style: 'destructive', onPress: () => void clearDiagnostics().then(refresh) },
-  ]);
   const visible = filter === 'all' ? entries : entries.filter((entry) => entry.kind === filter);
   const filterLabel = logFilterOptions.find((option) => option.value === filter)?.label ?? 'All events';
   return <View style={styles.stack}>
@@ -764,7 +762,7 @@ function Logs() {
     <SettingsSection>
       <Action title={copied === 'all' ? 'Copied to clipboard' : 'Copy all logs'} icon={copied === 'all' ? 'check' : 'copy'} iconColor={copied === 'all' ? theme.success : undefined} disabled={!entries.length} disclosure={false} divider onPress={copyAll} />
       <Action title="Export logs" icon="database-export" disclosure={false} divider onPress={exportLogs} />
-      <Action title="Clear logs" icon="trash" disclosure={false} destructive onPress={clear} />
+      <Action title="Clear logs" icon="trash" disclosure={false} destructive onPress={() => setClearOpen(true)} />
     </SettingsSection>
     <ForgeSelectionSheet
       visible={filterSheetOpen}
@@ -775,6 +773,28 @@ function Logs() {
       selectedValue={filter}
       onSelect={(value) => setFilter(value)}
       testID="logs-filter-sheet"
+    />
+    <ForgeConfirmationDialog
+      visible={clearOpen}
+      title="Clear diagnostic logs?"
+      message="This removes local technical events. Workout names, values, notes and identifiers are never recorded here."
+      cancelLabel="Cancel"
+      confirmLabel="Clear"
+      onCancel={() => setClearOpen(false)}
+      onConfirm={() => { setClearOpen(false); void clearDiagnostics().then(refresh); }}
+      testID="clear-logs-confirmation"
+    />
+    <ForgeConfirmationDialog
+      visible={exportFailed}
+      title="Could not export logs"
+      message="Local diagnostics are still available on this device."
+      cancelLabel="Done"
+      confirmLabel="Done"
+      confirmTone="neutral"
+      showCancel={false}
+      onCancel={() => setExportFailed(false)}
+      onConfirm={() => setExportFailed(false)}
+      testID="logs-export-notice"
     />
   </View>;
 }

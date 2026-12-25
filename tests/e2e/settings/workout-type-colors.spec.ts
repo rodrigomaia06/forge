@@ -99,10 +99,12 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath('selected-preset-color.png') });
     await page.getByRole('button', { name: 'Apply color #F27D7D', exact: true }).click();
     await expect(page.getByTestId('workout-type-color-picker')).toHaveCount(0);
+    // Edits stay a draft until Save (D9).
+    expect((await stored(page)).color).toBe('#7C8CF8');
+    await page.getByRole('button', { name: 'Save workout type' }).click();
     await expect
       .poll(() => stored(page))
       .toMatchObject({ color: '#F27D7D', colorCustomized: true });
-    await page.getByRole('button', { name: 'Back to Workout types' }).click();
     await expect(page.getByTestId('workout-type-icon-strength').and(page.locator('svg'))).toHaveCSS(
       'stroke',
       'rgb(242, 125, 125)',
@@ -134,6 +136,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Strength workout type', exact: true }).click();
     await page.getByRole('button', { name: 'Workout type color', exact: true }).click();
     await page.getByRole('button', { name: 'Use default workout type color' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
     await expect
       .poll(() => stored(page))
       .toMatchObject({ color: '#7C8CF8', colorCustomized: false });
@@ -221,7 +224,9 @@ for (const appearance of ['light', 'dark'] as const) {
     expect(color).toMatch(/^#[0-9A-F]{6}$/);
     await apply.click();
     await expect(page.getByTestId('workout-type-color-picker')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Save workout type' }).click();
     await expect.poll(() => stored(page)).toMatchObject({ color, colorCustomized: true });
+    await page.getByRole('button', { name: 'Strength workout type', exact: true }).click();
     await page.getByRole('button', { name: 'Workout type color', exact: true }).click();
     await expect(apply).toHaveAttribute('aria-label', `Apply color ${color}`);
     await page.waitForTimeout(550);
@@ -235,14 +240,15 @@ for (const appearance of ['light', 'dark'] as const) {
       .click();
     await expect.poll(() => stored(page)).toMatchObject({ color });
     await page.getByRole('switch', { name: 'Show Strength in workout pickers' }).click();
-    await page.getByRole('button', { name: 'Back to Workout types' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
+    await expect.poll(() => stored(page)).toMatchObject({ hidden: true, color });
     await expect(
       page.getByRole('button', { name: 'Strength workout type', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Strength workout type', exact: true }).click();
     await page.getByRole('switch', { name: 'Show Strength in workout pickers' }).click();
+    await page.getByRole('button', { name: 'Save workout type' }).click();
     await expect.poll(() => stored(page)).toMatchObject({ hidden: false, color });
-    await page.getByRole('button', { name: 'Back to Workout types' }).click();
     await page.getByRole('button', { name: 'Recovery workout type', exact: true }).click();
     await expect(page.getByLabel('Workout type name')).toHaveValue('Recovery');
     await page.screenshot({ path: info.outputPath('custom-type-editor.png') });

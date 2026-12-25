@@ -441,7 +441,7 @@ export function DashboardMeasurementTile({
       ) : (
         <Text style={styles.empty}>No readings yet — log your first below</Text>
       )}
-      {saveError ? <Text accessibilityRole="alert" style={styles.sub}>Measurement not saved. Try again.</Text> : null}
+      {saveError ? <Text accessibilityRole="alert" style={[styles.sub, { color: theme.textDestructive }]}>Measurement not saved. Try again.</Text> : null}
       {editing ? null : (
       <View style={styles.logRow}>
         <View style={[styles.logField, { borderColor: theme.border }]}>

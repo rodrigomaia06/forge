@@ -7,6 +7,7 @@ import {
   AppScreen,
   Button,
   ForgeBackButton,
+  ForgeConfirmationDialog,
   ForgeSegmentedSwitch,
   ForgeText as Text,
   HeaderEdge,
@@ -44,6 +45,7 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
   const [headerElevated, setHeaderElevated] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [shareFailure, setShareFailure] = useState<string | null>(null);
   const cardRef = useRef<View>(null);
   const workout = completedWorkouts.find((item) => item.id === route.params.workoutId);
   // The card keeps its image width; a narrower phone shows it scaled down.
@@ -121,10 +123,24 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
           onPress={() => {
             selectionHaptic();
             setSharing(true);
-            void shareWorkoutImage(cardRef).finally(() => setSharing(false));
+            shareWorkoutImage(cardRef)
+              .catch((error) => setShareFailure((error instanceof Error && error.message) || 'The workout image could not be shared.'))
+              .finally(() => setSharing(false));
           }}
         />
       </ScrollView>
+      <ForgeConfirmationDialog
+        visible={shareFailure !== null}
+        title="Could not share"
+        message={shareFailure ?? ''}
+        cancelLabel="Done"
+        confirmLabel="Done"
+        confirmTone="neutral"
+        showCancel={false}
+        onCancel={() => setShareFailure(null)}
+        onConfirm={() => setShareFailure(null)}
+        testID="share-image-failed-notice"
+      />
     </AppScreen>
   );
 }

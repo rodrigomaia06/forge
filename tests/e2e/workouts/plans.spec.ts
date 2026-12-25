@@ -253,8 +253,12 @@ test.describe('Plans and routines', () => {
     await typeRoutineName(page, 'Upper body updated');
     await expect(page.getByLabel('Routine name')).toHaveValue('Upper body updated');
     await page.getByRole('button', { name: 'Save routine' }).click();
-    // Saving an edited existing routine offers Update / Save as new / Discard; keep editing it.
-    await page.getByRole('button', { name: 'Update routine' }).click();
+    // Saving an edited existing routine opens a centred card: Update / Save as new / Don't save.
+    const saveChoice = page.getByTestId('routine-save-choice-sheet');
+    await expect(saveChoice.getByRole('button', { name: 'Save as new routine' })).toBeVisible();
+    await expect(saveChoice.getByRole('button', { name: "Don't save changes" })).toBeVisible();
+    await expect(saveChoice.getByRole('button', { name: 'Keep editing' })).toBeVisible();
+    await saveChoice.getByRole('button', { name: 'Update routine' }).click();
     await expect(page.getByText('Upper body updated', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Start Upper body updated' }).click();
     await expect(page.getByLabel('Finish workout')).toBeVisible();
@@ -879,6 +883,38 @@ test.describe('Plans and routines', () => {
 
     // The description surfaces on the resting plan card, under the name.
     await expect(page.getByText('Twelve week strength block', { exact: true })).toBeVisible();
+  });
+  test('asks before closing an edited Edit plan sheet', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Plans' }).click();
+    await page.getByRole('button', { name: 'Create workout, routine, or plan' }).click();
+    await page
+      .getByTestId('plans-creation-popover')
+      .getByRole('button', { name: 'New workout plan' })
+      .click();
+    await page.getByRole('button', { name: 'Options for New plan' }).click();
+    await page
+      .getByTestId('plans-plan-options-sheet')
+      .getByRole('button', { name: 'Edit plan' })
+      .click();
+    // Unchanged: closes straight away.
+    await page.getByRole('button', { name: 'Close edit plan' }).last().click();
+    await expect(page.getByLabel('Plan description')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Options for New plan' }).click();
+    await page
+      .getByTestId('plans-plan-options-sheet')
+      .getByRole('button', { name: 'Edit plan' })
+      .click();
+    await page.getByLabel('Plan description').fill('Draft text');
+    await page.getByRole('button', { name: 'Close edit plan' }).last().click();
+    const confirmation = page.getByTestId('discard-sheet-confirmation');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.getByLabel('Plan description')).toHaveValue('Draft text');
+    await page.getByRole('button', { name: 'Close edit plan' }).last().click();
+    await confirmation.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.getByLabel('Plan description')).toHaveCount(0);
   });
   test('autoscrolls a held routine at the list edge and stops on release', async ({ page }, testInfo) => {
     await page.addInitScript(() => {

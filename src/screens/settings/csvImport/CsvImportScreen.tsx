@@ -1055,6 +1055,6 @@ const createStyles = (theme: import('../../../types').ForgeTheme) =>
     copy: { ...typeScale.supporting, color: theme.textSecondary },
     card: { padding: scaleUI(18), gap: scaleUI(12) },
     notes: { marginTop: scaleUI(14) },
-    error: { ...typeScale.supporting, color: theme.textPrimary },
+    error: { ...typeScale.supporting, color: theme.textDestructive },
     loading: { flexDirection: 'row', alignItems: 'center', gap: scaleUI(12) },
   });

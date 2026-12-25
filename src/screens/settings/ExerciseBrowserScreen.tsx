@@ -20,6 +20,7 @@ import {
   AppScreen,
   Button,
   ForgeBottomSheet,
+  useSheetDiscardGuard,
   ForgeBottomSheetDragArea,
   ForgeBottomSheetHandle,
   ForgeBackButton,
@@ -390,6 +391,25 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
     setSaveError(null);
     return true;
   };
+  const closeForm = () => {
+    savingVariation.current = false;
+    setFormParent(undefined);
+    setEditing(null);
+    setFormView('details');
+    setShowOptionalDetails(false);
+  };
+  // D3: an edited form asks before closing; compare against the values it opened with.
+  const formSnapshot = JSON.stringify([name, group, categorySource, equipmentValues, primaryMuscle, exerciseCategory, secondaryMuscles, workoutTypeIds, unilateral]);
+  const formBaseline = useRef<string | null>(null);
+  useEffect(() => {
+    formBaseline.current = formParent === undefined ? null : formSnapshot;
+    // Only when the form opens; later edits must not move the baseline.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formParent, editing]);
+  const discardGuard = useSheetDiscardGuard(
+    () => formBaseline.current !== null && formBaseline.current !== formSnapshot,
+    closeForm,
+  );
   const toggleSecondary = (value: string) => {
     selectionHaptic();
     setSecondaryMuscles((current) =>
@@ -528,14 +548,11 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
         )}
         <ForgeBottomSheet
           visible={formParent !== undefined}
-          onClose={() => {
-            savingVariation.current = false;
-            setFormParent(undefined);
-            setEditing(null);
-            setFormView('details');
-            setShowOptionalDetails(false);
-          }}
+          onClose={closeForm}
+          onBeforeClose={discardGuard.onBeforeClose}
+          overlay={discardGuard.overlay}
           onBackRequest={() => {
+            if (discardGuard.onBackRequest()) return true;
             if (formView === 'details') return false;
             transitionFormView('details');
             return true;
@@ -594,7 +611,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                     tone="success"
                     disabled={!name.trim()}
                     haptic="none"
-                    onPress={() => { if (save()) close(); }}
+                    onPress={() => { if (save()) { discardGuard.release(); close(); } }}
                   />
                 ) : undefined}
               />

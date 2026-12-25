@@ -23,6 +23,7 @@ import DraggableFlatList, {
 
 import {
   AppScreen,
+  Button,
   errorHaptic,
   ForgeActionSheet,
   ForgeAttributeEditorSheet,
@@ -60,7 +61,7 @@ import { effectiveTracking } from '../domain/exercises/tracking';
 import { useSettings } from '../state/SettingsContext';
 import { makeWorkoutId } from '../state/workoutMutations';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
-import { shareItem } from '../utils/shareItem';
+import { useShareItem } from '../utils/useShareItem';
 import type { ExerciseCatalogItem } from '../data/exerciseCatalog';
 import type {
   RootStackParamList,
@@ -128,10 +129,13 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const [addingExercises, setAddingExercises] = useState(false);
   const [replacingExerciseIndex, setReplacingExerciseIndex] = useState<number | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const { share: shareItem, notice: shareNotice } = useShareItem();
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
   const [attributeSheet, setAttributeSheet] = useState<AttributeSheetState>(null);
   const [error, setError] = useState<string | null>(null);
   const [canLeave, setCanLeave] = useState(false);
+  // Guards a double tap: the save handlers are synchronous, so state alone would not stop a second create.
+  const savingRef = React.useRef(false);
   const [revealedExerciseId, setRevealedExerciseId] = useState<string | null>(null);
   const [completedRoutineSetIds, setCompletedRoutineSetIds] = useState<string[]>([]);
   const [reorderingExercises, setReorderingExercises] = useState(false);
@@ -181,8 +185,8 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
       confirmLabel: 'Discard changes',
       onConfirm: () => leave(onDiscard),
     });
-  // Leaving a changed EXISTING routine offers three choices (Update / Save as new /
-  // Discard); a brand-new routine keeps the simple discard confirmation.
+  // Leaving a changed EXISTING routine offers Update / Save as new / Don't save in a
+  // centred card (D7); a brand-new routine keeps the simple discard confirmation.
   const onLeaveAttempt = (onAfter: () => void): void => {
     if (creating) confirmDiscard(onAfter);
     else setSaveChoice({ onAfter });
@@ -274,11 +278,13 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   };
   // Overwrite the existing routine in place.
   const doUpdate = (onAfter: () => void): void => {
+    if (savingRef.current) return;
     if ((route.params.mode === 'edit' || route.params.mode === 'view') && !findRoutine(route.params.routineId)) {
       return setError('This routine is no longer available.');
     }
     const saved = buildSaved();
     if (!saved) return;
+    savingRef.current = true;
     if (saved.planId !== initialDraft.planId) moveRoutine(saved.id, saved.planId);
     updateRoutine(saved.id, () => saved);
     successHaptic();
@@ -287,8 +293,10 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   // Create a separate new routine from the edits, in the same place as the original
   // (same plan or standalone), with a fresh id/name — the original is left untouched.
   const doSaveAsNew = (onAfter: () => void): void => {
+    if (savingRef.current) return;
     const saved = buildSaved();
     if (!saved) return;
+    savingRef.current = true;
     const baseName = saved.name;
     const newName = source && baseName === source.name.trim() ? `${baseName} - copy` : baseName;
     createRoutine({
@@ -307,8 +315,10 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   };
   const save = (): void => {
     if (creating) {
+      if (savingRef.current) return;
       const saved = buildSaved();
       if (!saved) return;
+      savingRef.current = true;
       createRoutine(saved);
       successHaptic();
       leave(() => navigation.goBack());
@@ -323,7 +333,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const confirmDelete = (): void =>
     setConfirmation({
       title: 'Delete routine?',
-      message: 'This cannot be undone.',
+      message: `${draft.name.trim() || 'Untitled routine'}\n\nThis routine will be removed. This cannot be undone.`,
       confirmLabel: 'Delete routine',
       onConfirm: () => leave(() => {
         deleteRoutine(draft.id);
@@ -723,18 +733,44 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           />
         )}
         {!creating && (
-          <ForgeActionSheet
+          <ForgeConfirmationDialog
             visible={saveChoice !== null}
-            onClose={() => setSaveChoice(null)}
-            accessibilityLabel="Close save options"
             title="Save changes?"
+            message="Update this routine, keep it and save a copy, or leave without saving."
+            cancelLabel="Keep editing"
+            confirmLabel="Update routine"
+            confirmTone="success"
             testID="routine-save-choice-sheet"
-            actions={[
-              { label: 'Update routine', icon: 'check', onPress: () => { if (saveChoice) doUpdate(saveChoice.onAfter); } },
-              { label: 'Save as new routine', icon: 'copy', onPress: () => { if (saveChoice) doSaveAsNew(saveChoice.onAfter); } },
-              { label: "Don't save changes", icon: 'trash', tone: 'destructive', onPress: () => { if (saveChoice) leave(saveChoice.onAfter); } },
-            ]}
-          />
+            onCancel={() => setSaveChoice(null)}
+            onConfirm={() => {
+              const choice = saveChoice;
+              setSaveChoice(null);
+              if (choice) doUpdate(choice.onAfter);
+            }}
+          >
+            <View style={styles.saveChoiceActions}>
+              <Button
+                label="Save as new routine"
+                icon="copy"
+                variant="outline"
+                onPress={() => {
+                  const choice = saveChoice;
+                  setSaveChoice(null);
+                  if (choice) doSaveAsNew(choice.onAfter);
+                }}
+              />
+              <Button
+                label="Don't save changes"
+                variant="outline"
+                tone="destructive"
+                onPress={() => {
+                  const choice = saveChoice;
+                  setSaveChoice(null);
+                  if (choice) leave(choice.onAfter);
+                }}
+              />
+            </View>
+          </ForgeConfirmationDialog>
         )}
         {addingExercises && (
           <AddExerciseSheet visible workoutType={draft.type} onClose={() => setAddingExercises(false)} onSubmit={addExercises} />
@@ -770,6 +806,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           }}
         />
       </KeyboardAvoidingView>
+      {shareNotice}
     </AppScreen>
   );
 }
@@ -1062,6 +1099,7 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     },
     addAttributeText: { ...typeScale.controlLabel, color: theme.textPrimary },
     error: { ...typeScale.label, color: theme.textDestructive, paddingHorizontal: 4 },
+    saveChoiceActions: { gap: 10 },
     sectionTitle: { ...typeScale.sectionTitle, color: theme.slate },
     exerciseRow: { paddingBottom: 12 },
     exerciseFooter: { marginTop: 0 },

@@ -27,7 +27,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { RootStackParamList, WorkoutTypePreference } from '../../types';
-import { SettingsDetailHeader } from './SettingsScreenChrome';
+import { SettingsDetailHeader, SettingsSaveError } from './SettingsScreenChrome';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 import {
   workoutTypeColorChoices,
@@ -60,13 +60,17 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
         source: 'custom' as const,
       }
     : null;
-  const [draft, setDraft] = useState<WorkoutTypePreference | null>(initialDraft);
-  const [canLeave, setCanLeave] = useState(false);
   const storedParams = 'workoutTypeId' in route.params ? route.params : null;
   const storedType = storedParams
     ? preferences.workoutTypes.find((item) => item.id === storedParams.workoutTypeId)
     : undefined;
-  const type = creating ? draft : storedType;
+  // New and existing types both edit a local draft; Save writes it (D9).
+  const baseline = creating ? initialDraft : (storedType ?? null);
+  const [draft, setDraft] = useState<WorkoutTypePreference | null>(baseline);
+  const [canLeave, setCanLeave] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const savingRef = useRef(false);
+  const type = draft;
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [headerElevated, setHeaderElevated] = useState(false);
@@ -75,19 +79,21 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
   const pendingDiscardActionRef = useRef<NavigationAction | null>(null);
   const referenced = useMemo(() => {
     if (!type) return false;
+    // Usage is measured against the saved type, not the unsaved draft name.
+    const savedName = (baseline ?? type).name;
     const workouts = [activeWorkout, ...completedWorkouts]
       .filter(Boolean)
-      .some((workout) => workout?.type === type.name);
+      .some((workout) => workout?.type === savedName);
     return (
       workouts ||
       [...standaloneRoutines, ...plans.flatMap((plan) => plan.routines)].some(
-        (routine) => routine.type === type.name,
+        (routine) => routine.type === savedName,
       )
     );
-  }, [activeWorkout, completedWorkouts, plans, standaloneRoutines, type]);
+  }, [activeWorkout, baseline, completedWorkouts, plans, standaloneRoutines, type]);
   const usage = useMemo(
-    () => (type ? workoutTypeUsage(type, completedWorkouts, plans, standaloneRoutines) : null),
-    [type, completedWorkouts, plans, standaloneRoutines],
+    () => (baseline ? workoutTypeUsage(baseline, completedWorkouts, plans, standaloneRoutines) : null),
+    [baseline, completedWorkouts, plans, standaloneRoutines],
   );
 
   const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(type?.name.trim() || 'Workout type');
@@ -104,23 +110,16 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
     );
   const builtIn = type.source === 'builtIn';
   const change = (changes: Partial<WorkoutTypePreference>): void => {
-    if (creating) {
-      setDraft((current) => (current ? { ...current, ...changes } : current));
-      return;
-    }
-    updatePreferences({
-      workoutTypes: preferences.workoutTypes.map((item) =>
-        item.id === type.id
-          ? { ...item, ...changes, hasReferencedData: item.hasReferencedData || referenced }
-          : item,
-      ),
-    });
+    setSaveFailed(false);
+    setDraft((current) => (current ? { ...current, ...changes } : current));
   };
   const draftChanged =
-    creating && draft !== null && initialDraft !== null
-      ? draft.name !== initialDraft.name ||
-        draft.color !== initialDraft.color ||
-        draft.icon !== initialDraft.icon
+    draft !== null && baseline !== null
+      ? draft.name !== baseline.name ||
+        draft.color !== baseline.color ||
+        draft.icon !== baseline.icon ||
+        Boolean(draft.hidden) !== Boolean(baseline.hidden) ||
+        Boolean(draft.colorCustomized) !== Boolean(baseline.colorCustomized)
       : false;
   // Defer the actual navigation until after the guard is lifted, matching the
   // routine and history editors' discard flow.
@@ -137,16 +136,37 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
     navigation.goBack();
   };
 
-  usePreventRemove(creating && draftChanged && !canLeave, ({ data }) => {
+  usePreventRemove(draftChanged && !canLeave, ({ data }) => {
     pendingDiscardActionRef.current = data.action;
     setDiscardConfirmationOpen(true);
   });
-  const saveDraft = (): void => {
-    const name = draft?.name.trim() ?? '';
-    if (!draft || !name) return;
-    updatePreferences({ workoutTypes: [...preferences.workoutTypes, { ...draft, name }] });
+  // Writes the draft (plus overrides) or removes the type, then leaves. A rejected
+  // write keeps the editor open with an inline error and the draft intact.
+  const commit = async (
+    write: (current: { workoutTypes: WorkoutTypePreference[] }) => WorkoutTypePreference[],
+  ): Promise<void> => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    const saved = await updatePreferences((current) => ({ workoutTypes: write(current) }));
+    savingRef.current = false;
+    setSaveFailed(!saved);
+    if (!saved) return;
     successHaptic();
     leave(() => navigation.goBack());
+  };
+  const saveDraft = (overrides: Partial<WorkoutTypePreference> = {}): void => {
+    const name = draft?.name.trim() ?? '';
+    if (!draft || !name) return;
+    const next = { ...draft, ...overrides, name };
+    void commit((current) =>
+      creating
+        ? [...current.workoutTypes, next]
+        : current.workoutTypes.map((item) =>
+            item.id === next.id
+              ? { ...next, hasReferencedData: item.hasReferencedData || referenced }
+              : item,
+          ),
+    );
   };
   const mustHide = type.source === 'builtIn' || type.hasReferencedData || referenced;
   const destructiveLabel = type.hidden ? 'Unhide type' : mustHide ? 'Hide type' : 'Delete type';
@@ -180,7 +200,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
               iconOnly
               variant="outline"
               tone="success"
-              onPress={saveDraft}
+              onPress={() => saveDraft()}
               disabled={!draft?.name.trim()}
               haptic="none"
             />
@@ -193,6 +213,20 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
             navigation={navigation}
             backAccessibilityLabel="Back to Workout types"
             elevated={headerElevated}
+            rightAction={
+              draftChanged ? (
+                <HeaderAction
+                  accessibilityLabel="Save workout type"
+                  icon="check"
+                  iconOnly
+                  variant="outline"
+                  tone="success"
+                  onPress={() => saveDraft()}
+                  disabled={!draft?.name.trim()}
+                  haptic="none"
+                />
+              ) : undefined
+            }
           />
         )}
         <ScrollView
@@ -208,6 +242,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
           scrollEventThrottle={16}
         >
           {contentTitle}
+          <SettingsSaveError visible={saveFailed} />
           <ForgeCard variant="base" style={styles.identityCard}>
             <View testID="workout-type-name-row" style={styles.nameRow}>
               <Icon
@@ -372,10 +407,10 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
         ) : null}
         <ForgeConfirmationDialog
           visible={discardConfirmationOpen}
-          title="Discard new workout type?"
+          title="Discard changes?"
           message="Your unsaved changes will be lost."
           cancelLabel="Keep editing"
-          confirmLabel="Discard type"
+          confirmLabel="Discard changes"
           onCancel={() => {
             pendingDiscardActionRef.current = null;
             setDiscardConfirmationOpen(false);
@@ -406,13 +441,8 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
           onConfirm={() => {
             setRemovalConfirmationOpen(false);
             lightHaptic();
-            if (mustHide) change({ hidden: true });
-            else {
-              updatePreferences({
-                workoutTypes: preferences.workoutTypes.filter((item) => item.id !== type.id),
-              });
-            }
-            navigation.goBack();
+            if (mustHide) saveDraft({ hidden: true });
+            else void commit((current) => current.workoutTypes.filter((item) => item.id !== type.id));
           }}
           testID="workout-type-editor-removal-confirmation"
         />
