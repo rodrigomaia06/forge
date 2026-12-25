@@ -18,7 +18,7 @@ export function formatProgressValue(
     return `${Number((value * (imperial ? 2.2046226218 : 1)).toFixed(1))} ${imperial ? 'lb' : 'kg'}${metric === 'volume' ? ' · reps' : ''}`;
   // Short distances total in m or yd (3 x 25 m is 75 m, not 0.08 km).
   if (metric === 'distance' && shortDistance)
-    return `${displayMeasurementText(String(value), 'distance', units, true)} ${displayMeasurementUnit('distance', units, true)}`;
+    return `${displayMeasurementText(String(value), 'distance', units, true, true)} ${displayMeasurementUnit('distance', units, true)}`;
   if (metric === 'distance')
     return `${Number((value * (imperial ? 0.6213711922 : 1)).toFixed(2))} ${imperial ? 'mi' : 'km'}`;
   if (metric === 'pace')
