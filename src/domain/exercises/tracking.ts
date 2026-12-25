@@ -80,7 +80,12 @@ export function canonicalMeasurementText(text: string, kind: SetMeasurementKind,
 export function displayMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference, short = false, readOnly = false): string {
   const { factor, decimals } = displayScale(kind, units, short, readOnly);
   const number = parseDecimalEntry(text);
-  return factor !== 1 && Number.isFinite(number) ? String(Number((number * factor).toFixed(decimals))) : text;
+  if (!Number.isFinite(number)) return text;
+  if (factor !== 1) return String(Number((number * factor).toFixed(decimals)));
+  // Metric text is shown as typed, except a float tail left by a lb/mi entry (61.23496995000001 kg).
+  const convertible = measurementUnit[kind] === 'kg' || measurementUnit[kind] === 'km';
+  const rounded = Number(number.toFixed(decimals));
+  return convertible && rounded !== number ? String(rounded) : text;
 }
 
 export function trackingFieldLabel(type: TrackingType, kind: SetMeasurementKind, units: UnitsPreference = 'metric', short = false): string {
