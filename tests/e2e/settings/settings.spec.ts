@@ -493,7 +493,7 @@ test.describe('Settings', () => {
     await expect(conflictScreen.getByRole('checkbox', { name: 'Squat' })).toBeVisible();
     await expect(conflictScreen.getByRole('checkbox', { name: 'Bench Press' })).toHaveCount(0);
     await expect(conflictScreen.getByTestId('import-conflict-lead-icon')).toBeVisible();
-    await expect(conflictScreen.getByTestId('import-conflict-icon-child:added:overhead press')).toBeVisible();
+    await expect(conflictScreen.getByTestId('import-conflict-icon-child:added:overhead press#0')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Keep both' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
     // Uncheck the "added Overhead Press" change, then Update: it must NOT be

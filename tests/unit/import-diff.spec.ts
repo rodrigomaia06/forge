@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { applyShareUpdate, detectShareConflict, type ShareCurrentState } from '../../src/data/importDiff';
 import type { ForgeDataTransfer } from '../../src/data/transferFormat';
-import type { WorkoutRoutine } from '../../src/types';
+import type { Workout, WorkoutRoutine } from '../../src/types';
 
 const routine = (over: Partial<WorkoutRoutine>): WorkoutRoutine =>
   ({ id: 'r', name: 'Push Day', type: 'Strength', exercises: [], createdAt: 0, updatedAt: 0, ...over } as WorkoutRoutine);
@@ -118,4 +118,44 @@ test('applyShareUpdate applies only the checked change units, in place', () => {
   const none = applyShareUpdate(existing, conflict, []);
   expect(none.note).toBe('old note');
   expect(none.exercises.map((e) => e.name)).toEqual(['Bench Press', 'Squat']);
+});
+
+test('X4 sharing a workout does not offer to update a same-named workout from another day', () => {
+  const day = (id: string, startedAt: number, weight: string): Workout =>
+    ({
+      id,
+      name: 'Push Day',
+      type: 'Strength',
+      startedAt,
+      completedAt: startedAt + 3600_000,
+      note: '',
+      exercises: [{ id: `${id}-e`, exerciseId: 'bench', name: 'Bench Press', sets: [{ id: `${id}-s`, weight, reps: '5', completed: true }] }],
+    }) as unknown as Workout;
+  const shared = sharedRoutine(routine({}));
+  shared.share = { kind: 'workout', title: 'Push Day' };
+  shared.plans.standaloneRoutines = [];
+  shared.workouts.completedWorkouts = [day('shared', new Date(2026, 11, 1, 10).getTime(), '100')];
+  const base = { plans: { plans: [], standaloneRoutines: [] }, exercises: [] };
+  expect(detectShareConflict(shared, { ...base, workouts: [day('old', new Date(2026, 5, 1, 10).getTime(), '60')] })).toBeNull();
+  const sameDay = detectShareConflict(shared, { ...base, workouts: [day('old', new Date(2026, 11, 1, 18).getTime(), '60')] });
+  expect(sameDay?.existingId).toBe('old');
+});
+
+test('X5 selective update keeps repeated same-named exercises distinct', () => {
+  const ex = (id: string, name: string, sets: number) => ({
+    id,
+    name,
+    sets: Array.from({ length: sets }, (_, i) => ({ id: `${id}-s${i}`, weight: id })),
+  });
+  const withExercises = (id: string, exercises: unknown[]) =>
+    routine({ id, name: 'Legs', exercises: exercises as WorkoutRoutine['exercises'] });
+  const existing = withExercises('ex', [ex('a', 'Squat', 3), ex('b', 'Bench', 3), ex('c', 'Squat', 5)]);
+  const incoming = withExercises('in', [ex('a', 'Squat', 3), ex('b', 'Bench', 3), ex('c2', 'Squat', 6)]);
+  const conflict = detectShareConflict(sharedRoutine(incoming), current([existing]))!;
+  expect(conflict).not.toBeNull();
+  const ids = conflict.changes.map((change) => change.id);
+  const merged = applyShareUpdate(existing, conflict, ids);
+  // first Squat block (3 sets) stays, only the second block becomes 6 sets
+  expect(merged.exercises.map((e) => `${e.name}:${e.sets?.length}`)).toEqual(['Squat:3', 'Bench:3', 'Squat:6']);
+  expect(new Set(ids).size).toBe(ids.length); // change ids must be unique
 });
