@@ -271,7 +271,7 @@ test.describe('Active workout flow', () => {
     await expect(page.getByText('Barbell Bench Press', { exact: true })).toBeVisible();
     // Metadata drops equipment already named in the title ("Barbell"), leaving the variation.
     await expect(page.getByText('Flat', { exact: true })).toBeVisible();
-    await expect(page.getByLabel(/^Kg for set/)).toHaveCount(3);
+    await expect(page.getByLabel(/^kg for set/)).toHaveCount(3);
     await page.getByLabel('Kg for set 1').fill('60');
     await page.getByLabel('Reps for set 1').fill('8');
     await page.getByLabel('Complete set 1').click();
@@ -612,7 +612,7 @@ test.describe('Active workout flow', () => {
     const sheet = page.getByTestId('workout-duration-sheet-surface');
     await expect(sheet).toBeVisible();
     await expect(page.getByText('Workout duration', { exact: true })).toBeVisible();
-    await expect(page.getByText('Automatic Time Tracking', { exact: true })).toBeVisible();
+    await expect(page.getByText('Automatic time tracking', { exact: true })).toBeVisible();
     await expect(page.getByText('Keeps track of your workout duration')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Choose workout start date' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Choose workout start time' })).toBeVisible();
@@ -642,13 +642,13 @@ test.describe('Active workout flow', () => {
     await expect(done).toBeVisible();
     await expect(done).toHaveCSS('height', '44px');
     await page.getByRole('button', { name: 'Back to workout duration' }).click();
-    const tracking = page.getByRole('switch', { name: 'Automatic Time Tracking' });
+    const tracking = page.getByRole('switch', { name: 'Automatic time tracking' });
     await expect(tracking).toHaveAttribute('aria-checked', 'true');
     await tracking.click();
     await expect(tracking).toHaveAttribute('aria-checked', 'false');
     await tracking.click();
     await expect(tracking).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('button', { name: 'Reset Start Time' }).click();
+    await page.getByRole('button', { name: 'Reset start time' }).click();
     const resetConfirmation = page.getByTestId('reset-start-time-confirmation');
     await expect(resetConfirmation).toBeVisible();
     await resetConfirmation.getByRole('button', { name: 'Reset start time' }).click();
@@ -1255,7 +1255,7 @@ test.describe('Active workout flow', () => {
     // Adding the ramp closes the whole options sheet and returns to the workout
     // so the just-added warm-up sets are immediately visible in the set list.
     await expect(page.getByText('Exercise options', { exact: true })).toHaveCount(0);
-    await expect(page.getByLabel(/^Kg for set/)).toHaveCount(6);
+    await expect(page.getByLabel(/^kg for set/)).toHaveCount(6);
 
     // Reopen the options sheet to continue exercising the info view.
     await page.getByRole('button', { name: 'More options for Barbell Bench Press' }).click();
@@ -1293,7 +1293,7 @@ test.describe('Active workout flow', () => {
 
     await expect(page.getByRole('button', { name: 'Delete set 1' })).toBeVisible();
     await page.getByRole('button', { name: 'Delete set 1' }).click();
-    await expect(page.getByLabel(/^Kg for set/)).toHaveCount(2);
+    await expect(page.getByLabel(/^kg for set/)).toHaveCount(2);
   });
 
   test('removes the exercise card when its last set is deleted', async ({ page }) => {
@@ -1301,7 +1301,7 @@ test.describe('Active workout flow', () => {
     for (const remaining of [2, 1, 0]) {
       await swipeLeftFrom(page, page.getByLabel('Kg for set 1'));
       await page.getByRole('button', { name: 'Delete set 1' }).click();
-      await expect(page.getByLabel(/^Kg for set/)).toHaveCount(remaining);
+      await expect(page.getByLabel(/^kg for set/)).toHaveCount(remaining);
     }
     await expect(page.getByText('Barbell Bench Press', { exact: true })).toHaveCount(0);
   });
@@ -1311,7 +1311,7 @@ test.describe('Active workout flow', () => {
     await swipeLeftFrom(page, page.getByLabel('Kg for set 1'));
     await expect(page.getByRole('button', { name: 'Delete set 1' })).toBeVisible();
     await page.getByRole('button', { name: 'Delete set 1' }).click();
-    await expect(page.getByLabel(/^Kg for set/)).toHaveCount(2);
+    await expect(page.getByLabel(/^kg for set/)).toHaveCount(2);
   });
 
   test('reveals delete action when swiping from a reps input', async ({ page }) => {
@@ -1387,7 +1387,7 @@ test('duplicates an incomplete set and deletes a set without undo in a live work
   await expect(page.getByLabel('Complete set 2')).toBeVisible();
   await page.getByLabel('Open details for set 1').click();
   await sheet.getByRole('button', { name: 'Delete Set 1' }).click();
-  await expect(page.getByLabel(/^Kg for set/)).toHaveCount(3);
+  await expect(page.getByLabel(/^kg for set/)).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Undo set deletion' })).toHaveCount(0);
   if (info.project.use.isMobile) {
     await page.screenshot({ animations: 'disabled', path: info.outputPath('set-deleted.png') });

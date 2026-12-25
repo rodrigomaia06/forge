@@ -53,7 +53,7 @@ for (const appearance of ['light', 'dark']) {
         await between.click();
         await page.getByTestId('exercise-rest-selection-list').getByRole('button', { name: 'Rest duration 01:40', exact: true }).click();
         await page.getByRole('button', { name: 'Close Between sides', exact: true }).click();
-        await expect(screen.getByRole('button', { name: 'Change between sides, currently 1:40', exact: true })).toBeVisible();
+        await expect(screen.getByRole('button', { name: 'Change between sides, currently 01:40', exact: true })).toBeVisible();
         await screen.getByRole('radio', { name: 'Lead with the right side', exact: true }).click();
         await expect.poll(() => page.evaluate(() =>
           JSON.parse(localStorage.getItem('@forge/settings-preferences')!).exerciseLeadSide?.['info-layout'],
@@ -75,7 +75,7 @@ for (const appearance of ['light', 'dark']) {
       await expect(page.getByLabel('Search exercises', { exact: true })).toHaveValue('Layout test');
       if (unilateral) {
         await page.getByRole('button', { name: 'Open Layout test', exact: true }).click();
-        const between = screen.getByRole('button', { name: 'Change between sides, currently 1:40', exact: true });
+        const between = screen.getByRole('button', { name: 'Change between sides, currently 01:40', exact: true });
         await between.scrollIntoViewIfNeeded();
         await between.click();
         await page.getByRole('button', { name: 'Use default', exact: true }).click();

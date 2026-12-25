@@ -129,7 +129,7 @@ for (const appearance of ['light', 'dark'] as const) {
       ['8.25', 8.25],
     ] as const) {
       await reps.fill(text);
-      await page.getByRole('textbox', { name: 'Kg for set 1', exact: true }).click();
+      await page.getByRole('textbox', { name: 'kg for set 1', exact: true }).click();
       await expect(reps).toHaveValue(text);
       await expect
         .poll(() =>

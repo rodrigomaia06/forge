@@ -124,7 +124,7 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
           return true;
         }}
         onClosed={onClosed}
-        accessibilityLabel="Dismiss workout source chooser"
+        accessibilityLabel="Close workout source chooser"
         surfaceTestID="dashboard-workout-source-chooser"
         waitForContentLayoutBeforeEnter
       >

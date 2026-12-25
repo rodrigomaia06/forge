@@ -5,13 +5,13 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { ForgeText as Text, Icon, pressedFeedback, selectionHaptic } from '../../components/ui';
+import { ForgeText as Text, Icon, formatDurationValue, pressedFeedback, selectionHaptic } from '../../components/ui';
 import { ForgeLineChart } from '../../components/charts/ForgeLineChart';
 import { MuscleMap, muscleHeatColors } from '../../components/anatomy/MuscleMap';
 import { useSettings } from '../../state/SettingsContext';
 import { parseDecimalEntry } from '../../domain/exercises/tracking';
 import { computeWorkoutVolume, formatVolume } from './dashboardSummary';
-import { getWorkoutTypePresentation } from '../../domain/workouts/presentation';
+import { formatMinutesLabel, getWorkoutTypePresentation } from '../../domain/workouts/presentation';
 import { calendarDateKey } from '../../domain/workouts/calendarDate';
 import { trendDayLabel } from '../../domain/trends';
 import { useTileChrome, tileBodyPressFeedback, tileHeaderRightInset } from './tileChrome';
@@ -62,15 +62,8 @@ function TileEmpty({ icon, title, hint }: { icon: IconName; title: string; hint?
   );
 }
 
-function formatRest(seconds: number): string {
-  const m = Math.floor(seconds / 60), s = seconds % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-function formatMinutes(totalSeconds: number): string {
-  const m = Math.round(totalSeconds / 60);
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
-}
+const formatRest = formatDurationValue;
+const formatMinutes = (totalSeconds: number) => formatMinutesLabel(Math.round(totalSeconds / 60));
 
 export function DashboardRestStatsTile({ stats, windowDays }: { stats: RestStats; windowDays: number }) {
   const theme = useForgeTheme();
@@ -435,22 +428,22 @@ export function DashboardMeasurementTile({
           {series.values.length >= 2 ? (
             <View style={styles.sparkWrap}><ForgeLineChart data={series.values.map((v) => ({ value: v }))} height={64} color={color} showMarkers={series.values.length <= 12} showTrendLine={series.values.length >= 3} /></View>
           ) : (
-            <Text style={styles.sub}>One reading · log more to see a trend</Text>
+            <Text style={styles.sub}>One measurement · record more to see a trend</Text>
           )}
         </>
       ) : (
-        <Text style={styles.empty}>No readings yet — log your first below</Text>
+        <Text style={styles.empty}>No measurements yet — record your first below</Text>
       )}
       {saveError ? <Text accessibilityRole="alert" style={[styles.sub, { color: theme.textDestructive }]}>Measurement not saved. Try again.</Text> : null}
       {editing ? null : (
       <View style={styles.logRow}>
         <View style={[styles.logField, { borderColor: theme.border }]}>
           <TextInput
-            accessibilityLabel={`Log ${definition.name} value`}
+            accessibilityLabel={`Record ${definition.name} value`}
             value={draft}
             onChangeText={setDraft}
             keyboardType="decimal-pad"
-            placeholder={`Log ${definition.name.toLowerCase()}`}
+            placeholder={`Record ${definition.name.toLowerCase()}`}
             placeholderTextColor={theme.muted}
             style={styles.logInput}
             onSubmitEditing={commit}
@@ -460,7 +453,7 @@ export function DashboardMeasurementTile({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Log ${definition.name}`}
+          accessibilityLabel={`Record ${definition.name}`}
           unstable_pressDelay={80}
           onPress={commit}
           disabled={!valid}
@@ -539,7 +532,7 @@ export function DashboardMeasurementsTile({
                     <ForgeLineChart data={s.values.map((v) => ({ value: v }))} height={40} color={color} showMarkers={false} />
                   </View>
                 ) : (
-                  <Text style={styles.mCardHint}>{s.latest !== null ? 'Log more for a trend' : 'No readings yet'}</Text>
+                  <Text style={styles.mCardHint}>{s.latest !== null ? 'Record more for a trend' : 'No measurements yet'}</Text>
                 )}
               </Pressable>
             );
@@ -604,11 +597,7 @@ function calMonthWeeks(year: number, month: number, weekStart: number): (number 
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
 }
-function formatCalDuration(seconds: number): string {
-  const m = Math.round(seconds / 60);
-  if (m < 60) return `${m}mins`;
-  return `${Math.floor(m / 60)}h ${m % 60}mins`;
-}
+const formatCalDuration = formatMinutes;
 
 /** A month-at-a-glance tile: a mini calendar of trained days plus month totals.
  * Tapping it opens the full Calendar page. */

@@ -35,10 +35,12 @@ import {
   ForgeExerciseName,
   ForgeTextInput as TextInput,
   HeaderAction,
+  errorHaptic,
   Icon,
   lightHaptic,
   pressedFeedback,
   selectionHaptic,
+  successHaptic,
   SwipeToDeleteRow,
   UnilateralBadge,
 } from '../../components/ui';
@@ -336,7 +338,10 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
         workout.exercises.some((exercise) => (exercise.exerciseId ?? exercise.exerciseSnapshot?.id) === item.id),
       );
       if (used) setPendingDelete(item);
-      else catalog.removeCustomExercise(item.id);
+      else {
+        errorHaptic();
+        catalog.removeCustomExercise(item.id);
+      }
     },
     [catalog, completedWorkouts],
   );
@@ -400,6 +405,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       return false;
     }
     setSaveError(null);
+    successHaptic();
     return true;
   };
   const closeForm = () => {
@@ -911,6 +917,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
         confirmLabel="Delete exercise"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
+          errorHaptic();
           if (pendingDelete) catalog.removeCustomExercise(pendingDelete.id);
           setPendingDelete(null);
         }}

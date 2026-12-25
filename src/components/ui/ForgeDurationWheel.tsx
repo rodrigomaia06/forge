@@ -61,7 +61,7 @@ export function ForgeRestDurationSheet({
     <ForgeBottomSheet
       visible={visible}
       onClose={onClose}
-      accessibilityLabel={`Dismiss ${title.toLowerCase()} picker`}
+      accessibilityLabel={`Close ${title.toLowerCase()} picker`}
       testID={testID}
       initialOffset={420}
     >

@@ -102,17 +102,17 @@ export function WorkoutDurationSheet({
             <View style={[styles.divider, { backgroundColor: theme.divider }]} />
             <Pressable
               accessibilityRole="switch"
-              accessibilityLabel="Automatic Time Tracking"
+              accessibilityLabel="Automatic time tracking"
               accessibilityState={{ checked: automaticTracking }}
               aria-checked={automaticTracking}
               onPress={() => onAutomaticTrackingChange(!automaticTracking)}
               style={({ pressed }) => [styles.trackingRow, pressed && pressedFeedback]}
             >
-              <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Automatic Time Tracking</Text>
+              <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Automatic time tracking</Text>
               <ForgeSwitch value={automaticTracking} testID="workout-duration-automatic-switch" />
             </Pressable>
           </ForgeCard>
-          <Button accessibilityLabel="Reset Start Time" label="Reset Start Time" variant="outline" tone="destructive" onPress={() => setConfirmingReset(true)} style={styles.resetButton} />
+          <Button accessibilityLabel="Reset start time" label="Reset start time" variant="outline" tone="destructive" onPress={() => setConfirmingReset(true)} style={styles.resetButton} />
           <ForgeConfirmationDialog
             visible={confirmingReset}
             title="Reset start time?"
@@ -155,11 +155,11 @@ function BackButton({ onPress }: { onPress: () => void }) {
 }
 
 function formatDate(value: Date): string {
-  return value.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return value.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function formatTime(value: Date): string {
-  return value.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return value.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
 const styles = StyleSheet.create({
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   startRow: { minHeight: 62, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowLabel: { flex: 1, minWidth: 0, ...typeScale.body },
   startValues: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  valueChip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  valueChip: { minHeight: 44, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   timeChip: { minWidth: 72 },
   valueText: { ...typeScale.supporting },
   divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },

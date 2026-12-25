@@ -17,6 +17,7 @@ import {
   useForgeDetailHeading,
   HeaderEdge,
   useAfterSheetClose,
+  formatDurationValue,
 } from '../components/ui';
 import { ExerciseDetailBody, UnilateralDetailSection } from '../components/ExerciseDetailBody';
 import {
@@ -39,7 +40,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseInfo'>;
 const restReadout = (seconds: number | undefined) =>
   seconds === undefined
     ? 'Default'
-    : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    : formatDurationValue(seconds);
 
 export function ExerciseInfoScreen({ navigation, route }: Props) {
   const { exercise, excludeWorkoutId, fromLibrary = false } = route.params;
@@ -185,7 +186,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
         testID="exercise-rest-selection-view"
         visible={restPicker !== null}
         onClose={() => setRestPicker(null)}
-        accessibilityLabel="Dismiss rest duration picker"
+        accessibilityLabel="Close rest duration picker"
       >
         <View style={styles.restSheet}>
           <ForgeBottomSheetHandle />

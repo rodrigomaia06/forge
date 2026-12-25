@@ -1,4 +1,5 @@
 import { addCalendarDays, calendarDateKey, startOfDay, startOfWeek } from '../../domain/workouts/calendarDate';
+import { formatMinutesLabel } from '../../domain/workouts/presentation';
 import { computeWorkoutVolume } from '../../domain/workouts/recordedSets';
 import type { Workout, WeekStartsOn } from '../../types';
 
@@ -123,13 +124,11 @@ export function lastCompletedWorkout(completedWorkouts: readonly Workout[]): Wor
 
 /** "Xh Ym" / "Ym" from a duration in seconds. */
 export function formatTrainingTime(totalSeconds: number): string {
-  const minutes = Math.round(totalSeconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+  return formatMinutesLabel(Math.round(totalSeconds / 60));
 }
 
-/** Thousands-grouped kilograms, e.g. 12450 -> "12,450 kg". */
+/** Locale-grouped kilograms, e.g. 12450 -> "12,450 kg" in en. */
 export function formatVolume(kg: number, units: import('../../types').UnitsPreference = 'metric'): string {
   const scale = units === 'imperial' ? 1 / 0.45359237 : 1;
-  return `${Math.round(kg * scale).toLocaleString('en-US')} ${units === 'imperial' ? 'lb' : 'kg'}`;
+  return `${Math.round(kg * scale).toLocaleString()} ${units === 'imperial' ? 'lb' : 'kg'}`;
 }

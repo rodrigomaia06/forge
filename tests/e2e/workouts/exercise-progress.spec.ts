@@ -280,7 +280,7 @@ for (const appearance of ['light', 'dark']) {
     await wheel.getByRole('button', { name: 'Rest duration 01:40' }).click();
     await page.getByRole('button', { name: 'Close Rest time', exact: true }).click();
     await expect(
-      page.getByRole('button', { name: 'Change rest time, currently 1:40' }),
+      page.getByRole('button', { name: 'Change rest time, currently 01:40' }),
     ).toBeVisible();
   });
 }

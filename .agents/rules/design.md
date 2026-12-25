@@ -173,6 +173,8 @@ Durable design guardrails, not a complete design specification. Values live in `
   so a drag never leaves them looking selected.
 - Each interaction has one haptic owner (the primitive performing it, else the screen). Haptics are
   for discrete causal actions only, never typing, scrolling or continuous gestures.
+- Equivalent actions share one haptic: a successful save uses `successHaptic`, a delete uses
+  `errorHaptic`, a selection or toggle uses `selectionHaptic`.
 
 ## Motion
 
@@ -233,6 +235,15 @@ repeated entry.
   that changes layout.
 - Keep layouts stable during input and repeated interaction: no focus stealing or surprise
   scrolling.
+- Copy and formats follow one pattern. Buttons, switches and labels use sentence case ("Reset start
+  time"); a sheet backdrop is labelled "Close <name>", never "Dismiss". One noun and verb per
+  concept (a measure is what you track, a measurement is one recorded value, the verb is Record).
+  Hour-scale durations are `1h 05m` / `45m` through `formatMinutesLabel`; a rest or picker time is
+  `MM:SS` through `formatDurationValue`. Dates, times and number grouping use the device locale
+  (`undefined`), never a forced `en-GB` or `en-US`; only the `en-CA` YYYY-MM-DD form input is fixed.
+  Unit symbols are lowercase (`kg`, `lb`, `km`, `mi`, `m`, `yd`). Every touch target is at least
+  44 pt, using `minHeight` or `hitSlop` that does not overlap a neighbour. Single-line fields show
+  the `done` return key by default (`ForgeTextInput`), and `next` when another field follows.
 - Input and navigation never wait on decorative work, full-list mounting or persistence. Back,
   close, tab switches, the header and text input work immediately; heavy screens render their shell
   first and may show a compact in-body loading state. Large content is virtualized or progressively

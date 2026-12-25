@@ -73,7 +73,7 @@ test.describe('Core flow: live workout', () => {
     await expect(page.getByLabel('Kg for set 1')).toHaveValue('60');
     await expect(page.getByLabel('Reps for set 1')).toHaveValue('10');
     await expect(page.getByText('Elliptical', { exact: true })).toBeVisible();
-    const distance = page.getByLabel('KM for set 1');
+    const distance = page.getByLabel('km for set 1');
     await distance.fill('5');
     await replaceClearedSetValue(distance, '6');
     await expect(distance).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

@@ -1112,7 +1112,7 @@ function dateInput(date: Date): string {
   return date.toLocaleDateString('en-CA');
 }
 function timeInput(date: Date): string {
-  return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 function setDatePart(current: Date, date: Date): Date {
   const next = new Date(current);

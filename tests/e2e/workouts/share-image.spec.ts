@@ -130,7 +130,7 @@ for (const appearance of ['light', 'dark']) {
 
     await level(page, 'Compact');
     await expect(card.getByTestId('workout-share-name')).toHaveText(longName);
-    await expect(card.getByTestId('workout-share-stats')).toContainText('1:00h');
+    await expect(card.getByTestId('workout-share-stats')).toContainText('1h 00m');
     await expect(card.getByTestId('workout-share-stats')).toContainText('4Exercises');
     await expect(card.getByTestId('workout-share-stats')).toContainText('6Sets');
     await expect(card.getByTestId('workout-share-stats')).toContainText('1,720 kg');

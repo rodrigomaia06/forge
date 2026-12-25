@@ -488,7 +488,7 @@ export function PlansScreen({ navigation, route }: Props) {
           visible={routineTarget !== null}
           onClose={() => { setRoutineTarget(null); setMoveMode(false); }}
           onClosed={onOptionsClosed}
-          accessibilityLabel="Dismiss routine options"
+          accessibilityLabel="Close routine options"
           title="Routine options"
           testID="plans-options-sheet"
           actions={routineTarget ? routineOptionActions(routineTarget) : []}
@@ -510,7 +510,7 @@ export function PlansScreen({ navigation, route }: Props) {
           visible={planTarget !== null}
           onClose={() => setPlanTarget(null)}
           onClosed={onOptionsClosed}
-          accessibilityLabel="Dismiss plan options"
+          accessibilityLabel="Close plan options"
           title="Plan options"
           testID="plans-plan-options-sheet"
           actions={planTarget ? [
@@ -658,6 +658,7 @@ function PlanEditSheet({
   const styles = useThemedStyles(createStyles);
   const [name, setName] = useState(plan.name);
   const [description, setDescription] = useState(plan.description ?? '');
+  const descriptionRef = useRef<React.ComponentRef<typeof ForgeTextInput>>(null);
   const canSave = name.trim().length > 0;
   dirtyRef.current = name !== plan.name || description !== (plan.description ?? '');
   const save = (): void => {
@@ -695,6 +696,8 @@ function PlanEditSheet({
             accessibilityLabel="Plan name"
             value={name}
             onChangeText={setName}
+            returnKeyType="next"
+            onSubmitEditing={() => descriptionRef.current?.focus()}
             placeholder="Plan name"
             placeholderTextColor={theme.muted}
             style={styles.editNameInput}
@@ -702,6 +705,7 @@ function PlanEditSheet({
         </ForgeCard>
         <ForgeCard variant="nested" style={styles.editFieldCard}>
           <ForgeTextInput
+            ref={descriptionRef}
             accessibilityLabel="Plan description"
             value={description}
             onChangeText={setDescription}
@@ -765,7 +769,7 @@ function PlanCard({
           accessibilityLabel={`Move ${plan.name} up`}
           disabled={!canMoveUp}
           onPress={onMoveUp}
-          hitSlop={{ top: 8, bottom: 4, left: 12, right: 12 }}
+          hitSlop={{ top: 20, bottom: 0, left: 12, right: 12 }}
           style={({ pressed }) => [styles.planMoveButton, pressed && pressedFeedbackSubtle]}
         >
           <View style={styles.flipUp}>
@@ -777,7 +781,7 @@ function PlanCard({
           accessibilityLabel={`Move ${plan.name} down`}
           disabled={!canMoveDown}
           onPress={onMoveDown}
-          hitSlop={{ top: 4, bottom: 8, left: 12, right: 12 }}
+          hitSlop={{ top: 0, bottom: 20, left: 12, right: 12 }}
           style={({ pressed }) => [styles.planMoveButton, pressed && pressedFeedbackSubtle]}
         >
           <Icon name="chevron-down" size={24} color={canMoveDown ? theme.slate : theme.textDisabled} />

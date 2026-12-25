@@ -28,9 +28,11 @@ import {
   HeaderEditActions,
   Icon,
   SwipeToDeleteRow,
+  errorHaptic,
   lightHaptic,
   pressedFeedback,
   selectionHaptic,
+  successHaptic,
 } from '../../components/ui';
 import { ForgeLineChart } from '../../components/charts/ForgeLineChart';
 import { upsertDailyMeasurement } from '../../domain/workouts/dailyMeasurements';
@@ -122,6 +124,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const [recordValue, setRecordValue] = useState('');
   const [metricName, setMetricName] = useState('');
   const [metricUnit, setMetricUnit] = useState('');
+  const unitInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [metricIcon, setMetricIcon] = useState<IconName>('measure');
   const [metricColor, setMetricColor] = useState<(typeof metricColorChoices)[number]['value']>(metricColorChoices[0].value);
 
@@ -231,12 +234,14 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const editRecord = (entry: DailyMeasurementEntry) => openRecordFor(entry.date);
 
   const deleteEntry = (id: string) => {
+    errorHaptic();
     updatePreferences({
       dailyMeasurementEntries: preferences.dailyMeasurementEntries.filter((entry) => entry.id !== id),
     });
   };
 
   const deleteMetric = (id: string) => {
+    errorHaptic();
     const remaining = preferences.dailyMeasurementDefinitions.filter((def) => def.id !== id);
     updatePreferences({
       dailyMeasurementDefinitions: remaining,
@@ -259,7 +264,10 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
     savingRef.current = false;
     setRecordSaving(false);
     setRecordError(!saved);
-    if (saved) setRecordOpen(false);
+    if (saved) {
+      successHaptic();
+      setRecordOpen(false);
+    }
   };
 
   const resetMetricForm = () => {
@@ -287,6 +295,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
     updatePreferences({
       dailyMeasurementDefinitions: [...preferences.dailyMeasurementDefinitions, definition],
     });
+    successHaptic();
     setAnimateMetricChange(true);
     setSelectedId(definition.id);
     resetMetricForm();
@@ -341,7 +350,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         {preferences.dailyMeasurementDefinitions.length ? (
           <View style={styles.metricPickerSection}>
             <View style={styles.metricPickerHeading}>
-              <Text style={styles.historyTitle}>Metrics</Text>
+              <Text style={styles.historyTitle}>Measures</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Add measure"
@@ -359,7 +368,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               contentContainerStyle={styles.metricPickerContent}
               onLayout={(e) => setPickerWidth(e.nativeEvent.layout.width)}
               accessibilityRole="radiogroup"
-              accessibilityLabel="Measurement metric"
+              accessibilityLabel="Measure"
             >
               {preferences.dailyMeasurementDefinitions.map((definition) => (
                 <Pressable
@@ -503,7 +512,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                       <Text style={styles.trendEmptyBody}>
                         {historyEntries.length <= 1
                           ? 'One entry logged. Add another to plot your trend.'
-                          : `Log a measurement in the last ${range} days to see the trend.`}
+                          : `Record a measurement in the last ${range} days to see the trend.`}
                       </Text>
                     </View>
                   )}
@@ -561,10 +570,10 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       />
       <ForgeConfirmationDialog
         visible={metricMenu !== null}
-        title="Delete metric?"
-        message={`${metricMenu?.name ?? 'Metric'}\n\nThis removes the metric and all ${metricMenu ? preferences.dailyMeasurementEntries.filter((e) => e.definitionId === metricMenu.id).length : 0} records. This cannot be undone.`}
+        title="Delete measure?"
+        message={`${metricMenu?.name ?? 'Measure'}\n\nThis removes the measure and all ${metricMenu ? preferences.dailyMeasurementEntries.filter((e) => e.definitionId === metricMenu.id).length : 0} measurements. This cannot be undone.`}
         cancelLabel="Cancel"
-        confirmLabel="Delete metric"
+        confirmLabel="Delete measure"
         confirmTone="destructive"
         onCancel={() => setMetricMenu(null)}
         onConfirm={() => { if (metricMenu) deleteMetric(metricMenu.id); }}
@@ -649,6 +658,8 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   accessibilityLabel="Measure name"
                   value={metricName}
                   onChangeText={setMetricName}
+                  returnKeyType="next"
+                  onSubmitEditing={() => unitInputRef.current?.focus()}
                   placeholder="e.g. Resting heart rate"
                   placeholderTextColor={theme.textDisabled}
                   style={styles.fieldInput}
@@ -657,6 +668,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               <Text style={styles.fieldLabel}>Unit</Text>
               <ForgeCard variant="nested" style={styles.fieldCard}>
                 <TextInput
+                  ref={unitInputRef}
                   accessibilityLabel="Measure unit"
                   value={metricUnit}
                   onChangeText={setMetricUnit}
@@ -834,7 +846,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   historyValue: { flex: 1, textAlign: 'right', ...typeScale.cardTitle, color: theme.textPrimary },
   metricPickerSection: { gap: 9 },
   metricPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  addMetricInline: { minHeight: 30, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 9 },
+  addMetricInline: { minHeight: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 9 },
   addMetricInlineText: { ...typeScale.label, color: theme.textPrimary },
   metricPickerContent: { gap: 10, paddingRight: settingsLayout.screenPadding },
   metricPickerCard: { width: 158, flexDirection: 'row', alignItems: 'center', padding: 11, borderRadius: 16, backgroundColor: theme.surface, gap: 10 },

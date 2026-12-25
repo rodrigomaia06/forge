@@ -19,7 +19,7 @@ for (const appearance of ['light', 'dark']) {
       localStorage.setItem('@forge/completed-workouts', JSON.stringify([recorded]));
     }, { appearance, name });
     await page.goto('/');
-    const weight = page.getByLabel('Kg for set 1', { exact: true });
+    const weight = page.getByLabel('kg for set 1', { exact: true });
     await expect(weight).toBeVisible();
     // Text-only enlargement exercises layout; native OS categories need device verification.
     await page.evaluate(() => {
@@ -37,7 +37,7 @@ for (const appearance of ['light', 'dark']) {
       new MutationObserver(enlarge).observe(document.body, { childList: true, subtree: true });
     });
     await expect(weight).toHaveCSS('font-size', '30px');
-    await expect(page.getByTestId('set-row-1').getByText('Kg', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('set-row-1').getByText('kg', { exact: true })).toBeVisible();
     const reps = page.getByLabel('Reps for set 1', { exact: true });
     await weight.fill('75');
     await reps.fill('12');
@@ -54,7 +54,7 @@ for (const appearance of ['light', 'dark']) {
     await page.getByRole('button', { name: `Expand ${name}`, exact: true }).click();
     const recordedRow = page.getByTestId('workout-details-set-accessible-set');
     await recordedRow.scrollIntoViewIfNeeded();
-    await expect(recordedRow.getByText('Kg', { exact: true })).toBeVisible();
+    await expect(recordedRow.getByText('kg', { exact: true })).toBeVisible();
     expect(await recordedRow.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: info.outputPath(`recorded-200-${appearance}.png`) });
   });

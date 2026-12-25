@@ -38,7 +38,7 @@ test.describe('History screen', () => {
     // The timeline card shows the session name and its type icon, not the type name text.
     await expect(page.getByText('3 exercises, 8 sets', { exact: true })).toBeVisible();
     await expect(page.getByText('7 exercises, 16 sets', { exact: true })).toBeVisible();
-    await expect(page.getByText('1:12h', { exact: true })).toBeVisible();
+    await expect(page.getByText('1h 12m', { exact: true })).toBeVisible();
     const typeIcon = await page.getByTestId('history-type-icon-empty-session').boundingBox();
     expect(typeIcon?.width).toBeCloseTo(44, 0);
     const [detailedCard, compactCard] = await Promise.all([
@@ -208,7 +208,7 @@ test.describe('History screen', () => {
     const summary = page.getByTestId('workout-details-summary');
     await expect(summary).toContainText('3 exercises · 8 sets');
     await expect(page.getByText('Muay Thai', { exact: true }).last()).toBeVisible();
-    await expect(summary).toContainText('1:12h');
+    await expect(summary).toContainText('1h 12m');
     await expect(summary).toContainText('Duration');
     await expect(summary.getByText('Avg rest', { exact: true })).toHaveCount(0);
     await expect(summary.getByText('Not recorded', { exact: true })).toHaveCount(0);
@@ -236,7 +236,7 @@ test.describe('History screen', () => {
     await page.getByRole('button', { name: 'Open Muay Thai' }).click();
 
     const summary = page.getByTestId('workout-details-summary');
-    await expect(summary.getByText('1m 42s', { exact: true })).toBeVisible();
+    await expect(summary.getByText('01:42', { exact: true })).toBeVisible();
     await expect(summary.getByText('Felt strong overall. Increased the working weight.', { exact: true })).toBeVisible();
     const details = summary.getByRole('button', { name: 'Show session details' });
     await expect(details).toContainText('Location, Energy, Goal +1');
