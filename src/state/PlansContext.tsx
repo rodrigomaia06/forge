@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ForgeConfirmationDialog } from '../components/ui';
 import { loadPlansState, savePlansState } from '../data/plansRepository';
 import type {
   ChildrenProps,
@@ -16,10 +17,16 @@ export function PlansProvider({ children }: ChildrenProps) {
   const [state, setState] = useState<PlansState>(emptyState);
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  // Mirrors `state` so commit can compute the next state outside a setState updater.
+  const stateRef = useRef(emptyState);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   const reload = useCallback(async (): Promise<void> => {
     try {
-      setState(await loadPlansState());
+      const loaded = await loadPlansState();
+      stateRef.current = loaded;
+      setState(loaded);
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -29,12 +36,19 @@ export function PlansProvider({ children }: ChildrenProps) {
   }, []);
   useEffect(() => { void reload(); }, [reload]);
   const commit = useCallback((update: (current: PlansState) => PlansState): void => {
-    setState((current) => {
-      const next = update(current);
-      void savePlansState(next);
-      return next;
-    });
-  }, []);
+    const next = update(stateRef.current);
+    if (next === stateRef.current) return;
+    stateRef.current = next;
+    setState(next);
+    // Writes run in order and save the latest state, so a write queued behind a failed one is
+    // a no-op after the failure's reload. A failed write reloads storage so state never keeps an unsaved change.
+    saveQueue.current = saveQueue.current
+      .then(() => savePlansState(stateRef.current))
+      .catch(() => {
+        setSaveError(true);
+        return reload();
+      });
+  }, [reload]);
   const findRoutine = useCallback(
     (routineId: string): WorkoutRoutine | undefined => {
       const standalone = state.standaloneRoutines.find((routine) => routine.id === routineId);
@@ -342,7 +356,23 @@ export function PlansProvider({ children }: ChildrenProps) {
       findRoutine,
     ],
   );
-  return <PlansContext.Provider value={value}>{children}</PlansContext.Provider>;
+  return (
+    <PlansContext.Provider value={value}>
+      {children}
+      <ForgeConfirmationDialog
+        visible={saveError}
+        title="Plans not saved"
+        message="Forge could not save your last change, so it was undone. Try again."
+        cancelLabel="Done"
+        confirmLabel="Done"
+        confirmTone="neutral"
+        showCancel={false}
+        onCancel={() => setSaveError(false)}
+        onConfirm={() => setSaveError(false)}
+        testID="plans-save-error"
+      />
+    </PlansContext.Provider>
+  );
 }
 
 export function usePlans(): PlansContextValue {
