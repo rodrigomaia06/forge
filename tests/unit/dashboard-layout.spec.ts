@@ -27,10 +27,19 @@ function loadDashboardLayout(): typeof DashboardLayout {
 }
 const { DASHBOARD_TILE_ORDER, defaultDashboardLayout, reconcileLayout } = loadDashboardLayout();
 
-test('default layout lists every tile hidden in order (the dashboard starts empty)', () => {
+test('default layout shows Suggested workout, Calendar, Streak and Consistency, then every other tile hidden', () => {
   const layout = defaultDashboardLayout();
-  expect(layout.map((tile) => tile.kind)).toEqual(DASHBOARD_TILE_ORDER);
-  expect(layout.every((tile) => !tile.visible)).toBe(true);
+  expect(layout.slice(0, 4)).toEqual([
+    { id: 'start', kind: 'start', visible: true },
+    { id: 'calendar', kind: 'calendar', visible: true },
+    { id: 'streak', kind: 'streak', visible: true },
+    { id: 'consistency', kind: 'consistency', visible: true },
+  ]);
+  const rest = layout.slice(4);
+  expect(rest.every((tile) => !tile.visible)).toBe(true);
+  expect(rest.map((tile) => tile.kind)).toEqual(DASHBOARD_TILE_ORDER.filter((kind) => !['start', 'streak', 'consistency'].includes(kind)));
+  // A saved layout still wins over the default (existing users are unaffected).
+  expect(reconcileLayout([{ kind: 'week', visible: true }]).filter((tile) => tile.visible).map((tile) => tile.kind)).toEqual(['week']);
 });
 
 test('reconcile keeps saved order, visibility and titles', () => {

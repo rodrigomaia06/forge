@@ -104,7 +104,7 @@ for (const units of ['metric', 'imperial'] as const) {
       page.getByText(units === 'metric' ? '0.025' : '0.016', { exact: false }),
     ).toHaveCount(0);
     await expect(
-      page.getByText(units === 'metric' ? '25' : '27.3', { exact: true }).first(),
+      page.getByText(units === 'metric' ? '25' : '27.3', { exact: true }).filter({ visible: true }).first(),
     ).toBeVisible();
     await page.waitForTimeout(300);
     await page.screenshot({ path: testInfo.outputPath(`carry-history-${units}.png`) });

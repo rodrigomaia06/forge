@@ -486,8 +486,8 @@ test.describe('History screen', () => {
     await expect(
       page.getByTestId('workout-details-summary').getByText('3 exercises · 8 sets', { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText('Volume', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Calories', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Volume', { exact: true }).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByText('Calories', { exact: true }).filter({ visible: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Expand Exercise 1' })).toHaveAttribute(
       'aria-expanded',
       'false',

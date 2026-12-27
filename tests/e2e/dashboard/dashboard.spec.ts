@@ -25,8 +25,17 @@ test.describe('Dashboard', () => {
     await seedFullDashboard(page);
   });
 
-  test('starts empty and adds a widget from the popup chooser', async ({ page }) => {
-    // Override the seeded layout with the real empty default.
+  test('fresh install starts with Suggested workout, Calendar, Streak and Consistency', async ({ page }) => {
+    await page.addInitScript(() => localStorage.removeItem('@forge/dashboard-layout-v1'));
+    await page.goto('/');
+    await expect(page.getByTestId('dashboard-start-card')).toBeVisible();
+    await expect(page.getByTestId('dashboard-calendar')).toBeVisible();
+    await expect(page.getByTestId('dashboard-empty')).toHaveCount(0);
+    await expect(page.getByTestId('dashboard-week-card')).toHaveCount(0);
+  });
+
+  test('shows the empty state with every widget hidden and adds a widget from the popup chooser', async ({ page }) => {
+    // Override the seeded layout with an empty saved layout (every tile hidden).
     await page.addInitScript((kinds) => {
       localStorage.setItem(
         '@forge/dashboard-layout-v1',

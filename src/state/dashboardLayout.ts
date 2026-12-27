@@ -143,10 +143,18 @@ export function tileSettings(config: DashboardTileConfig): DashboardTileSettings
   return { ...(DASHBOARD_TILE_DEFAULT_SETTINGS[config.kind] ?? {}), ...(config.settings ?? {}) };
 }
 
-// The dashboard starts empty: every tile is known but hidden, so a new user
-// builds their own dashboard by adding the widgets they want from edit mode.
+// A fresh install shows the Suggested workout, Calendar, Streak and Consistency
+// widgets in that order; every other known tile stays hidden until the user adds
+// it from edit mode. Calendar is an optional singleton, so it is listed here
+// explicitly (the same shape the edit-mode chooser adds) instead of from
+// DASHBOARD_TILE_ORDER.
+const DEFAULT_VISIBLE_KINDS: DashboardTileKind[] = ['start', 'calendar', 'streak', 'consistency'];
+
 export function defaultDashboardLayout(): DashboardTileConfig[] {
-  return DASHBOARD_TILE_ORDER.map((kind) => ({ id: kind, kind, visible: false }));
+  return [
+    ...DEFAULT_VISIBLE_KINDS.map((kind) => ({ id: kind, kind, visible: true })),
+    ...DASHBOARD_TILE_ORDER.filter((kind) => !DEFAULT_VISIBLE_KINDS.includes(kind)).map((kind) => ({ id: kind, kind, visible: false })),
+  ];
 }
 
 /**

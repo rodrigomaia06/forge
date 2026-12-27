@@ -239,7 +239,7 @@ test.describe('Plans and routines', () => {
     await typeRoutineName(page, 'Upper body');
     await expect(page.getByRole('button', { name: 'Start Upper body' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Save routine' }).click();
-    await expect(page.getByText('Upper body')).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Upper body')).toBeVisible();
     await page.getByRole('button', { name: 'Routine actions for Upper body' }).click();
     const routineActions = page.getByTestId('plans-options-sheet');
     await expect(routineActions.getByText('Routine options', { exact: true })).toBeVisible();
@@ -258,7 +258,7 @@ test.describe('Plans and routines', () => {
     await expect(saveChoice.getByRole('button', { name: 'Save as new routine' })).toBeVisible();
     await expect(saveChoice.getByRole('button', { name: "Don't save changes" })).toBeVisible();
     await saveChoice.getByRole('button', { name: 'Update routine' }).click();
-    await expect(page.getByText('Upper body updated', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Upper body updated', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Start Upper body updated' }).click();
     await expect(page.getByLabel('Finish workout')).toBeVisible();
   });
@@ -642,7 +642,7 @@ test.describe('Plans and routines', () => {
     // Re-focus the virtualized header field after nested sheets on compact web.
     await typeRoutineName(page, 'Attributes routine');
     await page.getByRole('button', { name: 'Save routine' }).click();
-    await expect(page.getByText('Attributes routine', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Attributes routine', { exact: true })).toBeVisible();
   });
 
   test('copies routine attribute names into a live workout with blank, editable values', async ({

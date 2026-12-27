@@ -2,7 +2,11 @@ import { expect, test } from '@playwright/test';
 
 for (const appearance of ['light', 'dark'] as const) {
   test(`${appearance} fresh tabs align empty artwork, titles and actions`, async ({ page }, info) => {
-    await page.addInitScript((appearance) => localStorage.setItem('@forge/settings-preferences', JSON.stringify({ appearance })), appearance);
+    await page.addInitScript((appearance) => {
+      localStorage.setItem('@forge/settings-preferences', JSON.stringify({ appearance }));
+      // The default dashboard has widgets; an empty saved layout shows the empty state.
+      localStorage.setItem('@forge/dashboard-layout-v1', JSON.stringify([]));
+    }, appearance);
     await page.goto('/');
     const positions: { artY: number; titleY: number }[] = [];
     const actions: { width: number; height: number; y: number }[] = [];

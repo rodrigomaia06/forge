@@ -416,7 +416,7 @@ test.describe('Settings', () => {
     await page.getByTestId('data-merged-summary').getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
-    await expect(page.getByText('Push Day', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day', { exact: true })).toBeVisible();
   });
 
   // Shared-routine imports funnel into one helper: open the picker, feed a
@@ -473,7 +473,7 @@ test.describe('Settings', () => {
     await third.getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
-    await expect(page.getByText('Push Day', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day', { exact: true })).toBeVisible();
     await expect(page.getByText('Push Day 2', { exact: true })).toBeVisible();
   });
 
@@ -518,9 +518,9 @@ test.describe('Settings', () => {
     await page.getByRole('tab', { name: 'Plans' }).click();
     // In place (no "Push Day 2"); only Bench Press remains — Squat removed,
     // Overhead Press excluded — so the routine now carries a single exercise.
-    await expect(page.getByText('Push Day', { exact: true })).toHaveCount(1);
-    await expect(page.getByText('Push Day 2', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Strength · 1 exercise', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day', { exact: true })).toHaveCount(1);
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day 2', { exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Strength · 1 exercise', { exact: true })).toBeVisible();
 
     // All-checked Update fully replaces in place: swap the single exercise for two.
     await page.getByRole('tab', { name: 'Settings' }).click();
@@ -535,7 +535,7 @@ test.describe('Settings', () => {
     await page.getByTestId('import-conflict-summary').getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
-    await expect(page.getByText('Push Day', { exact: true })).toHaveCount(1);
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day', { exact: true })).toHaveCount(1);
     await expect(page.getByText('Strength · 2 exercises', { exact: true })).toBeVisible();
 
     // A further different import, resolved with Keep both, yields the copy instead.
@@ -593,7 +593,7 @@ test.describe('Settings', () => {
   });
 
   test('persists the first day of the week and applies it to the Calendar', async ({ page }) => {
-    // The dashboard now starts empty; seed the week tile so the week-start
+    // The default dashboard has no week tile; seed it so the week-start
     // setting can be verified on it.
     await page.addInitScript(() => {
       localStorage.setItem(

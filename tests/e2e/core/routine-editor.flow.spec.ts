@@ -57,7 +57,7 @@ test.describe('Core flow: routine editor', () => {
     // navigation paths, so return to the app root to exercise persistence.
     await page.goto('/');
     await page.getByRole('tab', { name: 'Plans' }).click();
-    await expect(page.getByText('Core intervals', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-row-"]').getByText('Core intervals', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Start Core intervals' }).click();
     await expect(page.getByLabel('Time for set 1, routine interval 00:45–01:15')).toBeVisible();
   });
