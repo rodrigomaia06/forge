@@ -79,7 +79,7 @@ for (const appearance of ['light', 'dark']) {
     await inspectControls(page, info, 'settings', ['Back to Settings']);
     await page.getByRole('button', { name: 'Default rest time', exact: true }).click();
     await inspectControls(page, info, 'rest-picker', ['Close default rest time picker']);
-    await page.getByRole('button', { name: 'Close default rest time picker', exact: true }).click();
+    await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close default rest time picker', exact: true }).click();
     await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
     await page.getByRole('button', { name: 'All exercises, 628 exercises', exact: true }).click();
