@@ -20,12 +20,11 @@ import { takePendingConflict } from '../../state/pendingConflict';
 import { mergeDataTransfer, type DataTransferMergeResult } from '../../data/backupRepository';
 import { recordDiagnostic } from '../../data/diagnosticsRepository';
 import type { ShareChange, ShareConflict, ShareResolution } from '../../data/importDiff';
-import { mergeSummaryMessage } from './SettingsDestinationScreen';
+import { localDataErrorMessage, mergeSummaryMessage } from './SettingsDestinationScreen';
 import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
-import { useRestTimer } from '../../state/RestTimerContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ImportConflict'>;
 
@@ -52,11 +51,11 @@ export function ImportConflictScreen({ navigation }: Props) {
   const { reload: reloadPlans } = usePlans();
   const { reload: reloadWorkouts } = useWorkouts();
   const { reload: reloadExercises } = useExerciseCatalog();
-  const { stop: stopRestTimer } = useRestTimer();
 
   const [pending] = useState(() => takePendingConflict());
   const [headerElevated, setHeaderElevated] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const [summary, setSummary] = useState<DataTransferMergeResult | null>(null);
   // Every change unit defaults to CHECKED: all-checked "Update" == a full replace.
   const [checked, setChecked] = useState<Set<string>>(
@@ -118,12 +117,21 @@ export function ImportConflictScreen({ navigation }: Props) {
     if (busy) return;
     setBusy(true);
     void (async () => {
+      let result: DataTransferMergeResult;
       try {
-        stopRestTimer();
-        const result = await mergeDataTransfer(pending.transfer, pending.selection, resolution);
+        result = await mergeDataTransfer(pending.transfer, pending.selection, resolution);
+      } catch (error) {
+        setFailure({ title: 'Import failed', message: localDataErrorMessage(error) });
+        setBusy(false);
+        return;
+      }
+      try {
         await Promise.all([reloadSettings(), reloadPlans(), reloadWorkouts(), reloadExercises()]);
         await recordDiagnostic('data-imported');
         setSummary(result);
+      } catch {
+        // The merge already succeeded; only the refresh failed.
+        setFailure({ title: 'Import complete', message: 'Your data was imported, but this screen could not refresh. Reopen it to see the changes.' });
       } finally {
         setBusy(false);
       }
@@ -232,6 +240,18 @@ export function ImportConflictScreen({ navigation }: Props) {
           tone="success"
           icon="check"
           onPress={() => resolve({ kind: 'update', selectedIds: [...checked] })}
+        />
+        <ForgeConfirmationDialog
+          visible={Boolean(failure)}
+          title={failure?.title ?? ''}
+          message={failure?.message ?? ''}
+          cancelLabel="Done"
+          confirmLabel="Done"
+          confirmTone="neutral"
+          showCancel={false}
+          onCancel={() => setFailure(null)}
+          onConfirm={() => setFailure(null)}
+          testID="import-conflict-failed"
         />
         <ForgeConfirmationDialog
           visible={Boolean(summary)}

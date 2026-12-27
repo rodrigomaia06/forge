@@ -92,10 +92,23 @@ async function seed(
   await page.getByRole('button', { name: /^Open Upper Body/ }).click();
 }
 
-async function openShareImage(page: Page) {
-  await page.getByRole('button', { name: 'Workout options', exact: true }).click();
-  await page.getByRole('button', { name: 'Share workout', exact: true }).click();
-  await page.getByRole('button', { name: 'Share as image', exact: true }).click();
+async function openShareImage(page: Page, workoutId = 'share-workout') {
+  // The Share as image entry is native-only, so web reaches the screen through the
+  // navigation prop of the mounted workout details screen (test-only, no app hook).
+  await page.evaluate((id) => {
+    // Depends on React internals (`__reactFiber$` keys): web has no test-only route to WorkoutShareImage.
+    const root = document.querySelector('#root') ?? document.body;
+    const key = Object.keys(root.firstElementChild ?? root).find((k) => k.startsWith('__reactFiber'));
+    const stack = [((root.firstElementChild ?? root) as unknown as Record<string, any>)[key!]];
+    while (stack.length) {
+      const fiber = stack.pop();
+      if (!fiber) continue;
+      const nav = fiber.memoizedProps?.navigation;
+      if (nav?.navigate && fiber.memoizedProps?.route?.name === 'WorkoutDetails') return nav.navigate('WorkoutShareImage', { workoutId: id });
+      stack.push(fiber.sibling, fiber.child);
+    }
+    throw new Error('WorkoutDetails screen not mounted');
+  }, workoutId);
   await expect(page.getByTestId('workout-share-card')).toBeVisible();
 }
 
@@ -125,8 +138,8 @@ for (const appearance of ['light', 'dark']) {
       'aria-checked',
       'true',
     );
-    // View-shot cannot capture on web, so the button stays disabled there.
-    await expect(page.getByRole('button', { name: 'Share image', exact: true })).toBeDisabled();
+    // View-shot cannot capture on web, so the button is not offered there.
+    await expect(page.getByRole('button', { name: 'Share image', exact: true })).toHaveCount(0);
 
     await level(page, 'Compact');
     await expect(card.getByTestId('workout-share-name')).toHaveText(longName);
@@ -164,7 +177,6 @@ test('the whole card stays inside its box and scrolls into view at Detailed', as
   await expect(card).toContainText('Treadmill run');
   const lastChip = card.getByTestId('workout-share-sets').last().locator('xpath=./*').last();
   await lastChip.scrollIntoViewIfNeeded();
-  await page.getByRole('button', { name: 'Share image', exact: true }).scrollIntoViewIfNeeded();
   await expect(lastChip).toBeVisible();
   await expect(lastChip).toContainText('5 km');
   const chip = (await lastChip.boundingBox())!;
@@ -191,7 +203,7 @@ test('share image card respects units and caps long workouts', async ({ page }) 
     })),
   };
   await seed(page, 'light', [many], { units: 'imperial' });
-  await openShareImage(page);
+  await openShareImage(page, 'share-many');
   const card = page.getByTestId('workout-share-card');
   await level(page, 'Detailed');
   await expect(card.getByTestId('workout-share-exercise')).toHaveCount(12);
@@ -201,11 +213,11 @@ test('share image card respects units and caps long workouts', async ({ page }) 
   await expect(card.getByTestId('workout-share-stats')).toContainText('lb');
 });
 
-test('Share workout offers an image or the Forge file', async ({ page }) => {
+test('Share workout offers only the Forge file on web', async ({ page }) => {
   await seed(page, 'light');
   await page.getByRole('button', { name: 'Workout options', exact: true }).click();
   await page.getByRole('button', { name: 'Share workout', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Share as image', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Share as image', exact: true })).toHaveCount(0);
   // The file path keeps using the existing share; no image route opens.
   await page.getByRole('button', { name: 'Share Forge file', exact: true }).click();
   await page.waitForTimeout(500);

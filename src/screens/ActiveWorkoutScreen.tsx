@@ -30,6 +30,7 @@ import { useActiveWorkout, useWorkouts } from '../state/WorkoutContext';
 import { usePlans } from '../state/PlansContext';
 import { useRestTimer } from '../state/RestTimerContext';
 import { useSettings } from '../state/SettingsContext';
+import { exerciseRestSeconds } from '../domain/rest/exerciseRest';
 import { useExerciseCatalog } from '../state/ExerciseCatalogContext';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -128,11 +129,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     restTimer.start(duration);
   }, [restTimer]);
   const restDurationForExercise = useCallback((exercise: WorkoutExercise): number => {
-    const exerciseId = exercise.exerciseId ?? exercise.exerciseSnapshot?.id;
-    const override = exerciseId ? preferences.exerciseRestSeconds[exerciseId] : undefined;
-    const snapshotRest = exercise.exerciseSnapshot?.restSeconds;
-    const catalogRest = exerciseId ? catalogExercises.find((item) => item.id === exerciseId)?.restSeconds : undefined;
-    return override ?? snapshotRest ?? catalogRest ?? preferences.defaultRestSeconds;
+    return exerciseRestSeconds(exercise, preferences.exerciseRestSeconds, catalogExercises) ?? preferences.defaultRestSeconds;
   }, [catalogExercises, preferences.defaultRestSeconds, preferences.exerciseRestSeconds]);
   const unilateralRestForExercise = useCallback((exercise: WorkoutExercise): number => {
     const exerciseId = exercise.exerciseId ?? exercise.exerciseSnapshot?.id;
