@@ -293,6 +293,20 @@ export function consistency(
   return { cells, weeks: windowWeeks, sessions, activeDays, maxDayLoad, startTs: gridStart.getTime() };
 }
 
+/** Columns where the consistency grid enters a new month. Steps by calendar week so DST shifts never move a label. */
+export function consistencyMonthMarkers(startTs: number, weeks: number): { col: number; month: number }[] {
+  const markers: { col: number; month: number }[] = [];
+  let prevMonth = -1;
+  for (let w = 0; w < weeks; w += 1) {
+    const month = addDays(new Date(startTs), w * 7).getMonth();
+    if (month !== prevMonth) {
+      markers.push({ col: w, month });
+      prevMonth = month;
+    }
+  }
+  return markers;
+}
+
 // Streak — consecutive weeks that hit a workouts-per-week goal (optionally set
 // per workout type), plus this week's progress and rest days.
 export interface StreakStats {

@@ -35,3 +35,23 @@ for (const appearance of ['light', 'dark']) {
     await expect(page.getByRole('button', { name: 'Calendar view: Month. Toggle', exact: true })).toBeVisible();
   });
 }
+
+test('a calendar day with several workouts lists them, and Details returns with a Calendar label', async ({ page }) => {
+  await page.addInitScript(() => {
+    const now = new Date();
+    const at = (hour: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour).getTime();
+    const make = (id: string, name: string, hour: number) => ({
+      id, name, type: 'Strength', startedAt: at(hour), completedAt: at(hour) + 3_600_000, durationSeconds: 3600, exercises: [], note: '',
+    });
+    localStorage.setItem('@forge/active-workout', 'null');
+    localStorage.setItem('@forge/completed-workouts', JSON.stringify([make('am', 'Morning lift', 8), make('pm', 'Evening run', 17)]));
+  });
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  const today = await page.evaluate(() => ({ day: new Date().getDate(), month: new Date().getMonth() }));
+  await page.getByRole('button', { name: `${today.day} ${MONTHS[today.month]}, Evening run`, exact: true }).click();
+  await expect(page.getByRole('button', { name: /Morning lift/ })).toBeVisible();
+  await page.getByRole('button', { name: /Morning lift/ }).click();
+  await expect(page.getByRole('button', { name: 'Back to Calendar', exact: true })).toBeVisible();
+});

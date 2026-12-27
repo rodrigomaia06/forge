@@ -27,11 +27,11 @@ import {
   ScreenTitle,
   selectionHaptic,
 } from '../components/ui';
+import { groupByPeriod, type HistoryGroup } from '../domain/workouts/historyGroups';
 import { calendarDateKey, workoutDayTime } from '../domain/workouts/calendarDate';
 import { countWorkoutSets, formatCompactDuration, getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import { useWorkouts } from '../state/WorkoutContext';
 import { useStartWorkoutGuard } from './useStartWorkoutGuard';
-import { usePlans } from '../state/PlansContext';
 import { useSettings } from '../state/SettingsContext';
 import { animateLayout, animateSheetContent, errorHaptic, mediumHaptic } from './activeWorkout/activeWorkoutFeedback';
 import { useForgeTheme } from '../theme/ThemeProvider';
@@ -42,11 +42,6 @@ import type { RootTabScreenProps, Workout } from '../types';
 import { useForgeDockScrollInset } from '../components/DockChrome';
 import { EmptyState, HistoryArt } from '../components/EmptyState';
 
-interface HistoryGroup {
-  key: string;
-  label: string;
-  workouts: Workout[];
-}
 
 type HistoryDateMode = 'all' | 'month' | 'dates';
 type HistoryFilterState = {
@@ -164,7 +159,6 @@ export function HistoryScreen({
 }: RootTabScreenProps<'History'>) {
   const { completedWorkouts, unreadableWorkoutCount = 0, deleteCompletedWorkout } = useWorkouts();
   const { guardStart, notice: resumeNotice } = useStartWorkoutGuard();
-  const { plans } = usePlans();
   const { preferences } = useSettings();
   const theme = useForgeTheme();
   const reducedMotion = useForgeReducedMotion();
@@ -197,28 +191,7 @@ export function HistoryScreen({
   // grouping stays correct across a day or week boundary.
   const [historyNow, setHistoryNow] = useState(() => new Date());
   useEffect(() => navigation.addListener('focus', () => setHistoryNow(new Date())), [navigation]);
-  const groups = useMemo(() => groupByPeriod(filteredWorkouts, historyNow), [filteredWorkouts, historyNow]);
-  // A recorded title is normally the durable snapshot. Imported legacy rows
-  // occasionally retained just the routine title beside their source IDs; use
-  // that intact pair only for this narrow legacy repair, so later plan edits
-  // never rename a modern completed workout in History.
-  const historyTitles = useMemo(() => {
-    const titles = new Map<string, string>();
-    for (const workout of completedWorkouts) {
-      const plan = workout.planId ? plans.find((item) => item.id === workout.planId) : undefined;
-      const routine = plan && workout.routineId
-        ? plan.routines.find((item) => item.id === workout.routineId)
-        : undefined;
-      const needsLegacySourceTitle = Boolean(
-        plan && routine && workout.name.trim() === routine.name.trim(),
-      );
-      titles.set(
-        workout.id,
-        needsLegacySourceTitle && plan && routine ? `${plan.name} - ${routine.name}` : workout.name,
-      );
-    }
-    return titles;
-  }, [completedWorkouts, plans]);
+  const groups = useMemo(() => groupByPeriod(filteredWorkouts, historyNow, preferences.weekStartsOn), [filteredWorkouts, historyNow, preferences.weekStartsOn]);
   const activeFilterCount = filters.types.length + (filters.dateMode === 'all' ? 0 : 1);
   const [deleteRevealedId, setDeleteRevealedId] = useState<string | null>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
@@ -257,7 +230,7 @@ export function HistoryScreen({
     ({ item }: { item: HistoryRow }) => (
       <HistoryTimelineItem
         row={item}
-        displayName={historyTitles.get(item.workout.id) ?? item.workout.name}
+        displayName={item.workout.name}
         workoutTypes={preferences.workoutTypes}
         deleteRevealed={deleteRevealedId === item.workout.id}
         onRowPress={handleRowPress}
@@ -266,7 +239,6 @@ export function HistoryScreen({
       />
     ),
     [
-      historyTitles,
       preferences.workoutTypes,
       deleteRevealedId,
       handleRowPress,
@@ -738,36 +710,6 @@ function historyDateSummary(filters: HistoryFilterState): string {
   if (filters.dateMode === 'all') return 'All dates';
   if (filters.dateMode === 'month') return new Date(filters.month).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
   return `${formatHistoryDate(filters.from)} to ${formatHistoryDate(filters.to)}`;
-}
-
-function groupByPeriod(workouts: Workout[], now: Date = new Date()): HistoryGroup[] {
-  const current = startOfWeek(now);
-  const groups = new Map<string, HistoryGroup>();
-  [...workouts]
-    .sort((a, b) => workoutDayTime(b) - workoutDayTime(a))
-    .forEach((workout) => {
-      const date = new Date(workoutDayTime(workout));
-      if (Number.isNaN(date.getTime())) return;
-      const week = startOfWeek(date);
-      const key = week.toISOString().slice(0, 10);
-      if (!groups.has(key))
-        groups.set(key, { key, label: periodLabel(week, current), workouts: [] });
-      groups.get(key)?.workouts.push(workout);
-    });
-  return [...groups.values()];
-}
-function startOfWeek(date: Date): Date {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  const day = result.getDay();
-  result.setDate(result.getDate() - (day === 0 ? 6 : day - 1));
-  return result;
-}
-function periodLabel(week: Date, current: Date): string {
-  const days = Math.round((current.getTime() - week.getTime()) / 86400000);
-  if (days <= 0) return 'This week';
-  if (days <= 7) return 'Last week';
-  return `${Math.floor(days / 7)} weeks ago`;
 }
 
 const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create({

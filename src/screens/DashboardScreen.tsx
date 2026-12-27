@@ -49,6 +49,7 @@ import {
   streakStats,
   volumeSeries,
 } from '../domain/dashboard/widgetMetrics';
+import { useDayWorkoutOpener } from './useDayWorkoutOpener';
 import { useWorkoutStarter } from './dashboard/workoutStarter';
 import { TILE_DRAG_RAIL_WIDTH, TILE_PADDING, TileChromeContext } from './dashboard/tileChrome';
 import {
@@ -229,17 +230,16 @@ export function DashboardScreen() {
     else starter.openChooser();
   };
 
+  const { openDayWorkouts, daySheet } = useDayWorkoutOpener(
+    (workoutId, backAccessibilityLabel) => navigation.navigate('WorkoutDetails', { workoutId, backAccessibilityLabel }),
+    'Back to Dashboard',
+  );
   const openDayWorkout = (day: WeekStripDay) => {
     const key = calendarDateKey(day.date);
     const dayWorkouts = completedWorkouts.filter(
       (workout) => calendarDateKey(workoutDayTime(workout)) === key,
     );
-    if (!dayWorkouts.length) return;
-    // Open the most recent session logged that day.
-    const target = dayWorkouts.reduce((latest, workout) =>
-      workoutDayTime(workout) > workoutDayTime(latest) ? workout : latest,
-    );
-    navigation.navigate('WorkoutDetails', { workoutId: target.id });
+    openDayWorkouts(dayWorkouts);
   };
 
   const visibleTiles = layout.filter((tile) => tile.visible);
@@ -346,7 +346,7 @@ export function DashboardScreen() {
           <DashboardLastWorkoutTile
             lastWorkout={summary.lastWorkout}
             workoutTypes={preferences.workoutTypes}
-            onOpen={(workoutId) => navigation.navigate('WorkoutDetails', { workoutId })}
+            onOpen={(workoutId) => navigation.navigate('WorkoutDetails', { workoutId, backAccessibilityLabel: 'Back to Dashboard' })}
           />
         );
       case 'volume':
@@ -532,6 +532,7 @@ export function DashboardScreen() {
           onClose={() => setSettingsTileId(null)}
         />
       </View>
+      {daySheet}
     </AppScreen>
   );
 }

@@ -160,7 +160,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await seed(page, appearance);
     const week = page.getByRole('button', { name: /Open .*'s Strength workout/ });
     await pressShape(page, week, info, 'dashboard-day', 32, 16);
-    await page.getByRole('button', { name: 'Back to History', exact: true }).click();
+    await page.getByRole('button', { name: 'Back to Dashboard', exact: true }).click();
     await page.getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Calendar', exact: true }).click();
     const day = page.getByRole('button', { name: /Shape check/ });
