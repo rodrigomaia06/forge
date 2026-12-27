@@ -834,6 +834,7 @@ test.describe('Plans and routines', () => {
     // the add-routine control; a routine attaches to the plan only after Save.
     await page.getByRole('button', { name: 'Edit plans' }).click();
     await expect(page.getByRole('button', { name: 'Options for New plan' })).toBeVisible();
+    await expect(page.getByText('0 routines', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Add routine to New plan' }).click();
     await typeRoutineName(page, 'Plan draft');
     await expect(page.getByRole('button', { name: 'Start Plan draft' })).toHaveCount(0);

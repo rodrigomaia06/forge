@@ -15,6 +15,26 @@ struct ForgeRestTimerAttributes: ActivityAttributes {
     var endDate: Date
     var isOverrun: Bool = false
     var tint: ForgeRestTimerTint = .normal
+    // Without keep-running the timer stops at 0:00 instead of counting overdue.
+    var keepRunning: Bool = true
+
+    init(startDate: Date, endDate: Date, isOverrun: Bool = false, tint: ForgeRestTimerTint = .normal, keepRunning: Bool = true) {
+      self.startDate = startDate
+      self.endDate = endDate
+      self.isOverrun = isOverrun
+      self.tint = tint
+      self.keepRunning = keepRunning
+    }
+
+    // Older states lack the key; decode them as keep-running.
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      startDate = try c.decode(Date.self, forKey: .startDate)
+      endDate = try c.decode(Date.self, forKey: .endDate)
+      isOverrun = try c.decodeIfPresent(Bool.self, forKey: .isOverrun) ?? false
+      tint = try c.decodeIfPresent(ForgeRestTimerTint.self, forKey: .tint) ?? .normal
+      keepRunning = try c.decodeIfPresent(Bool.self, forKey: .keepRunning) ?? true
+    }
   }
 }
 
@@ -61,7 +81,7 @@ private extension View {
 }
 
 private extension ActivityViewContext where Attributes == ForgeRestTimerAttributes {
-  var forgeIsOverrun: Bool { state.isOverrun || isStale }
+  var forgeIsOverrun: Bool { (state.isOverrun || isStale) && state.keepRunning }
 
   var forgeTimerTint: Color {
     if forgeIsOverrun || state.tint == .overdue { return forgeTimerOverdue }

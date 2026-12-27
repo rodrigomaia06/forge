@@ -370,8 +370,9 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
     void syncRestTimerLiveActivity({
       endAt: preferences.showRestTimer ? endAt : null,
       duration,
+      keepRunning: preferences.keepRestTimerRunning,
     }).catch(() => undefined);
-  }, [duration, endAt, hydrated, preferences.showRestTimer]);
+  }, [duration, endAt, hydrated, preferences.keepRestTimerRunning, preferences.showRestTimer]);
 
   const start = useCallback((nextDuration: number): void => {
     if (!activeWorkoutId || !Number.isFinite(nextDuration)) return;
