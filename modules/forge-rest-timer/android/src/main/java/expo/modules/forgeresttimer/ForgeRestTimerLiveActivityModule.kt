@@ -38,12 +38,13 @@ class ForgeRestTimerLiveActivityModule : Module() {
   private var ticker: Runnable? = null
   private var startAtMs = 0L
   private var endAtMs = 0L
+  private var keepRunning = true
 
   override fun definition() = ModuleDefinition {
     Name("ForgeRestTimerLiveActivity")
 
-    AsyncFunction("syncAsync") { startAt: Double, endAt: Double ->
-      sync(startAt.toLong(), endAt.toLong())
+    AsyncFunction("syncAsync") { startAt: Double, endAt: Double, keepRunning: Boolean ->
+      sync(startAt.toLong(), endAt.toLong(), keepRunning)
     }
 
     AsyncFunction("stopAsync") {
@@ -52,13 +53,16 @@ class ForgeRestTimerLiveActivityModule : Module() {
 
     OnDestroy {
       stopTicker()
+      // With keep-running off nothing may outlive the app; JS re-syncs on the next launch.
+      if (!keepRunning) runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
     }
   }
 
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
-  private fun sync(startAt: Long, endAt: Long) {
+  private fun sync(startAt: Long, endAt: Long, keepRunning: Boolean) {
+    this.keepRunning = keepRunning
     // A past/empty end means the rest is over; clear the live notification. The completion
     // alert is owned separately by the JS notification scheduler.
     if (endAt <= System.currentTimeMillis()) {
@@ -100,6 +104,8 @@ class ForgeRestTimerLiveActivityModule : Module() {
       .setCustomContentView(buildRemoteViews(R.layout.forge_rest_timer_compact, tint, base, progress, false))
       .setCustomBigContentView(buildRemoteViews(R.layout.forge_rest_timer_expanded, tint, base, progress, true))
       .setOngoing(true)
+      // A killed process cannot cancel; the system removes the notification at expiry instead.
+      .apply { if (!keepRunning) setTimeoutAfter(remaining) }
       .setOnlyAlertOnce(true)
       .setColor(tint)
       .setColorized(false)

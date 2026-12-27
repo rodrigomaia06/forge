@@ -9,6 +9,26 @@ struct ForgeRestTimerAttributes: ActivityAttributes {
     var endDate: Date
     var isOverrun: Bool = false
     var tint: ForgeRestTimerTint = .normal
+    // Without keep-running the timer stops at 0:00 instead of counting overdue.
+    var keepRunning: Bool = true
+
+    init(startDate: Date, endDate: Date, isOverrun: Bool = false, tint: ForgeRestTimerTint = .normal, keepRunning: Bool = true) {
+      self.startDate = startDate
+      self.endDate = endDate
+      self.isOverrun = isOverrun
+      self.tint = tint
+      self.keepRunning = keepRunning
+    }
+
+    // Older states lack the key; decode them as keep-running.
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      startDate = try c.decode(Date.self, forKey: .startDate)
+      endDate = try c.decode(Date.self, forKey: .endDate)
+      isOverrun = try c.decodeIfPresent(Bool.self, forKey: .isOverrun) ?? false
+      tint = try c.decodeIfPresent(ForgeRestTimerTint.self, forKey: .tint) ?? .normal
+      keepRunning = try c.decodeIfPresent(Bool.self, forKey: .keepRunning) ?? true
+    }
   }
 }
 
@@ -31,9 +51,9 @@ final class ForgeRestTimerLiveActivityController {
 
   private init() {}
 
-  func sync(start: Date, end: Date) {
+  func sync(start: Date, end: Date, keepRunning: Bool) {
     queue.async { [self] in
-      apply(start: start, end: end)
+      apply(start: start, end: end, keepRunning: keepRunning)
     }
   }
 
@@ -43,19 +63,25 @@ final class ForgeRestTimerLiveActivityController {
     }
   }
 
-  private func apply(start: Date, end: Date) {
+  private func apply(start: Date, end: Date, keepRunning: Bool) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else {
       endAll()
       return
     }
 
     let now = Date()
+    // Without "Keep rest timer running" there is no overdue state: an expired rest has no surface.
+    if !keepRunning && end <= now {
+      endAll()
+      return
+    }
     let isOverrun = end <= now
     let state = ForgeRestTimerAttributes.ContentState(
       startDate: start,
       endDate: end,
       isOverrun: isOverrun,
-      tint: timerTint(start: start, end: end, now: now)
+      tint: timerTint(start: start, end: end, now: now),
+      keepRunning: keepRunning
     )
     let content = ActivityContent(state: state, staleDate: end)
 
@@ -83,7 +109,7 @@ final class ForgeRestTimerLiveActivityController {
       tintTask?.cancel()
       tintTask = nil
     } else {
-      scheduleTintUpdate(start: start, end: end, now: now)
+      scheduleTintUpdate(start: start, end: end, now: now, keepRunning: keepRunning)
     }
   }
 
@@ -93,7 +119,7 @@ final class ForgeRestTimerLiveActivityController {
     return end.timeIntervalSince(now) <= totalDuration * 0.2 ? .warning : .normal
   }
 
-  private func scheduleTintUpdate(start: Date, end: Date, now: Date) {
+  private func scheduleTintUpdate(start: Date, end: Date, now: Date, keepRunning: Bool) {
     tintTask?.cancel()
     let warningAt = end.addingTimeInterval(-max(1, end.timeIntervalSince(start)) * 0.2)
     let nextTransition = now < warningAt ? warningAt : end
@@ -103,7 +129,7 @@ final class ForgeRestTimerLiveActivityController {
         try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
       }
       guard !Task.isCancelled else { return }
-      self?.queue.async { self?.apply(start: start, end: end) }
+      self?.queue.async { self?.apply(start: start, end: end, keepRunning: keepRunning) }
     }
   }
 
@@ -121,10 +147,11 @@ public final class ForgeRestTimerLiveActivityModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ForgeRestTimerLiveActivity")
 
-    AsyncFunction("syncAsync") { (startAt: Double, endAt: Double) in
+    AsyncFunction("syncAsync") { (startAt: Double, endAt: Double, keepRunning: Bool) in
       ForgeRestTimerLiveActivityController.shared.sync(
         start: Date(timeIntervalSince1970: startAt / 1_000),
-        end: Date(timeIntervalSince1970: endAt / 1_000)
+        end: Date(timeIntervalSince1970: endAt / 1_000),
+        keepRunning: keepRunning
       )
     }
 

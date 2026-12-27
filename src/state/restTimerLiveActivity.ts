@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 type ForgeRestTimerLiveActivityModule = {
-  syncAsync(startAt: number, endAt: number): Promise<void>;
+  syncAsync(startAt: number, endAt: number, keepRunning: boolean): Promise<void>;
   stopAsync(): Promise<void>;
 };
 
@@ -20,13 +20,18 @@ function getRestTimerLiveActivityModule(): ForgeRestTimerLiveActivityModule | nu
 /**
  * Keeps Forge's direct ActivityKit surface synchronized with timestamp state.
  * Its SwiftUI date interval continues counting while JavaScript is suspended.
+ * With keepRunning off there is no overdue count: iOS freezes at 0:00 and the
+ * activity is removed when JS ends the rest; Android removes the notification at
+ * expiry through setTimeoutAfter.
  */
 export async function syncRestTimerLiveActivity({
   endAt,
   duration,
+  keepRunning,
 }: {
   endAt: number | null;
   duration: number;
+  keepRunning: boolean;
 }): Promise<void> {
   const module = getRestTimerLiveActivityModule();
   if (!module) return;
@@ -34,5 +39,5 @@ export async function syncRestTimerLiveActivity({
     await module.stopAsync();
     return;
   }
-  await module.syncAsync(endAt - duration * 1000, endAt);
+  await module.syncAsync(endAt - duration * 1000, endAt, keepRunning);
 }

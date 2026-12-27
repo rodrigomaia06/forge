@@ -757,7 +757,6 @@ function PlanCard({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
-  const count = `${plan.routines.length} ${plan.routines.length === 1 ? 'routine' : 'routines'}`;
   const description = plan.description?.trim();
   const header = editing ? (
     <View style={[styles.planHeader, styles.planOptions]}>
@@ -789,7 +788,6 @@ function PlanCard({
       </View>
       <View style={styles.planHeadText}>
         <ForgeEntityName style={styles.planName}>{plan.name}</ForgeEntityName>
-        <Text style={styles.planCount}>{count}</Text>
       </View>
       {/* Edit mode opens the same options popup as the resting card, so plan
           editing (name + description) always runs through 'Edit plan'. */}
@@ -1101,7 +1099,6 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     // A confident card header: bolder and a step larger than the routine rows it
     // owns and the section label above it, so the plan reads as their parent.
     planName: { flexShrink: 1, ...typeScale.sectionTitle, color: theme.ink },
-    planCount: { ...typeScale.caption, color: theme.muted },
     moveList: { marginHorizontal: 20, marginTop: 4, overflow: 'hidden' },
     moveRow: { minHeight: 56, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
     moveIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceMuted },
