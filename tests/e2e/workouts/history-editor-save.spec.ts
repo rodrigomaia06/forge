@@ -64,6 +64,10 @@ test('a failed write shows an error and leaves the workout unchanged', async ({ 
 });
 
 test('double-tapping Save on a new historical workout creates one entry', async ({ page }) => {
+  // The workout runs 17:00–19:00 today; pin the clock after it so the future-time guard accepts it.
+  const evening = new Date();
+  evening.setHours(21, 0, 0, 0);
+  await page.clock.setFixedTime(evening);
   await page.addInitScript((key) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, '[]');
   }, KEY);
