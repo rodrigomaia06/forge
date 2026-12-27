@@ -23,6 +23,8 @@ import {
 } from '../../components/ui';
 import { ExerciseDetailBody, UnilateralDetailSection } from '../../components/ExerciseDetailBody';
 import { useSettings } from '../../state/SettingsContext';
+import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
+import { exerciseRestSeconds } from '../../domain/rest/exerciseRest';
 import { exerciseCatalog, taxonomyLabel, type ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import {
   canonicalMeasurementText, displayMeasurementText, displayMeasurementUnit,
@@ -222,11 +224,11 @@ export function ExerciseInfoContent({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const { preferences } = useSettings();
+  const { exercises: catalogExercises } = useExerciseCatalog();
   const detail = useMemo(() => catalogueDetail(exercise), [exercise]);
   if (!detail) return <ExerciseInfoTabs exercise={exercise} workouts={workouts} excludeWorkoutId={excludeWorkoutId} onOpenWorkout={onOpenWorkout} tab={tab} onTabChange={onTabChange} review={review} onReviewChange={onReviewChange} onHeaderChange={onHeaderChange} info={<ForgeSheetScrollView contentContainerStyle={styles.infoScroll}><Text style={{ color: theme.textSecondary }}>Catalogue details are not available for this exercise.</Text></ForgeSheetScrollView>} />;
-  // Match the read path in ActiveWorkoutScreen.restDurationForExercise.
-  const exerciseId = exercise.exerciseId ?? exercise.exerciseSnapshot?.id ?? detail.id;
-  const restLabel = restReadout(preferences.exerciseRestSeconds[exerciseId]);
+  // Same resolution as the live rest timer (ActiveWorkoutScreen).
+  const restLabel = restReadout(exerciseRestSeconds(exercise, preferences.exerciseRestSeconds, catalogExercises));
   const unilateralRestLabel = restReadout(unilateralRestOverride);
   const body = (
     <ExerciseDetailBody

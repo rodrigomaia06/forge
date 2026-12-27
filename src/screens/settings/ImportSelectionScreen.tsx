@@ -15,6 +15,7 @@ import type { IconName, RootStackParamList } from '../../types';
 import { CompletionCheck } from '../activeWorkout/CompletionCheck';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { SettingsSection, settingsLayout } from './SettingsRow';
+import { localDataErrorMessage } from './SettingsDestinationScreen';
 import { takePendingImport } from '../../state/pendingImport';
 import { emptyImportSelection, filterTransferToSelection, transferItems, type ImportSelectionKey } from '../../data/importSelection';
 import { mergeDataTransfer, type DataTransferMergeResult, type ForgeDataTransfer } from '../../data/backupRepository';
@@ -22,7 +23,6 @@ import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
-import { useRestTimer } from '../../state/RestTimerContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ImportSelection'>;
 
@@ -44,7 +44,6 @@ export function ImportSelectionScreen({ navigation }: Props) {
   const { reload: reloadPlans, plans, standaloneRoutines } = usePlans();
   const { reload: reloadWorkouts, completedWorkouts } = useWorkouts();
   const { reload: reloadExercises, customExercises } = useExerciseCatalog();
-  const { stop: stopRestTimer } = useRestTimer();
 
   const [transfer] = useState<ForgeDataTransfer | null>(() => takePendingImport());
   const items = useMemo(() => (transfer ? transferItems(transfer) : null), [transfer]);
@@ -70,6 +69,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
   const [expanded, setExpanded] = useState<Set<ImportSelectionKey>>(() => new Set(categories.length ? [categories[0].key] : []));
   const [headerElevated, setHeaderElevated] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const [summary, setSummary] = useState<DataTransferMergeResult | null>(null);
 
   // Re-entry without a pending file (e.g. after a back swipe) has nothing to show.
@@ -107,11 +107,20 @@ export function ImportSelectionScreen({ navigation }: Props) {
     if (busy || !totalSelected) return;
     setBusy(true);
     void (async () => {
+      let result: DataTransferMergeResult;
       try {
-        stopRestTimer();
-        const result = await mergeDataTransfer(filterTransferToSelection(transfer, selection));
+        result = await mergeDataTransfer(filterTransferToSelection(transfer, selection));
+      } catch (error) {
+        setFailure({ title: 'Import failed', message: localDataErrorMessage(error) });
+        setBusy(false);
+        return;
+      }
+      try {
         await Promise.all([reloadSettings(), reloadPlans(), reloadWorkouts(), reloadExercises()]);
         setSummary(result);
+      } catch {
+        // The merge already succeeded; only the refresh failed.
+        setFailure({ title: 'Import complete', message: 'Your data was imported, but this screen could not refresh. Reopen it to see the changes.' });
       } finally {
         setBusy(false);
       }
@@ -200,6 +209,18 @@ export function ImportSelectionScreen({ navigation }: Props) {
           tone="success"
           icon="check"
           onPress={runImport}
+        />
+        <ForgeConfirmationDialog
+          visible={Boolean(failure)}
+          title={failure?.title ?? ''}
+          message={failure?.message ?? ''}
+          cancelLabel="Done"
+          confirmLabel="Done"
+          confirmTone="neutral"
+          showCancel={false}
+          onCancel={() => setFailure(null)}
+          onConfirm={() => setFailure(null)}
+          testID="import-selection-failed"
         />
         <ForgeConfirmationDialog
           visible={Boolean(summary)}

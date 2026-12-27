@@ -33,6 +33,7 @@ import { useWorkouts } from '../state/WorkoutContext';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { scaleUI } from '../theme/scale';
 import { typeScale } from '../theme/tokens';
+import { exerciseRestSeconds } from '../domain/rest/exerciseRest';
 import { useShareItem } from '../utils/useShareItem';
 import type { RootStackParamList } from '../types';
 
@@ -65,7 +66,9 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { share: shareItem, notice: shareNotice } = useShareItem();
   const { runAfterClose, onClosed } = useAfterSheetClose();
-  const rest = fromLibrary && custom ? custom.restSeconds : preferences.exerciseRestSeconds[id];
+  const rest = fromLibrary
+    ? (custom ? custom.restSeconds : preferences.exerciseRestSeconds[id])
+    : exerciseRestSeconds(exercise, preferences.exerciseRestSeconds, catalog.exercises);
   const sidesRest = preferences.exerciseUnilateralRestSeconds[id];
   const leadSide = preferences.exerciseLeadSide[id] ?? 'left';
   const saveRest = async (seconds: number | undefined) => {

@@ -2,7 +2,7 @@ import { scaleUI } from '../theme/scale';
 import { useForgeDetailHeading } from '../components/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppScreen,
@@ -145,7 +145,8 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           accessibilityLabel="Close share workout"
           title="Share workout"
           actions={[
-            { label: 'Share as image', icon: 'image', onPress: () => runAfterShareClose(() => navigation.navigate('WorkoutShareImage', { workoutId: workout.id })) },
+            // Image capture cannot work on web, so the entry is not offered there.
+            ...(Platform.OS === 'web' ? [] : [{ label: 'Share as image', icon: 'image' as const, onPress: () => runAfterShareClose(() => navigation.navigate('WorkoutShareImage', { workoutId: workout.id })) }]),
             { label: 'Share Forge file', icon: 'share', onPress: () => runAfterShareClose(() => shareItem({ kind: 'workout', id: workout.id })) },
           ]}
         />

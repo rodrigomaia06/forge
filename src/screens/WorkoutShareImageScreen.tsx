@@ -116,18 +116,20 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
             />
           </View>
         </View>
-        <Button
-          label="Share image"
-          icon="share"
-          disabled={!canShare || sharing}
-          onPress={() => {
-            selectionHaptic();
-            setSharing(true);
-            shareWorkoutImage(cardRef)
-              .catch((error) => setShareFailure((error instanceof Error && error.message) || 'The workout image could not be shared.'))
-              .finally(() => setSharing(false));
-          }}
-        />
+        {canShare ? (
+          <Button
+            label="Share image"
+            icon="share"
+            disabled={sharing}
+            onPress={() => {
+              selectionHaptic();
+              setSharing(true);
+              shareWorkoutImage(cardRef)
+                .catch((error) => setShareFailure((error instanceof Error && error.message) || 'The workout image could not be shared.'))
+                .finally(() => setSharing(false));
+            }}
+          />
+        ) : null}
       </ScrollView>
       <ForgeConfirmationDialog
         visible={shareFailure !== null}
