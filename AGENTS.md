@@ -16,7 +16,7 @@ Directory-level only; list contents with the file tools.
 
 - `.agents/rules/` — active Forge rules; start at its `README.md`.
 - `.agents/docs/` — `product/` (accepted requirements), `decisions/` (ADRs), `research/`
-  (non-canonical), `audits/` and `history/` (dated records, not requirements).
+  (non-canonical). Audits and history live in GitHub issues.
 - `.agents/skills/` — installed agent skills (`skills-lock.json`, `.claude/skills/` links); not app source.
 - `docs/` — app/developer documentation and product screenshots, not agent rules.
 - `src/`

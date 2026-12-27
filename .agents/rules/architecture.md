@@ -32,7 +32,7 @@ Bundled exercise catalogues are immutable versioned snapshots seeded as Forge-ow
 rows; seeding upgrades only those rows and never overwrites custom exercises, preferences,
 routines or history. Any change to bundled catalogue content (add, remove, rename, re-identify)
 must bump the catalogue version so the version-gated seed re-runs
-([why](../docs/history/2026-09-22-catalogue-version-incident.md)). Renames and re-identifications
+(devices already on the shipped version never reseed, as in the 2026-09 incident where eight added exercises never reached them). Renames and re-identifications
 also need a `legacyIdMap` entry and the versioned canonical-identity migration, which may update a
 recognised exercise's id, display name and snapshot across routines and history but preserves
 sets, notes, completion and order and never guesses for custom or unrecognised records — history
