@@ -1193,7 +1193,7 @@ const Movement = React.memo(function Movement({
       {expanded && (
         <View testID={`exercise-variations-${group}`} style={styles.variations}>
           {equipment.map(([label, variants]) => (
-            <ForgeCard key={label} variant="nested" size="compact" style={styles.equipmentGroup}>
+            <View key={label} style={styles.equipmentGroup}>
               <Text style={styles.equipmentTitle}>{label}</Text>
               {variants.map((item) => {
                 const label = formatCatalogVariation(item.name, item.variation) || item.name;
@@ -1239,7 +1239,7 @@ const Movement = React.memo(function Movement({
                   </React.Fragment>
                 );
               })}
-            </ForgeCard>
+            </View>
           ))}
           <Button
             onPress={() => onAdd(group)}
@@ -1294,7 +1294,14 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       borderColor: theme.border,
       gap: 12,
     },
-    equipmentGroup: { overflow: 'hidden' },
+    // Owner decision: this variation group keeps its outlined box (design.md exception).
+    equipmentGroup: {
+      overflow: 'hidden',
+      borderRadius: 12,
+      backgroundColor: theme.surfaceElevated,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
     equipmentTitle: {
       ...typeScale.label,
       color: theme.slate,

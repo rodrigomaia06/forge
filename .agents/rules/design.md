@@ -55,7 +55,9 @@ Durable design guardrails, not a complete design specification. Values live in `
   no border; every top-level card looks identical. Nested cards (inside a card) step up to
   `surfaceElevated`, also borderless. Light adds the soft card shadow; Dark relies on tone. In
   Light the base surface is light grey and nested cards are white; sheets are painted the base
-  `surface`.
+  `surface`. Exception (owner decision): the exercise library's equipment groups inside an expanded
+  movement keep their 12 pt outlined box (`divider` border), since a nested card there matches the
+  expanded body's tone and disappears.
 - `border` is the neutral ring for `outline` buttons and the edge of text/search fields (white
   `surfaceElevated` fill in Light, `input` fill in Dark). `divider` is only for hairlines between
   rows inside a card; the floating dock keeps a soft `divider` rim in Light.
