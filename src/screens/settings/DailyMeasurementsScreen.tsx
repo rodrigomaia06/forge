@@ -42,7 +42,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
-import { TREND_DAY_OPTIONS, trendDayLabel, type TrendDays } from '../../domain/trends';
+import { TREND_DAY_OPTIONS, trendDayLabel, trendWindow, type TrendDays } from '../../domain/trends';
 import type { DailyMeasurementDefinition, DailyMeasurementEntry, IconName, RootStackParamList } from '../../types';
 import { dateFormatter } from '../../utils/dateFormatters';
 import { EmptyState, MeasurementsArt } from '../../components/EmptyState';
@@ -143,21 +143,19 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
     pickerRef.current?.scrollTo({ x, animated: false });
   }, [selected?.id, pickerWidth, preferences.dailyMeasurementDefinitions]);
   const displayUnit = selected?.unit ?? '';
-  const entries = useMemo(() => {
-    if (!selected) return [];
+  const { entries, chartEntries, latest } = useMemo(() => {
+    if (!selected) return { entries: [], chartEntries: [], latest: undefined };
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - (range - 1));
-    const cutoffKey = localDateKey(cutoff);
-    return preferences.dailyMeasurementEntries
-      .filter((item) => item.definitionId === selected.id && item.date >= cutoffKey)
+    const all = preferences.dailyMeasurementEntries
+      .filter((item) => item.definitionId === selected.id)
       .sort((a, b) => a.date.localeCompare(b.date));
+    const { inWindow, series } = trendWindow(all, localDateKey(cutoff));
+    // The latest value is the newest overall, so a window with no entries keeps the
+    // summary and the range selector on screen.
+    return { entries: inWindow, chartEntries: series, latest: all.at(-1) };
   }, [preferences.dailyMeasurementEntries, range, selected]);
-  const displayEntries = entries.map((entry) => ({
-    ...entry,
-    value: entry.value,
-  }));
-  const latest = displayEntries.at(-1);
-  const periodStart = displayEntries[0];
+  const periodStart = chartEntries[0];
   const historyEntries = useMemo(() => {
     if (!selected) return [];
     return preferences.dailyMeasurementEntries
@@ -184,7 +182,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
     : '—';
   const summaryStats = useMemo(() => {
     // Weekly rate: least-squares slope over the selected window, scaled to /week.
-    const pts = displayEntries.map((entry) => ({
+    const pts = entries.map((entry) => ({
       x: Math.round(new Date(`${entry.date}T00:00:00`).getTime() / 86_400_000),
       y: entry.value,
     }));
@@ -215,7 +213,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       }
     }
     return { weeklyRate, weekAverage };
-  }, [displayEntries, preferences.dailyMeasurementEntries, selected, displayUnit]);
+  }, [entries, preferences.dailyMeasurementEntries, selected, displayUnit]);
 
   const openRecordFor = (dateKey: string) => {
     if (!selected) return;
@@ -485,21 +483,21 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                       onChange={setRange}
                     />
                   </View>
-                  {displayEntries.length >= 2 ? (
+                  {chartEntries.length >= 2 ? (
                     <>
                       <ForgeLineChart
-                        data={displayEntries.map((entry) => ({ value: entry.value }))}
+                        data={chartEntries.map((entry) => ({ value: entry.value }))}
                         height={116}
                         color={selected.color}
-                        showMarkers={displayEntries.length <= 12}
-                        showTrendLine={displayEntries.length >= 3}
+                        showMarkers={chartEntries.length <= 12}
+                        showTrendLine={chartEntries.length >= 3}
                       />
                       <View style={styles.chartFooter}>
                         <Text style={styles.chartAxis}>
-                          Low <Text style={styles.chartAxisValue}>{formatValue(Math.min(...displayEntries.map((e) => e.value)), displayUnit)}</Text>
+                          Low <Text style={styles.chartAxisValue}>{formatValue(Math.min(...chartEntries.map((e) => e.value)), displayUnit)}</Text>
                         </Text>
                         <Text style={styles.chartAxis}>
-                          High <Text style={styles.chartAxisValue}>{formatValue(Math.max(...displayEntries.map((e) => e.value)), displayUnit)}</Text>
+                          High <Text style={styles.chartAxisValue}>{formatValue(Math.max(...chartEntries.map((e) => e.value)), displayUnit)}</Text>
                         </Text>
                       </View>
                     </>
@@ -510,9 +508,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                       </View>
                       <Text style={styles.trendEmptyTitle}>No trend yet</Text>
                       <Text style={styles.trendEmptyBody}>
-                        {historyEntries.length <= 1
-                          ? 'One entry logged. Add another to plot your trend.'
-                          : `Record a measurement in the last ${range} days to see the trend.`}
+                        One entry recorded. Record another to plot your trend.
                       </Text>
                     </View>
                   )}
