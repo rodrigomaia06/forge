@@ -88,7 +88,7 @@ test.describe('Forge screen captures', () => {
     await page.getByRole('radiogroup', { name: 'Appearance' }).getByRole('radio', { name: 'Light' }).click();
     await page.getByRole('button', { name: 'Default rest time' }).click();
     await capture(page, 'general-default-rest-picker');
-    await page.getByRole('button', { name: 'Close default rest time picker' }).click();
+    await page.getByTestId('forge-sheet-drag-area').getByRole('button', { name: 'Close default rest time picker' }).click();
     await page.getByRole('switch', { name: 'Unfinished workout reminder' }).click();
     await page.getByRole('button', { name: 'Remind after' }).click();
     await capture(page, 'general-reminder-picker');
@@ -252,8 +252,10 @@ test.describe('Forge screen captures', () => {
     await page.getByLabel('Search exercises').fill('bench press');
     await page.getByRole('button', { name: 'Bench Press & 4 variations', exact: true }).click();
     await capture(page, 'add-exercises-bench-press');
+    // Barbell holds the flat bench and the Larsen press, so it expands again.
+    await page.getByRole('button', { name: /^Barbell & \d+ variations$/ }).click();
     await page
-      .getByRole('checkbox', { name: 'Bench Press, Barbell' })
+      .getByRole('checkbox', { name: 'Bench Press, Barbell, Flat', exact: true })
       .click({ force: true });
     await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
     await capture(page, 'live-workout-exercise-metadata');
