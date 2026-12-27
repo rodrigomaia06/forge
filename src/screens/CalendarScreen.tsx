@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { AppScreen, ForgeText as Text, HeaderAction, Icon, pressedFeedback, selectionHaptic } from '../components/ui';
+import { useDayWorkoutOpener } from './useDayWorkoutOpener';
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { useWorkouts } from '../state/WorkoutContext';
 import { useSettings } from '../state/SettingsContext';
@@ -149,10 +150,14 @@ export function CalendarScreen({ navigation, route }: Props) {
   // An empty past (or today's) day opens the historical-workout editor for that
   // date, which presents its own "Add historical workout" chooser; leaving it
   // returns here.
+  const { openDayWorkouts, daySheet } = useDayWorkoutOpener(
+    (workoutId, backAccessibilityLabel) => navigation.navigate('WorkoutDetails', { workoutId, backAccessibilityLabel }),
+    'Back to Calendar',
+  );
   const openDay = (date: Date, dayWorkouts: Workout[]) => {
     selectionHaptic();
     if (dayWorkouts.length) {
-      navigation.navigate('WorkoutDetails', { workoutId: dayWorkouts[0].id });
+      openDayWorkouts(dayWorkouts);
       return;
     }
     navigation.navigate('HistoryWorkoutEditor', { mode: 'create', selectedDate: calendarDateKey(date), returnTo: 'Calendar' });
@@ -285,6 +290,7 @@ export function CalendarScreen({ navigation, route }: Props) {
         </ScrollView>
 
       </View>
+      {daySheet}
     </AppScreen>
   );
 }

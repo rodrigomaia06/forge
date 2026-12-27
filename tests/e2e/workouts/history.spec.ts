@@ -67,7 +67,7 @@ test.describe('History screen', () => {
     }
   });
 
-  test('labels imported plan workouts with their plan and routine source', async ({ page }) => {
+  test('shows the stored title for plan-linked workouts without rewriting it', async ({ page }) => {
     const sourceWorkout = {
       ...completedWorkouts[0],
       id: 'imported-plan-workout',
@@ -101,7 +101,8 @@ test.describe('History screen', () => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'History' }).click();
     const historyCard = page.getByTestId('history-card-imported-plan-workout');
-    await expect(historyCard.getByText('Push - Chest', { exact: true })).toBeVisible();
+    await expect(historyCard.getByText('Chest', { exact: true })).toBeVisible();
+    await expect(historyCard.getByText('Push - Chest')).toHaveCount(0);
   });
 
   test('filters History through the staged Forge workout-type flow', async ({ page }, testInfo) => {

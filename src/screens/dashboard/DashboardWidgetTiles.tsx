@@ -19,7 +19,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { DailyMeasurementDefinition, ForgeTheme, IconName, Workout, WorkoutTypePreference } from '../../types';
-import { measurementSeries, type MeasurementSeries, type MuscleBalanceEntry, type MuscleGroup, type RestStats, type Consistency, type StreakStats, type VolumeSeries } from '../../domain/dashboard/widgetMetrics';
+import { consistencyMonthMarkers, measurementSeries, type MeasurementSeries, type MuscleBalanceEntry, type MuscleGroup, type RestStats, type Consistency, type StreakStats, type VolumeSeries } from '../../domain/dashboard/widgetMetrics';
 
 /** #rrggbb (or #rgb) → rgba() so a heat step blends over the card surface. */
 function hexToRgba(hex: string, alpha: number): string {
@@ -157,15 +157,7 @@ export function DashboardConsistencyTile({ data }: { data: Consistency }) {
     if (level === 0) return theme.surfaceMuted;
     return hexToRgba(activity, CONSISTENCY_RAMP[level - 1]);
   };
-  const monthMarkers: { col: number; label: string }[] = [];
-  let prevMonth = -1;
-  for (let w = 0; w < data.weeks; w += 1) {
-    const month = new Date(data.startTs + w * 7 * 86_400_000).getMonth();
-    if (month !== prevMonth) {
-      monthMarkers.push({ col: w, label: CAL_MONTHS[month].slice(0, 3) });
-      prevMonth = month;
-    }
-  }
+  const monthMarkers = consistencyMonthMarkers(data.startTs, data.weeks).map((m) => ({ col: m.col, label: CAL_MONTHS[m.month].slice(0, 3) }));
   return (
     <View style={styles.block}>
       <TileHead

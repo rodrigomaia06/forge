@@ -561,7 +561,7 @@ export function ReadOnlyExerciseSection({
           setOptionsVisible(false);
           setRestorePreviousSessions(true);
           setPreviousSessionPushStarted(true);
-          navigation.push('WorkoutDetails', { workoutId: sessionWorkoutId, returnTo: 'History', returnContext: 'previous-sessions' });
+          navigation.push('WorkoutDetails', { workoutId: sessionWorkoutId, returnTo: 'History', returnContext: 'previous-sessions', backAccessibilityLabel: 'Back to workout' });
         }}
       /> : null}
     </View>
