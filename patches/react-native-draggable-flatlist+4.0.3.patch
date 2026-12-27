@@ -1,3 +1,9 @@
+Adds a `dragEndInset` prop to DraggableFlatList: trailing space (a list footer, the dock) that the dragged cell may not enter.
+Changes the compiled `lib/module` and `lib/typescript` files that Metro and tsc read, and the `src` files they come from.
+Used by `src/screens/DashboardScreen.tsx`.
+Upstream: https://github.com/computerjazz/react-native-draggable-flatlist (no equivalent prop at 4.0.3; no upstream issue filed).
+Remove when: upstream ships an end-inset or footer-aware drag limit; then drop this patch and the `dragEndInset` prop in `DashboardScreen.tsx`.
+Not Temporary against a bug: it adds a feature Forge needs, so it stays until upstream has one.
 diff --git a/node_modules/react-native-draggable-flatlist/lib/module/context/animatedValueContext.js b/node_modules/react-native-draggable-flatlist/lib/module/context/animatedValueContext.js
 index 06747c6..56318a9 100644
 --- a/node_modules/react-native-draggable-flatlist/lib/module/context/animatedValueContext.js
