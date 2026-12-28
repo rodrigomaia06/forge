@@ -1,0 +1,28 @@
+import type { Messages } from '../messages';
+
+export const muscles: Messages['muscles'] = {
+  chest: 'Грудь',
+  lats: 'Широчайшие',
+  'upper-back': 'Верх спины',
+  traps: 'Трапеции',
+  'lower-back': 'Поясница',
+  'front-delts': 'Передние дельты',
+  'side-delts': 'Средние дельты',
+  'rear-delts': 'Задние дельты',
+  biceps: 'Бицепс',
+  triceps: 'Трицепс',
+  forearms: 'Предплечья',
+  quads: 'Квадрицепс',
+  hamstrings: 'Бицепс бедра',
+  glutes: 'Ягодицы',
+  adductors: 'Приводящие',
+  abductors: 'Отводящие',
+  calves: 'Икры',
+  tibialis: 'Большеберцовая',
+  abs: 'Пресс',
+  obliques: 'Косые',
+  'hip-flexors': 'Сгибатели бедра',
+  neck: 'Шея',
+  'full-body': 'Всё тело',
+  cardiovascular: 'Сердце и сосуды',
+};

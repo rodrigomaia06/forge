@@ -1,0 +1,26 @@
+import type { Messages } from '../messages';
+
+export const share: Messages['share'] = {
+  title: 'Partager en image',
+  back: 'Retour à la séance',
+  notFound: 'Séance introuvable',
+  loading: 'Chargement de la séance…',
+  detailLevel: 'Niveau de détail',
+  compact: 'Compact',
+  standard: 'Standard',
+  detailed: 'Détaillé',
+  shareImage: 'Partager l’image',
+  failed: 'L’image de la séance n’a pas pu être partagée.',
+  couldNotShare: 'Partage impossible',
+  notReady: 'La carte n’est pas encore prête.',
+  dialogTitle: 'Partager la séance',
+  notRecorded: 'Non enregistré',
+  reps: { one: '{value} rep', other: '{value} reps' },
+  duration: 'Durée',
+  exercises: 'Exercices',
+  sets: 'Séries',
+  volume: 'Volume',
+  best: '{sets} · Max {best}',
+  moreSets: { one: '+{count} série', other: '+{count} séries' },
+  moreExercises: { one: '+{count} exercice', other: '+{count} exercices' },
+};

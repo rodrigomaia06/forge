@@ -5,9 +5,9 @@
 export type Language = 'en' | 'pt-PT' | 'es' | 'fr' | 'de' | 'it' | 'ru';
 
 /** Languages offered for the interface. Add one here only once every message has its translation. */
-export const INTERFACE_LANGUAGES: readonly Language[] = ['en', 'pt-PT'];
+export const INTERFACE_LANGUAGES: readonly Language[] = ['en', 'pt-PT', 'es', 'fr', 'de', 'it', 'ru'];
 /** Languages offered for exercise names, groups, variations and equipment. */
-export const EXERCISE_LANGUAGES: readonly Language[] = ['en', 'pt-PT'];
+export const EXERCISE_LANGUAGES: readonly Language[] = ['en', 'pt-PT', 'es', 'fr', 'de', 'it', 'ru'];
 
 /** Each language in its own words, so it can be found whatever the current interface language is. */
 export const LANGUAGE_NAMES: Record<Language, string> = {

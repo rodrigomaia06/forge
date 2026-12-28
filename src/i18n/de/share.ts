@@ -1,0 +1,26 @@
+import type { Messages } from '../messages';
+
+export const share: Messages['share'] = {
+  title: 'Als Bild teilen',
+  back: 'Zurück zum Training',
+  notFound: 'Training nicht gefunden',
+  loading: 'Training wird geladen…',
+  detailLevel: 'Detailgrad',
+  compact: 'Kompakt',
+  standard: 'Standard',
+  detailed: 'Detailliert',
+  shareImage: 'Bild teilen',
+  failed: 'Das Trainingsbild konnte nicht geteilt werden.',
+  couldNotShare: 'Teilen nicht möglich',
+  notReady: 'Die Karte ist noch nicht bereit.',
+  dialogTitle: 'Training teilen',
+  notRecorded: 'Nicht erfasst',
+  reps: { one: '{value} Wdh.', other: '{value} Wdh.' },
+  duration: 'Dauer',
+  exercises: 'Übungen',
+  sets: 'Sätze',
+  volume: 'Volumen',
+  best: '{sets} · Bester {best}',
+  moreSets: { one: '+{count} weiterer Satz', other: '+{count} weitere Sätze' },
+  moreExercises: { one: '+{count} weitere Übung', other: '+{count} weitere Übungen' },
+};
