@@ -67,7 +67,4 @@ commit, and push before starting the follow-up.
 Address an explicit list of tasks in its order, confirming each item before the next.
 
 Every completion response reports the verification performed and anything that could not be
-verified, names any rule change, and ends with one of:
-
-- `Knowledge: updated <file(s)> — <reason>.`
-- `Knowledge: no durable knowledge change.`
+verified, and names any rule change.
