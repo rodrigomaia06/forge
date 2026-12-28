@@ -1,0 +1,25 @@
+import type { Messages } from '../messages';
+
+export const categories: Messages['categories'] = {
+  chest: 'Грудь',
+  back: 'Спина',
+  shoulders: 'Плечи',
+  biceps: 'Бицепс',
+  triceps: 'Трицепс',
+  forearms: 'Предплечья',
+  quads: 'Квадрицепс',
+  hamstrings: 'Бицепс бедра',
+  glutes: 'Ягодицы',
+  calves: 'Икры',
+  core: 'Кор',
+  neck: 'Шея',
+  'full-body': 'Всё тело',
+  olympic: 'Тяжёлая атлетика',
+  carries: 'Прогулки с весом',
+  plyometrics: 'Плиометрика',
+  cardio: 'Кардио',
+  mobility: 'Мобильность',
+  'court-sport': 'Спорт на площадке',
+  'field-sport': 'Спорт на поле',
+  'martial-arts': 'Единоборства',
+};

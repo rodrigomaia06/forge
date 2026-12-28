@@ -1,0 +1,26 @@
+import type { Messages } from '../messages';
+
+export const share: Messages['share'] = {
+  title: 'Поделиться картинкой',
+  back: 'Назад к тренировке',
+  notFound: 'Тренировка не найдена',
+  loading: 'Загрузка тренировки…',
+  detailLevel: 'Подробность',
+  compact: 'Кратко',
+  standard: 'Обычно',
+  detailed: 'Подробно',
+  shareImage: 'Поделиться',
+  failed: 'Не удалось поделиться картинкой тренировки.',
+  couldNotShare: 'Не удалось поделиться',
+  notReady: 'Карточка ещё не готова.',
+  dialogTitle: 'Поделиться тренировкой',
+  notRecorded: 'Не записано',
+  reps: { one: '{value} повторение', few: '{value} повторения', many: '{value} повторений', other: '{value} повторения' },
+  duration: 'Длительность',
+  exercises: 'Упражнения',
+  sets: 'Подходы',
+  volume: 'Объём',
+  best: '{sets} · Лучший {best}',
+  moreSets: { one: '+{count} подход', few: '+{count} подхода', many: '+{count} подходов', other: '+{count} подхода' },
+  moreExercises: { one: '+{count} упражнение', few: '+{count} упражнения', many: '+{count} упражнений', other: '+{count} упражнения' },
+};

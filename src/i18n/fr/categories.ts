@@ -1,0 +1,25 @@
+import type { Messages } from '../messages';
+
+export const categories: Messages['categories'] = {
+  chest: 'Pectoraux',
+  back: 'Dos',
+  shoulders: 'Épaules',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Avant-bras',
+  quads: 'Quadriceps',
+  hamstrings: 'Ischio-jambiers',
+  glutes: 'Fessiers',
+  calves: 'Mollets',
+  core: 'Abdos',
+  neck: 'Cou',
+  'full-body': 'Corps entier',
+  olympic: 'Haltérophilie',
+  carries: 'Marches lestées',
+  plyometrics: 'Pliométrie',
+  cardio: 'Cardio',
+  mobility: 'Mobilité',
+  'court-sport': 'Sport sur court',
+  'field-sport': 'Sport de terrain',
+  'martial-arts': 'Arts martiaux',
+};

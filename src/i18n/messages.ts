@@ -1,5 +1,10 @@
+import { de } from './de';
 import { en } from './en';
+import { es } from './es';
+import { it } from './it';
+import { fr } from './fr';
 import { ptPT } from './pt-PT';
+import { ru } from './ru';
 import type { Language } from './languages';
 import type { PluralCategory } from './plurals';
 
@@ -18,4 +23,4 @@ export type MessageKey = {
 }[keyof English & string];
 
 /** Missing languages read as English. Offer one in languages.ts only once it is here. */
-export const messages: Partial<Record<Language, Messages>> = { en, 'pt-PT': ptPT };
+export const messages: Partial<Record<Language, Messages>> = { en, 'pt-PT': ptPT, es, fr, de, it, ru };
