@@ -10,12 +10,13 @@ import { AppScreen, ForgeText as Text, HeaderAction, Icon, pressedFeedback, sele
 import { useDayWorkoutOpener } from './useDayWorkoutOpener';
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { useWorkouts } from '../state/WorkoutContext';
+import { useT } from '../state/LanguageContext';
 import { useSettings } from '../state/SettingsContext';
 import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { typeScale } from '../theme/tokens';
-import { calendarDateKey, workoutDayTime } from '../domain/workouts/calendarDate';
+import { calendarDateKey, calendarNames, workoutDayTime } from '../domain/workouts/calendarDate';
 import { getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import type { ForgeTheme, RootStackParamList, Workout } from '../types';
 
@@ -24,10 +25,6 @@ type CalendarView = 'month' | 'year';
 
 // Fallback density colour when a workout has no resolvable type colour.
 const HEAT_ACCENT = '#5C8B74';
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const VIEW_LABEL: Record<CalendarView, string> = { month: 'Month', year: 'Year' };
 
 function dayKeyOf(workout: Workout): string {
   return calendarDateKey(new Date(workoutDayTime(workout)));
@@ -53,6 +50,9 @@ function weekStartDate(date: Date, weekStart: number): Date {
 export function CalendarScreen({ navigation, route }: Props) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const { months: monthNames, monthsInline, monthsShort, weekdayLetters } = calendarNames(t);
+  const viewLabels: Record<CalendarView, string> = { month: t('history.viewMonth'), year: t('history.viewYear') };
   const reducedMotion = useForgeReducedMotion();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const { completedWorkouts } = useWorkouts();
@@ -152,7 +152,7 @@ export function CalendarScreen({ navigation, route }: Props) {
   // returns here.
   const { openDayWorkouts, daySheet } = useDayWorkoutOpener(
     (workoutId, backAccessibilityLabel) => navigation.navigate('WorkoutDetails', { workoutId, backAccessibilityLabel }),
-    'Back to Calendar',
+    t('history.backToCalendar'),
   );
   const openDay = (date: Date, dayWorkouts: Workout[]) => {
     selectionHaptic();
@@ -168,16 +168,16 @@ export function CalendarScreen({ navigation, route }: Props) {
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen}>
         <SettingsDetailHeader
-          title="Calendar"
+          title={t('history.calendar')}
           navigation={navigation}
-          backAccessibilityLabel={route.params?.from === 'Dashboard' ? 'Back to Dashboard' : undefined}
+          backAccessibilityLabel={route.params?.from === 'Dashboard' ? t('dashboard.back') : undefined}
           elevated={elevated}
           rightAction={
             <View collapsable={false}>
               <HeaderAction
-                accessibilityLabel={`Calendar view: ${VIEW_LABEL[view]}. Toggle`}
+                accessibilityLabel={t('history.calendarView', { view: viewLabels[view] })}
                 icon="calendar"
-                label={VIEW_LABEL[view]}
+                label={viewLabels[view]}
                 haptic="none"
                 onPress={() => {
                   selectionHaptic();
@@ -221,10 +221,10 @@ export function CalendarScreen({ navigation, route }: Props) {
                 >
                   <View style={styles.monthTitleWrap}>
                     {flashKey === `${year}-${month}` ? <MonthFlash color={theme.selected ?? theme.successSurface} /> : null}
-                    <Text style={styles.monthTitle}>{MONTHS[month]} {year}</Text>
+                    <Text style={styles.monthTitle}>{monthNames[month]} {year}</Text>
                   </View>
                   <View style={styles.monthWeekHead}>
-                    {Array.from({ length: 7 }, (_, i) => <Text key={i} style={styles.monthWeekHeadText}>{WEEKDAY_LETTERS[(weekStart + i) % 7]}</Text>)}
+                    {Array.from({ length: 7 }, (_, i) => <Text key={i} style={styles.monthWeekHeadText}>{weekdayLetters[(weekStart + i) % 7]}</Text>)}
                   </View>
                   {monthWeeks(year, month, weekStart).map((week, wi) => (
                     <View key={wi} style={styles.weekRow}>
@@ -239,7 +239,9 @@ export function CalendarScreen({ navigation, route }: Props) {
                           <Pressable
                             key={di}
                             accessibilityRole="button"
-                            accessibilityLabel={`${date.getDate()} ${MONTHS[month]}${has ? `, ${dayWorkouts[0].name}` : isFuture ? '' : ', add workout'}`}
+                            accessibilityLabel={has
+                              ? t('history.dayWorkout', { day: date.getDate(), month: monthsInline[month], name: dayWorkouts[0].name })
+                              : t(isFuture ? 'history.day' : 'history.dayAdd', { day: date.getDate(), month: monthsInline[month] })}
                             disabled={!has && isFuture}
                             onPress={() => openDay(date, dayWorkouts)}
                             style={styles.dayCell}
@@ -278,7 +280,7 @@ export function CalendarScreen({ navigation, route }: Props) {
               <View key={year} style={styles.yearSection}>
                 <Text style={styles.yearTitle}>{year}</Text>
                 <View style={styles.miniGridWrap}>
-                  {MONTHS_SHORT.map((label, m) => (
+                  {monthsShort.map((label, m) => (
                     <MiniMonth key={m} label={label} year={year} month={m} weekStart={weekStart} colorFor={colorForDay} onPress={goToMonth} theme={theme} styles={styles} cell={13} />
                   ))}
                 </View>

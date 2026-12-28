@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { Platform, type View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
+import { currentTranslate } from '../../i18n/translate';
 
 /** Web capture (html2canvas) has no tmpfile result and is unreliable, so only native shares. */
 export function canShareWorkoutImage(): Promise<boolean> {
@@ -15,11 +16,11 @@ export function canShareWorkoutImage(): Promise<boolean> {
  * resolves normally; failures reject so the caller can show a notice.
  */
 export async function shareWorkoutImage(card: RefObject<View | null>): Promise<void> {
-  if (!card.current) throw new Error('The card is not ready yet.');
+  if (!card.current) throw new Error(currentTranslate()('share.notReady'));
   const uri = await captureRef(card, { format: 'png', result: 'tmpfile' });
   await Sharing.shareAsync(uri, {
     mimeType: 'image/png',
     UTI: 'public.png',
-    dialogTitle: 'Share workout',
+    dialogTitle: currentTranslate()('share.dialogTitle'),
   });
 }

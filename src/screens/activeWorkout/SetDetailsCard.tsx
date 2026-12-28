@@ -1,3 +1,4 @@
+import { midSentence } from '../../i18n/translate';
 import { setRirText, updateSetRir } from '../../domain/workouts/setEffort';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
@@ -41,7 +42,8 @@ import {
   trackingFields,
   updateMeasurement,
 } from '../../domain/exercises/tracking';
-import { SET_TAG_PRESENTATIONS, setTagPresentation } from '../../domain/workouts/setPresentation';
+import { SET_TAG_PRESENTATIONS, setTagPresentation, setTagText } from '../../domain/workouts/setPresentation';
+import { useT } from '../../state/LanguageContext';
 
 const SET_TYPES = SET_TAG_PRESENTATIONS;
 const RIR_OPTIONS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4] as const;
@@ -77,11 +79,13 @@ export function SetDetailsCard({
   targetMode = 'next-session',
 }: SetDetailsCardProps) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const [editorView, setEditorView] = useState<'details' | 'set-kind'>('details');
   const detailsScrollRef = useRef<ScrollView>(null);
   const targetFocusedRef = useRef(false);
   const reducedMotion = useForgeReducedMotion();
-  const setLabel = `Set ${index + 1}`;
+  const setNumber = index + 1;
+  const setLabel = t('live.setNumber', { set: setNumber });
   // A quick cross-fade between the details and set-kind views reads as one
   // sheet changing state, rather than an abrupt swap or a laggy delayed return.
   const viewEntering = reducedMotion ? undefined : FadeIn.duration(forgeMotion.state);
@@ -97,7 +101,7 @@ export function SetDetailsCard({
     <ForgeBottomSheet
       visible={visible}
       onClose={onDone}
-      accessibilityLabel="Close set details"
+      accessibilityLabel={t('live.closeSetDetails')}
       testID="set-details-sheet"
       style={styles.setDetailsSheet}
     >
@@ -107,7 +111,7 @@ export function SetDetailsCard({
           {editorView === 'set-kind' ? (
             <Animated.View key="set-kind" entering={viewEntering} style={styles.sheetBody}>
             <SetKindPicker
-              setLabel={setLabel}
+              setNumber={setNumber}
               value={set.tag || ''}
               onBack={() => setEditorView('details')}
               onClose={closeSheet}
@@ -121,18 +125,18 @@ export function SetDetailsCard({
             />
             </Animated.View>
           ) : (
-            <Animated.View key="details" entering={viewEntering} accessibilityLabel={`Details for ${setLabel}`} style={styles.sheetBody}>
+            <Animated.View key="details" entering={viewEntering} accessibilityLabel={t('live.detailsForSet', { set: setNumber })} style={styles.sheetBody}>
               <ForgeSheetHeader
                 title={setLabel}
                 onClose={closeSheet}
-                closeAccessibilityLabel={editable ? `Close ${setLabel}` : `Close ${setLabel} details`}
+                closeAccessibilityLabel={t(editable ? 'live.closeSetNumber' : 'live.closeSetNumberDetails', { set: setNumber })}
                 closePosition={editable ? 'left' : 'right'}
                 titleInset={onDuplicate ? 96 : undefined}
                 trailing={editable ? (
                   onDuplicate ? (
                     <HeaderActionGroup>
                       <HeaderAction
-                        accessibilityLabel="Duplicate set"
+                        accessibilityLabel={t('live.duplicateSet')}
                         icon="duplicate"
                         iconOnly
                         variant="ghost"
@@ -143,7 +147,7 @@ export function SetDetailsCard({
                         }}
                       />
                       <HeaderAction
-                        accessibilityLabel={`Delete ${setLabel}`}
+                        accessibilityLabel={t('live.deleteSetNumber', { set: setNumber })}
                         icon="trash"
                         iconOnly
                         variant="ghost"
@@ -154,7 +158,7 @@ export function SetDetailsCard({
                     </HeaderActionGroup>
                   ) : (
                     <HeaderAction
-                      accessibilityLabel={`Delete ${setLabel}`}
+                      accessibilityLabel={t('live.deleteSetNumber', { set: setNumber })}
                       icon="trash"
                       iconOnly
                       tone="destructive"
@@ -188,7 +192,7 @@ export function SetDetailsCard({
                 <SessionNoteEffortSection
                   set={set}
                   editable={editable}
-                  setLabel={setLabel}
+                  setNumber={setNumber}
                   onChange={onChange}
                   onTextFocus={() => {
                     targetFocusedRef.current = false;
@@ -199,7 +203,7 @@ export function SetDetailsCard({
                   trackingType={trackingType}
                   shortDistance={shortDistance}
                   editable={editable}
-                  setLabel={setLabel}
+                  setNumber={setNumber}
                   mode={targetMode}
                   onChange={onChange}
                   onNumberFocus={() => {
@@ -219,50 +223,51 @@ export function SetDetailsCard({
 function SessionNoteEffortSection({
   set,
   editable,
-  setLabel,
+  setNumber,
   onChange,
   onTextFocus,
 }: {
   set: WorkoutSet;
   editable: boolean;
-  setLabel: string;
+  setNumber: number;
   onChange: (changes: WorkoutSetChanges) => void;
   onTextFocus: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const theme = useForgeTheme();
+  const t = useT();
   const recorded = setRirText(set);
   return (
     <View style={styles.section}>
       <ForgeCard variant="nested" size="compact" testID="set-session-note-effort-card">
-        <SetDetailsSectionHeader icon="notes" title="Session note & effort" />
+        <SetDetailsSectionHeader icon="notes" title={t('live.sessionNoteEffort')} />
         <View style={styles.sessionNoteSection}>
-          <Text style={styles.subsectionLabel}>Comment</Text>
+          <Text style={styles.subsectionLabel}>{t('live.comment')}</Text>
           {editable ? (
             <TextInput
-              accessibilityLabel={`Comment for ${setLabel.toLowerCase()}`}
+              accessibilityLabel={t('live.commentForSet', { set: setNumber })}
               value={set.comment || ''}
               onChangeText={(comment) => onChange({ comment })}
               onFocus={onTextFocus}
               onTouchStart={(event) => event.stopPropagation()}
               multiline
               scrollEnabled
-              placeholder="Add a comment..."
+              placeholder={t('live.commentPlaceholder')}
               placeholderTextColor={theme.muted}
               style={styles.commentInput}
             />
           ) : (
-            <Text style={styles.recordedComment}>{set.comment || 'No comment recorded'}</Text>
+            <Text style={styles.recordedComment}>{set.comment || t('live.noComment')}</Text>
           )}
         </View>
         <View style={styles.sessionDivider} />
         <View style={styles.sessionEffortSection}>
-          <Text style={styles.subsectionLabel}>Reps in reserve (RIR)</Text>
+          <Text style={styles.subsectionLabel}>{t('live.rirTitle')}</Text>
           {editable ? (
             <EffortSelector set={set} onChange={onChange} />
           ) : (
             <Text style={styles.recordedValue}>
-              {recorded ? `RIR ${recorded}` : 'No effort recorded'}
+              {recorded ? `RIR ${recorded}` : t('live.noEffort')}
             </Text>
           )}
         </View>
@@ -279,6 +284,7 @@ function EffortSelector({
   onChange: (changes: WorkoutSetChanges) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const recorded = setRirText(set);
   const selected = recorded ? Number(recorded) : null;
   const scrollRef = useRef<ScrollView>(null);
@@ -296,7 +302,7 @@ function EffortSelector({
   }, [selectedIndex, viewportWidth]);
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Set effort">
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('live.setEffort')}>
       <ScrollView
         ref={scrollRef}
         testID="set-effort-scroll"
@@ -338,6 +344,7 @@ function SetKindSection({
 }) {
   const styles = useThemedStyles(createStyles);
   const theme = useForgeTheme();
+  const t = useT();
   const recordedType = setTagPresentation(value);
 
   return (
@@ -345,26 +352,26 @@ function SetKindSection({
       <ForgeCard variant="nested" size="compact">
         <View style={styles.setKindSummary}>
           <View style={styles.setKindIdentity}>
-            <Text style={styles.subsectionLabel}>Set kind</Text>
+            <Text style={styles.subsectionLabel}>{t('live.setKind')}</Text>
             <View style={styles.setKindDivider} />
             <View
               style={[styles.typeDot, { backgroundColor: recordedType?.color ?? theme.slate }]}
             />
             <Text style={styles.setKindValue}>
-              {value || (editable ? 'No type' : 'No type recorded')}
+              {value ? setTagText(value) : t(editable ? 'live.noType' : 'live.noTypeRecorded')}
             </Text>
           </View>
           {editable ? (
             <View style={styles.setKindActions}>
               <SetKindAction
-                label="Change"
-                accessibilityLabel="Change set kind"
+                label={t('live.change')}
+                accessibilityLabel={t('live.changeSetKind')}
                 onPress={onChange}
               />
               {value ? (
                 <SetKindAction
-                  accessibilityLabel="Clear set kind"
-                  label="Clear"
+                  accessibilityLabel={t('live.clearSetKind')}
+                  label={t('live.clear')}
                   destructive
                   onPress={onClear}
                 />
@@ -435,26 +442,27 @@ function SetDetailsSectionHeader({ icon, title }: { icon: 'notes' | 'goal'; titl
 }
 
 function SetKindPicker({
-  setLabel,
+  setNumber,
   value,
   onBack,
   onClose,
   onChange,
 }: {
-  setLabel: string;
+  setNumber: number;
   value: string;
   onBack: () => void;
   onClose: () => void;
   onChange: (value: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
-    <View accessibilityLabel={`Choose type for ${setLabel}`} style={styles.sheetBody}>
+    <View accessibilityLabel={t('live.chooseTypeForSet', { set: setNumber })} style={styles.sheetBody}>
       <ForgeSheetHeader
-        title="Set kind"
+        title={t('live.setKind')}
         onClose={onClose}
-        closeAccessibilityLabel={`Close ${setLabel}`}
-        leading={<ForgeBackButton accessibilityLabel={`Back to ${setLabel}`} onPress={onBack} />}
+        closeAccessibilityLabel={t('live.closeSetNumber', { set: setNumber })}
+        leading={<ForgeBackButton accessibilityLabel={t('live.backToSet', { set: setNumber })} onPress={onBack} />}
       />
       <ForgeSheetScrollView
         style={styles.contentScroll}
@@ -464,11 +472,12 @@ function SetKindPicker({
         bounces={false}
       >
         <ForgeCard variant="nested" style={styles.typeCard}>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Set type">
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('live.setType')}>
             {SET_TYPES.map((type, typeIndex) => (
               <SetTypeOption
                 key={type.label}
                 {...type}
+                label={setTagText(type.label)}
                 selected={value === type.label}
                 first={typeIndex === 0}
                 last={typeIndex === SET_TYPES.length - 1}
@@ -585,7 +594,7 @@ function TargetsSection({
   trackingType,
   shortDistance,
   editable,
-  setLabel,
+  setNumber,
   mode,
   onChange,
   onNumberFocus,
@@ -594,12 +603,13 @@ function TargetsSection({
   trackingType: TrackingType;
   shortDistance: boolean;
   editable: boolean;
-  setLabel: string;
+  setNumber: number;
   mode: 'next-session' | 'routine';
   onChange: (changes: WorkoutSetChanges) => void;
   onNumberFocus: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { preferences: { units } } = useSettings();
   const isRoutineInterval = mode === 'routine';
   const applicableFields = isRoutineInterval
@@ -616,12 +626,12 @@ function TargetsSection({
       showDivider={isRoutineInterval && index > 0}
       label={
         isRoutineInterval
-          ? `${trackingFieldLabel(trackingType, kind, units, shortDistance)} interval`
+          ? t('live.fieldInterval', { field: trackingFieldLabel(trackingType, kind, units, shortDistance) })
           : trackingFieldLabel(trackingType, kind, units, shortDistance)
       }
       value={targetText(targetList, set, kind, isRoutineInterval, units, shortDistance)}
-      placeholder={isRoutineInterval ? (kind === 'duration' ? 'e.g. 0:30–1:00' : 'e.g. 8–12') : '—'}
-      unit={kind === 'duration' ? 'mm:ss' : targetUnitLabel(kind, units, shortDistance)}
+      placeholder={isRoutineInterval ? t('live.rangeExample', { range: kind === 'duration' ? '0:30–1:00' : '8–12' }) : '—'}
+      unit={kind === 'duration' ? 'mm:ss' : kind === 'reps' ? t('live.repsUnit') : displayMeasurementUnit(kind, units, shortDistance)}
       editable={editable}
       commaAsDecimal={commaAsDecimal}
       timeValue={kind === 'duration'}
@@ -635,7 +645,7 @@ function TargetsSection({
           ? 'decimal-pad'
           : rangeKeyboardType
       }
-      accessibilityLabel={`${isRoutineInterval ? 'Routine' : 'Next-time'} ${trackingFieldLabel(trackingType, kind, units, shortDistance).toLowerCase()} ${isRoutineInterval ? 'interval' : 'target'} for ${setLabel.toLowerCase()}`}
+      accessibilityLabel={t(isRoutineInterval ? 'live.routineIntervalForSet' : 'live.nextTargetForSet', { field: midSentence(trackingFieldLabel(trackingType, kind, units, shortDistance)), set: setNumber })}
       onChangeText={(value) =>
         onChange({
           ...(isRoutineInterval
@@ -669,12 +679,12 @@ function TargetsSection({
     <View testID="set-next-session-section" style={[styles.section, styles.targetSection]}>
       {isRoutineInterval ? (
         <>
-          <Text accessibilityRole="header" style={styles.sectionLabel}>Routine interval</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>{t('live.routineInterval')}</Text>
           <ForgeCard variant="nested" size="compact">{rows}</ForgeCard>
         </>
       ) : (
         <ForgeCard variant="nested" size="compact">
-          <SetDetailsSectionHeader icon="goal" title="Next session target" />
+          <SetDetailsSectionHeader icon="goal" title={t('live.nextSessionTarget')} />
           <View style={styles.pairedTargets}>{rows}</View>
         </ForgeCard>
       )}
@@ -715,9 +725,6 @@ function targetText(
   }
   if (isRoutineInterval) return recordedIntervalText(set, kind, units, short);
   return displayMeasurementText(legacyRaw ?? '', kind, units, short);
-}
-function targetUnitLabel(kind: SetMeasurementKind, units: UnitsPreference, short: boolean): string {
-  return kind === 'reps' ? 'reps' : displayMeasurementUnit(kind, units, short);
 }
 function updateTargets(
   targets: WorkoutSet['targets'] | undefined,

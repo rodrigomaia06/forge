@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ForgeConfirmationDialog } from '../components/ui';
 import { useWorkouts } from '../state/WorkoutContext';
 import type { RootNavigationProp, StartWorkoutOptions } from '../types';
+import { useT } from '../state/LanguageContext';
 
 type StartNotice = { kind: 'resume' } | { kind: 'failure'; options?: StartWorkoutOptions };
 
@@ -12,6 +13,7 @@ export function useStartWorkoutGuard(): {
   guardStart: (options?: StartWorkoutOptions) => void;
   notice: React.ReactNode;
 } {
+  const t = useT();
   const navigation = useNavigation<RootNavigationProp>();
   const { activeWorkoutId, startWorkout } = useWorkouts();
   const [dialog, setDialog] = React.useState<StartNotice | null>(null);
@@ -45,12 +47,10 @@ export function useStartWorkoutGuard(): {
   const notice = (
     <ForgeConfirmationDialog
       visible={dialog !== null}
-      title={failure ? 'Couldn’t start workout' : 'Workout in progress'}
-      message={failure
-        ? 'Forge couldn’t save the new workout. Try starting it again.'
-        : 'You already have a workout running — resuming it. Finish or discard it to start a new one.'}
-      cancelLabel="Cancel"
-      confirmLabel={failure ? 'Try again' : 'Resume'}
+      title={t(failure ? 'live.startFailedTitle' : 'live.inProgressTitle')}
+      message={t(failure ? 'live.startFailedMessage' : 'live.inProgressMessage')}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t(failure ? 'common.retry' : 'live.resume')}
       confirmTone="neutral"
       showCancel={failure}
       busy={starting}

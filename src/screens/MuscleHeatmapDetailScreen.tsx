@@ -9,8 +9,9 @@ import { AppScreen, ForgeCard, ForgeText as Text, HeaderAction, HeaderDonePill, 
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { MuscleMap, muscleHeatColors } from '../components/anatomy/MuscleMap';
 import { HEATMAP_ACCENT, MUSCLE_GROUP_COLORS } from './dashboard/DashboardWidgetTiles';
-import { muscleBalance, muscleBalanceByMuscle, muscleHeatBySlug, MUSCLES_BY_GROUP } from '../domain/dashboard/widgetMetrics';
+import { muscleBalance, muscleBalanceByMuscle, muscleBalanceText, muscleGroupText, muscleHeatBySlug, MUSCLES_BY_GROUP } from '../domain/dashboard/widgetMetrics';
 import { useWorkouts } from '../state/WorkoutContext';
+import { useT } from '../state/LanguageContext';
 import { useSettings } from '../state/SettingsContext';
 import { TREND_DAY_OPTIONS, trendDayLabel } from '../domain/trends';
 import { useForgeReducedMotion } from '../theme/motion';
@@ -26,6 +27,7 @@ const WINDOWS = TREND_DAY_OPTIONS;
 export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const { completedWorkouts } = useWorkouts();
   const { preferences, updatePreferences } = useSettings();
@@ -68,20 +70,20 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen}>
         <SettingsDetailHeader
-          title="Muscle heatmap"
+          title={t('dashboard.tile_muscle-heatmap')}
           navigation={navigation}
-          backAccessibilityLabel={route.params?.from === 'Dashboard' ? 'Back to Dashboard' : undefined}
+          backAccessibilityLabel={route.params?.from === 'Dashboard' ? t('dashboard.back') : undefined}
           elevated={elevated}
           rightAction={
             editing ? (
               <View style={styles.doneSlot}>
-                <HeaderDonePill accessibilityLabel="Done editing" onPress={() => toggleEditing(false)} />
+                <HeaderDonePill accessibilityLabel={t('dashboard.doneEditing')} onPress={() => toggleEditing(false)} />
               </View>
             ) : (
               // A lone action is a standard frosted circle, so its tint is the
               // centred circle rather than a joined segment filling the pill.
               <HeaderAction
-                accessibilityLabel="Edit view"
+                accessibilityLabel={t('dashboard.editView')}
                 icon="note"
                 iconSize={20}
                 iconOnly
@@ -101,7 +103,7 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
             <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(200)}>
               <ForgeSegmentedSwitch
                 showLabels
-                accessibilityLabel="Trend window"
+                accessibilityLabel={t('dashboard.trendWindow')}
                 options={WINDOWS.map((days) => ({ value: days, label: trendDayLabel(days) }))}
                 value={windowDays}
                 onChange={(days) => setView({ windowDays: days })}
@@ -114,8 +116,8 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
               <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(200)}>
                 <ForgeSegmentedSwitch
                   showLabels
-                  accessibilityLabel="Body model"
-                  options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] as const}
+                  accessibilityLabel={t('dashboard.bodyModel')}
+                  options={[{ value: 'male', label: t('dashboard.male') }, { value: 'female', label: t('dashboard.female') }] as const}
                   value={gender}
                   onChange={(next) => setView({ gender: next })}
                 />
@@ -126,36 +128,36 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
                 <View style={styles.figures}>
                   <View style={styles.figureCol}>
                     <MuscleMap heat={heat} side="front" color={accent} height={300} gender={gender} />
-                    <Text style={styles.figureLabel}>Front</Text>
+                    <Text style={styles.figureLabel}>{t('dashboard.front')}</Text>
                   </View>
                   <View style={styles.figureCol}>
                     <MuscleMap heat={heat} side="back" color={accent} height={300} gender={gender} />
-                    <Text style={styles.figureLabel}>Back</Text>
+                    <Text style={styles.figureLabel}>{t('dashboard.backSide')}</Text>
                   </View>
                 </View>
                 <View style={styles.legend}>
-                  <Text style={styles.sub}>Low</Text>
+                  <Text style={styles.sub}>{t('dashboard.low')}</Text>
                   {muscleHeatColors(accent, theme.surfaceMuted).map((color) => (
                     <View key={color} style={[styles.legendChip, { backgroundColor: color }]} />
                   ))}
-                  <Text style={styles.sub}>High</Text>
+                  <Text style={styles.sub}>{t('dashboard.high')}</Text>
                 </View>
               </>
             ) : (
-              <Text style={styles.empty}>Train to light up your muscle map for this window.</Text>
+              <Text style={styles.empty}>{t('dashboard.trainToLight')}</Text>
             )}
           </ForgeCard>
 
           <ForgeCard style={styles.rankCard}>
             <View style={styles.rankHeader}>
-              <Text style={styles.rankTitle}>Working sets by {breakdown === 'muscle' ? 'muscle' : 'group'}</Text>
+              <Text style={styles.rankTitle}>{t(breakdown === 'muscle' ? 'dashboard.setsByMuscle' : 'dashboard.setsByGroup')}</Text>
               {editing ? (
                 <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(200)}>
                   <ForgeSegmentedSwitch
                     showLabels
                     size="compact"
-                    accessibilityLabel="Working sets breakdown"
-                    options={[{ value: 'group', label: 'Groups' }, { value: 'muscle', label: 'Muscles' }] as const}
+                    accessibilityLabel={t('dashboard.breakdown')}
+                    options={[{ value: 'group', label: t('dashboard.groups') }, { value: 'muscle', label: t('dashboard.muscles') }] as const}
                     value={breakdown}
                     onChange={(next) => setView({ breakdown: next })}
                   />
@@ -165,14 +167,14 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
             {ranking.length ? ranking.map((r, i) => (
               <View key={`${r.label}-${i}`} style={styles.rankRow}>
                 <View style={[styles.rankDot, { backgroundColor: MUSCLE_GROUP_COLORS[r.group] }]} />
-                <ForgeEntityName style={styles.rankLabel} presentation="full">{breakdown === 'muscle' ? r.label : r.group}</ForgeEntityName>
+                <ForgeEntityName style={styles.rankLabel} presentation="full">{breakdown === 'muscle' ? muscleBalanceText(t, r.label) : muscleGroupText(t, r.group)}</ForgeEntityName>
                 <View style={[styles.rankTrack, { backgroundColor: theme.surfaceMuted }]}>
                   <View style={[styles.rankFill, { width: `${Math.round((r.sets / maxSets) * 100)}%`, backgroundColor: MUSCLE_GROUP_COLORS[r.group] }]} />
                 </View>
                 <Text style={styles.rankValue}>{r.sets}</Text>
               </View>
             )) : (
-              <Text style={styles.sub}>No sets logged in this window.</Text>
+              <Text style={styles.sub}>{t('dashboard.noSetsWindow')}</Text>
             )}
           </ForgeCard>
         </ScrollView>

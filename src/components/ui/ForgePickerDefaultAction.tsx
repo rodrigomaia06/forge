@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT } from '../../state/LanguageContext';
 import type { IconName } from '../../types';
 import { HeaderAction } from './HeaderAction';
 
@@ -13,10 +14,11 @@ export function ForgePickerDefaultAction({
   onPress: () => void;
   haptic?: 'none' | 'light' | 'medium';
 }) {
+  const t = useT();
   return (
     <HeaderAction
       accessibilityLabel={accessibilityLabel}
-      label="Default"
+      label={t('common.defaultAction')}
       icon={icon}
       variant="secondary"
       haptic={haptic}

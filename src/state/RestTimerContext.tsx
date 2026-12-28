@@ -11,6 +11,8 @@ import { createRestNotificationQueue } from './restNotificationQueue';
 import { syncRestTimerLiveActivity } from './restTimerLiveActivity';
 import { adjustRestTimer } from '../domain/rest/restTimerAdjustment';
 import { synchronizeNow } from '../domain/rest/synchronizedClock';
+import { useT } from './LanguageContext';
+import { currentTranslate } from '../i18n/translate';
 
 const restTimerNotificationId = 'forge-rest-timer-complete';
 // Android notification-channel sound/vibration are immutable once installed. A
@@ -92,8 +94,8 @@ async function replaceRestTimerNotification(
   await Notifications.scheduleNotificationAsync({
     identifier: restTimerNotificationId,
     content: {
-      title: 'Rest complete',
-      body: `${restDurationLabel(duration)} complete. Back to work.`,
+      title: currentTranslate()('notifications.restCompleteTitle'),
+      body: currentTranslate()('notifications.restCompleteBody', { duration: restDurationLabel(duration) }),
       sound: soundEnabled ? restTimerSound : false,
       data: { forgeTimer: 'rest' },
       // Time Sensitive lets the end-of-rest alert break through Focus/Do Not
@@ -131,7 +133,7 @@ async function replaceUnfinishedWorkoutReminder(
   if (reminderAt <= Date.now() || !(await canSchedule()) || !isCurrent() || reminderAt <= Date.now()) return;
   await Notifications.scheduleNotificationAsync({
     identifier: unfinishedWorkoutReminderId,
-    content: { title: 'Workout still open', body: 'Your Forge workout is ready when you are.', sound: false, data: { forgeReminder: 'unfinished-workout' } },
+    content: { title: currentTranslate()('notifications.workoutOpenTitle'), body: currentTranslate()('notifications.workoutOpenBody'), sound: false, data: { forgeReminder: 'unfinished-workout' } },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: new Date(reminderAt),
@@ -146,6 +148,7 @@ async function replaceUnfinishedWorkoutReminder(
  * correct after a tab change or a foreground resume.
  */
 export function RestTimerProvider({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const { preferences } = useSettings();
   // Only the workout's identity/start time matter here, so read those scalars
   // (stable across set-entry keystrokes) rather than the live workout object.
@@ -215,7 +218,7 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const audible = Notifications.setNotificationChannelAsync(restTimerAudibleChannelId, {
-      name: 'Rest timer alerts',
+      name: t('notifications.restChannel'),
       importance: Notifications.AndroidImportance.HIGH,
       sound: restTimerSound,
       // No channel vibration: the completion haptic is fired from JS (successHaptic,
@@ -229,13 +232,14 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
       void Notifications.deleteNotificationChannelAsync(id).catch(() => undefined);
     });
     const silent = Notifications.setNotificationChannelAsync(restTimerSilentChannelId, {
-      name: 'Forge reminders',
+      name: t('notifications.reminderChannel'),
       importance: Notifications.AndroidImportance.DEFAULT,
       sound: null,
       vibrationPattern: [],
     }).catch(() => undefined);
     channelSetup.current = Promise.all([audible, silent]);
-  }, []);
+    // Setting an existing channel again renames it, so this follows the interface language.
+  }, [t]);
 
   useEffect(() => subscribePersistenceReset(() => setStorageRevision(value => value + 1)), []);
 
@@ -310,7 +314,7 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
       await replaceRestTimerNotification(scheduledEnd, duration, preferences.restTimerSound, requestAlertPermission, isCurrent);
       if (isCurrent()) setRestAlertFailed(false);
     }, () => setRestAlertFailed(true));
-  }, [alertStatus, duration, endAt, hydrated, preferences.restTimerSound, preferences.showRestTimer, queueRestAlert, requestAlertPermission]);
+  }, [alertStatus, duration, endAt, hydrated, preferences.restTimerSound, preferences.showRestTimer, queueRestAlert, requestAlertPermission, t]);
 
   // General reminders are one durable local notification, not an in-app timer.
   // Its trigger only depends on the workout's identity/start time, so ordinary
@@ -337,7 +341,7 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
       );
       if (isCurrent()) setReminderFailed(false);
     }, () => setReminderFailed(true));
-  }, [activeWorkoutId, activeWorkoutStartedAt, activeWorkoutSetCount, alertStatus, hydrated, lastActivityAt, preferences.unfinishedWorkoutReminderDelay, preferences.unfinishedWorkoutReminderEnabled, queueReminder, requestAlertPermission]);
+  }, [activeWorkoutId, activeWorkoutStartedAt, activeWorkoutSetCount, alertStatus, hydrated, lastActivityAt, preferences.unfinishedWorkoutReminderDelay, preferences.unfinishedWorkoutReminderEnabled, queueReminder, requestAlertPermission, t]);
 
   // The app is in front of the user, so any delivered timer/reminder alert is
   // stale. Clear them on foreground and keep at most the one still-scheduled
@@ -372,7 +376,7 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
       duration,
       keepRunning: preferences.keepRestTimerRunning,
     }).catch(() => undefined);
-  }, [duration, endAt, hydrated, preferences.keepRestTimerRunning, preferences.showRestTimer]);
+  }, [duration, endAt, hydrated, preferences.keepRestTimerRunning, preferences.showRestTimer, t]);
 
   const start = useCallback((nextDuration: number): void => {
     if (!activeWorkoutId || !Number.isFinite(nextDuration)) return;

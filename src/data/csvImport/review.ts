@@ -16,6 +16,7 @@ import type {
   CsvImportRequest,
   CsvImportResult,
 } from './types';
+import { currentTranslate } from '../../i18n/translate';
 
 export function resolveCsvExercises(
   draft: CsvDraft,
@@ -62,7 +63,7 @@ export function applyCsvResolutions(draft: CsvDraft, resolutions: ExerciseResolu
     ...workout,
     exercises: workout.exercises.map((block) => {
       const resolved = byKey.get(block.importKey!);
-      if (!resolved?.exercise) throw new Error(`Choose an exercise for ${block.name}.`);
+      if (!resolved?.exercise) throw new Error(currentTranslate()('dataTransfer.chooseExerciseFor', { name: block.name }));
       const exercise = resolved.exercise;
       const mode = exercise.trackingType ?? block.trackingType ?? 'weight-reps';
       const loaded =
@@ -183,9 +184,9 @@ export function prepareCsvCommit(
   currentRoutines: WorkoutRoutine[] = [],
 ) {
   if (request.draft.requirements.length)
-    throw new Error('Resolve the date and unit choices first.');
+    throw new Error(currentTranslate()('dataTransfer.resolveChoices'));
   if (request.draft.excluded && !request.acknowledged)
-    throw new Error('Acknowledge the excluded workouts first.');
+    throw new Error(currentTranslate()('dataTransfer.acknowledgeExcluded'));
   const selected = new Set(request.selected);
   const confirmedMappings = new Set(request.confirmedMappingKeys ?? []);
   const draftKeys = new Set(
@@ -198,7 +199,7 @@ export function prepareCsvCommit(
       !draftKeys.has(key) ||
       !request.resolutions.some((resolution) => resolution.key === key && resolution.confirmed)
     )
-      throw new Error('Review the exercise matches again before saving.');
+      throw new Error(currentTranslate()('dataTransfer.reviewMatchesAgain'));
   const existingIds = new Set(catalog.map((exercise) => exercise.id));
   const customByVariation = new Map<string, ExerciseCatalogItem>();
   for (const exercise of custom) {
@@ -212,9 +213,7 @@ export function prepareCsvCommit(
         : undefined;
     if (existingCustom) return { ...resolution, exercise: existingCustom, custom: false };
     if (!resolution.exercise || (!resolution.custom && !existingIds.has(resolution.exercise.id)))
-      throw new Error(
-        `The exercise for ${resolution.name} is no longer available. Review its match.`,
-      );
+      throw new Error(currentTranslate()('dataTransfer.matchGone', { name: resolution.name }));
     return resolution;
   });
   const incoming = applyCsvResolutions(request.draft, resolutions);
@@ -244,20 +243,14 @@ export function prepareCsvCommit(
       match.workout.exercises.some((exercise) => confirmedMappings.has(exercise.importKey!)) &&
       request.reviewed[match.workout.id] !== reviewStamp(match)
     )
-      throw new Error(
-        'Workouts changed during review. Review the sessions again before saving matches.',
-      );
+      throw new Error(currentTranslate()('dataTransfer.changedBeforeMatches'));
     if (!selected.has(match.workout.id) || match.status === 'duplicate') continue;
     if (request.reviewed[match.workout.id] !== reviewStamp(match))
-      throw new Error(
-        'Workouts changed during review. Review the sessions again before importing.',
-      );
+      throw new Error(currentTranslate()('dataTransfer.changedBeforeImport'));
     const choice = request.choices[match.workout.id] ?? 'keep';
     if (match.status !== 'new' && choice === 'keep') continue;
     if (match.status === 'ambiguous' && choice === 'replace')
-      throw new Error(
-        'An ambiguous session cannot replace an existing workout. Keep it or import a separate copy.',
-      );
+      throw new Error(currentTranslate()('dataTransfer.ambiguousReplace'));
     let workout = match.workout;
     if (match.status === 'changed' && choice === 'replace' && match.existing) {
       workout = { ...workout, id: match.existing.id };
@@ -267,7 +260,7 @@ export function prepareCsvCommit(
       if (workouts.some((entry) => entry.id === workout.id))
         workout = { ...workout, id: csvId(`${workout.id}:${workout.importSource!.fingerprint}`) };
       if (workouts.some((entry) => entry.id === workout.id))
-        throw new Error('This session identity is ambiguous. No records were saved.');
+        throw new Error(currentTranslate()('dataTransfer.ambiguousIdentity'));
       workouts.push(workout);
       result.added++;
     }

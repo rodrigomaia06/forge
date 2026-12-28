@@ -1,4 +1,16 @@
+import type { Translate } from '../../i18n/translate';
 import type { WeekStartsOn } from '../../types';
+
+/** Month names and Sunday-first weekday initials in the interface language. */
+export function calendarNames(t: Translate) {
+  return {
+    months: t('history.months').split(','),
+    /** As written inside a sentence or label. */
+    monthsInline: t('history.monthsInline').split(','),
+    monthsShort: t('history.monthsShort').split(','),
+    weekdayLetters: t('history.weekdayLetters').split(','),
+  };
+}
 
 /** Local calendar-day helpers. Calendar dates must not shift with UTC conversion. */
 export function startOfDay(value: Date): Date {

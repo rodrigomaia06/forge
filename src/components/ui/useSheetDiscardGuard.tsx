@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 
+import { useT } from '../../state/LanguageContext';
 import { ForgeConfirmationDialog } from './ForgeConfirmationDialog';
 
 /**
@@ -18,6 +19,7 @@ export function useSheetDiscardGuard(isDirty: () => boolean, onDiscard: () => vo
 } {
   const [open, setOpen] = useState(false);
   const released = useRef(false);
+  const t = useT();
   return {
     release: () => { released.current = true; },
     onBeforeClose: () => {
@@ -38,10 +40,10 @@ export function useSheetDiscardGuard(isDirty: () => boolean, onDiscard: () => vo
       <ForgeConfirmationDialog
         presentation="embedded"
         visible
-        title="Discard changes?"
-        message="Your edits will not be saved."
-        cancelLabel="Keep editing"
-        confirmLabel="Discard changes"
+        title={t('common.discardChangesTitle')}
+        message={t('common.editsNotSaved')}
+        cancelLabel={t('common.keepEditing')}
+        confirmLabel={t('common.discardChanges')}
         onCancel={() => setOpen(false)}
         onConfirm={() => {
           setOpen(false);

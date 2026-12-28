@@ -1,4 +1,5 @@
 import type { UnitsPreference } from '../../types';
+import { currentTranslate } from '../../i18n/translate';
 import type { ProgressMetric } from './progress';
 import {
   displayMeasurementText,
@@ -14,8 +15,10 @@ export function formatProgressValue(
   shortDistance = false,
 ): string {
   const imperial = units === 'imperial';
-  if (metric === 'load' || metric === 'volume')
-    return `${Number((value * (imperial ? 2.2046226218 : 1)).toFixed(1))} ${imperial ? 'lb' : 'kg'}${metric === 'volume' ? ' · reps' : ''}`;
+  if (metric === 'load' || metric === 'volume') {
+    const load = `${Number((value * (imperial ? 2.2046226218 : 1)).toFixed(1))} ${imperial ? 'lb' : 'kg'}`;
+    return metric === 'volume' ? currentTranslate()('exercises.volumeValue', { value: load }) : load;
+  }
   // Short distances total in m or yd (3 x 25 m is 75 m, not 0.08 km).
   if (metric === 'distance' && shortDistance)
     return `${displayMeasurementText(String(value), 'distance', units, true, true)} ${displayMeasurementUnit('distance', units, true)}`;
@@ -25,7 +28,7 @@ export function formatProgressValue(
     return `${formatDuration(Math.round(value * (imperial ? 1.609344 : 1)))}/${imperial ? 'mi' : 'km'}`;
   if (metric === 'longest-duration' || metric === 'total-duration')
     return formatDuration(Math.round(value));
-  return `${value} reps`;
+  return currentTranslate()('exercises.repsValue', { value });
 }
 
 /**

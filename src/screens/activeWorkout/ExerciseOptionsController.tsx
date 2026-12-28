@@ -10,6 +10,7 @@ import type { RootNavigationProp } from '../../types';
 import type { ExerciseSectionProps } from './activeWorkoutTypes';
 import { animateLayout } from './activeWorkoutFeedback';
 import { ExerciseOptionsSheet } from './WorkoutSheets';
+import { useExerciseText, useT } from '../../state/LanguageContext';
 
 type Props = Pick<
   ExerciseSectionProps,
@@ -32,6 +33,8 @@ export function ExerciseOptionsController({
   addWarmupSets,
   onReplaceExercise,
 }: Props) {
+  const t = useT();
+  const exerciseText = useExerciseText();
   const [visible, setVisible] = useState(false);
   const [restorePreviousSessions, setRestorePreviousSessions] = useState(false);
   const [previousSessionPushStarted, setPreviousSessionPushStarted] = useState(false);
@@ -114,10 +117,10 @@ export function ExerciseOptionsController({
       />
       <ForgeConfirmationDialog
         visible={removeConfirmationOpen}
-        title="Remove exercise?"
-        message={`${exercise.name}\n\nIts sets and recorded values will be removed from this workout.`}
-        cancelLabel="Keep exercise"
-        confirmLabel="Remove exercise"
+        title={t('live.removeExerciseTitle')}
+        message={t('live.removeExerciseMessage', { name: exerciseText.name(exercise) })}
+        cancelLabel={t('live.keepExercise')}
+        confirmLabel={t('live.removeExercise')}
         onCancel={() => setRemoveConfirmationOpen(false)}
         onConfirm={() => {
           setRemoveConfirmationOpen(false);

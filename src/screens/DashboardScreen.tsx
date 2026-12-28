@@ -18,6 +18,8 @@ import {
   selectionHaptic,
 } from '../components/ui';
 import { useForgeReducedMotion } from '../theme/motion';
+import type { Translate } from '../i18n/translate';
+import { useT } from '../state/LanguageContext';
 import { DashboardHeader } from '../components/DashboardHeader';
 import {
   DashboardLastWorkoutTile,
@@ -64,7 +66,7 @@ import { calendarDateKey, workoutDayTime } from '../domain/workouts/calendarDate
 import type { WeekStripDay } from './dashboard/dashboardSummary';
 import {
   DASHBOARD_TILE_DEFAULT_SETTINGS,
-  DASHBOARD_TILE_DEFAULT_TITLE,
+  dashboardTileTitle,
   DASHBOARD_TILE_ICON,
   newMeasurementsTileId,
   OPTIONAL_SINGLETON_KINDS,
@@ -107,8 +109,8 @@ function tileTestId(config: DashboardTileConfig): string {
   if (config.kind === 'measurements') return `dashboard-measurements-${config.id}`;
   return TILE_TEST_ID[config.kind];
 }
-function tileName(config: DashboardTileConfig): string {
-  return config.title ?? DASHBOARD_TILE_DEFAULT_TITLE[config.kind];
+function tileName(t: Translate, config: DashboardTileConfig): string {
+  return config.title ?? dashboardTileTitle(t, config.kind);
 }
 
 function localDateKey(date = new Date()): string {
@@ -121,6 +123,7 @@ function localDateKey(date = new Date()): string {
 export function DashboardScreen() {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const navigation = useNavigation<RootNavigationProp>();
   const dockScrollInset = useForgeDockScrollInset();
   const { completedWorkouts } = useWorkouts();
@@ -222,7 +225,7 @@ export function DashboardScreen() {
       suggestion,
       lastWorkout: lastCompletedWorkout(completedWorkouts),
     };
-  }, [completedWorkouts, plans, standaloneRoutines, preferences.weekStartsOn, dashboardNow]);
+  }, [completedWorkouts, plans, standaloneRoutines, preferences.weekStartsOn, dashboardNow, t]);
   const starter = useWorkoutStarter(summary.suggestion);
 
   const startSuggested = () => {
@@ -232,7 +235,7 @@ export function DashboardScreen() {
 
   const { openDayWorkouts, daySheet } = useDayWorkoutOpener(
     (workoutId, backAccessibilityLabel) => navigation.navigate('WorkoutDetails', { workoutId, backAccessibilityLabel }),
-    'Back to Dashboard',
+    t('dashboard.back'),
   );
   const openDayWorkout = (day: WeekStripDay) => {
     const key = calendarDateKey(day.date);
@@ -287,7 +290,7 @@ export function DashboardScreen() {
       .filter((tile) => tile.kind !== 'measurement' && tile.kind !== 'measurements')
       .map((tile) => ({
         key: tile.id,
-        label: tileName(tile),
+        label: tileName(t, tile),
         icon: DASHBOARD_TILE_ICON[tile.kind],
         onPress: () => addTile({ ...tile, visible: true }),
       })),
@@ -296,7 +299,7 @@ export function DashboardScreen() {
     ...(canAddMeasurements
       ? [{
           key: 'add-measurements',
-          label: DASHBOARD_TILE_DEFAULT_TITLE.measurements,
+          label: dashboardTileTitle(t, 'measurements'),
           icon: DASHBOARD_TILE_ICON.measurements,
           isNew: true,
           onPress: () => addTile({ id: newMeasurementsTileId(), kind: 'measurements' as const, visible: true, settings: { ...DASHBOARD_TILE_DEFAULT_SETTINGS.measurements } }),
@@ -305,7 +308,7 @@ export function DashboardScreen() {
     // Singleton cards (Note), each if not already placed.
     ...OPTIONAL_SINGLETON_KINDS.filter((kind) => !layout.some((tile) => tile.id === kind)).map((kind) => ({
       key: kind,
-      label: DASHBOARD_TILE_DEFAULT_TITLE[kind],
+      label: dashboardTileTitle(t, kind),
       icon: DASHBOARD_TILE_ICON[kind],
       isNew: true,
       onPress: () => addTile({ id: kind, kind, visible: true, settings: { ...DASHBOARD_TILE_DEFAULT_SETTINGS[kind] } }),
@@ -346,7 +349,7 @@ export function DashboardScreen() {
           <DashboardLastWorkoutTile
             lastWorkout={summary.lastWorkout}
             workoutTypes={preferences.workoutTypes}
-            onOpen={(workoutId) => navigation.navigate('WorkoutDetails', { workoutId, backAccessibilityLabel: 'Back to Dashboard' })}
+            onOpen={(workoutId) => navigation.navigate('WorkoutDetails', { workoutId, backAccessibilityLabel: t('dashboard.back') })}
           />
         );
       case 'volume':
@@ -370,7 +373,7 @@ export function DashboardScreen() {
         );
       case 'measurement': {
         const definition = s.measurementId ? measurementDefById.get(s.measurementId) : undefined;
-        if (!definition) return <Text style={styles.tileMissing}>This measurement was removed</Text>;
+        if (!definition) return <Text style={styles.tileMissing}>{t('dashboard.measurementRemoved')}</Text>;
         const windowDays = s.windowDays ?? 90;
         return (
           <DashboardMeasurementTile
@@ -456,13 +459,13 @@ export function DashboardScreen() {
                 testID="dashboard-empty"
                 illustrationTestID="dashboard-empty-illustration"
                 illustration={<DashboardArt />}
-                title="Build your dashboard"
-                subtitle="Add the widgets you want to see — stats, streaks, measurements and more."
+                title={t('dashboard.buildTitle')}
+                subtitle={t('dashboard.buildHint')}
                 action={(
                   <Button
-                    label="Add widgets"
+                    label={t('dashboard.addWidgets')}
                     icon="add"
-                    accessibilityLabel="Add widgets"
+                    accessibilityLabel={t('dashboard.addWidgets')}
                     onPress={() => {
                       reflowTiles();
                       setEditing(true);
@@ -481,13 +484,13 @@ export function DashboardScreen() {
                 testID="dashboard-hidden-tiles"
                 onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height + styles.hiddenSection.marginTop + styles.hiddenSection.marginBottom)}
               >
-                <Text accessibilityRole="header" style={styles.hiddenTitle}>More tiles</Text>
+                <Text accessibilityRole="header" style={styles.hiddenTitle}>{t('dashboard.moreTiles')}</Text>
                 <ForgeCard style={styles.hiddenCard}>
                   {addableTiles.map((tile, index) => (
                     <Pressable
                       key={tile.key}
                       accessibilityRole="button"
-                      accessibilityLabel={`${tile.isNew ? 'Add' : 'Show'} ${tile.label} tile`}
+                      accessibilityLabel={t(tile.isNew ? 'dashboard.addTile' : 'dashboard.showTile', { name: tile.label })}
                       onPress={tile.onPress}
                       style={[styles.hiddenRow, index > 0 && styles.hiddenRowDivider]}
                     >
@@ -504,7 +507,7 @@ export function DashboardScreen() {
           renderItem={({ item, drag, isActive }) => (
             <DashboardTileFrame
               testID={tileTestId(item)}
-              name={tileName(item)}
+              name={tileName(t, item)}
               editing={editing}
               isActive={isActive}
               onDrag={drag}
@@ -560,6 +563,7 @@ function DashboardTileFrame({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const chrome = { editing, hasSettings: Boolean(onOpenSettings) };
   const editOnly = { opacity: editing ? 1 : 0, pointerEvents: editing ? 'auto' : 'none' } as const;
   const editA11y = {
@@ -573,7 +577,7 @@ function DashboardTileFrame({
       <ForgeCard testID={testID} style={[styles.tileCard, isActive && styles.tileCardActive]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Reorder ${name} tile`}
+          accessibilityLabel={t('dashboard.reorderTile', { name })}
           pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14), scaleUI(40))}
           {...editA11y}
           {...reorderActions}
@@ -593,7 +597,7 @@ function DashboardTileFrame({
             {onOpenSettings ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${name} tile settings`}
+                accessibilityLabel={t('dashboard.tileSettings', { name })}
                 onPress={onOpenSettings}
                 hitSlop={8}
                 style={({ pressed }) => [styles.tileControl, pressed && styles.tileControlPressed]}
@@ -603,7 +607,7 @@ function DashboardTileFrame({
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Hide ${name} tile`}
+              accessibilityLabel={t('dashboard.hideTile', { name })}
               onPress={onHide}
               hitSlop={8}
               style={({ pressed }) => [styles.tileControl, pressed && styles.tileControlPressed]}

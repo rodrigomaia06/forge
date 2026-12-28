@@ -22,6 +22,7 @@ import {
 import { SetNumberBadge, useSetNumberBadgeLayout } from './SetNumberBadge';
 import { PreviousValueText } from './PreviousValueText';
 import { formatRangeEntry, rangeEntryText, rangeEntryValues, recordedIntervalText, withoutRecordedInterval } from '../../domain/workouts/rangeEntry';
+import { useT } from '../../state/LanguageContext';
 
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
@@ -46,6 +47,7 @@ export function SetRow({
   setTargetMode = 'next-session',
 }: SetRowProps) {
   const theme = useForgeTheme();
+  const t = useT();
   const { preferences: { units } } = useSettings();
   const styles = useThemedStyles(createStyles);
   const weightInvalidProgress = useRef(new Animated.Value(0)).current;
@@ -130,14 +132,17 @@ export function SetRow({
     onSetSides?.(next);
   };
   const sidesDone = (set.sideCompletion?.left ? 1 : 0) + (set.sideCompletion?.right ? 1 : 0);
-  const firstSideName = leadSide === 'right' ? 'right' : 'left';
-  const secondSideName = leadSide === 'right' ? 'left' : 'right';
+  // The lead side is completed first, so the pending side is the lead one until a side is done.
+  const nextSideIsRight = (leadSide === 'right') === (sidesDone === 0);
   const unilateralLabel =
     sidesDone >= 2
-      ? `Set ${index + 1} completed`
-      : sidesDone === 1
-        ? `Complete ${secondSideName} side of set ${index + 1}`
-        : `Complete ${firstSideName} side of set ${index + 1}`;
+      ? t('live.setCompleted', { set: index + 1 })
+      : t(nextSideIsRight ? 'live.completeRightSide' : 'live.completeLeftSide', { set: index + 1 });
+
+  const fieldLabelFor = (kind: import('../../types').SetMeasurementKind, interval: string): string => {
+    const params = { field: trackingFieldLabel(trackingType, kind, units, shortDistance), set: index + 1 };
+    return interval ? t('live.fieldForSetWithInterval', { ...params, interval }) : t('live.fieldForSet', params);
+  };
 
   const invalidStyle = (progress: Animated.Value) => ({
     borderColor: progress.interpolate({
@@ -167,9 +172,9 @@ export function SetRow({
       {probe}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open details for set ${index + 1}`}
-        accessibilityHint={setTargetMode === 'routine' ? 'Opens set type, comments, effort, and routine interval' : 'Opens set tags, comments, and next-time targets'}
-        accessibilityActions={[{ name: 'delete', label: 'Delete set' }]}
+        accessibilityLabel={t('live.openSetDetails', { set: index + 1 })}
+        accessibilityHint={t(setTargetMode === 'routine' ? 'live.routineSetHint' : 'live.setHint')}
+        accessibilityActions={[{ name: 'delete', label: t('live.deleteSetAction') }]}
         onPress={onOpenDetails}
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === 'delete') onDelete();
@@ -184,7 +189,7 @@ export function SetRow({
           style={[styles.previousColumn, stacked && styles.stackedPrevious]}
           textStyle={[styles.previous, stacked && styles.stackedPreviousText]}
         >
-          {stacked ? `Previous: ${previous}` : previous}
+          {stacked ? t('live.previousValue', { value: previous }) : previous}
         </PreviousValueText>
       ) : null}
       {trackingFields[trackingType].map((kind) => {
@@ -243,7 +248,7 @@ export function SetRow({
             {allowsRange ? (
               <ForgeNumericRangeInput
                 lockCursorToEnd
-                accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units, shortDistance)} for set ${index + 1}${plannedShown ? `, routine interval ${plannedShown}` : ''}`}
+                accessibilityLabel={fieldLabelFor(kind, plannedShown)}
                 value={value}
                 onChangeText={writeMeasurement}
                 onTouchStart={onInputTouchStart}
@@ -280,7 +285,7 @@ export function SetRow({
               />
             ) : (
               <AnimatedTextInput
-              accessibilityLabel={`${trackingFieldLabel(trackingType, kind, units, shortDistance)} for set ${index + 1}${plannedShown ? `, routine interval ${plannedShown}` : ''}`}
+              accessibilityLabel={fieldLabelFor(kind, plannedShown)}
               value={value}
               lockCursorToEnd
               onChangeText={writeMeasurement}
@@ -334,7 +339,7 @@ export function SetRow({
               accessibilityRole="checkbox"
               accessibilityState={{ checked: set.completed }}
               accessibilityLabel={
-                set.completed ? `Set ${index + 1} completed` : `Complete set ${index + 1}`
+                t(set.completed ? 'live.setCompleted' : 'live.completeSet', { set: index + 1 })
               }
               onPress={handleToggle}
               style={styles.checkPressable}

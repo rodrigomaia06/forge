@@ -9,6 +9,7 @@ import { formatRest } from './activeWorkoutFormatters';
 import type { RestTimerSheetProps } from './activeWorkoutTypes';
 import { restTimerPhase, restTimerProgress } from '../../domain/rest/restTimerProgress';
 import { useSynchronizedNow } from '../../domain/rest/synchronizedClock';
+import { useT } from '../../state/LanguageContext';
 
 export function RestTimerIndicator({
   remaining,
@@ -54,12 +55,13 @@ export function RestTimerSheet({
   onAdjust,
   onStop,
 }: RestTimerSheetProps) {
+  const t = useT();
   const styles = useThemedStyles(createActiveWorkoutStyles);
   return (
     <ForgeBottomSheet
       visible={visible}
       onClose={onClose}
-      accessibilityLabel="Close rest timer"
+      accessibilityLabel={t('live.closeRestTimer')}
       initialOffset={420}
       closeDistance={520}
       dismissThreshold={260}
@@ -69,14 +71,14 @@ export function RestTimerSheet({
     >{(closeSheet) => <>
           <ForgeBottomSheetHandle />
           <ForgeSheetHeader
-            title="Rest timer"
+            title={t('live.restTimer')}
             onClose={closeSheet}
-            closeAccessibilityLabel="Close rest timer"
+            closeAccessibilityLabel={t('live.closeRestTimer')}
             closePosition="left"
             trailing={running ? undefined : (
               <Button
-                accessibilityLabel="Start rest timer"
-                label="Start"
+                accessibilityLabel={t('live.startRestTimer')}
+                label={t('live.start')}
                 variant="primary"
                 haptic="none"
                 onPress={onStart}
@@ -116,6 +118,7 @@ function ActiveRestTimer({
   onStop: () => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const styles = useThemedStyles(createActiveWorkoutStyles);
   const liveRemaining = useLiveRemaining(endAt, remaining);
   const progress = restTimerProgress(liveRemaining, duration);
@@ -132,13 +135,13 @@ function ActiveRestTimer({
           value={isOverdue ? `+${formatRest(liveRemaining)}` : formatRest(liveRemaining)}
         />
         <Text style={[styles.restTimeCaption, isOverdue && { color: stateColor }]}>
-          {isOverdue ? 'rest exceeded' : 'remaining'}
+          {t(isOverdue ? 'live.restExceeded' : 'live.remaining')}
         </Text>
       </View>
       <View
         testID="rest-timer-progress-track"
         accessibilityRole="progressbar"
-        accessibilityLabel="Rest timer progress"
+        accessibilityLabel={t('live.restProgress')}
         accessibilityValue={{ min: 0, max: Math.max(duration, 1), now: Math.max(0, liveRemaining) }}
         style={[styles.restProgressTrack, { backgroundColor: theme.surfaceMuted }]}
       >
@@ -151,7 +154,7 @@ function ActiveRestTimer({
         {isOverdue ? (
           <>
             <Button
-              accessibilityLabel="Extend rest by 10 seconds"
+              accessibilityLabel={t('live.extendRest', { count: 10 })}
               label="+10s"
               variant="outline"
               haptic="none"
@@ -159,7 +162,7 @@ function ActiveRestTimer({
               style={styles.restQuickButton}
             />
             <Button
-              accessibilityLabel="Extend rest by 30 seconds"
+              accessibilityLabel={t('live.extendRest', { count: 30 })}
               label="+30s"
               variant="outline"
               haptic="none"
@@ -170,7 +173,7 @@ function ActiveRestTimer({
         ) : (
           <>
             <Button
-              accessibilityLabel="Decrease rest by 10 seconds"
+              accessibilityLabel={t('live.decreaseRest', { count: 10 })}
               label="−10s"
               variant="outline"
               haptic="none"
@@ -178,7 +181,7 @@ function ActiveRestTimer({
               style={styles.restQuickButton}
             />
             <Button
-              accessibilityLabel="Increase rest by 10 seconds"
+              accessibilityLabel={t('live.increaseRest', { count: 10 })}
               label="+10s"
               variant="outline"
               haptic="none"
@@ -189,8 +192,8 @@ function ActiveRestTimer({
         )}
       </View>
       <Button
-        accessibilityLabel="Stop rest timer"
-        label="Stop timer"
+        accessibilityLabel={t('live.stopRestTimer')}
+        label={t('live.stopTimer')}
         variant="outline"
         tone="destructive"
         haptic="none"

@@ -1,3 +1,5 @@
+import { midSentence } from '../../i18n/translate';
+import { formattingLocale } from '../../utils/dateFormatters';
 import { ForgeTextInput as TextInput } from '../../components/ui/ForgeText';
 import { ForgeEntityName } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
@@ -8,18 +10,21 @@ import Svg, { Circle } from 'react-native-svg';
 import { ForgeText as Text, Icon, formatDurationValue, pressedFeedback, selectionHaptic } from '../../components/ui';
 import { ForgeLineChart } from '../../components/charts/ForgeLineChart';
 import { MuscleMap, muscleHeatColors } from '../../components/anatomy/MuscleMap';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useT } from '../../state/LanguageContext';
 import { useSettings } from '../../state/SettingsContext';
+import { dashboardTileTitle } from '../../state/dashboardLayout';
 import { parseDecimalEntry } from '../../domain/exercises/tracking';
 import { computeWorkoutVolume, formatVolume } from './dashboardSummary';
 import { formatMinutesLabel, getWorkoutTypePresentation } from '../../domain/workouts/presentation';
-import { calendarDateKey, workoutDayTime } from '../../domain/workouts/calendarDate';
+import { calendarDateKey, calendarNames, workoutDayTime } from '../../domain/workouts/calendarDate';
 import { trendDayLabel } from '../../domain/trends';
 import { useTileChrome, tileBodyPressFeedback, tileHeaderRightInset } from './tileChrome';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { DailyMeasurementDefinition, ForgeTheme, IconName, Workout, WorkoutTypePreference } from '../../types';
-import { consistencyMonthMarkers, measurementSeries, type MeasurementSeries, type MuscleBalanceEntry, type MuscleGroup, type RestStats, type Consistency, type StreakStats, type VolumeSeries } from '../../domain/dashboard/widgetMetrics';
+import { consistencyMonthMarkers, measurementSeries, muscleBalanceText, type MeasurementSeries, type MuscleBalanceEntry, type MuscleGroup, type RestStats, type Consistency, type StreakStats, type VolumeSeries } from '../../domain/dashboard/widgetMetrics';
 
 /** #rrggbb (or #rgb) → rgba() so a heat step blends over the card surface. */
 function hexToRgba(hex: string, alpha: number): string {
@@ -66,16 +71,17 @@ const formatRest = formatDurationValue;
 const formatMinutes = (totalSeconds: number) => formatMinutesLabel(Math.round(totalSeconds / 60));
 
 export function DashboardRestStatsTile({ stats, windowDays }: { stats: RestStats; windowDays: number }) {
+  const t = useT();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.block}>
-      <TileHead icon="stopwatch-outline" title="Rest timer" trailing={<Text style={styles.sub}>{trendDayLabel(windowDays)}</Text>} />
+      <TileHead icon="stopwatch-outline" title={dashboardTileTitle(t, 'rest-stats')} trailing={<Text style={styles.sub}>{trendDayLabel(windowDays)}</Text>} />
       {stats.avgRestSeconds !== null ? (
         <>
           <View style={styles.bigRow}>
             <Text style={styles.big}>{formatRest(stats.avgRestSeconds)}</Text>
-            <Text style={styles.unit}>avg rest</Text>
+            <Text style={styles.unit}>{t('dashboard.avgRest')}</Text>
             {stats.deltaSeconds !== null && stats.deltaSeconds !== 0 ? (
               <View style={[styles.trendPill, { backgroundColor: theme.surfaceMuted }]}>
                 <Icon name={stats.deltaSeconds > 0 ? 'arrow-up' : 'arrow-down'} size={13} color={theme.slate} />
@@ -85,13 +91,13 @@ export function DashboardRestStatsTile({ stats, windowDays }: { stats: RestStats
               </View>
             ) : null}
           </View>
-          <Text style={styles.sub}>{formatMinutes(stats.totalRestSeconds)} resting · {stats.sessions} sessions</Text>
+          <Text style={styles.sub}>{t('dashboard.restSummary', { time: formatMinutes(stats.totalRestSeconds), count: stats.sessions })}</Text>
           {stats.recent.length >= 2 ? (
             <View style={styles.sparkWrap}><ForgeLineChart data={stats.recent.map((v) => ({ value: v }))} height={46} color={theme.slate} showMarkers={stats.recent.length <= 10} /></View>
           ) : null}
         </>
       ) : (
-        <TileEmpty icon="stopwatch-outline" title="No rest recorded yet" hint="Rest timers you use during workouts show up here." />
+        <TileEmpty icon="stopwatch-outline" title={t('dashboard.noRest')} hint={t('dashboard.noRestHint')} />
       )}
     </View>
   );
@@ -111,18 +117,19 @@ export const MUSCLE_GROUP_COLORS: Record<MuscleGroup, string> = {
 };
 
 export function DashboardMuscleBalanceTile({ data, windowWeeks }: { data: MuscleBalanceEntry[]; windowWeeks: number }) {
+  const t = useT();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const max = Math.max(1, ...data.map((d) => d.sets));
   const total = data.reduce((sum, d) => sum + d.sets, 0);
   return (
     <View style={styles.block}>
-      <TileHead icon="activity" title="Muscle balance" trailing={<Text style={styles.sub}>sets · {windowWeeks}w</Text>} />
+      <TileHead icon="activity" title={dashboardTileTitle(t, 'muscle-balance')} trailing={<Text style={styles.sub}>{t('dashboard.setsWeeks', { weeks: windowWeeks })}</Text>} />
       {total > 0 ? (
         <View style={styles.bars}>
           {data.map((d) => (
             <View key={d.label} style={styles.bar}>
-              <Text style={styles.barLabel} numberOfLines={1}>{d.label}</Text>
+              <Text style={styles.barLabel} numberOfLines={1}>{muscleBalanceText(t, d.label)}</Text>
               <View style={[styles.barTrack, { backgroundColor: theme.surfaceMuted }]}>
                 <View style={[styles.barFill, { width: `${Math.round((d.sets / max) * 100)}%`, backgroundColor: MUSCLE_GROUP_COLORS[d.group] }]} />
               </View>
@@ -131,7 +138,7 @@ export function DashboardMuscleBalanceTile({ data, windowWeeks }: { data: Muscle
           ))}
         </View>
       ) : (
-        <TileEmpty icon="activity" title="No sets logged" hint="Log a few working sets to see your muscle balance." />
+        <TileEmpty icon="activity" title={t('dashboard.noSets')} hint={t('dashboard.noSetsHint')} />
       )}
     </View>
   );
@@ -148,22 +155,24 @@ function consistencyLevel(load: number, maxLoad: number): number {
 }
 
 export function DashboardConsistencyTile({ data }: { data: Consistency }) {
+  const t = useT();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const activity = theme.success;
+  const { monthsShort } = calendarNames(t);
   const cellColor = (load: number): string => {
     if (load < 0) return 'transparent'; // future day
     const level = consistencyLevel(load, data.maxDayLoad);
     if (level === 0) return theme.surfaceMuted;
     return hexToRgba(activity, CONSISTENCY_RAMP[level - 1]);
   };
-  const monthMarkers = consistencyMonthMarkers(data.startTs, data.weeks).map((m) => ({ col: m.col, label: CAL_MONTHS[m.month].slice(0, 3) }));
+  const monthMarkers = consistencyMonthMarkers(data.startTs, data.weeks).map((m) => ({ col: m.col, label: monthsShort[m.month] }));
   return (
     <View style={styles.block}>
       <TileHead
         icon="calendar-outline"
-        title="Consistency"
-        trailing={<Text style={styles.sub}>{data.weeks}w · {data.sessions}</Text>}
+        title={dashboardTileTitle(t, 'consistency')}
+        trailing={<Text style={styles.sub}>{t('dashboard.weeksSessions', { weeks: data.weeks, sessions: data.sessions })}</Text>}
       />
       <View style={styles.calMonths}>
         {monthMarkers.map((m) => (
@@ -187,12 +196,12 @@ export function DashboardConsistencyTile({ data }: { data: Consistency }) {
         ))}
       </View>
       <View style={styles.legend}>
-        <Text style={styles.sub}>Less</Text>
+        <Text style={styles.sub}>{t('dashboard.less')}</Text>
         <View style={[styles.legendChip, { backgroundColor: theme.surfaceMuted }]} />
         {CONSISTENCY_RAMP.map((a) => (
           <View key={a} style={[styles.legendChip, { backgroundColor: hexToRgba(activity, a) }]} />
         ))}
-        <Text style={styles.sub}>More</Text>
+        <Text style={styles.sub}>{t('dashboard.more')}</Text>
       </View>
     </View>
   );
@@ -205,6 +214,7 @@ const STREAK_ACCENT = '#F4A261';
 function StreakRing({ count, goal }: { count: number; goal: number }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const size = 66, stroke = 6, r = (size - stroke) / 2, circ = 2 * Math.PI * r;
   const pct = goal > 0 ? Math.min(1, count / goal) : 0;
   return (
@@ -226,7 +236,7 @@ function StreakRing({ count, goal }: { count: number; goal: number }) {
       </Svg>
       <View style={styles.ringLabel}>
         <Text style={styles.ringValue}>{count}/{goal}</Text>
-        <Text style={styles.ringUnit}>this wk</Text>
+        <Text style={styles.ringUnit}>{t('dashboard.thisWk')}</Text>
       </View>
     </View>
   );
@@ -234,15 +244,16 @@ function StreakRing({ count, goal }: { count: number; goal: number }) {
 
 export function DashboardStreakTile({ stats }: { stats: StreakStats }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <View style={styles.block}>
       <TileHead
         icon="energy"
-        title="Streak"
+        title={dashboardTileTitle(t, 'streak')}
         trailing={
           stats.metThisWeek ? (
             <View style={[styles.trendPill, { backgroundColor: hexToRgba(STREAK_ACCENT, 0.16) }]}>
-              <Text style={[styles.trendText, { color: STREAK_ACCENT }]}>On track</Text>
+              <Text style={[styles.trendText, { color: STREAK_ACCENT }]}>{t('dashboard.onTrack')}</Text>
             </View>
           ) : null
         }
@@ -251,9 +262,9 @@ export function DashboardStreakTile({ stats }: { stats: StreakStats }) {
         <View style={styles.streakLeft}>
           <View style={styles.bigRow}>
             <Text style={[styles.big, { color: STREAK_ACCENT }]}>{stats.streakWeeks}</Text>
-            <Text style={styles.unit}>{stats.streakWeeks === 1 ? 'week' : 'weeks'} on goal</Text>
+            <Text style={styles.unit}>{t('dashboard.weeksOnGoal', { count: stats.streakWeeks })}</Text>
           </View>
-          <Text style={styles.sub}>{stats.restDays} rest {stats.restDays === 1 ? 'day' : 'days'} this week</Text>
+          <Text style={styles.sub}>{t('dashboard.restDays', { count: stats.restDays })}</Text>
         </View>
         <StreakRing count={stats.thisWeekCount} goal={stats.thisWeekGoal} />
       </View>
@@ -266,16 +277,17 @@ export function DashboardMuscleHeatmapTile({ heat, windowDays, gender = 'male', 
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const color = HEATMAP_ACCENT;
+  const t = useT();
   const pressFeedback = tileBodyPressFeedback(useTileChrome());
   const any = Object.values(heat).some((v) => v > 0);
   const body = (
     <View style={styles.block}>
       <TileHead
         icon="fitness-outline"
-        title="Muscle heatmap"
+        title={dashboardTileTitle(t, 'muscle-heatmap')}
         trailing={
           <View style={styles.headTrailingRow}>
-            <Text style={styles.sub}>volume · {trendDayLabel(windowDays)}</Text>
+            <Text style={styles.sub}>{t('dashboard.volumeWindow', { window: trendDayLabel(windowDays) })}</Text>
             {onOpen ? <Icon name="chevron-forward" size={16} color={theme.slate} /> : null}
           </View>
         }
@@ -287,21 +299,21 @@ export function DashboardMuscleHeatmapTile({ heat, windowDays, gender = 'male', 
             <View style={styles.bodyCol}><MuscleMap heat={heat} side="back" color={color} height={180} gender={gender} /></View>
           </View>
           <View style={styles.legend}>
-            <Text style={styles.sub}>Low</Text>
+            <Text style={styles.sub}>{t('dashboard.low')}</Text>
             {muscleHeatColors(color, theme.surfaceMuted).map((step) => (
               <View key={step} style={[styles.legendChip, { backgroundColor: step }]} />
             ))}
-            <Text style={styles.sub}>High</Text>
+            <Text style={styles.sub}>{t('dashboard.high')}</Text>
           </View>
         </>
       ) : (
-        <TileEmpty icon="fitness-outline" title="Nothing trained yet" hint="Finish a workout to light up your muscle map." />
+        <TileEmpty icon="fitness-outline" title={t('dashboard.nothingTrained')} hint={t('dashboard.nothingTrainedHint')} />
       )}
     </View>
   );
   if (!onOpen) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Open muscle heatmap" unstable_pressDelay={80} onPress={onOpen} pressFeedbackStyle={pressFeedback} style={({ pressed }) => pressed && pressedFeedback}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('dashboard.openHeatmap')} unstable_pressDelay={80} onPress={onOpen} pressFeedbackStyle={pressFeedback} style={({ pressed }) => pressed && pressedFeedback}>
       {body}
     </Pressable>
   );
@@ -309,7 +321,7 @@ export function DashboardMuscleHeatmapTile({ heat, windowDays, gender = 'male', 
 
 function formatMeasure(value: number): string {
   const rounded = Math.round(value * 10) / 10;
-  return rounded.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  return rounded.toLocaleString(formattingLocale(), { maximumFractionDigits: 1 });
 }
 
 /** Brand periwinkle (the app's strength accent) for the volume trend. */
@@ -318,17 +330,18 @@ const VOLUME_ACCENT = '#7C8CF8';
 export function DashboardVolumeChartTile({ series, windowWeeks }: { series: VolumeSeries; windowWeeks: number }) {
   const { preferences: { units } } = useSettings();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const up = series.deltaPct !== null && series.deltaPct >= 0;
   const hasData = series.totalKg > 0;
   return (
     <View style={styles.block}>
-      <TileHead icon="activity" title="Training volume" trailing={<Text style={styles.sub}>{windowWeeks}w</Text>} />
+      <TileHead icon="activity" title={dashboardTileTitle(t, 'volume')} trailing={<Text style={styles.sub}>{t('dashboard.weeksShort', { weeks: windowWeeks })}</Text>} />
       {hasData ? (
         <>
           {series.currentKg > 0 ? (
             <View style={styles.bigRow}>
               <Text style={styles.big}>{formatVolume(series.currentKg, units)}</Text>
-              <Text style={styles.unit}>this week</Text>
+              <Text style={styles.unit}>{t('dashboard.thisWeekLower')}</Text>
               {series.deltaPct !== null && series.deltaPct !== 0 ? (
                 <View style={[styles.trendPill, { backgroundColor: hexToRgba(VOLUME_ACCENT, 0.16) }]}>
                   <Icon name={up ? 'arrow-up' : 'arrow-down'} size={13} color={VOLUME_ACCENT} />
@@ -339,7 +352,9 @@ export function DashboardVolumeChartTile({ series, windowWeeks }: { series: Volu
           ) : (
             // An empty week isn't zero volume — carry last week forward as context.
             <Text style={styles.volumeIdle}>
-              Nothing yet this week{series.previousKg > 0 ? ` · last week ${formatVolume(series.previousKg, units)}` : ''}
+              {series.previousKg > 0
+                ? t('dashboard.nothingThisWeekLast', { volume: formatVolume(series.previousKg, units) })
+                : t('dashboard.nothingThisWeek')}
             </Text>
           )}
           <View style={styles.sparkWrap}>
@@ -352,7 +367,7 @@ export function DashboardVolumeChartTile({ series, windowWeeks }: { series: Volu
           </View>
         </>
       ) : (
-        <TileEmpty icon="activity" title="No training logged" hint="Complete a workout to chart your training volume." />
+        <TileEmpty icon="activity" title={t('dashboard.noVolume')} hint={t('dashboard.noVolumeHint')} />
       )}
     </View>
   );
@@ -372,6 +387,7 @@ export function DashboardMeasurementTile({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const { editing } = useTileChrome();
+  const t = useT();
   const [draft, setDraft] = React.useState('');
   const color = definition.color || (theme.selectionIndicator ?? theme.ink);
   const unit = definition.unit;
@@ -420,22 +436,22 @@ export function DashboardMeasurementTile({
           {series.values.length >= 2 ? (
             <View style={styles.sparkWrap}><ForgeLineChart data={series.values.map((v) => ({ value: v }))} height={64} color={color} showMarkers={series.values.length <= 12} showTrendLine={series.values.length >= 3} /></View>
           ) : (
-            <Text style={styles.sub}>One measurement · record more to see a trend</Text>
+            <Text style={styles.sub}>{t('dashboard.oneMeasurement')}</Text>
           )}
         </>
       ) : (
-        <Text style={styles.empty}>No measurements yet — record your first below</Text>
+        <Text style={styles.empty}>{t('dashboard.firstMeasurement')}</Text>
       )}
-      {saveError ? <Text accessibilityRole="alert" style={[styles.sub, { color: theme.textDestructive }]}>Measurement not saved. Try again.</Text> : null}
+      {saveError ? <Text accessibilityRole="alert" style={[styles.sub, { color: theme.textDestructive }]}>{t('dashboard.measurementFailed')}</Text> : null}
       {editing ? null : (
       <View style={styles.logRow}>
         <View style={[styles.logField, { borderColor: theme.border }]}>
           <TextInput
-            accessibilityLabel={`Record ${definition.name} value`}
+            accessibilityLabel={t('dashboard.recordValueLabel', { name: definition.name })}
             value={draft}
             onChangeText={setDraft}
             keyboardType="decimal-pad"
-            placeholder={`Record ${definition.name.toLowerCase()}`}
+            placeholder={t('dashboard.recordPlaceholder', { name: midSentence(definition.name) })}
             placeholderTextColor={theme.muted}
             style={styles.logInput}
             onSubmitEditing={commit}
@@ -445,7 +461,7 @@ export function DashboardMeasurementTile({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Record ${definition.name}`}
+          accessibilityLabel={t('dashboard.recordPlaceholder', { name: definition.name })}
           unstable_pressDelay={80}
           onPress={commit}
           disabled={!valid}
@@ -477,11 +493,12 @@ export function DashboardMeasurementsTile({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <View style={styles.block}>
       <TileHead
         icon="measure"
-        title="Measurements"
+        title={dashboardTileTitle(t, 'measurements')}
         trailing={<Text style={styles.sub}>{trendDayLabel(windowDays)}</Text>}
       />
       {definitions.length ? (
@@ -494,7 +511,7 @@ export function DashboardMeasurementsTile({
               <Pressable
                 key={def.id}
                 accessibilityRole={onOpen ? 'button' : undefined}
-                accessibilityLabel={onOpen ? `Open ${def.name}` : undefined}
+                accessibilityLabel={onOpen ? t('dashboard.openNamed', { name: def.name }) : undefined}
                 disabled={!onOpen}
                 unstable_pressDelay={80}
                 onPress={onOpen ? () => onOpen(def.id) : undefined}
@@ -524,7 +541,7 @@ export function DashboardMeasurementsTile({
                     <ForgeLineChart data={s.values.map((v) => ({ value: v }))} height={40} color={color} showMarkers={false} />
                   </View>
                 ) : (
-                  <Text style={styles.mCardHint}>{s.latest !== null ? 'Record more for a trend' : 'No measurements yet'}</Text>
+                  <Text style={styles.mCardHint}>{t(s.latest !== null ? 'dashboard.recordMore' : 'dashboard.noMeasurements')}</Text>
                 )}
               </Pressable>
             );
@@ -533,15 +550,15 @@ export function DashboardMeasurementsTile({
       ) : (
         <Pressable
           accessibilityRole={onOpen ? 'button' : undefined}
-          accessibilityLabel={onOpen ? 'Open measurements' : undefined}
+          accessibilityLabel={onOpen ? t('dashboard.openMeasurements') : undefined}
           disabled={!onOpen}
           unstable_pressDelay={80}
           onPress={onOpen ? () => onOpen() : undefined}
           style={({ pressed }) => [styles.mEmpty, pressed && onOpen ? pressedFeedback : null]}
         >
           <View style={styles.mEmptyIcon}><Icon name="measure" size={22} color={theme.slate} /></View>
-          <Text style={styles.mEmptyTitle}>No metrics chosen</Text>
-          <Text style={styles.mEmptyBody}>Open the card settings to pick which measurements it shows.</Text>
+          <Text style={styles.mEmptyTitle}>{t('dashboard.noMetrics')}</Text>
+          <Text style={styles.mEmptyBody}>{t('dashboard.noMetricsHint')}</Text>
         </Pressable>
       )}
     </View>
@@ -554,12 +571,13 @@ export function DashboardNoteTile({ text, onChange }: { text: string; onChange: 
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const { editing } = useTileChrome();
+  const t = useT();
   const [draft, setDraft] = React.useState(text);
   // Adopt an external change (e.g. a fresh tile) only while not actively typing.
   React.useEffect(() => { setDraft(text); }, [text]);
   return (
     <View style={styles.block}>
-      <TileHead icon="note" title="Note" />
+      <TileHead icon="note" title={dashboardTileTitle(t, 'note')} />
       <TextInput
         style={styles.noteInput}
         value={draft}
@@ -568,15 +586,12 @@ export function DashboardNoteTile({ text, onChange }: { text: string; onChange: 
         multiline
         scrollEnabled={false}
         textAlignVertical="top"
-        placeholder="Jot a goal, a cue, a reminder…"
+        placeholder={t('dashboard.notePlaceholder')}
         placeholderTextColor={theme.muted}
       />
     </View>
   );
 }
-
-const CAL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const CAL_WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function calMonthWeeks(year: number, month: number, weekStart: number): (number | null)[][] {
   const firstWeekday = (new Date(year, month, 1).getDay() - weekStart + 7) % 7;
@@ -609,6 +624,8 @@ export function DashboardCalendarTile({
   const { preferences: { units } } = useSettings();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const { months, weekdayLetters } = calendarNames(t);
   const year = now.getFullYear();
   const month = now.getMonth();
   const todayDate = now.getDate();
@@ -631,12 +648,12 @@ export function DashboardCalendarTile({
 
   const pressFeedback = tileBodyPressFeedback(useTileChrome());
   const weeks = calMonthWeeks(year, month, weekStart);
-  const letters = Array.from({ length: 7 }, (_, i) => CAL_WEEK[(weekStart + i) % 7]);
+  const letters = Array.from({ length: 7 }, (_, i) => weekdayLetters[(weekStart + i) % 7]);
 
   return (
     <Pressable
       accessibilityRole={onOpen ? 'button' : undefined}
-      accessibilityLabel={onOpen ? 'Open calendar' : undefined}
+      accessibilityLabel={onOpen ? t('dashboard.openCalendar') : undefined}
       disabled={!onOpen}
       unstable_pressDelay={80}
       onPress={onOpen}
@@ -644,7 +661,7 @@ export function DashboardCalendarTile({
       style={({ pressed }) => [styles.calRow, pressed && onOpen ? pressedFeedback : null]}
     >
       <View style={styles.calLeft}>
-        <Text style={styles.calMonth}>{CAL_MONTHS[month]}</Text>
+        <Text style={styles.calMonth}>{months[month]}</Text>
         <View style={styles.calGridHead}>
           {letters.map((l, i) => <Text key={i} style={styles.calGridHeadText}>{l}</Text>)}
         </View>
@@ -670,9 +687,9 @@ export function DashboardCalendarTile({
         ))}
       </View>
       <View style={styles.calRight}>
-        <View style={styles.calStat}><Text style={styles.calStatValue}>{count}</Text><Text style={styles.calStatLabel}>Workouts</Text></View>
-        <View style={styles.calStat}><Text style={styles.calStatValue}>{formatCalDuration(seconds)}</Text><Text style={styles.calStatLabel}>Duration</Text></View>
-        <View style={styles.calStat}><Text style={styles.calStatValue}>{formatVolume(volume, units)}</Text><Text style={styles.calStatLabel}>Volume</Text></View>
+        <View style={styles.calStat}><Text style={styles.calStatValue}>{count}</Text><Text style={styles.calStatLabel}>{t('common.workouts')}</Text></View>
+        <View style={styles.calStat}><Text style={styles.calStatValue}>{formatCalDuration(seconds)}</Text><Text style={styles.calStatLabel}>{t('dashboard.duration')}</Text></View>
+        <View style={styles.calStat}><Text style={styles.calStatValue}>{formatVolume(volume, units)}</Text><Text style={styles.calStatLabel}>{t('dashboard.volume')}</Text></View>
       </View>
       {onOpen ? <Icon name="chevron-forward" size={16} color={theme.muted} /> : null}
     </Pressable>

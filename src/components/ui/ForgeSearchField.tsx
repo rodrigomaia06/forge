@@ -1,3 +1,4 @@
+import { useT } from '../../state/LanguageContext';
 import { scaleUI } from '../../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from './ForgePressable';
 import React from 'react';
@@ -14,10 +15,10 @@ export function ForgeSearchField({
   value,
   onChangeText,
   accessibilityLabel,
-  placeholder = 'Search',
+  placeholder,
   autoFocus = false,
   compact = false,
-  clearAccessibilityLabel = 'Clear search',
+  clearAccessibilityLabel,
   style,
   testID,
 }: {
@@ -33,6 +34,7 @@ export function ForgeSearchField({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <View style={[styles.field, compact && styles.compactField, style]}>
       <Icon name="search" size={compact ? 22 : 19} color={theme.slate} />
@@ -45,14 +47,14 @@ export function ForgeSearchField({
         accessibilityLabel={accessibilityLabel}
         value={value}
         onChangeText={onChangeText}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('common.search')}
         placeholderTextColor={theme.muted}
         style={[styles.input, compact && styles.compactInput]}
       />
       {value ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={clearAccessibilityLabel}
+          accessibilityLabel={clearAccessibilityLabel ?? t('common.clearSearch')}
           pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14))}
           onPress={() => onChangeText('')}
           hitSlop={compact ? 8 : 14}

@@ -7,6 +7,7 @@ import type {
   WorkoutExerciseInput,
   WorkoutSetChanges,
 } from '../types';
+import { currentTranslate } from '../i18n/translate';
 import { effectiveTracking } from '../domain/exercises/tracking';
 import { recordedMeasurements } from '../domain/workouts/recordedSets';
 import { routineStructureBaseline } from '../domain/workouts/routineStructure';
@@ -19,7 +20,7 @@ export function createWorkout(options: StartWorkoutOptions): Workout {
   const isRoutineStart = Boolean(options.routineId);
   return {
     id: makeWorkoutId('workout'),
-    name: options.name || 'Workout',
+    name: options.name || currentTranslate()('common.workout'),
     type: options.type || 'Strength',
     startedAt: Date.now(),
     completedAt: null,

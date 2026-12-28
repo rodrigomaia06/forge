@@ -3,6 +3,7 @@ import type { ExerciseCatalogItem } from '../exerciseCatalog';
 import type { Workout } from '../../types';
 import { prepareCsvCommit } from './review';
 import { remapRetiredCsvMappings } from '../exerciseCanonicalization';
+import { currentTranslate } from '../../i18n/translate';
 
 export interface CsvStorage {
   getItem(key: string): Promise<string | null>;
@@ -24,7 +25,7 @@ export function parseCsvMappings(value: string | null): Record<string, string> {
     Array.isArray(parsed) ||
     Object.values(parsed).some((id) => typeof id !== 'string')
   )
-    throw new Error('Saved import exercise matches could not be read.');
+    throw new Error(currentTranslate()('dataTransfer.mappingsUnreadable'));
   return remapRetiredCsvMappings(parsed as Record<string, string>);
 }
 export async function recoverCsvImport(storage: CsvStorage): Promise<void> {
@@ -41,19 +42,20 @@ export async function recoverCsvImport(storage: CsvStorage): Promise<void> {
         (entry[1] !== null && typeof entry[1] !== 'string'),
     )
   )
-    throw new Error(
-      'The interrupted CSV import could not be recovered. Saved data has not been changed.',
-    );
+    throw new Error(currentTranslate()('dataTransfer.recoveryFailed'));
   for (const [key, original] of before as [string, string | null][]) {
     if (original === null) await storage.removeItem(key);
     else await storage.setItem(key, original);
   }
   await storage.removeItem(JOURNAL);
 }
-function records<T extends { id: string }>(value: string | null, label: string): T[] {
+function records<T extends { id: string }>(
+  value: string | null,
+  unreadable: 'savedWorkoutsUnreadable' | 'savedExercisesUnreadable',
+): T[] {
   const parsed: unknown = value === null ? [] : JSON.parse(value);
   if (!Array.isArray(parsed) || parsed.some((entry) => !entry || typeof entry.id !== 'string'))
-    throw new Error(`Saved ${label} could not be read. No records were imported.`);
+    throw new Error(currentTranslate()(`dataTransfer.${unreadable}`));
   return parsed as T[];
 }
 /** The journal is removed last; interrupted multi-key writes restore their originals on restart. */
@@ -63,19 +65,17 @@ export async function writeCsvImport(
   catalog: ExerciseCatalogItem[],
 ) {
   if (request.draft.routines?.length)
-    throw new Error('Strive routine imports require the iOS or Android app.');
+    throw new Error(currentTranslate()('dataTransfer.striveRoutinesNative'));
   await recoverCsvImport(storage);
   const before = await Promise.all(
     KEYS.map(async (key): Promise<[string, string | null]> => [key, await storage.getItem(key)]),
   );
-  const workouts = records<Workout>(before[0][1], 'workouts');
-  const custom = records<ExerciseCatalogItem>(before[1][1], 'custom exercises');
+  const workouts = records<Workout>(before[0][1], 'savedWorkoutsUnreadable');
+  const custom = records<ExerciseCatalogItem>(before[1][1], 'savedExercisesUnreadable');
   const next = prepareCsvCommit(request, workouts, custom, [...catalog, ...custom]);
   const active = await storage.getItem('@forge/active-workout');
   if (active && next.writes.some((workout) => workout.id === JSON.parse(active)?.id))
-    throw new Error(
-      'An imported session conflicts with the active workout. No records were saved.',
-    );
+    throw new Error(currentTranslate()('dataTransfer.activeConflict'));
   const values = [
     JSON.stringify(next.workouts),
     JSON.stringify(next.customExercises),
@@ -90,9 +90,7 @@ export async function writeCsvImport(
     try {
       await recoverCsvImport(storage);
     } catch {
-      throw new Error(
-        'Import was interrupted. Your review is kept; retry to recover the previous data before importing.',
-      );
+      throw new Error(currentTranslate()('dataTransfer.importInterrupted'));
     }
     throw error;
   }

@@ -1,3 +1,4 @@
+import { currentTranslate } from '../../i18n/translate';
 import type { WeekStartsOn, Workout } from '../../types';
 import { startOfWeek, workoutDayTime } from './calendarDate';
 
@@ -25,7 +26,8 @@ export function groupByPeriod(workouts: Workout[], now: Date = new Date(), weekS
 }
 function periodLabel(week: Date, current: Date): string {
   const days = Math.round((current.getTime() - week.getTime()) / 86400000);
-  if (days <= 0) return 'This week';
-  if (days <= 7) return 'Last week';
-  return `${Math.floor(days / 7)} weeks ago`;
+  const t = currentTranslate();
+  if (days <= 0) return t('history.thisWeek');
+  if (days <= 7) return t('history.lastWeek');
+  return t('history.weeksAgo', { count: Math.floor(days / 7) });
 }

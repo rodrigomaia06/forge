@@ -33,6 +33,7 @@ import {
 import { withPreviousForAppended } from '../domain/workouts/nextSessionTargets';
 import { useActiveWorkoutState } from './useActiveWorkoutState';
 import { createActiveWorkoutWriter } from './activeWorkoutWriter';
+import { currentTranslate } from '../i18n/translate';
 
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 const ActiveWorkoutContext = createContext<Workout | null>(null);
@@ -92,7 +93,7 @@ export function WorkoutProvider({ children }: ChildrenProps) {
   }, [clearActiveSaveTimer, writer]);
 
   useEffect(() => registerPersistenceFlush(async () => {
-    if (!(await retryActiveSave())) throw new Error('The active workout could not be saved.');
+    if (!(await retryActiveSave())) throw new Error(currentTranslate()('live.activeSaveFailed'));
   }), [retryActiveSave]);
 
   const reload = useCallback(async (): Promise<void> => {

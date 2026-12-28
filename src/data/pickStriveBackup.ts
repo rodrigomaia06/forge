@@ -9,6 +9,10 @@ import {
   type StriveSnapshot,
   type StriveRow,
 } from './striveImport';
+import { currentTranslate } from '../i18n/translate';
+
+/** Our own validation failures, safe to show; anything else is replaced below. */
+class StriveBackupError extends Error {}
 
 export async function pickStriveBackup(): Promise<{
   name: string;
@@ -27,16 +31,16 @@ export async function pickStriveBackup(): Promise<{
   try {
     const source = new File(asset.uri);
     if (source.size > 50 * 1024 * 1024)
-      throw new Error('This Strive backup exceeds the 50 MB import limit.');
+      throw new StriveBackupError(currentTranslate()('dataTransfer.striveTooLarge'));
     const bytes = await source.bytes();
     if ('SQLite format 3\0'.split('').some((character, i) => bytes[i] !== character.charCodeAt(0)))
-      throw new Error('Choose a Strive .db or .sqlite backup. This file is not a SQLite database.');
+      throw new StriveBackupError(currentTranslate()('dataTransfer.striveNotSqlite'));
     candidate.write(bytes);
     database = await SQLite.openDatabaseAsync(name, { useNewConnection: true }, Paths.cache.uri);
     await database.execAsync('PRAGMA query_only = ON; PRAGMA trusted_schema = OFF;');
     const integrity = await database.getAllAsync<Record<string, string>>('PRAGMA quick_check');
     if (integrity.length !== 1 || Object.values(integrity[0])[0] !== 'ok')
-      throw new Error('The Strive backup failed integrity checks. Export a fresh backup.');
+      throw new StriveBackupError(currentTranslate()('dataTransfer.striveIntegrity'));
     const version = await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
     const tables = {} as StriveSnapshot['tables'];
     for (const table of striveTables) {
@@ -49,7 +53,7 @@ export async function pickStriveBackup(): Promise<{
         continue;
       }
       if (entry?.type !== 'table')
-        throw new Error(`The Strive backup is missing the ${table} table.`);
+        throw new StriveBackupError(currentTranslate()('dataTransfer.striveMissingTableNamed', { table }));
       const schema = await database.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
       const columns = new Set(schema.map((column) => column.name));
       const missing = requiredStriveColumns[table]?.find((column) => !columns.has(column));
@@ -58,14 +62,17 @@ export async function pickStriveBackup(): Promise<{
         (table === 'exercises' &&
           !['name_en', 'name_pl', 'name'].some((column) => columns.has(column)))
       )
-        throw new Error(
-          `The Strive backup is missing a required ${table} field: ${missing ?? 'exercise name'}.`,
+        throw new StriveBackupError(
+          currentTranslate()('dataTransfer.striveMissingField', {
+            table,
+            field: missing ?? currentTranslate()('dataTransfer.striveMissingExerciseName'),
+          }),
         );
       const count = await database.getFirstAsync<{ count: number }>(
         `SELECT COUNT(*) AS count FROM ${table}`,
       );
       if (!count || count.count > 100000)
-        throw new Error('This Strive backup has too many records for one import.');
+        throw new StriveBackupError(currentTranslate()('dataTransfer.striveTooManyRecords'));
       const selected = striveColumns[table].filter((column) => columns.has(column));
       tables[table] = selected.length
         ? await database.getAllAsync<StriveRow>(
@@ -76,12 +83,8 @@ export async function pickStriveBackup(): Promise<{
     return { name: asset.name, snapshot: { version: version?.user_version ?? 0, tables } };
   } catch (error) {
     // Native errors may contain file paths or query internals; expose only our validation messages.
-    if (
-      error instanceof Error &&
-      /^(Choose a Strive|The Strive backup|This Strive backup)/.test(error.message)
-    )
-      throw error;
-    throw new Error('Could not read the Strive backup. Export a fresh .db backup and try again.');
+    if (error instanceof StriveBackupError) throw error;
+    throw new Error(currentTranslate()('dataTransfer.striveUnreadable'));
   } finally {
     try {
       await database?.closeAsync();

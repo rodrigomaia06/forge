@@ -13,6 +13,7 @@ import {
   HeaderEdge,
   selectionHaptic,
 } from '../components/ui';
+import { useT } from '../state/LanguageContext';
 import { useSettings } from '../state/SettingsContext';
 import { useWorkouts } from '../state/WorkoutContext';
 import { useForgeTheme } from '../theme/ThemeProvider';
@@ -23,7 +24,7 @@ import type { ForgeTheme, RootStackParamList } from '../types';
 import { SHARE_CARD_WIDTH, WorkoutShareCard } from './workoutShare/WorkoutShareCard';
 import {
   DEFAULT_SHARE_DETAIL_LEVEL,
-  SHARE_DETAIL_LEVELS,
+  shareDetailLevels,
   type ShareDetailLevel,
 } from './workoutShare/shareSummary';
 import { canShareWorkoutImage, shareWorkoutImage } from './workoutShare/shareWorkoutImage';
@@ -35,6 +36,7 @@ const PAGE_PADDING = 16;
 export function WorkoutShareImageScreen({ navigation, route }: Props) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { ready, completedWorkouts } = useWorkouts();
@@ -61,9 +63,9 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
 
   const header = (
     <View style={styles.header}>
-      <ForgeBackButton accessibilityLabel="Back to workout" onPress={() => navigation.goBack()} />
+      <ForgeBackButton accessibilityLabel={t('share.back')} onPress={() => navigation.goBack()} />
       {headerElevated ? <HeaderEdge /> : null}
-      <Text style={styles.title}>Share as image</Text>
+      <Text style={styles.title}>{t('share.title')}</Text>
       <View style={styles.headerSpacer} />
     </View>
   );
@@ -73,7 +75,7 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
       <AppScreen edges={['top']} backgroundColor={theme.background}>
         {header}
         <View style={styles.center}>
-          <Text style={styles.muted}>{ready ? 'Workout not found' : 'Loading workout…'}</Text>
+          <Text style={styles.muted}>{ready ? t('share.notFound') : t('share.loading')}</Text>
         </View>
       </AppScreen>
     );
@@ -90,8 +92,8 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
       >
         <ForgeSegmentedSwitch
           showLabels
-          accessibilityLabel="Detail level"
-          options={SHARE_DETAIL_LEVELS}
+          accessibilityLabel={t('share.detailLevel')}
+          options={shareDetailLevels(t)}
           value={level}
           onChange={setLevel}
         />
@@ -118,14 +120,14 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
         </View>
         {canShare ? (
           <Button
-            label="Share image"
+            label={t('share.shareImage')}
             icon="share"
             disabled={sharing}
             onPress={() => {
               selectionHaptic();
               setSharing(true);
               shareWorkoutImage(cardRef)
-                .catch((error) => setShareFailure((error instanceof Error && error.message) || 'The workout image could not be shared.'))
+                .catch((error) => setShareFailure((error instanceof Error && error.message) || t('share.failed')))
                 .finally(() => setSharing(false));
             }}
           />
@@ -133,10 +135,10 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
       </ScrollView>
       <ForgeConfirmationDialog
         visible={shareFailure !== null}
-        title="Could not share"
+        title={t('share.couldNotShare')}
         message={shareFailure ?? ''}
-        cancelLabel="Done"
-        confirmLabel="Done"
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         confirmTone="neutral"
         showCancel={false}
         onCancel={() => setShareFailure(null)}

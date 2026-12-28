@@ -11,6 +11,7 @@ import {
   pressedFeedback,
   selectionHaptic,
 } from '../../components/ui';
+import { useT } from '../../state/LanguageContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
@@ -18,6 +19,7 @@ import type { WorkoutTypePreference } from '../../types';
 import {
   defaultWorkoutTypeIcon,
   workoutTypeIconChoices,
+  workoutTypeIconName,
 } from '../../domain/workouts/workoutTypeMetadata';
 
 export function WorkoutTypeIconSheet({
@@ -30,24 +32,25 @@ export function WorkoutTypeIconSheet({
   onClose: () => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   return (
     <ForgeBottomSheet
       visible
       onClose={onClose}
       testID="workout-type-icon-picker"
-      accessibilityLabel="Close workout type icon"
+      accessibilityLabel={t('workoutTypeEditor.closeIcon')}
     >
       {(close) => (
         <>
           <ForgeBottomSheetHandle />
           <ForgeSheetHeader
-            title="Icon"
+            title={t('common.icon')}
             onClose={close}
             closePosition="left"
-            closeAccessibilityLabel="Close workout type icon"
+            closeAccessibilityLabel={t('workoutTypeEditor.closeIcon')}
             trailing={
               <ForgePickerDefaultAction
-                accessibilityLabel="Use default workout type icon"
+                accessibilityLabel={t('workoutTypeEditor.useDefaultIcon')}
                 icon={defaultWorkoutTypeIcon(type.id)}
                 onPress={() => {
                   if (type.icon !== undefined) onChange({ icon: undefined });
@@ -66,13 +69,13 @@ export function WorkoutTypeIconSheet({
               accessibilityRole="radiogroup"
               style={styles.grid}
             >
-              {workoutTypeIconChoices.map(({ value, label }) => {
+              {workoutTypeIconChoices.map(({ value }) => {
                 const selected = type.icon === value;
                 return (
                   <Pressable
                     key={value}
                     accessibilityRole="radio"
-                    accessibilityLabel={label}
+                    accessibilityLabel={workoutTypeIconName(t, value)}
                     accessibilityState={{ checked: selected }}
                     aria-checked={selected}
                     onPress={() => {

@@ -8,6 +8,7 @@ import {
   getWorkoutTypePresentation,
 } from '../../domain/workouts/presentation';
 import { computeWorkoutVolume } from '../../domain/workouts/recordedSets';
+import { useExerciseText, useT } from '../../state/LanguageContext';
 import { dateFormatter } from '../../utils/dateFormatters';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -42,12 +43,15 @@ export const WorkoutShareCard = forwardRef<
 >(function WorkoutShareCard({ workout, workoutTypes, units, level }, ref) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const exerciseText = useExerciseText();
   const type = getWorkoutTypePresentation(workout.type, workoutTypes, theme, 0.16);
   const { exerciseCount, setCount } = shareTotals(workout);
   const volumeKg = computeWorkoutVolume(workout);
   const exercises = useMemo(
     () => (level === 'compact' ? [] : shareExercises(workout, units)),
-    [level, units, workout],
+    // `t`: shareExercises formats its values in the interface language.
+    [level, units, workout, t],
   );
   const shown = exercises.slice(0, SHARE_MAX_EXERCISES);
   const hiddenExercises = exercises.length - shown.length;
@@ -84,19 +88,21 @@ export const WorkoutShareCard = forwardRef<
       </View>
 
       <View style={styles.stats} testID="workout-share-stats">
-        <Stat label="Duration" value={formatCompactDuration(workout.durationSeconds)} />
-        <Stat label="Exercises" value={String(exerciseCount)} />
-        <Stat label="Sets" value={String(setCount)} />
-        {volumeKg > 0 ? <Stat label="Volume" value={formatVolume(volumeKg, units)} /> : null}
+        <Stat label={t('share.duration')} value={formatCompactDuration(workout.durationSeconds)} />
+        <Stat label={t('share.exercises')} value={String(exerciseCount)} />
+        <Stat label={t('share.sets')} value={String(setCount)} />
+        {volumeKg > 0 ? <Stat label={t('share.volume')} value={formatVolume(volumeKg, units)} /> : null}
       </View>
 
       {shown.length ? (
         <View style={styles.list} testID="workout-share-exercises">
-          {shown.map((exercise) => (
+          {shown.map((exercise, index) => (
             <View key={exercise.key} style={styles.exercise} testID="workout-share-exercise">
-              <ForgeEntityName style={styles.exerciseName}>{exercise.name}</ForgeEntityName>
+              <ForgeEntityName style={styles.exerciseName}>{exerciseText.name(workout.exercises[index])}</ForgeEntityName>
               <Text style={styles.exerciseMeta}>
-                {`${exercise.setCount} ${exercise.setCount === 1 ? 'set' : 'sets'}${exercise.bestSet ? ` · Best ${exercise.bestSet}` : ''}`}
+                {exercise.bestSet
+                  ? t('share.best', { sets: t('common.setCount', { count: exercise.setCount }), best: exercise.bestSet })
+                  : t('common.setCount', { count: exercise.setCount })}
               </Text>
               {level === 'detailed' ? (
                 <View style={styles.sets} testID="workout-share-sets">
@@ -107,18 +113,14 @@ export const WorkoutShareCard = forwardRef<
                     </View>
                   ))}
                   {exercise.hiddenSets > 0 ? (
-                    <Text
-                      style={styles.more}
-                    >{`+${exercise.hiddenSets} more ${exercise.hiddenSets === 1 ? 'set' : 'sets'}`}</Text>
+                    <Text style={styles.more}>{t('share.moreSets', { count: exercise.hiddenSets })}</Text>
                   ) : null}
                 </View>
               ) : null}
             </View>
           ))}
           {hiddenExercises > 0 ? (
-            <Text
-              style={styles.more}
-            >{`+${hiddenExercises} more ${hiddenExercises === 1 ? 'exercise' : 'exercises'}`}</Text>
+            <Text style={styles.more}>{t('share.moreExercises', { count: hiddenExercises })}</Text>
           ) : null}
         </View>
       ) : null}

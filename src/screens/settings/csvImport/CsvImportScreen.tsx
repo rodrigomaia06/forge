@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../../utils/dateFormatters';
 import React, { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View, BackHandler, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,6 +52,8 @@ import {
 } from '../../../data/csvImport/types';
 import { CsvImportRow, CsvImportSummary, type CsvReviewRow as Row } from './CsvImportRow';
 import { CsvSourceHeading, sourceIcons } from './CsvSourceHeading';
+import { useExerciseText, useT } from '../../../state/LanguageContext';
+import { fieldLabel } from '../../../data/csvImport/fieldLabel';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CsvImport'>;
 type ImportFile = { name: string; text: string } | { name: string; snapshot: StriveSnapshot };
@@ -65,6 +68,8 @@ type Choice = {
 export function CsvImportScreen({ navigation }: Props) {
   const theme = useForgeTheme(),
     styles = useThemedStyles(createStyles);
+  const t = useT();
+  const exerciseText = useExerciseText();
   const { bottom } = useSafeAreaInsets(),
     clearance = useForgeFloatingCtaClearance();
   const { exercises, reload: reloadExercises } = useExerciseCatalog();
@@ -134,10 +139,10 @@ export function CsvImportScreen({ navigation }: Props) {
   );
   const mappingsOnly = actionable.length === 0 && changedMappings.length > 0;
   const reviewLabel = mappingsOnly
-    ? `Review ${changedMappings.length} exercise match${changedMappings.length === 1 ? '' : 'es'}`
+    ? t('dataTransfer.reviewMatches', { count: changedMappings.length })
     : hasRoutines
-      ? `Review ${actionable.length} selected`
-      : `Review ${actionable.length} workout${actionable.length === 1 ? '' : 's'}`;
+      ? t('dataTransfer.reviewSelected', { count: actionable.length })
+      : t('dataTransfer.reviewWorkouts', { count: actionable.length });
   const requiredCustom = new Set([
     ...actionable.flatMap((match) =>
       match.workout.exercises.map((exercise) => exercise.exerciseId),
@@ -180,49 +185,49 @@ export function CsvImportScreen({ navigation }: Props) {
     [
       {
         key: 'routines-added',
-        title: saved ? 'Routines added' : 'Add routines',
+        title: saved ? t('dataTransfer.routinesAdded') : t('dataTransfer.addRoutines'),
         icon: 'layers',
         value: counts.routinesAdded,
       },
       {
         key: 'routines-replaced',
-        title: saved ? 'Routines replaced' : 'Replace routines',
+        title: saved ? t('dataTransfer.routinesReplaced') : t('dataTransfer.replaceRoutines'),
         icon: 'replace',
         value: counts.routinesReplaced,
       },
       {
         key: 'added',
-        title: saved ? 'Workouts added' : 'Add workouts',
+        title: saved ? t('dataTransfer.workoutsAdded') : t('dataTransfer.addWorkouts'),
         icon: 'calendar',
         value: counts.added,
       },
       {
         key: 'replaced',
-        title: saved ? 'Workouts replaced' : 'Replace workouts',
+        title: saved ? t('dataTransfer.workoutsReplaced') : t('dataTransfer.replaceWorkouts'),
         icon: 'replace',
         value: counts.replaced,
       },
       {
         key: 'duplicates',
-        title: 'Duplicates skipped',
+        title: t('dataTransfer.duplicatesSkipped'),
         icon: 'duplicate',
         value: counts.duplicates,
       },
       {
         key: 'excluded',
-        title: hasRoutines ? 'Incomplete items excluded' : 'Incomplete workouts excluded',
+        title: hasRoutines ? t('dataTransfer.incompleteItemsExcluded') : t('dataTransfer.incompleteWorkoutsExcluded'),
         icon: 'alert-triangle',
         value: counts.excluded,
       },
       {
         key: 'custom',
-        title: saved ? 'Custom exercises created' : 'Create custom exercises',
+        title: saved ? t('dataTransfer.customCreated') : t('dataTransfer.createCustom'),
         icon: 'sparkles',
         value: counts.custom,
       },
       {
         key: 'mappings',
-        title: saved ? 'Exercise matches saved' : 'Save exercise matches',
+        title: saved ? t('dataTransfer.matchesSaved') : t('dataTransfer.saveExerciseMatches'),
         icon: 'layers',
         value: counts.mappings,
       },
@@ -274,9 +279,7 @@ export function CsvImportScreen({ navigation }: Props) {
         ? await parseStriveSnapshotAsync(picked.snapshot, nextOptions)
         : await parseWorkoutCsvAsync(picked.text, nextOptions);
     if (expectedSource && parsed.source !== expectedSource)
-      throw new Error(
-        `This is a ${sourceLabels[parsed.source]} export. Choose ${sourceLabels[parsed.source]} from the app list to import it.`,
-      );
+      throw new Error(t('dataTransfer.wrongSource', { source: sourceLabels[parsed.source] }));
     const mappings = await loadCsvMappings();
     setSavedMappings(mappings);
     setDraft(parsed);
@@ -305,7 +308,7 @@ export function CsvImportScreen({ navigation }: Props) {
       setFile(picked);
     } catch (failure) {
       setError(
-        failure instanceof Error ? failure.message : 'Could not read the file. Choose it again.',
+        failure instanceof Error ? failure.message : t('dataTransfer.couldNotReadFile'),
       );
     } finally {
       lock.current = false;
@@ -341,24 +344,24 @@ export function CsvImportScreen({ navigation }: Props) {
   function sessionChoice(id: string, ambiguous: boolean) {
     const routine = routineIds.has(id);
     setChoice({
-      title: routine ? 'Routine' : 'Session',
+      title: routine ? t('common.routine') : t('dataTransfer.session'),
       value: choices[id] ?? 'keep',
       options: [
         {
           value: 'keep',
-          label: 'Keep existing',
-          description: `Preserve the ${routine ? 'routine' : 'workout'} on this device.`,
+          label: t('dataTransfer.keepExisting'),
+          description: routine ? t('dataTransfer.preserveRoutine') : t('dataTransfer.preserveWorkout'),
         },
         ...(!ambiguous
           ? [
               {
                 value: 'replace',
-                label: 'Replace',
-                description: `Replace this ${routine ? 'routine' : 'session'} with the exported version.`,
+                label: t('dataTransfer.replace'),
+                description: routine ? t('dataTransfer.replaceRoutineDetail') : t('dataTransfer.replaceSessionDetail'),
               },
             ]
           : []),
-        { value: 'both', label: 'Keep both', description: 'Import a separate copy.' },
+        { value: 'both', label: t('dataTransfer.keepBoth'), description: t('dataTransfer.separateCopyDetail') },
       ],
       select: (value) => setChoices((previous) => ({ ...previous, [id]: value as SessionChoice })),
     });
@@ -384,15 +387,13 @@ export function CsvImportScreen({ navigation }: Props) {
       try {
         await Promise.all([reloadWorkouts(), reloadExercises(), reloadPlans()]);
       } catch {
-        setError(
-          'The import was saved, but the displayed data could not refresh. Reopen Forge to reload it.',
-        );
+        setError(t('dataTransfer.savedNotRefreshed'));
       }
     } catch (failure) {
       setError(
         failure instanceof Error
           ? failure.message
-          : 'Could not save. Your review is kept. Try again.',
+          : t('dataTransfer.couldNotSave'),
       );
       try {
         await Promise.all([reloadWorkouts(), reloadExercises(), reloadPlans()]);
@@ -410,40 +411,40 @@ export function CsvImportScreen({ navigation }: Props) {
       const choicesFor =
         requirement === 'dateOrder'
           ? [
-              { value: 'day-first', label: 'Day / month / year' },
-              { value: 'month-first', label: 'Month / day / year' },
+              { value: 'day-first', label: t('dataTransfer.dayFirst') },
+              { value: 'month-first', label: t('dataTransfer.monthFirst') },
             ]
           : requirement === 'durationUnit'
             ? [
-                { value: 'sec', label: 'Seconds' },
-                { value: 'min', label: 'Minutes' },
+                { value: 'sec', label: t('dataTransfer.seconds') },
+                { value: 'min', label: t('dataTransfer.minutes') },
               ]
             : requirement === 'weightUnit'
               ? [
-                  { value: 'kg', label: 'Kilograms (kg)' },
-                  { value: 'lb', label: 'Pounds (lb)' },
+                  { value: 'kg', label: t('dataTransfer.kilograms') },
+                  { value: 'lb', label: t('dataTransfer.pounds') },
                 ]
               : [
-                  ...(draft.source === 'strive' ? [{ value: 'm', label: 'Metres (m)' }] : []),
-                  { value: 'km', label: 'Kilometres (km)' },
-                  { value: 'mi', label: 'Miles (mi)' },
+                  ...(draft.source === 'strive' ? [{ value: 'm', label: t('dataTransfer.metres') }] : []),
+                  { value: 'km', label: t('dataTransfer.kilometres') },
+                  { value: 'mi', label: t('dataTransfer.miles') },
                 ];
       rows.push({
         key: requirement,
         icon: 'alert-triangle',
-        status: 'Choice required',
+        status: t('dataTransfer.choiceRequired'),
         title:
           requirement === 'dateOrder'
-            ? 'Choose date order'
+            ? t('dataTransfer.chooseDateOrder')
             : requirement === 'durationUnit'
-              ? 'Choose duration unit'
+              ? t('dataTransfer.chooseDurationUnit')
               : requirement === 'weightUnit'
-                ? 'Choose source weight unit'
-                : 'Choose source distance unit',
-        detail: 'The source file does not specify this unambiguously.',
+                ? t('dataTransfer.chooseWeightUnit')
+                : t('dataTransfer.chooseDistanceUnit'),
+        detail: t('dataTransfer.ambiguousSource'),
         onPress: () =>
           setChoice({
-            title: requirement === 'dateOrder' ? 'Date order' : 'Source unit',
+            title: requirement === 'dateOrder' ? t('dataTransfer.dateOrder') : t('dataTransfer.sourceUnit'),
             value: '',
             options: choicesFor,
             select: (value) => {
@@ -455,11 +456,10 @@ export function CsvImportScreen({ navigation }: Props) {
     if (!draft.requirements.length && draft.excluded)
       rows.push({
         key: 'ack',
-        title: `Exclude ${draft.excluded} incomplete ${draft.source === 'strive' ? 'item' : 'workout'}${draft.excluded === 1 ? '' : 's'}`,
-        detail:
-          draft.source === 'strive'
-            ? 'I understand only valid workouts and routines will be imported.'
-            : 'I understand only the remaining valid workouts will be imported.',
+        title: t(draft.source === 'strive' ? 'dataTransfer.excludeItems' : 'dataTransfer.excludeWorkouts', {
+          count: draft.excluded,
+        }),
+        detail: draft.source === 'strive' ? t('dataTransfer.ackStrive') : t('dataTransfer.ackCsv'),
         checked: acknowledged,
         onPress: () => setAcknowledged(!acknowledged),
       });
@@ -467,7 +467,10 @@ export function CsvImportScreen({ navigation }: Props) {
       rows.push({
         key: `issue-${issue.row}-${issue.field}`,
         icon: 'alert-triangle',
-        title: `${draft.source === 'strive' ? 'Record' : 'Row'} ${issue.row} · ${issue.field}`,
+        title: t(draft.source === 'strive' ? 'dataTransfer.issueRecord' : 'dataTransfer.issueRow', {
+          row: issue.row,
+          field: fieldLabel(issue.field, t),
+        }),
         detail: issue.message,
       });
   }
@@ -482,11 +485,11 @@ export function CsvImportScreen({ navigation }: Props) {
         exerciseName: true,
         detail: item.exercise
           ? item.custom
-            ? 'Custom exercise'
+            ? t('dataTransfer.customExercise')
             : item.exercise.name !== item.name
-              ? item.exercise.name
+              ? exerciseText.catalogName(item.exercise)
               : undefined
-          : 'Choose an exercise',
+          : t('dataTransfer.chooseExercise'),
         onPress: () => editMatch(item),
       });
   if (stage === 'sessions')
@@ -505,18 +508,18 @@ export function CsvImportScreen({ navigation }: Props) {
               : 'alert-triangle',
         status:
           status === 'duplicate'
-            ? 'Already imported · skipped'
+            ? t('dataTransfer.alreadyImported')
             : status === 'new'
               ? routine
-                ? 'New routine'
-                : 'New session'
+                ? t('dataTransfer.newRoutine')
+                : t('dataTransfer.newSession')
               : status === 'ambiguous'
-                ? 'Ambiguous match'
+                ? t('dataTransfer.ambiguousMatch')
                 : routine
-                  ? 'Changed routine'
-                  : 'Changed session',
+                  ? t('dataTransfer.changedRoutine')
+                  : t('dataTransfer.changedSession'),
         title: workout.name,
-        detail: `${routine ? 'Standalone routine' : new Date(workout.startedAt).toLocaleDateString()} · ${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
+        detail: `${routine ? t('dataTransfer.standaloneRoutine') : new Date(workout.startedAt).toLocaleDateString(formattingLocale())} · ${t('common.exerciseCount', { count: workout.exercises.length })}`,
         checked: status === 'duplicate' ? undefined : selected.has(workout.id),
         onPress:
           status === 'duplicate'
@@ -535,10 +538,18 @@ export function CsvImportScreen({ navigation }: Props) {
           inset: true,
           detail:
             choices[workout.id] === 'replace'
-              ? `The ${draft?.source === 'strive' ? 'backup' : 'CSV'} version will replace this ${routine ? 'routine' : 'workout'}.`
+              ? t(
+                  draft?.source === 'strive'
+                    ? routine
+                      ? 'dataTransfer.backupReplacesRoutine'
+                      : 'dataTransfer.backupReplacesWorkout'
+                    : routine
+                      ? 'dataTransfer.csvReplacesRoutine'
+                      : 'dataTransfer.csvReplacesWorkout',
+                )
               : choices[workout.id] === 'both'
-                ? 'Both versions will be kept.'
-                : `The ${draft?.source === 'strive' ? 'backup' : 'CSV'} version will be skipped.`,
+                ? t('dataTransfer.bothKept')
+                : t(draft?.source === 'strive' ? 'dataTransfer.backupSkipped' : 'dataTransfer.csvSkipped'),
           icon:
             choices[workout.id] === 'replace'
               ? 'replace'
@@ -548,13 +559,13 @@ export function CsvImportScreen({ navigation }: Props) {
           title:
             choices[workout.id] === 'replace'
               ? routine
-                ? 'Replace existing routine'
-                : 'Replace existing session'
+                ? t('dataTransfer.replaceExistingRoutine')
+                : t('dataTransfer.replaceExistingSession')
               : choices[workout.id] === 'both'
-                ? 'Import a separate copy'
+                ? t('dataTransfer.importSeparate')
                 : routine
-                  ? 'Keep existing routine'
-                  : 'Keep existing session',
+                  ? t('dataTransfer.keepExistingRoutine')
+                  : t('dataTransfer.keepExistingSession'),
           onPress: () => sessionChoice(workout.id, status === 'ambiguous'),
         });
       if (status === 'changed' && match.existing) {
@@ -563,7 +574,7 @@ export function CsvImportScreen({ navigation }: Props) {
           key: `changes-${workout.id}`,
           inset: true,
           icon: 'info',
-          title: `${expanded ? 'Hide' : 'View'} changes for ${workout.name}`,
+          title: t(expanded ? 'dataTransfer.hideChanges' : 'dataTransfer.viewChanges', { name: workout.name }),
           onPress: () =>
             setExpandedChanges((previous) => {
               const next = new Set(previous);
@@ -573,19 +584,23 @@ export function CsvImportScreen({ navigation }: Props) {
             }),
         });
         if (expanded)
-          for (const [index, change] of csvSessionChanges(match.existing, workout).entries())
+          for (const [index, change] of csvSessionChanges(match.existing, workout, exerciseText.name).entries())
             rows.push({
               key: `${workout.id}-change-${index}`,
               inset: true,
               title: change.label,
-              detail: `On device: ${change.before}\n${draft?.source === 'strive' ? 'Strive' : 'CSV'}: ${change.after}`,
+              detail: t('dataTransfer.changeDetail', {
+                before: change.before,
+                source: draft?.source === 'strive' ? 'Strive' : 'CSV',
+                after: change.after,
+              }),
             });
       }
     }
   const dateRange = draft?.workouts.length
     ? (() => {
         const dates = draft.workouts.map((workout) => workout.startedAt);
-        return `${new Date(dates.reduce((a, b) => Math.min(a, b))).toLocaleDateString()} – ${new Date(dates.reduce((a, b) => Math.max(a, b))).toLocaleDateString()}`;
+        return `${new Date(dates.reduce((a, b) => Math.min(a, b))).toLocaleDateString(formattingLocale())} – ${new Date(dates.reduce((a, b) => Math.max(a, b))).toLocaleDateString(formattingLocale())}`;
       })()
     : '';
   const canContinue =
@@ -604,13 +619,13 @@ export function CsvImportScreen({ navigation }: Props) {
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen} testID="csv-import-screen">
         <SettingsDetailHeader
-          title={hasRoutines ? 'Import' : 'Import workouts'}
+          title={hasRoutines ? t('dataTransfer.importTitle') : t('dataTransfer.importWorkouts')}
           navigation={{ goBack: back }}
-          backAccessibilityLabel="Back in CSV import"
+          backAccessibilityLabel={t('dataTransfer.backInImport')}
           elevated={elevated}
           rightAction={stage === 'file' ? undefined : (
             <HeaderAction
-              accessibilityLabel="Cancel CSV import"
+              accessibilityLabel={t('dataTransfer.cancelCsvImport')}
               icon="close"
               iconOnly
               onPress={() => {
@@ -648,12 +663,12 @@ export function CsvImportScreen({ navigation }: Props) {
                   />
                   <Text style={styles.copy}>
                     {stage === 'detected'
-                      ? '1 of 3 · Check file'
+                      ? t('dataTransfer.stepCheck')
                       : stage === 'matches'
-                        ? '2 of 3 · Exercises'
+                        ? t('dataTransfer.stepExercises')
                         : hasRoutines
-                          ? '3 of 3 · Workouts & routines'
-                          : '3 of 3 · Workouts'}
+                          ? t('dataTransfer.stepRoutines')
+                          : t('dataTransfer.stepWorkouts')}
                   </Text>
                 </View>
               ) : null}
@@ -662,7 +677,7 @@ export function CsvImportScreen({ navigation }: Props) {
                   <View style={styles.loading}>
                     <Icon name="alert-triangle" color={theme.textPrimary} size={scaleUI(22)} />
                     <Text style={styles.title}>
-                      {stage === 'result' ? 'Could not refresh' : 'Could not import'}
+                      {stage === 'result' ? t('dataTransfer.couldNotRefresh') : t('dataTransfer.couldNotImport')}
                     </Text>
                   </View>
                   <Text accessibilityRole="alert" style={styles.error}>
@@ -670,26 +685,22 @@ export function CsvImportScreen({ navigation }: Props) {
                   </Text>
                   {stage === 'sessions' ? (
                     <Text style={styles.copy}>
-                      Your selections and exercise matches are kept. Review and retry when ready.
+                      {t('dataTransfer.selectionsKept')}
                     </Text>
                   ) : null}
                 </ForgeCard>
               ) : null}
               {stage === 'file' ? (
                 <>
-                  <Text style={styles.heading}>Choose your app</Text>
+                  <Text style={styles.heading}>{t('dataTransfer.chooseApp')}</Text>
                   <ForgeCard size="compact">
                     {(
                       [
                         ['hevy', 'Hevy', 'Settings → Export & Import Data → Export workouts.'],
                         ['strong', 'Strong', 'Settings → Export Strong Data.'],
                         ['fitnotes', 'FitNotes Android', 'Settings → Spreadsheet Export.'],
-                        [
-                          'fitnotes-ios',
-                          'FitNotes iOS',
-                          'Export a CSV with Date, Exercise and Weight columns.',
-                        ],
-                        ['strive', 'Strive', 'Choose an exported .db or .sqlite backup.'],
+                        ['fitnotes-ios', 'FitNotes iOS', t('dataTransfer.fitnotesIosHelp')],
+                        ['strive', 'Strive', t('dataTransfer.striveHelp')],
                       ] as const
                     ).map(([source, title, detail], index) => (
                       <CsvImportRow
@@ -702,7 +713,7 @@ export function CsvImportScreen({ navigation }: Props) {
                           title,
                           detail:
                             source === 'strive' && Platform.OS === 'web'
-                              ? `${detail}\nAvailable in the iOS or Android app.`
+                              ? t('dataTransfer.striveWebOnly', { detail })
                               : detail,
                           icon: sourceIcons[source],
                           iconTestID: `csv-source-icon-${source}`,
@@ -716,7 +727,7 @@ export function CsvImportScreen({ navigation }: Props) {
                   </ForgeCard>
                   {file ? (
                     <Button
-                      label="Resume review"
+                      label={t('dataTransfer.resumeReview')}
                       variant="secondary"
                       onPress={() => setStage('detected')}
                     />
@@ -729,8 +740,8 @@ export function CsvImportScreen({ navigation }: Props) {
                     source={draft.source}
                     title={
                       draft.source === 'strive'
-                        ? 'Strive backup detected'
-                        : `${sourceLabels[draft.source]} CSV detected`
+                        ? t('dataTransfer.striveDetected')
+                        : t('dataTransfer.csvDetected', { source: sourceLabels[draft.source] })
                     }
                     detected
                   />
@@ -741,7 +752,7 @@ export function CsvImportScreen({ navigation }: Props) {
                         ? [
                             {
                               key: 'valid',
-                              title: `${draft.workouts.length} valid workout${draft.workouts.length === 1 ? '' : 's'}`,
+                              title: t('dataTransfer.validWorkouts', { count: draft.workouts.length }),
                               icon: 'calendar' as const,
                               detail: dateRange || undefined,
                             },
@@ -751,7 +762,7 @@ export function CsvImportScreen({ navigation }: Props) {
                         ? [
                             {
                               key: 'routines',
-                              title: `${draft.routines.length} standalone routine${draft.routines.length === 1 ? '' : 's'}`,
+                              title: t('dataTransfer.standaloneRoutines', { count: draft.routines.length }),
                               icon: 'layers' as const,
                             },
                           ]
@@ -760,7 +771,9 @@ export function CsvImportScreen({ navigation }: Props) {
                         ? [
                             {
                               key: 'excluded',
-                              title: `${draft.excluded} ${draft.source === 'strive' ? 'item' : 'workout'}${draft.excluded === 1 ? '' : 's'} excluded`,
+                              title: t(draft.source === 'strive' ? 'dataTransfer.itemsExcluded' : 'dataTransfer.workoutsExcluded', {
+                                count: draft.excluded,
+                              }),
                               icon: 'alert-triangle' as const,
                             },
                           ]
@@ -768,10 +781,10 @@ export function CsvImportScreen({ navigation }: Props) {
                       {
                         key: 'validation',
                         title: draft.requirements.length
-                          ? 'Source details needed'
+                          ? t('dataTransfer.detailsNeeded')
                           : draft.issues.length
-                            ? `${draft.issues.length} validation problem${draft.issues.length === 1 ? '' : 's'}`
-                            : 'No validation problems',
+                            ? t('dataTransfer.validationProblems', { count: draft.issues.length })
+                            : t('dataTransfer.noValidationProblems'),
                         icon:
                           draft.requirements.length || draft.issues.length
                             ? 'alert-triangle'
@@ -789,9 +802,8 @@ export function CsvImportScreen({ navigation }: Props) {
                         ? [
                             {
                               key: 'grouping',
-                              title: 'Date grouping in FitNotes',
-                              detail:
-                                'Exports without session IDs cannot distinguish separate workouts on the same date.',
+                              title: t('dataTransfer.dateGrouping'),
+                              detail: t('dataTransfer.dateGroupingDetail'),
                               icon: 'info' as const,
                             },
                           ]
@@ -802,8 +814,7 @@ export function CsvImportScreen({ navigation }: Props) {
                   !draft.routines?.length &&
                   !draft.requirements.length ? (
                     <Text style={styles.copy}>
-                      No complete workouts can be imported. Correct the reported problems or choose
-                      another export.
+                      {t('dataTransfer.noCompleteWorkouts')}
                     </Text>
                   ) : null}
                 </>
@@ -812,19 +823,19 @@ export function CsvImportScreen({ navigation }: Props) {
                 <>
                   <Text style={styles.heading}>
                     {unresolved.length
-                      ? `${unresolved.length} exercise${unresolved.length === 1 ? '' : 's'} to choose`
-                      : 'Review exercises'}
+                      ? t('dataTransfer.exercisesToChoose', { count: unresolved.length })
+                      : t('dataTransfer.reviewExercises')}
                   </Text>
                   <Text style={styles.copy}>
                     {unresolved.length
-                      ? 'Choose a library exercise or keep the source name as custom to continue.'
-                      : 'Continue to your workouts, or change an exercise below.'}
+                      ? t('dataTransfer.chooseOrCustom')
+                      : t('dataTransfer.continueOrChange')}
                   </Text>
                   {unresolved.length && resolutions.length > unresolved.length ? (
                     <Button
                       variant="ghost"
                       label={
-                        showAllExercises ? 'Show only exercises to choose' : 'Show all exercises'
+                        showAllExercises ? t('dataTransfer.showOnlyUnresolved') : t('dataTransfer.showAllExercises')
                       }
                       onPress={() => setShowAllExercises(!showAllExercises)}
                     />
@@ -834,12 +845,12 @@ export function CsvImportScreen({ navigation }: Props) {
               {stage === 'sessions' ? (
                 <>
                   <Text style={styles.heading}>
-                    {hasRoutines ? 'Workouts & routines' : 'Review workouts'}
+                    {hasRoutines ? t('dataTransfer.workoutsAndRoutines') : t('dataTransfer.reviewWorkoutsHeading')}
                   </Text>
                   <Text style={styles.copy}>
                     {hasRoutines
-                      ? 'Choose workouts and standalone routines to import. Changed items keep the existing version until you choose otherwise.'
-                      : 'Choose which workouts to import. Changed workouts keep the existing version until you choose otherwise.'}
+                      ? t('dataTransfer.chooseRoutinesHelp')
+                      : t('dataTransfer.chooseWorkoutsHelp')}
                   </Text>
                   {sessions.some((match) => match.status !== 'duplicate') ? (
                     <Button
@@ -848,11 +859,11 @@ export function CsvImportScreen({ navigation }: Props) {
                           .filter((match) => match.status !== 'duplicate')
                           .every((match) => selected.has(match.workout.id))
                           ? hasRoutines
-                            ? 'Deselect all'
-                            : 'Deselect all workouts'
+                            ? t('dataTransfer.deselectAll')
+                            : t('dataTransfer.deselectAllWorkouts')
                           : hasRoutines
-                            ? 'Select all'
-                            : 'Select all workouts'
+                            ? t('dataTransfer.selectAll')
+                            : t('dataTransfer.selectAllWorkouts')
                       }
                       variant="secondary"
                       onPress={() => {
@@ -875,12 +886,12 @@ export function CsvImportScreen({ navigation }: Props) {
                       (result.routinesAdded ?? 0) +
                       (result.routinesReplaced ?? 0) ===
                     0
-                      ? 'Matches saved'
-                      : 'Import complete'}
+                      ? t('dataTransfer.matchesSavedHeading')
+                      : t('dataTransfer.importComplete')}
                   </Text>
                   <View style={styles.loading} accessibilityLiveRegion="polite">
                     <Icon name="check" color={theme.success} size={scaleUI(22)} />
-                    <Text style={styles.copy}>Saved on this device</Text>
+                    <Text style={styles.copy}>{t('dataTransfer.savedOnDevice')}</Text>
                   </View>
                   <CsvImportSummary
                     rows={summaryRows(
@@ -888,13 +899,13 @@ export function CsvImportScreen({ navigation }: Props) {
                       true,
                     )}
                   />
-                  <Button label="Done" variant="outline" onPress={() => navigation.goBack()} />
+                  <Button label={t('common.done')} variant="outline" onPress={() => navigation.goBack()} />
                 </>
               ) : null}
               {busy ? (
                 <View style={styles.loading} accessibilityLiveRegion="polite">
                   <ActivityIndicator color={theme.textPrimary} />
-                  <Text style={styles.copy}>Working with your local data…</Text>
+                  <Text style={styles.copy}>{t('dataTransfer.workingData')}</Text>
                 </View>
               ) : null}
             </View>
@@ -912,7 +923,7 @@ export function CsvImportScreen({ navigation }: Props) {
               <ForgeCard style={[styles.card, styles.notes]}>
                 <View style={styles.loading}>
                   <Icon name="info" size={scaleUI(20)} color={theme.textSecondary} />
-                  <Text style={styles.title}>Import details</Text>
+                  <Text style={styles.title}>{t('dataTransfer.importDetails')}</Text>
                 </View>
                 {draft.limitations.map((limitation) => (
                   <Text key={limitation} style={styles.copy}>
@@ -926,9 +937,9 @@ export function CsvImportScreen({ navigation }: Props) {
         {editingResolution ? (
           <ForgeActionSheet
             visible={matchActions}
-            title="Exercise"
+            title={t('common.exercise')}
             description={editingResolution.name}
-            accessibilityLabel="Exercise import choices"
+            accessibilityLabel={t('dataTransfer.exerciseChoices')}
             onClose={() => setMatchActions(false)}
             onClosed={() => {
               if (pickerRequested.current) {
@@ -938,14 +949,14 @@ export function CsvImportScreen({ navigation }: Props) {
             }}
             actions={[
               {
-                label: 'Choose from library',
+                label: t('dataTransfer.chooseFromLibrary'),
                 icon: 'layers',
                 onPress: () => {
                   pickerRequested.current = true;
                 },
               },
               {
-                label: `Keep “${editingResolution.name}” as custom`,
+                label: t('dataTransfer.keepAsCustom', { name: editingResolution.name }),
                 icon: 'sparkles',
                 onPress: () =>
                   updateResolution(
@@ -960,7 +971,7 @@ export function CsvImportScreen({ navigation }: Props) {
         {pickerOpen ? (
           <AddExerciseSheet
             visible
-            title="Exercises"
+            title={t('common.exercises')}
             selectionLimit={1}
             persistDerivedExercises={false}
             onClose={() => setPickerOpen(false)}
@@ -979,8 +990,8 @@ export function CsvImportScreen({ navigation }: Props) {
         {['detected', 'matches', 'sessions'].includes(stage) ? (
           <ForgeFloatingCta
             labelStyle={busy || !canContinue ? undefined : { color: theme.textPrimary }}
-            accessibilityLabel={stage === 'sessions' ? reviewLabel : 'Continue CSV import'}
-            label={stage === 'sessions' ? reviewLabel : 'Continue'}
+            accessibilityLabel={stage === 'sessions' ? reviewLabel : t('dataTransfer.continueImport')}
+            label={stage === 'sessions' ? reviewLabel : t('dataTransfer.continue')}
             icon={stage === 'sessions' ? 'check' : 'chevron-forward'}
             tone={stage === 'sessions' ? 'success' : 'neutral'}
             disabled={busy || !canContinue}
@@ -1011,9 +1022,9 @@ export function CsvImportScreen({ navigation }: Props) {
         />
         <ForgeConfirmationDialog
           visible={confirm}
-          title={mappingsOnly ? 'Save matches?' : 'Ready to import?'}
+          title={mappingsOnly ? t('dataTransfer.saveMatchesTitle') : t('dataTransfer.readyToImport')}
           actionTreatment="form"
-          message={mappingsOnly ? 'Existing workouts stay unchanged.' : undefined}
+          message={mappingsOnly ? t('dataTransfer.workoutsUnchanged') : undefined}
           children={
             <CsvImportSummary
               rows={summaryRows({
@@ -1028,9 +1039,9 @@ export function CsvImportScreen({ navigation }: Props) {
               })}
             />
           }
-          cancelLabel="Back to review"
+          cancelLabel={t('dataTransfer.backToReview')}
           confirmLabel={
-            mappingsOnly ? 'Save matches' : hasRoutines ? 'Import selected' : 'Import workouts'
+            mappingsOnly ? t('dataTransfer.saveMatches') : hasRoutines ? t('dataTransfer.importSelected') : t('dataTransfer.importWorkouts')
           }
           confirmTone="success"
           onCancel={() => setConfirm(false)}

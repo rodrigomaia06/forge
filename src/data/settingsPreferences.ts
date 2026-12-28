@@ -7,6 +7,7 @@ import type {
 } from '../types';
 import { remapRetiredExerciseSettings } from './exerciseCanonicalization';
 import { defaultSettingsPreferences } from './settingsDefaults';
+import { EXERCISE_LANGUAGES, INTERFACE_LANGUAGES } from '../i18n/languages';
 import { uniqueById } from './uniqueById';
 import { isWorkoutTypeIcon } from '../domain/workouts/workoutTypeMetadata';
 import {
@@ -75,6 +76,8 @@ export function parseSettingsPreferences(value: string | null): SettingsPreferen
     autoBackupEnabled: parsed.autoBackupEnabled !== false,
     iCloudBackupEnabled: parsed.iCloudBackupEnabled === true,
     appearance: parsed.appearance === 'light' || parsed.appearance === 'dark' || parsed.appearance === 'system' ? parsed.appearance : 'system',
+    interfaceLanguage: INTERFACE_LANGUAGES.find((language) => language === parsed.interfaceLanguage) ?? 'system',
+    exerciseLanguage: EXERCISE_LANGUAGES.find((language) => language === parsed.exerciseLanguage) ?? 'interface',
     units: parsed.units === 'imperial' ? parsed.units : 'metric',
     bodyweightKg: typeof parsed.bodyweightKg === 'number' && parsed.bodyweightKg >= 0 ? parsed.bodyweightKg : 0,
     weekStartsOn: parsed.weekStartsOn === 0 ? 0 : 1,

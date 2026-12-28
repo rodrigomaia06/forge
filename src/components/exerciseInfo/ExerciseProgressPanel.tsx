@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../utils/dateFormatters';
 import { EmptyState, HistoryArt } from '../EmptyState';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,18 +21,14 @@ import {
   progressAxisScale,
 } from '../../domain/exercises/progressPresentation';
 import { useForgeTheme } from '../../theme/ThemeProvider';
+import { useT } from '../../state/LanguageContext';
 import { scaleUI } from '../../theme/scale';
 import { typeScale } from '../../theme/tokens';
 import type { TrackingType, UnitsPreference } from '../../types';
 
-const ranges = [
-  { value: '7', label: '7d' },
-  { value: '30', label: '30d' },
-  { value: '90', label: '90d' },
-  { value: 'all', label: 'All' },
-];
+const ranges = ['7', '30', '90', 'all'];
 const dateLabel = (date: number) =>
-  new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  new Date(date).toLocaleDateString(formattingLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
 const signed = (value: number, formatted: string) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatted}`;
 
@@ -61,6 +58,9 @@ export function ExerciseProgressPanel({
   onRangeChange: (range: string) => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
+  const rangeLabel = (value: string) =>
+    value === 'all' ? t('exercises.rangeAll') : t('exercises.rangeDays', { count: Number(value) });
   const included = useMemo(() => points.filter((point) => !point.excluded), [points]);
   const [index, setIndex] = useState(included.length - 1);
   const selectedIndex = Math.max(0, Math.min(index, included.length - 1));
@@ -88,23 +88,23 @@ export function ExerciseProgressPanel({
       <View style={styles.selectors}>
         <ForgeDropdown
           label={metricLabel(metric, mode)}
-          accessibilityLabel="Progress metric"
+          accessibilityLabel={t('exercises.progressMetric')}
           value={metric}
           options={metrics.map((value) => ({ value, label: metricLabel(value, mode) }))}
           onChange={onMetricChange}
         />
         <ForgeDropdown
-          label={range === 'all' ? 'All' : `${range}d`}
-          accessibilityLabel="Progress date range"
+          label={rangeLabel(range)}
+          accessibilityLabel={t('exercises.progressRange')}
           value={range}
-          options={ranges}
+          options={ranges.map((value) => ({ value, label: rangeLabel(value) }))}
           onChange={onRangeChange}
         />
       </View>
       <View style={styles.navigation}>
         <Button
           icon="chevron-back"
-          accessibilityLabel="Previous session point"
+          accessibilityLabel={t('exercises.previousPoint')}
           variant="secondary"
           style={styles.sessionAction}
           disabled={!selected || selectedIndex === 0}
@@ -112,7 +112,7 @@ export function ExerciseProgressPanel({
         />
         <Button
           icon="chevron-forward"
-          accessibilityLabel="Next session point"
+          accessibilityLabel={t('exercises.nextPoint')}
           variant="secondary"
           style={styles.sessionAction}
           disabled={!selected || selectedIndex === included.length - 1}
@@ -128,11 +128,11 @@ export function ExerciseProgressPanel({
         <EmptyState
           testID="exercise-progress-empty"
           illustration={<HistoryArt />}
-          title={hasHistory ? 'No progress in this period' : 'No progress yet'}
+          title={hasHistory ? t('exercises.noProgressPeriod') : t('exercises.noProgressYet')}
           subtitle={
             hasHistory
-              ? 'No included sessions in this range.'
-              : 'Complete working sets to see progress.'
+              ? t('exercises.noIncludedInRange')
+              : t('exercises.completeSets')
           }
           style={styles.emptyState}
         />
@@ -151,7 +151,7 @@ export function ExerciseProgressPanel({
             >
               <Text style={[typeScale.metricLarge, color]}>{format(selected.value)}</Text>
               <Text style={[typeScale.supporting, secondary]}>
-                {new Date(selected.date).toLocaleString(undefined, {
+                {new Date(selected.date).toLocaleString(formattingLocale(), {
                   month: 'short',
                   day: 'numeric',
                   hour: '2-digit',
@@ -170,7 +170,7 @@ export function ExerciseProgressPanel({
                 value: point.value * chartScale,
                 date: point.date,
                 trend: point.trend === undefined ? undefined : point.trend * chartScale,
-                label: new Date(point.date).toLocaleDateString(undefined, {
+                label: new Date(point.date).toLocaleDateString(formattingLocale(), {
                   month: 'short',
                   day: 'numeric',
                 }),
@@ -180,12 +180,12 @@ export function ExerciseProgressPanel({
         ) : (
           <Text style={[typeScale.supporting, secondary]}>
             {hasHistory
-              ? 'No included sessions in this range.'
-              : 'Complete working sets to see progress.'}
+              ? t('exercises.noIncludedInRange')
+              : t('exercises.completeSets')}
           </Text>
         )}
         {excluded ? (
-          <Text style={[typeScale.supporting, secondary]}>{excluded} excluded</Text>
+          <Text style={[typeScale.supporting, secondary]}>{t('exercises.excluded', { count: excluded })}</Text>
         ) : null}
       </ForgeCard>
       <View
@@ -203,7 +203,7 @@ export function ExerciseProgressPanel({
             style={typeScale.body}
             onLayout={(event) => setLabelWidth(event.nativeEvent.layout.width)}
           >
-            Estimated 1RM
+            {t('exercises.estimatedOneRepMax')}
           </Text>
         </View>
         <ForgeCard
@@ -211,7 +211,7 @@ export function ExerciseProgressPanel({
           style={[styles.statCard, stacked && styles.stackedCard]}
         >
           <Text style={[typeScale.body, secondary]}>
-            {mode === 'weight-reps' ? 'Estimated 1RM' : 'Period record'}
+            {mode === 'weight-reps' ? t('exercises.estimatedOneRepMax') : t('exercises.periodRecord')}
           </Text>
           <Text style={[typeScale.metricMedium, color]}>
             {record
@@ -227,24 +227,24 @@ export function ExerciseProgressPanel({
             {record
               ? dateLabel(record.date)
               : mode === 'weight-reps'
-                ? 'No eligible sets in this period'
-                : 'No included sessions'}
+                ? t('exercises.noEligibleSets')
+                : t('exercises.noIncludedSessions')}
           </Text>
         </ForgeCard>
         <ForgeCard
           testID="exercise-progress-change"
           style={[styles.statCard, stacked && styles.stackedCard]}
         >
-          <Text style={[typeScale.body, secondary]}>Metric change</Text>
+          <Text style={[typeScale.body, secondary]}>{t('exercises.metricChange')}</Text>
           <Text style={[typeScale.metricMedium, color]}>
             {change ? signed(change.absolute, format(Math.abs(change.absolute))) : '—'}
           </Text>
           <Text style={[typeScale.label, secondary]}>
             {change
               ? change.percent === undefined
-                ? 'From first to last session'
+                ? t('exercises.firstToLast')
                 : signed(change.percent, `${Number(Math.abs(change.percent).toFixed(1))}%`)
-              : 'Needs 2 included sessions'}
+              : t('exercises.needsSessions')}
           </Text>
         </ForgeCard>
       </View>

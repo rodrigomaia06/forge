@@ -29,6 +29,8 @@ import { catalogueDetail } from './activeWorkout/ExerciseOptionSheets';
 import { isUnilateralExercise } from '../domain/exercises/laterality';
 import { useExerciseCatalog } from '../state/ExerciseCatalogContext';
 import { useSettings } from '../state/SettingsContext';
+import { useExerciseText, useT } from '../state/LanguageContext';
+import type { Translate } from '../i18n/translate';
 import { useWorkouts } from '../state/WorkoutContext';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { scaleUI } from '../theme/scale';
@@ -38,15 +40,18 @@ import { useShareItem } from '../utils/useShareItem';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseInfo'>;
-const restReadout = (seconds: number | undefined) =>
+const restReadout = (t: Translate, seconds: number | undefined) =>
   seconds === undefined
-    ? 'Default'
+    ? t('exercises.restDefault')
     : formatDurationValue(seconds);
 
 export function ExerciseInfoScreen({ navigation, route }: Props) {
   const { exercise, excludeWorkoutId, fromLibrary = false } = route.params;
   const theme = useForgeTheme();
   const insets = useSafeAreaInsets();
+  const t = useT();
+  const exerciseText = useExerciseText();
+  const displayName = exerciseText.name(exercise);
   const { preferences, updatePreferences } = useSettings();
   const { completedWorkouts } = useWorkouts();
   const catalog = useExerciseCatalog();
@@ -56,7 +61,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
     ? (custom ?? catalogueDetail(exercise))
     : (catalogueDetail(exercise) ?? custom);
   const unilateral = isUnilateralExercise(exercise) || detail?.laterality === 'unilateral';
-  const { headerTitle, contentTitle } = useForgeDetailHeading(exercise.name, 'exercise-info-name', styles.name);
+  const { headerTitle, contentTitle } = useForgeDetailHeading(displayName, 'exercise-info-name', styles.name);
   const [tab, setTab] = useState<ExerciseInfoTab>(route.params.initialTab ?? 'info');
   const [review, setReview] = useState<ExerciseInfoReview>({});
   const [elevated, setElevated] = useState(false);
@@ -98,7 +103,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
           presentation="screen"
           detail={detail}
           workoutTypes={preferences.workoutTypes}
-          restLabel={restReadout(rest)}
+          restLabel={restReadout(t, rest)}
           onPressRest={() => {
             setRestError(false);
             setRestPicker('sets');
@@ -106,8 +111,8 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
           secondaryRest={
             unilateral
               ? {
-                  title: 'Between sides',
-                  value: restReadout(sidesRest),
+                  title: t('exercises.betweenSides'),
+                  value: restReadout(t, sidesRest),
                   onPress: () => {
                     setRestError(false);
                     setRestPicker('sides');
@@ -134,7 +139,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
         />
       ) : (
         <Text style={[styles.empty, { color: theme.textSecondary }]}>
-          Catalogue details are not available for this exercise.
+          {t('exercises.detailsUnavailable')}
         </Text>
       )}
     </ScrollView>
@@ -144,7 +149,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
       <View style={[styles.header, { backgroundColor: theme.header }]}>
         <View style={styles.topBar}>
           <ForgeBackButton
-            accessibilityLabel="Back from exercise info"
+            accessibilityLabel={t('exercises.backFromInfo')}
             onPress={() => navigation.goBack()}
           />
           {headerTitle}
@@ -152,7 +157,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
             <HeaderAction
               icon="ellipsis-horizontal"
               iconOnly
-              accessibilityLabel="Exercise options"
+              accessibilityLabel={t('exercises.options')}
               onPress={() => setOptions(true)}
             />
           ) : (
@@ -181,7 +186,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
           navigation.push('WorkoutDetails', {
             workoutId,
             returnContext: 'previous-sessions',
-            backAccessibilityLabel: 'Back to exercise info',
+            backAccessibilityLabel: t('exercises.backToInfo'),
           })
         }
       />
@@ -189,12 +194,12 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
         testID="exercise-rest-selection-view"
         visible={restPicker !== null}
         onClose={() => setRestPicker(null)}
-        accessibilityLabel="Close rest duration picker"
+        accessibilityLabel={t('exercises.closeRestPicker')}
       >
         <View style={styles.restSheet}>
           <ForgeBottomSheetHandle />
           <ForgeSheetHeader
-            title={restPicker === 'sides' ? 'Between sides' : 'Rest time'}
+            title={restPicker === 'sides' ? t('exercises.betweenSides') : t('exercises.restTime')}
             onClose={() => setRestPicker(null)}
           />
           <View testID="exercise-rest-selection-list">
@@ -212,14 +217,14 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
               accessibilityRole="alert"
               style={[styles.empty, { color: theme.textDestructive }]}
             >
-              Could not save. Choose the duration again to retry.
+              {t('exercises.restSaveFailed')}
             </Text>
           ) : null}
           <View
             style={[styles.pickerFooter, { paddingBottom: Math.max(insets.bottom, scaleUI(24)) }]}
           >
             <Button
-              label="Use default"
+              label={t('exercises.useDefault')}
               variant="secondary"
               onPress={() => void saveRest(undefined)}
             />
@@ -230,12 +235,12 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
         visible={options}
         onClose={() => setOptions(false)}
         onClosed={onClosed}
-        accessibilityLabel="Close exercise options"
-        title="Exercise options"
+        accessibilityLabel={t('exercises.closeOptions')}
+        title={t('exercises.options')}
         appearance="compact"
         actions={[
           {
-            label: 'Edit exercise',
+            label: t('exercises.editExercise'),
             icon: 'note',
             onPress: () =>
               runAfterClose(() =>
@@ -245,12 +250,12 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
               ),
           },
           {
-            label: 'Share exercise',
+            label: t('exercises.shareExercise'),
             icon: 'share',
             onPress: () => runAfterClose(() => shareItem({ kind: 'exercise', id })),
           },
           {
-            label: 'Delete exercise',
+            label: t('exercises.deleteExercise'),
             icon: 'trash',
             tone: 'destructive',
             onPress: () => runAfterClose(() => setConfirmDelete(true)),
@@ -259,10 +264,10 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
       />
       <ForgeConfirmationDialog
         visible={confirmDelete}
-        title="Delete exercise?"
-        message={`${exercise.name}\n\nExisting workouts and routines keep their recorded exercise.`}
-        cancelLabel="Cancel"
-        confirmLabel="Delete exercise"
+        title={t('exercises.deleteTitle')}
+        message={t('exercises.deleteMessage', { name: displayName })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('exercises.deleteExercise')}
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
           catalog.removeCustomExercise(id);

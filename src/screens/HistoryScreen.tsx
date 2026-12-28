@@ -1,3 +1,8 @@
+import { searchable } from '../utils/searchable';
+import { formattingLocale } from '../utils/dateFormatters';
+import { taxonomyText } from '../i18n/taxonomy';
+import { currentTranslate } from '../i18n/translate';
+import { useT } from '../state/LanguageContext';
 import { ForgeEntityName } from '../components/ui';
 import { ForgePressable as Pressable } from '../components/ui/ForgePressable';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -161,6 +166,7 @@ export function HistoryScreen({
   const { guardStart, notice: resumeNotice } = useStartWorkoutGuard();
   const { preferences } = useSettings();
   const theme = useForgeTheme();
+  const t = useT();
   const reducedMotion = useForgeReducedMotion();
   const styles = useThemedStyles(createStyles);
   const dockScrollInset = useForgeDockScrollInset();
@@ -172,9 +178,9 @@ export function HistoryScreen({
   const historyTypeOptions = useMemo(() => {
     const presentTypes = new Set(completedWorkouts.map((workout) => workout.type));
     return [...presentTypes]
-      .sort((left, right) => left.localeCompare(right))
-      .map((type) => ({ value: type, label: type }));
-  }, [completedWorkouts]);
+      .map((type) => ({ value: type, label: taxonomyText(t, 'workoutTypes', type) }))
+      .sort((left, right) => left.label.localeCompare(right.label));
+  }, [completedWorkouts, t]);
   const filteredWorkouts = useMemo(() => completedWorkouts.filter((workout) => {
     if (filters.types.length && !filters.types.includes(workout.type)) return false;
     const completedAt = workoutDayTime(workout);
@@ -191,7 +197,7 @@ export function HistoryScreen({
   // grouping stays correct across a day or week boundary.
   const [historyNow, setHistoryNow] = useState(() => new Date());
   useEffect(() => navigation.addListener('focus', () => setHistoryNow(new Date())), [navigation]);
-  const groups = useMemo(() => groupByPeriod(filteredWorkouts, historyNow, preferences.weekStartsOn), [filteredWorkouts, historyNow, preferences.weekStartsOn]);
+  const groups = useMemo(() => groupByPeriod(filteredWorkouts, historyNow, preferences.weekStartsOn), [filteredWorkouts, historyNow, preferences.weekStartsOn, t]);
   const activeFilterCount = filters.types.length + (filters.dateMode === 'all' ? 0 : 1);
   const [deleteRevealedId, setDeleteRevealedId] = useState<string | null>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
@@ -251,11 +257,11 @@ export function HistoryScreen({
       <View style={styles.screen}>
         <View testID="history-header" style={styles.header}>
           <ScreenTitle testID="history-title" color={theme.textPrimary}>
-            History
+            {t('common.history')}
           </ScreenTitle>
           <HeaderActionGroup testID="history-header-actions">
             <HeaderAction
-              accessibilityLabel="Add past workout"
+              accessibilityLabel={t('history.addPast')}
               icon="add"
               iconSize={22}
               onPress={() => navigation.navigate('HistoryWorkoutEditor', { mode: 'create', selectedDate: calendarDateKey(new Date()) })}
@@ -264,7 +270,7 @@ export function HistoryScreen({
               style={joinedHeaderAction}
             />
             <HeaderAction
-              accessibilityLabel="Filter"
+              accessibilityLabel={t('history.filter')}
               icon="filter"
               iconSize={20}
               onPress={() => setFiltersOpen(true)}
@@ -294,9 +300,9 @@ export function HistoryScreen({
             ListHeaderComponent={unreadableWorkoutCount > 0 ? (
               <ForgeCard style={styles.archiveWarning}>
                 <Text accessibilityRole="alert" style={styles.archiveWarningText}>
-                  Some saved workouts couldn’t be read. They remain in your database backup.
+                  {t('history.unreadable')}
                 </Text>
-                <Button label="Open Backup & Export" variant="secondary"
+                <Button label={t('history.openBackup')} variant="secondary"
                   onPress={() => navigation.navigate('BackupExport')} />
               </ForgeCard>
             ) : null}
@@ -306,20 +312,20 @@ export function HistoryScreen({
                 testID="history-empty"
                 illustrationTestID="history-empty-illustration"
                 illustration={<HistoryArt />}
-                title={activeFilterCount ? 'No matching workouts' : unreadableWorkoutCount ? 'No readable workouts' : 'No completed workouts'}
+                title={t(activeFilterCount ? 'history.noMatching' : unreadableWorkoutCount ? 'history.noReadable' : 'history.noCompleted')}
                 subtitle={activeFilterCount
-                  ? 'Try changing or clearing the filter.'
-                  : unreadableWorkoutCount ? undefined : 'Finish a workout and it will appear here.'}
+                  ? t('history.noMatchingHint')
+                  : unreadableWorkoutCount ? undefined : t('history.emptyHint')}
                 action={activeFilterCount ? (
                   <Button
-                    label="Clear filters"
+                    label={t('history.clearFilters')}
                     variant="secondary"
                     onPress={() => setFilters(emptyHistoryFilters())}
                     theme={theme}
                   />
                 ) : (
                   <Button
-                    label="Start a workout"
+                    label={t('history.startWorkout')}
                     onPress={() => guardStart()}
                     theme={theme}
                   />
@@ -359,6 +365,7 @@ function HistoryFilterSheet({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const { preferences } = useSettings();
+  const t = useT();
   const reducedMotion = useForgeReducedMotion();
   const [draft, setDraft] = useState(filters);
   const [view, setView] = useState<'summary' | 'types' | 'dates' | 'from' | 'to'>('summary');
@@ -379,7 +386,7 @@ function HistoryFilterSheet({
   }, [filters, visible]);
   const filterCount = draft.types.length + (draft.dateMode === 'all' ? 0 : 1);
   const changed = !sameHistoryFilters(draft, filters);
-  const visibleTypes = typeOptions.filter((type) => type.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const visibleTypes = typeOptions.filter((type) => searchable(type.label).includes(searchable(query.trim())));
   const setDateMode = (dateMode: HistoryDateMode): void => {
     selectionHaptic();
     setDraft((current) => ({ ...current, dateMode }));
@@ -391,7 +398,7 @@ function HistoryFilterSheet({
       return { ...current, to: timestamp, from: Math.min(timestamp, current.from) };
     });
   };
-  const title = view === 'types' ? 'Workout type' : view === 'dates' ? 'Date range' : view === 'from' ? 'From date' : view === 'to' ? 'To date' : 'Filter history';
+  const title = t(view === 'types' ? 'history.workoutType' : view === 'dates' ? 'history.dateRange' : view === 'from' ? 'history.fromDate' : view === 'to' ? 'history.toDate' : 'history.filterHistory');
   const goBack = (): void => {
     setQuery('');
     changeView(view === 'from' || view === 'to' ? 'dates' : 'summary');
@@ -402,7 +409,7 @@ function HistoryFilterSheet({
       surfaceTestID={`${testID}-surface`}
       visible={visible}
       onClose={onClose}
-      accessibilityLabel="Close history filters"
+      accessibilityLabel={t('history.closeFilters')}
       initialOffset={620}
       closeDistance={620}
       dismissThreshold={220}
@@ -413,10 +420,10 @@ function HistoryFilterSheet({
           <ForgeSheetHeader
             title={title}
             onClose={close}
-            closeAccessibilityLabel="Cancel history filters"
+            closeAccessibilityLabel={t('history.cancelFilters')}
             leading={view === 'summary'
-              ? filterCount ? <Button label="Clear" variant="outline" tone="destructive" onPress={() => setDraft(emptyHistoryFilters())} style={styles.historyFilterClear} /> : undefined
-              : <ForgeBackButton accessibilityLabel={view === 'from' || view === 'to' ? 'Back to date range' : 'Back to filters'} onPress={goBack} />}
+              ? filterCount ? <Button label={t('history.clear')} variant="outline" tone="destructive" onPress={() => setDraft(emptyHistoryFilters())} style={styles.historyFilterClear} /> : undefined
+              : <ForgeBackButton accessibilityLabel={t(view === 'from' || view === 'to' ? 'history.backToDateRange' : 'history.backToFilters')} onPress={goBack} />}
           />
           {view === 'summary' ? (
             <HistoryFilterSummary
@@ -426,11 +433,11 @@ function HistoryFilterSheet({
             />
           ) : view === 'types' ? (
             <ScrollView style={styles.historyFilterScroll} contentContainerStyle={styles.historyFilterContent} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
-              <ForgeSearchField value={query} onChangeText={setQuery} accessibilityLabel="Search workout type filters" placeholder="Search workout type" autoFocus />
+              <ForgeSearchField value={query} onChangeText={setQuery} accessibilityLabel={t('history.searchTypeFilters')} placeholder={t('history.searchType')} autoFocus />
               <View style={[styles.historyFilterCard, { backgroundColor: theme.surface }]}>
                 {visibleTypes.map((type, index) => {
                   const selected = draft.types.includes(type.value);
-                  return <Pressable key={type.value} accessibilityRole="checkbox" accessibilityLabel={`Filter Workout type: ${type.label}`} accessibilityState={{ checked: selected }} unstable_pressDelay={80} onPress={() => {
+                  return <Pressable key={type.value} accessibilityRole="checkbox" accessibilityLabel={t('history.filterType', { type: type.label })} accessibilityState={{ checked: selected }} unstable_pressDelay={80} onPress={() => {
                     selectionHaptic();
                     setDraft((current) => ({ ...current, types: selected ? current.types.filter((value) => value !== type.value) : [...current.types, type.value] }));
                   }} style={({ pressed }) => [styles.historyFilterChoice, pressed && styles.pressed]}>
@@ -444,8 +451,8 @@ function HistoryFilterSheet({
                 })}
                 {!visibleTypes.length ? (
                   <View style={styles.historyFilterEmptyBlock}>
-                    <Text style={styles.historyFilterEmpty}>No matching workout types.</Text>
-                    <Button label="Clear search" variant="ghost" onPress={() => setQuery('')} theme={theme} />
+                    <Text style={styles.historyFilterEmpty}>{t('history.noTypes')}</Text>
+                    <Button label={t('history.clearSearch')} variant="ghost" onPress={() => setQuery('')} theme={theme} />
                   </View>
                 ) : null}
               </View>
@@ -471,7 +478,7 @@ function HistoryFilterSheet({
             </ScrollView>
           )}
           {view === 'summary' ? (
-            <ForgeFloatingCta label={filterCount ? `Apply (${filterCount})` : 'Apply'} accessibilityLabel={filterCount ? `Apply (${filterCount})` : 'Apply filters'} disabled={!changed} tone="success" onPress={() => { onApply(draft); close(); }} />
+            <ForgeFloatingCta label={filterCount ? t('history.applyCount', { count: filterCount }) : t('common.apply')} accessibilityLabel={filterCount ? t('history.applyCount', { count: filterCount }) : t('history.applyFilters')} disabled={!changed} tone="success" onPress={() => { onApply(draft); close(); }} />
           ) : null}
         </View>
       )}
@@ -482,11 +489,12 @@ function HistoryFilterSheet({
 function HistoryFilterSummary({ filters, onOpenTypes, onOpenDates }: { filters: HistoryFilterState; onOpenTypes: () => void; onOpenDates: () => void }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return <ScrollView testID="history-filter-summary" style={styles.historyFilterShrink} contentContainerStyle={styles.historyFilterSummary} showsVerticalScrollIndicator={false}>
     <View style={[styles.historyFilterCard, { backgroundColor: theme.surface }]}>
-      <HistoryFilterRow icon="layers" title="Workout type" summary={filters.types.length ? (filters.types.length === 1 ? filters.types[0] : `${filters.types.length} selected`) : 'Any'} onPress={onOpenTypes} />
+      <HistoryFilterRow icon="layers" title={t('history.workoutType')} summary={filters.types.length ? (filters.types.length === 1 ? taxonomyText(t, 'workoutTypes', filters.types[0]) : t('history.selected', { count: filters.types.length })) : t('history.any')} onPress={onOpenTypes} />
       <View style={[styles.historyFilterDivider, styles.historyFilterSummaryDivider, { backgroundColor: theme.divider }]} />
-      <HistoryFilterRow icon="calendar" title="Date range" summary={historyDateSummary(filters)} onPress={onOpenDates} />
+      <HistoryFilterRow icon="calendar" title={t('history.dateRange')} summary={historyDateSummary(filters)} onPress={onOpenDates} />
     </View>
   </ScrollView>;
 }
@@ -494,7 +502,8 @@ function HistoryFilterSummary({ filters, onOpenTypes, onOpenDates }: { filters: 
 function HistoryFilterRow({ icon, title, summary, onPress }: { icon: import('../types').IconName; title: string; summary: string; onPress: () => void }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${title} filter, ${summary}`} onPress={onPress} unstable_pressDelay={80} style={({ pressed }) => [styles.historyFilterRow, pressed && styles.pressed]}>
+  const t = useT();
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('history.editFilter', { title, summary })} onPress={onPress} unstable_pressDelay={80} style={({ pressed }) => [styles.historyFilterRow, pressed && styles.pressed]}>
     <View style={[styles.historyFilterIcon, { backgroundColor: theme.surfaceMuted }]}><Icon name={icon} size={19} color={theme.textPrimary} /></View>
     <View style={styles.historyFilterCopy}><Text style={styles.historyFilterTitle}>{title}</Text><Text style={styles.historyFilterSummaryText}>{summary}</Text></View>
     <Icon name="chevron-forward" size={19} color={theme.textSecondary} />
@@ -504,10 +513,11 @@ function HistoryFilterRow({ icon, title, summary, onPress }: { icon: import('../
 function HistoryDateRangeControls({ filters, onSetMode, onPreviousMonth, onNextMonth, onOpenFrom, onOpenTo }: { filters: HistoryFilterState; onSetMode: (mode: HistoryDateMode) => void; onPreviousMonth: () => void; onNextMonth: () => void; onOpenFrom: () => void; onOpenTo: () => void }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const modes: { value: HistoryDateMode; label: string; description: string }[] = [
-    { value: 'all', label: 'All dates', description: 'Show the full timeline' },
-    { value: 'month', label: 'Month', description: 'Choose one calendar month' },
-    { value: 'dates', label: 'Custom dates', description: 'Choose a start and end date' },
+    { value: 'all', label: t('history.allDates'), description: t('history.allDatesHint') },
+    { value: 'month', label: t('history.month'), description: t('history.monthHint') },
+    { value: 'dates', label: t('history.customDates'), description: t('history.customDatesHint') },
   ];
   return <ScrollView style={styles.historyFilterShrink} contentContainerStyle={styles.historyDateControls} showsVerticalScrollIndicator={false}>
     <View testID="history-filter-date-mode" style={[styles.historyFilterCard, { backgroundColor: theme.surface }]}>
@@ -521,14 +531,14 @@ function HistoryDateRangeControls({ filters, onSetMode, onPreviousMonth, onNextM
       })}
     </View>
     {filters.dateMode === 'month' ? <View testID="history-filter-month" style={[styles.historyMonthCard, { backgroundColor: theme.surface }]}>
-      <HeaderAction accessibilityLabel="Previous filter month" icon="chevron-back" iconOnly variant="ghost" onPress={onPreviousMonth} style={{ backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surfaceElevated }} />
-      <View style={styles.historyMonthCopy}><Text style={styles.historyFilterTitle}>{new Date(filters.month).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text><Text style={styles.historyFilterSummaryText}>{historyDateSummary(filters)}</Text></View>
-      <HeaderAction accessibilityLabel="Next filter month" icon="chevron-forward" iconOnly variant="ghost" onPress={onNextMonth} style={{ backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surfaceElevated }} />
+      <HeaderAction accessibilityLabel={t('history.previousMonth')} icon="chevron-back" iconOnly variant="ghost" onPress={onPreviousMonth} style={{ backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surfaceElevated }} />
+      <View style={styles.historyMonthCopy}><Text style={styles.historyFilterTitle}>{new Date(filters.month).toLocaleDateString(formattingLocale(), { month: 'long', year: 'numeric' })}</Text><Text style={styles.historyFilterSummaryText}>{historyDateSummary(filters)}</Text></View>
+      <HeaderAction accessibilityLabel={t('history.nextMonth')} icon="chevron-forward" iconOnly variant="ghost" onPress={onNextMonth} style={{ backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surfaceElevated }} />
     </View> : null}
     {filters.dateMode === 'dates' ? <View style={[styles.historyFilterCard, { backgroundColor: theme.surface }]}>
-      <HistoryFilterRow icon="calendar" title="From" summary={formatHistoryDate(filters.from)} onPress={onOpenFrom} />
+      <HistoryFilterRow icon="calendar" title={t('history.from')} summary={formatHistoryDate(filters.from)} onPress={onOpenFrom} />
       <View style={[styles.historyFilterDivider, styles.historyFilterSummaryDivider, { backgroundColor: theme.divider }]} />
-      <HistoryFilterRow icon="calendar" title="To" summary={formatHistoryDate(filters.to)} onPress={onOpenTo} />
+      <HistoryFilterRow icon="calendar" title={t('history.to')} summary={formatHistoryDate(filters.to)} onPress={onOpenTo} />
     </View> : null}
   </ScrollView>;
 }
@@ -556,6 +566,7 @@ const TimelineRow = React.memo(function TimelineRow({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const reducedMotion = useForgeReducedMotion();
   const swipeableRef = useRef<SwipeableMethods>(null);
   const suppressNextPress = useRef(false);
@@ -571,15 +582,15 @@ const TimelineRow = React.memo(function TimelineRow({
   return (
     <View
       testID={`history-timeline-${workout.id}`}
-      accessibilityLabel="History timeline"
+      accessibilityLabel={t('history.timeline')}
       style={[styles.timelineRow, !hasExerciseSummary && styles.timelineRowCompact]}
     >
       <View style={styles.dateColumn}>
         {showDate ? (
           <>
-            <Text style={styles.weekday}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+            <Text style={styles.weekday}>{date.toLocaleDateString(formattingLocale(), { weekday: 'short' })}</Text>
             <Text style={styles.day}>{date.getDate()}</Text>
-            <Text style={styles.month}>{date.toLocaleDateString(undefined, { month: 'short' })}</Text>
+            <Text style={styles.month}>{date.toLocaleDateString(formattingLocale(), { month: 'short' })}</Text>
           </>
         ) : null}
       </View>
@@ -608,12 +619,12 @@ const TimelineRow = React.memo(function TimelineRow({
               <Pressable
                 testID={`history-delete-${workout.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`Delete ${displayName}`}
+                accessibilityLabel={t('history.deleteNamed', { name: displayName })}
                 onPress={() => onDelete(workout.id)}
                 style={({ pressed }) => [styles.deleteAction, pressed && styles.deleteActionPressed]}
               >
                 <Icon name="trash" size={18} color={theme.textDestructive} />
-                <Text style={styles.deleteActionText}>Delete</Text>
+                <Text style={styles.deleteActionText}>{t('common.delete')}</Text>
               </Pressable>
             </View>
           )}
@@ -621,7 +632,7 @@ const TimelineRow = React.memo(function TimelineRow({
           <Pressable
             testID={`history-card-${workout.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${displayName}`}
+            accessibilityLabel={t('history.openNamed', { name: displayName })}
             unstable_pressDelay={80}
             onPress={() => {
               if (suppressNextPress.current) {
@@ -646,7 +657,10 @@ const TimelineRow = React.memo(function TimelineRow({
               <ForgeEntityName style={styles.name} presentation="compact">{displayName}</ForgeEntityName>
               {hasExerciseSummary && (
                 <Text style={styles.stats} numberOfLines={1}>
-                  {`${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}, ${setCount} set${setCount === 1 ? '' : 's'}`}
+                  {t('history.rowStats', {
+                    exercises: t('common.exerciseCount', { count: workout.exercises.length }),
+                    sets: t('common.setCount', { count: setCount }),
+                  })}
                 </Text>
               )}
             </View>
@@ -703,13 +717,13 @@ function sameHistoryFilters(left: HistoryFilterState, right: HistoryFilterState)
 }
 
 function formatHistoryDate(value: number): string {
-  return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(value).toLocaleDateString(formattingLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function historyDateSummary(filters: HistoryFilterState): string {
-  if (filters.dateMode === 'all') return 'All dates';
-  if (filters.dateMode === 'month') return new Date(filters.month).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-  return `${formatHistoryDate(filters.from)} to ${formatHistoryDate(filters.to)}`;
+  if (filters.dateMode === 'all') return currentTranslate()('history.allDates');
+  if (filters.dateMode === 'month') return new Date(filters.month).toLocaleDateString(formattingLocale(), { month: 'short', year: 'numeric' });
+  return currentTranslate()('history.dateSpan', { from: formatHistoryDate(filters.from), to: formatHistoryDate(filters.to) });
 }
 
 const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create({

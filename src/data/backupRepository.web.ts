@@ -22,6 +22,7 @@ import { loadSettingsPreferences, saveSettingsPreferences } from './settingsRepo
 import { uniqueById } from './uniqueById';
 import { loadWorkoutState, saveActiveWorkout, saveCompletedWorkouts } from './workoutRepository';
 import type { PlansState, SettingsPreferences, WorkoutState } from '../types';
+import { currentTranslate } from '../i18n/translate';
 
 export const FORGE_TRANSFER_VERSION = 1;
 export type DataTransferCategory =
@@ -125,10 +126,17 @@ export async function exportJson(selection = allDataTransferSelection()): Promis
 
 export async function exportText(selection = allDataTransferSelection()): Promise<void> {
   const data = await createDataTransfer(selection);
+  const t = currentTranslate();
   download(
     'forge-data.txt',
     'text/plain',
-    `Forge training data\nExported: ${data.exportedAt}\nCompleted workouts: ${data.workouts.completedWorkouts.length}\nPlans: ${data.plans.plans.length}\nCustom exercises: ${data.customExercises.length}`,
+    [
+      t('dataTransfer.textHeading'),
+      t('dataTransfer.textExported', { date: data.exportedAt }),
+      t('dataTransfer.textWorkouts', { count: data.workouts.completedWorkouts.length }),
+      t('dataTransfer.textPlans', { count: data.plans.plans.length }),
+      t('dataTransfer.textExercises', { count: data.customExercises.length }),
+    ].join('\n'),
   );
 }
 
@@ -441,5 +449,5 @@ export async function eraseAllForgeData(): Promise<void> {
 }
 
 export async function databaseStatus(): Promise<{ tables: number; database: string }> {
-  return { tables: 0, database: 'Browser storage' };
+  return { tables: 0, database: currentTranslate()('dataTransfer.browserStorage') };
 }

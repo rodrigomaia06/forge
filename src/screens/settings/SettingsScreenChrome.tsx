@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useT } from '../../state/LanguageContext';
 import { ForgeBackButton, HeaderEdge, ForgeText as Text } from '../../components/ui';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -9,10 +10,11 @@ import { typeScale } from '../../theme/tokens';
 /** Inline red alert for a settings write that storage rejected (D1: editors report inline, not in a dialog). */
 export function SettingsSaveError({ visible }: { visible: boolean }) {
   const theme = useForgeTheme();
+  const t = useT();
   if (!visible) return null;
   return (
     <Text accessibilityRole="alert" testID="settings-save-error" style={[typeScale.label, { color: theme.textDestructive }]}>
-      Could not save. Your change was not applied. Try again.
+      {t('settings.saveFailed')}
     </Text>
   );
 }
@@ -21,7 +23,7 @@ export function SettingsDetailHeader({
   title,
   navigation,
   rightAction,
-  backAccessibilityLabel = 'Back to Settings',
+  backAccessibilityLabel,
   elevated = false,
   titleContent,
 }: {
@@ -34,10 +36,11 @@ export function SettingsDetailHeader({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <View style={[styles.header, { backgroundColor: theme.header }]}>
       <ForgeBackButton
-        accessibilityLabel={backAccessibilityLabel}
+        accessibilityLabel={backAccessibilityLabel ?? t('settings.backToSettings')}
         onPress={() => navigation.goBack()}
       />
       {titleContent ?? <View style={styles.titleWrap}>

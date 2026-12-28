@@ -1,47 +1,79 @@
 import type { Workout, WorkoutSet } from '../../types';
 import { measurementsFor } from '../../domain/exercises/tracking';
+import { currentTranslate } from '../../i18n/translate';
+import { taxonomyText } from '../../i18n/taxonomy';
 
 export interface CsvSessionChange {
   label: string;
   before: string;
   after: string;
 }
+const tagKeys = {
+  'Warm Up': 'tagWarmUp',
+  'Drop Set': 'tagDropSet',
+  Failure: 'tagFailure',
+  'Back-Off': 'tagBackOff',
+} as const;
 function setLabel(set: WorkoutSet | undefined): string {
-  if (!set) return 'No set';
+  const t = currentTranslate();
+  if (!set) return t('dataTransfer.noSet');
+  const reps = t('dataTransfer.unitReps');
+  const any = t('dataTransfer.anyValue');
   const values = measurementsFor(undefined, set).map(
-    (entry) =>
-      `${entry.value} ${entry.kind === 'reps' ? 'reps' : entry.kind === 'rpe' ? 'RPE' : entry.unit}`,
+    (entry) => `${entry.value} ${entry.kind === 'reps' ? reps : entry.kind === 'rpe' ? 'RPE' : entry.unit}`,
   );
   for (const target of set.plannedTargets ?? [])
     values.push(
-      `${target.minValue ?? 'Any'}–${target.maxValue ?? 'Any'} ${target.kind === 'reps' ? 'reps' : target.unit} planned`,
+      t('dataTransfer.plannedTarget', {
+        min: target.minValue ?? any,
+        max: target.maxValue ?? any,
+        unit: target.kind === 'reps' ? reps : target.unit,
+      }),
     );
-  return [...values, set.tag, set.comment].filter(Boolean).join(' · ') || 'No recorded values';
+  const tag = set.tag && set.tag in tagKeys ? t(`dataTransfer.${tagKeys[set.tag as keyof typeof tagKeys]}`) : set.tag;
+  return [...values, tag, set.comment].filter(Boolean).join(' · ') || t('dataTransfer.noValues');
 }
 /** Positions describe the source order; they do not decide import identity. */
-export function csvSessionChanges(before: Workout, after: Workout): CsvSessionChange[] {
+export function csvSessionChanges(
+  before: Workout,
+  after: Workout,
+  /** How to show an exercise name; differences are always found on the stored names. */
+  exerciseName: (exercise: Workout['exercises'][number]) => string = (exercise) => exercise.name,
+): CsvSessionChange[] {
+  const t = currentTranslate();
   const changes: CsvSessionChange[] = [];
-  const add = (label: string, previous: string | undefined, next: string | undefined) => {
-    if ((previous ?? '') !== (next ?? ''))
-      changes.push({ label, before: previous || 'None', after: next || 'None' });
+  const add = (
+    label: string,
+    previous: string | undefined,
+    next: string | undefined,
+    shown: [string | undefined, string | undefined] = [previous, next],
+  ) => {
+    if ((previous ?? '') !== (next ?? '')) {
+      const none = t('dataTransfer.noneValue');
+      changes.push({ label, before: shown[0] || none, after: shown[1] || none });
+    }
   };
-  add('Workout name', before.name, after.name);
-  add('Workout type', before.type, after.type);
-  add('Session note', before.note, after.note);
-  add(
-    'Duration',
-    before.durationSeconds === undefined ? undefined : `${before.durationSeconds} sec`,
-    after.durationSeconds === undefined ? undefined : `${after.durationSeconds} sec`,
-  );
+  const seconds = (count: number | undefined) =>
+    count === undefined ? undefined : t('dataTransfer.durationSeconds', { count });
+  add(t('dataTransfer.workoutName'), before.name, after.name);
+  add(t('dataTransfer.workoutType'), before.type, after.type, [
+    taxonomyText(t, 'workoutTypes', before.type),
+    taxonomyText(t, 'workoutTypes', after.type),
+  ]);
+  add(t('dataTransfer.sessionNote'), before.note, after.note);
+  add(t('dataTransfer.duration'), seconds(before.durationSeconds), seconds(after.durationSeconds));
   for (let index = 0; index < Math.max(before.exercises.length, after.exercises.length); index++) {
     const previous = before.exercises[index],
       next = after.exercises[index];
-    const label = next?.name ?? previous.name;
-    add(`Exercise ${index + 1}`, previous?.name, next?.name);
-    add(`${label} note`, previous?.note, next?.note);
-    add(`${label} superset`, previous?.supersetId, next?.supersetId);
+    const name = exerciseName(next ?? previous);
+    add(t('dataTransfer.exerciseNumber', { number: index + 1 }), previous?.name, next?.name, [
+      previous && exerciseName(previous),
+      next && exerciseName(next),
+    ]);
+    add(t('dataTransfer.exerciseNote', { name }), previous?.note, next?.note);
+    add(t('dataTransfer.exerciseSuperset', { name }), previous?.supersetId, next?.supersetId);
     for (let set = 0; set < Math.max(previous?.sets.length ?? 0, next?.sets.length ?? 0); set++) {
-      add(`${label}, set ${set + 1}`, setLabel(previous?.sets[set]), setLabel(next?.sets[set]));
+      add(t('dataTransfer.exerciseSet', { name, number: set + 1 }), setLabel(previous?.sets[set]), setLabel(next?.sets[set]));
       const oldSet = previous?.sets[set],
         newSet = next?.sets[set];
       if (oldSet && newSet && setLabel(oldSet) === setLabel(newSet)) {
@@ -51,7 +83,7 @@ export function csvSessionChanges(before: Workout, after: Workout): CsvSessionCh
         ]);
         for (const key of keys)
           add(
-            `${label}, set ${set + 1}: ${key}`,
+            `${t('dataTransfer.exerciseSet', { name, number: set + 1 })}: ${key}`,
             oldSet.importMetadata?.[key],
             newSet.importMetadata?.[key],
           );

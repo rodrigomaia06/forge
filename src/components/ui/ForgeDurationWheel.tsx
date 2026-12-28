@@ -1,7 +1,9 @@
+import { midSentence } from '../../i18n/translate';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useT } from '../../state/LanguageContext';
 import { REST_DURATION_OPTIONS } from '../../domain/rest/restDurationOptions';
 import { ForgeBottomSheet, ForgeBottomSheetHandle } from './ForgeBottomSheet';
 import { ForgeSheetHeader } from './ForgeSheetHeader';
@@ -27,6 +29,7 @@ export function ForgeDurationWheel({
   onSelect: (duration: number) => void;
   options?: readonly number[];
 }) {
+  const t = useT();
   return (
     <View style={styles.wheel}>
       <ForgeWheelColumn
@@ -34,7 +37,7 @@ export function ForgeDurationWheel({
         selectedValue={selectedDuration}
         onSelect={onSelect}
         formatValue={formatDurationValue}
-        accessibilityLabel={(value) => `Rest duration ${formatDurationValue(value)}`}
+        accessibilityLabel={(value) => t('common.restDurationValue', { duration: formatDurationValue(value) })}
       />
     </View>
   );
@@ -57,18 +60,20 @@ export function ForgeRestDurationSheet({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
+  const closeLabel = t('common.closePicker', { name: midSentence(title) });
   return (
     <ForgeBottomSheet
       visible={visible}
       onClose={onClose}
-      accessibilityLabel={`Close ${title.toLowerCase()} picker`}
+      accessibilityLabel={closeLabel}
       testID={testID}
       initialOffset={420}
     >
       {(close) => (
         <View testID={`${testID}-surface`} style={[sheetStyles.sheet, { paddingBottom: Math.max(insets.bottom, 24) }]}>
           <ForgeBottomSheetHandle />
-          <ForgeSheetHeader title={title} titleInset={50} onClose={close} closeAccessibilityLabel={`Close ${title.toLowerCase()} picker`} />
+          <ForgeSheetHeader title={title} titleInset={50} onClose={close} closeAccessibilityLabel={closeLabel} />
           <ForgeDurationWheel selectedDuration={selectedDuration} onSelect={onSelect} />
         </View>
       )}

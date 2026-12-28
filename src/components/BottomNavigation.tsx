@@ -11,6 +11,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
+import { useT } from '../state/LanguageContext';
 import { NavigationItem, selectionHaptic } from './ui';
 import { getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import { colors, radii } from '../theme/tokens';
@@ -34,6 +35,14 @@ interface BottomNavigationProps {
 }
 type BottomNavigationScreen = keyof RootTabParamList;
 type NavigationItemEntry = [IconName, string, BottomNavigationScreen, boolean];
+/** English testID suffixes; the labels follow the interface language. */
+const testKeys: Record<BottomNavigationScreen, string> = {
+  Dashboard: 'dashboard',
+  History: 'history',
+  ActiveWorkout: 'workout',
+  Plans: 'plans',
+  Settings: 'settings',
+};
 
 export function BottomNavigation({
   tabBarProps,
@@ -47,6 +56,7 @@ export function BottomNavigation({
   onNavigate,
 }: BottomNavigationProps) {
   const { navigation, state } = tabBarProps;
+  const t = useT();
   const activeWorkout = useActiveWorkout();
   const { preferences } = useSettings();
   const indicatorOpacity = useSharedValue(0);
@@ -62,13 +72,13 @@ export function BottomNavigation({
     ? getWorkoutTypePresentation(activeWorkout.type, preferences.workoutTypes, theme, 1).icon
     : 'fitness-outline';
   const items: NavigationItemEntry[] = [
-    ['home-outline', 'Dashboard', 'Dashboard', false],
-    ['time-outline', 'History', 'History', false],
+    ['home-outline', t('common.dashboard'), 'Dashboard', false],
+    ['time-outline', t('common.history'), 'History', false],
     ...(hasActiveWorkout
-      ? [[activeWorkoutIcon, 'Workout', 'ActiveWorkout', true] as NavigationItemEntry]
+      ? [[activeWorkoutIcon, t('common.workout'), 'ActiveWorkout', true] as NavigationItemEntry]
       : []),
-    ['book', 'Plans', 'Plans', false],
-    ['menu', 'Settings', 'Settings', false],
+    ['book', t('common.plans'), 'Plans', false],
+    ['menu', t('common.settings'), 'Settings', false],
   ];
   const activeRoute = state.routes[state.index]?.name as BottomNavigationScreen;
   const currentActiveIndex = items.findIndex(([, , screen]) => screen === activeRoute);
@@ -217,7 +227,7 @@ export function BottomNavigation({
                 : 29;
           return (
             <DockItemSlot
-              key={label}
+              key={screen}
               index={index}
               itemCount={items.length}
               surfaceWidth={surfaceWidth}
@@ -229,6 +239,7 @@ export function BottomNavigation({
               <NavigationItem
                 icon={icon}
                 label={label}
+                testKey={testKeys[screen]}
                 active={highlighted}
                 emphasis={emphasis}
                 onPress={() => goTo(screen)}

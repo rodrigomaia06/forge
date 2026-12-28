@@ -1,3 +1,4 @@
+import { formattingLocale } from '../utils/dateFormatters';
 import { workoutDayTime } from '../domain/workouts/calendarDate';
 import { ForgeEntityName } from './ui';
 import { ForgePressable as Pressable } from './ui/ForgePressable';
@@ -7,6 +8,7 @@ import { animateNextLayout } from '../theme/layoutMotion';
 import { useForgeReducedMotion } from '../theme/motion';
 
 import { ForgeAttributeRow, ForgeCard, ForgeText as Text, Icon, formatDurationValue, pressedFeedbackSubtle, selectionHaptic } from './ui';
+import { useT } from '../state/LanguageContext';
 import { countWorkoutSets, formatCompactDuration, getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -29,6 +31,7 @@ export function WorkoutSummaryCard({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { width } = useWindowDimensions();
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const reducedMotion = useForgeReducedMotion();
@@ -76,17 +79,20 @@ export function WorkoutSummaryCard({
             <View style={styles.identityCopy}>
               {showName ? <ForgeEntityName testID={testID ? `${testID}-title` : undefined} style={styles.name}>{workout.name}</ForgeEntityName> : null}
               <Text style={styles.summary} numberOfLines={2}>
-                {`${workout.exercises.length} ${workout.exercises.length === 1 ? 'exercise' : 'exercises'} · ${setCount} ${setCount === 1 ? 'set' : 'sets'}`}
+                {t('history.exercisesAndSets', {
+                  exercises: t('common.exerciseCount', { count: workout.exercises.length }),
+                  sets: t('common.setCount', { count: setCount }),
+                })}
               </Text>
             </View>
           </View>
 
           <View style={styles.divider} />
           <View style={[styles.timingRow, isCompactPhone && styles.timingRowCompact]}>
-            <TimingMetric compact={isCompactPhone} icon="clock" label="Duration" value={duration} />
+            <TimingMetric compact={isCompactPhone} icon="clock" label={t('history.duration')} value={duration} />
             {rest !== null ? <>
               <View style={styles.verticalDivider} />
-              <TimingMetric compact={isCompactPhone} icon="alarm-average" iconSize={20} label="Avg rest" value={rest} />
+              <TimingMetric compact={isCompactPhone} icon="alarm-average" iconSize={20} label={t('history.avgRest')} value={rest} />
             </> : null}
           </View>
 
@@ -115,7 +121,7 @@ export function WorkoutSummaryCard({
             <View style={styles.divider} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${detailsExpanded ? 'Hide' : 'Show'} session details`}
+              accessibilityLabel={detailsExpanded ? t('history.hideDetails') : t('history.showDetails')}
               accessibilityState={{ expanded: detailsExpanded }}
               onPress={() => {
                 selectionHaptic();
@@ -177,7 +183,7 @@ function TimingMetric({ compact = false, icon, iconSize = 18, label, value }: {
 }
 
 function formatDatePart(value: number, part: 'weekday' | 'month'): string {
-  return new Date(value).toLocaleDateString(undefined, { [part]: 'short' });
+  return new Date(value).toLocaleDateString(formattingLocale(), { [part]: 'short' });
 }
 
 

@@ -157,6 +157,7 @@ test('full backup drains edits, restores every auxiliary value and preferences, 
     './database': { withDatabaseMaintenance: operation => operation(live) },
     './persistenceLifecycle': { flushPersistence, notifyPersistenceReset },
     './appStateMigration': { prepareRestoredAppState },
+    '../i18n/translate': { currentTranslate: () => key => key },
     'expo-file-system': { File, Paths: { cache: { uri: 'cache' } } },
     'expo-sharing': { isAvailableAsync: async () => true, shareAsync: async uri => { shared = files.get(uri); } },
     'expo-sqlite': {

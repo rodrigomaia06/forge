@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAppState, saveAppState } from '../data/appStateRepository';
 import { subscribePersistenceReset } from '../data/persistenceLifecycle';
+import type { Translate } from '../i18n/translate';
 
 import type { IconName } from '../types';
 
@@ -81,24 +82,12 @@ export const DASHBOARD_TILE_ORDER: DashboardTileKind[] = [
   'muscle-heatmap',
 ];
 
-export const DASHBOARD_TILE_DEFAULT_TITLE: Record<DashboardTileKind, string> = {
-  // Not "Start workout": that phrase is the header action's accessible name, and
-  // the tile's reorder/remove labels embed this title.
-  start: 'Suggested workout',
-  week: 'This week',
-  'training-time': 'Training time',
-  'last-workout': 'Last workout',
-  volume: 'Training volume',
-  'rest-stats': 'Rest timer',
-  'muscle-balance': 'Muscle balance',
-  consistency: 'Consistency',
-  streak: 'Streak',
-  'muscle-heatmap': 'Muscle heatmap',
-  measurement: 'Measurement',
-  measurements: 'Measurements',
-  note: 'Note',
-  calendar: 'Calendar',
-};
+/** The title a tile has until the user gives it one. */
+export function dashboardTileTitle(t: Translate, kind: DashboardTileKind): string {
+  // Not "Start workout" for `start`: that phrase is the header action's accessible
+  // name, and the tile's reorder/remove labels embed this title.
+  return t(`dashboard.tile_${kind}`);
+}
 
 /**
  * A distinct glyph per tile kind, so the Add-tile chooser reads as a set of

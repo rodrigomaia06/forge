@@ -1,6 +1,7 @@
-import React, { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState, type ReactNode } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
+import { useT } from '../../state/LanguageContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
@@ -14,8 +15,8 @@ interface ForgeSheetHeaderProps {
   titleNumberOfLines?: number;
   /**
    * Horizontal room reserved on each side of the centred title so it clears the
-   * leading/trailing controls. The default fits a single circular control; a
-   * wider trailing (e.g. a two-action pill) needs a larger value.
+   * leading/trailing controls. By default it follows the wider side, so a longer
+   * title in another language wraps instead of sliding under a wide action.
    */
   titleInset?: number;
   onClose?: () => void;
@@ -40,14 +41,21 @@ export function ForgeSheetHeader({
   testID,
   horizontalInset = scaleUI(20),
 }: ForgeSheetHeaderProps) {
+  const t = useT();
   const theme = useForgeTheme();
+  const [sides, setSides] = useState({ leading: 0, trailing: 0 });
+  const measure = (side: keyof typeof sides) => ({ nativeEvent }: LayoutChangeEvent) => {
+    const width = nativeEvent.layout.width;
+    setSides((current) => (current[side] === width ? current : { ...current, [side]: width }));
+  };
+  const inset = titleInset ?? Math.max(scaleUI(52), sides.leading + 4, sides.trailing + 4);
   return (
     <ForgeBottomSheetDragArea>
     <View testID={testID} style={[styles.header, { paddingHorizontal: horizontalInset }]}>
-      <View style={[styles.leading, { left: horizontalInset }]}>
+      <View onLayout={measure('leading')} style={[styles.leading, { left: horizontalInset }]}>
         {closePosition === 'left' && onClose ? (
           <SheetCloseButton
-            accessibilityLabel={closeAccessibilityLabel ?? `Close ${title}`}
+            accessibilityLabel={closeAccessibilityLabel ?? t('common.closeNamed', { name: title })}
             onPress={onClose}
           />
         ) : null}
@@ -55,15 +63,15 @@ export function ForgeSheetHeader({
       </View>
       <Text
         numberOfLines={titleNumberOfLines}
-        style={[styles.title, titleInset !== undefined && { marginHorizontal: titleInset }, { color: theme.textPrimary }]}
+        style={[styles.title, { marginHorizontal: inset }, { color: theme.textPrimary }]}
       >
         {title}
       </Text>
-      <View style={[styles.trailing, { right: horizontalInset }]}>
+      <View onLayout={measure('trailing')} style={[styles.trailing, { right: horizontalInset }]}>
         {trailing}
         {closePosition === 'right' && onClose ? (
           <SheetCloseButton
-            accessibilityLabel={closeAccessibilityLabel ?? `Close ${title}`}
+            accessibilityLabel={closeAccessibilityLabel ?? t('common.closeNamed', { name: title })}
             onPress={onClose}
           />
         ) : null}
@@ -88,7 +96,6 @@ const styles = StyleSheet.create({
     // overflows to the container edge, sliding under the trailing control
     // instead of truncating clear of it.
     alignSelf: 'stretch',
-    marginHorizontal: scaleUI(52),
   },
   leading: {
     position: 'absolute',

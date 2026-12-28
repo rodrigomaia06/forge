@@ -1,3 +1,4 @@
+import { useT } from '../../state/LanguageContext';
 import { ForgePressable as Pressable } from './ForgePressable';
 import { scheduleOnRN } from 'react-native-worklets';
 import React, { useEffect, useState } from 'react';
@@ -69,6 +70,7 @@ export function SwipeToDeleteRow({
   /** Reports whether the Delete action is open so compound gestures can coordinate. */
   onRevealChange?: (revealed: boolean) => void;
 }) {
+  const t = useT();
   const theme = useForgeTheme();
   const reducedMotion = useForgeReducedMotion();
   const translateX = useSharedValue(0);
@@ -175,7 +177,7 @@ export function SwipeToDeleteRow({
             ]}
           >
             <Icon name="trash" size={deleteIconSize} color={theme.textDestructive} />
-            {insetDeleteButton ? null : <Text style={[styles.deleteText, { color: theme.textDestructive }]}>Delete</Text>}
+            {insetDeleteButton ? null : <Text style={[styles.deleteText, { color: theme.textDestructive }]}>{t('common.delete')}</Text>}
           </Pressable>
         </Animated.View>
         {/* The sliding content keeps the card's rounding so its right edge curves

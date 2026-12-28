@@ -3,6 +3,7 @@ import { exerciseCatalog, type ExerciseCatalogItem } from '../data/exerciseCatal
 import { warmCatalogIndex } from '../domain/exercises/catalogSelectors';
 import { customVariationKey as variationKey } from '../domain/exercises/customIdentity';
 import { loadCustomExercises, saveCustomExercises } from '../data/exerciseRepository';
+import { useLanguage } from './LanguageContext';
 import type { ChildrenProps } from '../types';
 
 type ExerciseCatalogContextValue = {
@@ -29,6 +30,7 @@ function withoutDuplicateVariations(exercises: ExerciseCatalogItem[]): ExerciseC
 }
 
 export function ExerciseCatalogProvider({ children }: ChildrenProps) {
+  const { exerciseLanguage } = useLanguage();
   const [customExercises, setCustomExercises] = useState<ExerciseCatalogItem[]>([]);
   const reload = React.useCallback(async (): Promise<void> => {
     const loaded = await loadCustomExercises();
@@ -39,12 +41,12 @@ export function ExerciseCatalogProvider({ children }: ChildrenProps) {
   useEffect(() => {
     void reload();
   }, [reload]);
-  // Warm the search/facet index for the bundled catalogue once, in idle chunks,
+  // Warm the search/facet index for the bundled catalogue once per language, in idle chunks,
   // so the first exercise picker or browser opens without a synchronous
   // normalization spike on the phone.
   useEffect(() => {
-    warmCatalogIndex(exerciseCatalog);
-  }, []);
+    warmCatalogIndex(exerciseCatalog, exerciseLanguage);
+  }, [exerciseLanguage]);
   // Persistence is computed and dispatched outside the state updater so it isn't
   // double-invoked under StrictMode/concurrent rendering, and so the caller can
   // learn whether the write actually happened (duplicate → dropped).

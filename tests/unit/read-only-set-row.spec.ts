@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { translator } from '../../src/i18n/translate';
 
 function renderRow(props: Record<string, unknown>) {
   const theme = { ink: '#111', divider: '#ddd', surfaceMuted: '#eee' };
@@ -25,6 +26,7 @@ function renderRow(props: Record<string, unknown>) {
       trackingFieldLabel: (_tracking: string, kind: string) => kind,
       trackingFields: { 'weight-reps': ['weight', 'reps'], reps: ['reps'] },
     },
+    '../../state/LanguageContext': { useT: () => translator('en') },
     '../../state/SettingsContext': { useSettings: () => ({ preferences: { units: 'metric' } }) },
     '../../domain/workouts/rangeEntry': {
       formatRangeEntry: (_kind: string, min: number, max?: number) =>

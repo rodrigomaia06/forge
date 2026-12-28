@@ -11,6 +11,7 @@ import ColorPicker, {
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { Button, ForgeText, pressedFeedback, selectionHaptic } from '../../components/ui';
 import { workoutTypeColorChoices } from '../../domain/workouts/workoutTypeDefaults';
+import { useT } from '../../state/LanguageContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { scaleUI } from '../../theme/scale';
 import { typeScale } from '../../theme/tokens';
@@ -24,6 +25,7 @@ export function WorkoutTypeCustomColorPicker({
   onApply: (color: string) => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const reducedMotion = useForgeReducedMotion();
   const [draft, setDraft] = useState(color.toUpperCase());
   const picker = useRef<ColorPickerRef>(null);
@@ -46,19 +48,19 @@ export function WorkoutTypeCustomColorPicker({
           <Preview style={styles.preview} hideText disableOpacityTexture />
           <View style={styles.previewLabels}>
             <ForgeText style={[styles.previewLabel, { color: theme.textSecondary }]}>
-              Current {color.toUpperCase()}
+              {t('workoutTypeEditor.currentColor', { color: color.toUpperCase() })}
             </ForgeText>
             <ForgeText style={[styles.previewLabel, { color: theme.textSecondary }]}>
-              New {draft}
+              {t('workoutTypeEditor.newColor', { color: draft })}
             </ForgeText>
           </View>
         </View>
-        <Panel1 accessibilityLabel="Color saturation and brightness" style={styles.panel} />
-        <HueSlider accessibilityLabel="Color hue" style={styles.hue} />
+        <Panel1 accessibilityLabel={t('workoutTypeEditor.saturation')} style={styles.panel} />
+        <HueSlider accessibilityLabel={t('workoutTypeEditor.hue')} style={styles.hue} />
       </ColorPicker>
       <View
         accessibilityRole="radiogroup"
-        accessibilityLabel="Preset colors"
+        accessibilityLabel={t('workoutTypeEditor.presets')}
         style={styles.swatches}
       >
         {workoutTypeColorChoices.map(({ name, value }) => {
@@ -67,7 +69,7 @@ export function WorkoutTypeCustomColorPicker({
             <Pressable
               key={value}
               accessibilityRole="radio"
-              accessibilityLabel={`Use ${name} color`}
+              accessibilityLabel={t('common.useColor', { color: t(`common.color${name}`) })}
               accessibilityState={{ checked: selected }}
               aria-checked={selected}
               onPress={() => {
@@ -87,8 +89,8 @@ export function WorkoutTypeCustomColorPicker({
         })}
       </View>
       <Button
-        label="Apply color"
-        accessibilityLabel={`Apply color ${draft}`}
+        label={t('workoutTypeEditor.applyColor')}
+        accessibilityLabel={t('workoutTypeEditor.applyNamedColor', { color: draft })}
         theme={theme}
         variant="outline"
         tone="success"

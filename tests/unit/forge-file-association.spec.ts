@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { translator } from '../../src/i18n/translate';
 import type { ExpoConfig } from 'expo/config';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -205,6 +206,7 @@ function nativeExporter(available = true) {
           },
         };
       if (name === './forgeFileType.json') return fileType;
+      if (name === '../i18n/translate') return { currentTranslate: () => translator('en') };
       return {};
     },
   });

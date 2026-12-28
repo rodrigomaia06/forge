@@ -8,6 +8,7 @@ import { centeredPressFeedback } from '../../components/ui/ForgePressable';
 import { scaleUI } from '../../theme/scale';
 import { typeScale } from '../../theme/tokens';
 import type { WorkoutSet } from '../../types';
+import { useT } from '../../state/LanguageContext';
 
 export function useSetNumberBadgeLayout() {
   return {
@@ -27,6 +28,7 @@ export function SetNumberBadge({
   testID: string;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const tag = setTagPresentation(set.tag);
   const { width, height } = useSetNumberBadgeLayout();
   const rir = setRirText(set);
@@ -48,19 +50,19 @@ export function SetNumberBadge({
       </View>
       {hasNextSessionTarget(set) ? (
         <View
-          accessibilityLabel={`Set ${index + 1} has a next session target`}
+          accessibilityLabel={t('live.setHasTarget', { set: index + 1 })}
           style={[styles.dot, styles.target, { backgroundColor: theme.ink }]}
         />
       ) : null}
       {rir ? (
         <View
-          accessibilityLabel={`Set ${index + 1} RIR ${rir}`}
+          accessibilityLabel={t('live.setRir', { set: index + 1, rir })}
           style={[styles.dot, styles.rir, { backgroundColor: theme.ink }]}
         />
       ) : null}
       {set.comment?.trim() ? (
         <View
-          accessibilityLabel={`Set ${index + 1} has a comment`}
+          accessibilityLabel={t('live.setHasComment', { set: index + 1 })}
           style={[styles.dot, styles.comment, { backgroundColor: theme.ink }]}
         />
       ) : null}

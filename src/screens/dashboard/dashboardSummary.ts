@@ -1,4 +1,6 @@
-import { addCalendarDays, calendarDateKey, startOfDay, startOfWeek, workoutDayTime } from '../../domain/workouts/calendarDate';
+import { currentTranslate } from '../../i18n/translate';
+import { formattingLocale } from '../../utils/dateFormatters';
+import { addCalendarDays, calendarDateKey, calendarNames, startOfDay, startOfWeek, workoutDayTime } from '../../domain/workouts/calendarDate';
 import { formatMinutesLabel } from '../../domain/workouts/presentation';
 import { computeWorkoutVolume } from '../../domain/workouts/recordedSets';
 import type { Workout, WeekStartsOn } from '../../types';
@@ -18,9 +20,6 @@ export interface WeekStripDay {
   isToday: boolean;
   isFuture: boolean;
 }
-
-const MONDAY_FIRST = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const SUNDAY_FIRST = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 /** The seven days of the current week with per-day training presence. */
 export function weekStrip(
@@ -42,7 +41,7 @@ export function weekStrip(
       workoutCount += 1;
     }
   }
-  const labels = weekStartsOn === 0 ? SUNDAY_FIRST : MONDAY_FIRST;
+  const { weekdayLetters } = calendarNames(currentTranslate());
   const todayKey = calendarDateKey(now);
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = addCalendarDays(weekStart, index);
@@ -50,7 +49,7 @@ export function weekStrip(
     const types = typesByDay.get(key) ?? [];
     return {
       date,
-      label: labels[index],
+      label: weekdayLetters[(weekStartsOn + index) % 7],
       hasWorkout: types.length > 0,
       types,
       isToday: key === todayKey,
@@ -130,7 +129,7 @@ export function formatTrainingTime(totalSeconds: number): string {
 /** Locale-grouped kilograms, e.g. 12450 -> "12,450 kg" in en. */
 export function formatVolume(kg: number, units: import('../../types').UnitsPreference = 'metric'): string {
   const scale = units === 'imperial' ? 1 / 0.45359237 : 1;
-  return `${Math.round(kg * scale).toLocaleString()} ${units === 'imperial' ? 'lb' : 'kg'}`;
+  return `${Math.round(kg * scale).toLocaleString(formattingLocale())} ${units === 'imperial' ? 'lb' : 'kg'}`;
 }
 
 /** Milliseconds from `now` to the next local midnight (the day boundary). */

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useT } from '../state/LanguageContext';
 import { AppScreen, ScreenTitle } from '../components/ui';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -14,6 +15,7 @@ type Props = RootTabScreenProps<'Settings'>;
 
 export function SettingsScreen({ navigation }: Props) {
   const theme = useForgeTheme();
+  const t = useT();
   const { preferences } = useSettings();
   const styles = useThemedStyles(createStyles);
   const dockScrollInset = useForgeDockScrollInset();
@@ -26,7 +28,7 @@ export function SettingsScreen({ navigation }: Props) {
       <View style={styles.screen}>
         <View style={styles.header}>
           <ScreenTitle testID="settings-title" color={theme.textPrimary}>
-            More
+            {t('settings.more')}
           </ScreenTitle>
         </View>
         <ScrollView
@@ -39,7 +41,7 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="calendar"
               iconSize={26}
-              title="Calendar"
+              title={t('settings.calendar')}
               onPress={() => open('Calendar')}
               disclosure
               testID="settings-calendar-row"
@@ -47,7 +49,7 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="fitness-outline"
               iconSize={26}
-              title="Muscle heatmap"
+              title={t('settings.muscleHeatmap')}
               onPress={() => open('MuscleHeatmapDetail')}
               disclosure
               testID="settings-muscle-heatmap-row"
@@ -55,7 +57,7 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="measure"
               iconSize={26}
-              title="Measurements"
+              title={t('settings.measurements')}
               onPress={() => open('DailyMeasurements')}
               disclosure
             />
@@ -64,7 +66,7 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="weight"
               iconSize={26}
-              title="Exercises"
+              title={t('common.exercises')}
               onPress={() => open('ExerciseLibrary')}
               disclosure
               testID="settings-main-exercises-row"
@@ -72,7 +74,7 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="task-list"
               iconSize={26}
-              title="Workout types"
+              title={t('settings.workoutTypes')}
               onPress={() => open('WorkoutTypes')}
               disclosure
             />
@@ -81,7 +83,7 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="settings"
               iconSize={26}
-              title="General"
+              title={t('settings.general')}
               onPress={() => open('GeneralSettings')}
               disclosure
             />
@@ -90,14 +92,14 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="database-export"
               iconSize={26}
-              title="Backup & Export"
+              title={t('settings.backupExport')}
               onPress={() => open('BackupExport')}
               disclosure
             />
             <SettingsRow
               icon="info"
               iconSize={26}
-              title="About"
+              title={t('settings.about')}
               onPress={() => open('About')}
               disclosure
             />
@@ -106,7 +108,7 @@ export function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="clipboard"
               iconSize={26}
-              title="Logs"
+              title={t('settings.logs')}
               onPress={() => open('Logs')}
               disclosure
             />

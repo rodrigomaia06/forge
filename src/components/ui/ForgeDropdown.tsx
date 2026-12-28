@@ -1,7 +1,9 @@
+import { midSentence } from '../../i18n/translate';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '../../state/LanguageContext';
 import { Button } from './Button';
 import { ForgeCard } from './ForgeCard';
 import { ForgeSingleSelectList, type ForgeSingleSelectOption } from './ForgeSelection';
@@ -41,6 +43,7 @@ export function ForgeDropdown<T extends string>({
   onChange: (value: T) => void;
 }) {
   const anchor = useRef<View>(null);
+  const t = useT();
   const theme = useForgeTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -119,7 +122,7 @@ export function ForgeDropdown<T extends string>({
           <ForgePressable
             style={[StyleSheet.absoluteFill, { backgroundColor: theme.overlay, opacity: 0.35 }]}
             accessibilityRole="button"
-            accessibilityLabel={`Close ${accessibilityLabel.toLowerCase()} menu`}
+            accessibilityLabel={t('common.closeMenu', { name: midSentence(accessibilityLabel) })}
             onPress={close}
             pressFeedbackStyle={{ backgroundColor: 'transparent' }}
           />
@@ -151,7 +154,7 @@ export function ForgeDropdown<T extends string>({
                   transformOrigin: opensAbove ? 'right bottom' : 'right top',
                 },
               ]}
-              accessibilityLabel={`${accessibilityLabel} choices`}
+              accessibilityLabel={t('common.menuChoices', { name: accessibilityLabel })}
             >
               <ForgeCard variant="nested" size="compact" style={styles.choices}>
                 <ScrollView style={{ flexShrink: 1 }} onContentSizeChange={(_width, nextHeight) => setContentHeight(nextHeight)}><ForgeSingleSelectList

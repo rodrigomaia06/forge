@@ -1,4 +1,5 @@
 import type { CsvSource } from './types';
+import { currentTranslate } from '../../i18n/translate';
 
 export type CsvRecord = Record<string, string>;
 export interface AdaptedRow {
@@ -43,13 +44,13 @@ export function detectCsvSource(headers: string[]): CsvSource {
         ].includes(field),
       )
     )
-      throw new Error('Hevy CSV is missing its measurement columns.');
+      throw new Error(currentTranslate()('dataTransfer.hevyColumns'));
     return 'hevy';
   }
   if (has(headers, ['workout name', 'exercise name', 'set order'])) {
     requireHeaders(headers, ['date', 'reps']);
     if (!headers.some((value) => /^weight(?: \((?:kg|lbs?)\))?$/.test(value)))
-      throw new Error('Strong CSV is missing its Weight column.');
+      throw new Error(currentTranslate()('dataTransfer.strongColumns'));
     return 'strong';
   }
   if (has(headers, ['date', 'exercise', 'category', 'reps'])) {
@@ -64,7 +65,7 @@ export function detectCsvSource(headers: string[]): CsvSource {
     return 'fitnotes';
   }
   throw new Error(
-    'Unsupported CSV headers. Choose an unedited workout-history export from Hevy, Strong, or FitNotes. If the app exports in another language, switch it to English and export again.',
+    currentTranslate()('dataTransfer.unsupportedHeaders'),
   );
 }
 const firstPresent = (record: CsvRecord, fields: string[]) => {
@@ -83,7 +84,7 @@ const strongDistance: Array<[string, string]> = [
 ];
 function requireHeaders(headers: string[], fields: string[]) {
   const missing = fields.filter((field) => !headers.includes(field));
-  if (missing.length) throw new Error(`CSV is missing required columns: ${missing.join(', ')}.`);
+  if (missing.length) throw new Error(currentTranslate()('dataTransfer.missingColumns', { columns: missing.join(', ') }));
 }
 export function adaptRow(source: CsvSource, record: CsvRecord): AdaptedRow {
   const base: AdaptedRow = {

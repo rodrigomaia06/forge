@@ -16,6 +16,8 @@ import {
   mediumHaptic,
   pressedFeedback,
 } from '../../components/ui';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useT } from '../../state/LanguageContext';
 import { usePlans } from '../../state/PlansContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useActiveWorkout, useWorkouts } from '../../state/WorkoutContext';
@@ -36,6 +38,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
   const { preferences, updatePreferences } = useSettings();
+  const t = useT();
   const activeWorkout = useActiveWorkout();
   const { completedWorkouts } = useWorkouts();
   const { plans, standaloneRoutines } = usePlans();
@@ -49,9 +52,13 @@ export function WorkoutTypesScreen({ navigation }: Props) {
   const orderedTypes = useMemo(
     () =>
       [...preferences.workoutTypes].sort((left, right) =>
-        left.name.localeCompare(right.name, undefined, { sensitivity: 'base', numeric: true }),
+        taxonomyText(t, 'workoutTypes', left.name).localeCompare(
+          taxonomyText(t, 'workoutTypes', right.name),
+          undefined,
+          { sensitivity: 'base', numeric: true },
+        ),
       ),
-    [preferences.workoutTypes],
+    [preferences.workoutTypes, t],
   );
   const visible = orderedTypes.filter((type) => !type.hidden);
   const hidden = orderedTypes.filter((type) => type.hidden);
@@ -78,12 +85,12 @@ export function WorkoutTypesScreen({ navigation }: Props) {
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
         <SettingsDetailHeader
-          title="Workout types"
+          title={t('workoutTypeEditor.title')}
           navigation={navigation}
           elevated={headerElevated}
           rightAction={
             <HeaderAction
-              accessibilityLabel="Add workout type"
+              accessibilityLabel={t('workoutTypeEditor.add')}
               icon="add"
               iconSize={20}
               iconOnly
@@ -110,7 +117,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
             visible.some((type) => type.source === source) ? (
               <TypeList
                 key={source}
-                title={source === 'builtIn' ? 'Included' : 'Custom'}
+                title={source === 'builtIn' ? t('workoutTypeEditor.included') : t('workoutTypeEditor.custom')}
                 types={visible.filter((type) => type.source === source)}
                 revealedId={revealedId}
                 setRevealedId={setRevealedId}
@@ -124,7 +131,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
           )}
           {hidden.length > 0 && (
             <TypeList
-              title="Hidden"
+              title={t('workoutTypeEditor.hidden')}
               types={hidden}
               revealedId={null}
               setRevealedId={() => undefined}
@@ -139,14 +146,14 @@ export function WorkoutTypesScreen({ navigation }: Props) {
         </ScrollView>
         <ForgeConfirmationDialog
           visible={pendingRemoval !== null}
-          title={pendingRemoval?.hide ? 'Hide workout type?' : 'Delete workout type?'}
+          title={pendingRemoval?.hide ? t('workoutTypeEditor.hideTitle') : t('workoutTypeEditor.deleteTitle')}
           message={
             pendingRemoval?.hide
-              ? 'It will disappear from new-workout pickers. Existing training keeps its saved type.'
-              : 'This cannot be undone.'
+              ? t('workoutTypeEditor.hideListMessage')
+              : t('workoutTypeEditor.cannotUndo')
           }
-          cancelLabel="Cancel"
-          confirmLabel={pendingRemoval?.hide ? 'Hide type' : 'Delete type'}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={pendingRemoval?.hide ? t('workoutTypeEditor.hideType') : t('workoutTypeEditor.deleteType')}
           confirmTone={pendingRemoval?.hide ? 'neutral' : 'destructive'}
           onCancel={() => {
             setPendingRemoval(null);
@@ -242,6 +249,8 @@ function SwipeTypeRow({
   divider: boolean;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
+  const name = taxonomyText(t, 'workoutTypes', type.name);
   const reducedMotion = useForgeReducedMotion();
   const width = 72;
   const x = useSharedValue(revealed ? -width : 0);
@@ -287,7 +296,7 @@ function SwipeTypeRow({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${actionLabel} ${type.name}`}
+            accessibilityLabel={actionLabel === 'Hide' ? t('workoutTypeEditor.hideNamed', { name }) : t('workoutTypeEditor.deleteNamed', { name })}
             onPress={onRemove}
             style={({ pressed }) => [
               styles.swipeAction,
@@ -300,15 +309,15 @@ function SwipeTypeRow({
               color={theme.textDestructive}
             />
             <Text style={[styles.swipeActionText, { color: theme.textDestructive }]}>
-              {actionLabel}
+              {actionLabel === 'Hide' ? t('workoutTypeEditor.hide') : t('common.delete')}
             </Text>
           </Pressable>
         </View>
       )}
       <Animated.View style={[styles.rowSurface, { backgroundColor: theme.surface }, animated]}>
         <SettingsRow
-          title={type.name}
-          accessibilityLabel={`${type.name} workout type`}
+          title={name}
+          accessibilityLabel={t('workoutTypeEditor.rowLabel', { name })}
           onPress={() => {
             if (suppress.current) {
               suppress.current = false;
@@ -333,11 +342,11 @@ function SwipeTypeRow({
                 size={17}
                 color={theme.textSecondary}
                 accessibilityLabel={
-                  type.source === 'builtIn' ? 'Included with Forge' : 'Created by you'
+                  type.source === 'builtIn' ? t('workoutTypeEditor.builtInSource') : t('workoutTypeEditor.customSource')
                 }
               />
               {hidden ? (
-                <Text style={[styles.hidden, { color: theme.textSecondary }]}>Hidden</Text>
+                <Text style={[styles.hidden, { color: theme.textSecondary }]}>{t('workoutTypeEditor.hiddenBadge')}</Text>
               ) : null}
             </>
           }

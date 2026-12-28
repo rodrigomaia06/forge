@@ -39,11 +39,14 @@ class ForgeRestTimerLiveActivityModule : Module() {
   private var startAtMs = 0L
   private var endAtMs = 0L
   private var keepRunning = true
+  // Interface-language text from JS, keyed label/resting/channel/channelDescription; English when absent.
+  private var texts: Map<String, String> = emptyMap()
 
   override fun definition() = ModuleDefinition {
     Name("ForgeRestTimerLiveActivity")
 
-    AsyncFunction("syncAsync") { startAt: Double, endAt: Double, keepRunning: Boolean ->
+    AsyncFunction("syncAsync") { startAt: Double, endAt: Double, keepRunning: Boolean, texts: Map<String, String>? ->
+      this@ForgeRestTimerLiveActivityModule.texts = texts ?: emptyMap()
       sync(startAt.toLong(), endAt.toLong(), keepRunning)
     }
 
@@ -98,8 +101,8 @@ class ForgeRestTimerLiveActivityModule : Module() {
 
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon())
-      .setContentTitle("Rest")
-      .setContentText("Resting…")
+      .setContentTitle(texts["label"] ?: "Rest")
+      .setContentText(texts["resting"] ?: "Resting…")
       .setStyle(NotificationCompat.DecoratedCustomViewStyle())
       .setCustomContentView(buildRemoteViews(R.layout.forge_rest_timer_compact, tint, base, progress, false))
       .setCustomBigContentView(buildRemoteViews(R.layout.forge_rest_timer_expanded, tint, base, progress, true))
@@ -124,6 +127,7 @@ class ForgeRestTimerLiveActivityModule : Module() {
     withBar: Boolean,
   ): RemoteViews {
     val views = RemoteViews(context.packageName, layout)
+    views.setTextViewText(R.id.forge_rest_label, texts["label"] ?: "Rest")
     views.setTextColor(R.id.forge_rest_label, tint)
     views.setTextColor(R.id.forge_rest_time, tint)
     views.setInt(R.id.forge_rest_icon, "setColorFilter", tint)
@@ -170,9 +174,10 @@ class ForgeRestTimerLiveActivityModule : Module() {
   private fun ensureChannel() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-    val channel = NotificationChannel(CHANNEL_ID, "Rest countdown", NotificationManager.IMPORTANCE_LOW).apply {
-      description = "A live countdown while you rest between sets."
+    // Creating an existing channel only updates its name and description, which follow the language.
+    val name = texts["channel"] ?: "Rest countdown"
+    val channel = NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_LOW).apply {
+      description = texts["channelDescription"] ?: "A live countdown while you rest between sets."
       setSound(null, null)
       enableVibration(false)
       setShowBadge(false)

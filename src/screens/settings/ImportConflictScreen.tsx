@@ -25,17 +25,21 @@ import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
+import { currentTranslate } from '../../i18n/translate';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useExerciseText, useT } from '../../state/LanguageContext';
+import type { ExerciseText } from '../../domain/exercises/exerciseText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ImportConflict'>;
 
-const KIND_NOUN: Record<ShareConflict['kind'], string> = {
-  routine: 'routine', plan: 'plan', workout: 'workout', exercise: 'exercise',
-};
+const REPLACES_KEY = {
+  routine: 'replacesRoutine', plan: 'replacesPlan', workout: 'replacesWorkout', exercise: 'replacesExercise',
+} as const satisfies Record<ShareConflict['kind'], string>;
 // The child a conflict groups under, and the section header icon for it.
-const CHILD_GROUP: Record<ShareConflict['kind'], { title: string; icon: IconName } | null> = {
-  routine: { title: 'Exercises', icon: 'fitness' },
-  workout: { title: 'Exercises', icon: 'fitness' },
-  plan: { title: 'Routines', icon: 'book' },
+const CHILD_GROUP: Record<ShareConflict['kind'], { title: 'common.exercises' | 'common.routines'; icon: IconName } | null> = {
+  routine: { title: 'common.exercises', icon: 'fitness' },
+  workout: { title: 'common.exercises', icon: 'fitness' },
+  plan: { title: 'common.routines', icon: 'book' },
   exercise: null,
 };
 const CHANGE_MARKER: Record<ShareChange['type'], string> = { added: '+', removed: '−', changed: '~' };
@@ -44,6 +48,8 @@ type Group = { key: 'details' | 'children'; title: string; icon: IconName; chang
 
 export function ImportConflictScreen({ navigation }: Props) {
   const theme = useForgeTheme();
+  const t = useT();
+  const exerciseText = useExerciseText();
   const styles = useThemedStyles(createStyles);
   const { bottom: bottomInset } = useSafeAreaInsets();
   const clearance = useForgeFloatingCtaClearance();
@@ -73,14 +79,13 @@ export function ImportConflictScreen({ navigation }: Props) {
     const details = pending.conflict.changes.filter((change) => change.group === 'field');
     const children = pending.conflict.changes.filter((change) => change.group === 'child');
     const out: Group[] = [];
-    if (details.length) out.push({ key: 'details', title: 'Details', icon: 'replace', changes: details });
-    if (child && children.length) out.push({ key: 'children', title: child.title, icon: child.icon, changes: children });
+    if (details.length) out.push({ key: 'details', title: t('dataTransfer.details'), icon: 'replace', changes: details });
+    if (child && children.length) out.push({ key: 'children', title: t(child.title), icon: child.icon, changes: children });
     return out;
-  }, [pending]);
+  }, [pending, t]);
 
   if (!pending) return null;
   const { conflict } = pending;
-  const noun = KIND_NOUN[conflict.kind];
   const leadIcon = leadItemIcon(conflict, preferences.workoutTypes);
 
   const toggleUnit = (id: string): void => {
@@ -121,7 +126,7 @@ export function ImportConflictScreen({ navigation }: Props) {
       try {
         result = await mergeDataTransfer(pending.transfer, pending.selection, resolution);
       } catch (error) {
-        setFailure({ title: 'Import failed', message: localDataErrorMessage(error) });
+        setFailure({ title: t('dataTransfer.importFailed'), message: localDataErrorMessage(error) });
         setBusy(false);
         return;
       }
@@ -131,7 +136,7 @@ export function ImportConflictScreen({ navigation }: Props) {
         setSummary(result);
       } catch {
         // The merge already succeeded; only the refresh failed.
-        setFailure({ title: 'Import complete', message: 'Your data was imported, but this screen could not refresh. Reopen it to see the changes.' });
+        setFailure({ title: t('dataTransfer.importComplete'), message: t('dataTransfer.refreshFailed') });
       } finally {
         setBusy(false);
       }
@@ -144,7 +149,7 @@ export function ImportConflictScreen({ navigation }: Props) {
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen} testID="import-conflict-screen">
-        <SettingsDetailHeader title="Review update" navigation={navigation} elevated={headerElevated} backAccessibilityLabel="Cancel import" />
+        <SettingsDetailHeader title={t('dataTransfer.reviewUpdate')} navigation={navigation} elevated={headerElevated} backAccessibilityLabel={t('dataTransfer.cancelImport')} />
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={[styles.content, { paddingBottom: clearance + bottomInset }]}
@@ -159,8 +164,8 @@ export function ImportConflictScreen({ navigation }: Props) {
               </View>
               <ForgeEntityName style={styles.leadTitle} presentation="full">{conflict.name}</ForgeEntityName>
             </View>
-            <Text style={styles.leadSub}>This replaces the {noun} already on this device.</Text>
-            <Text style={styles.leadSummary}>Choose what to keep. {conflict.summary}</Text>
+            <Text style={styles.leadSub}>{t(`dataTransfer.${REPLACES_KEY[conflict.kind]}`)}</Text>
+            <Text style={styles.leadSummary}>{t('dataTransfer.chooseWhatToKeep', { summary: conflict.summary })}</Text>
           </View>
           {groups.map((group) => {
             const allOn = group.changes.every((change) => checked.has(change.id));
@@ -174,7 +179,7 @@ export function ImportConflictScreen({ navigation }: Props) {
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: allOn }}
-                    accessibilityLabel={`${allOn ? 'Deselect all' : 'Select all'} ${group.title}`}
+                    accessibilityLabel={t(allOn ? 'dataTransfer.deselectAllIn' : 'dataTransfer.selectAllIn', { title: group.title })}
                     onPress={() => toggleGroup(group)}
                     hitSlop={10}
                     pressFeedbackStyle={centeredPressFeedback(scaleUI(30), scaleUI(15))}
@@ -183,26 +188,28 @@ export function ImportConflictScreen({ navigation }: Props) {
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${group.title}, ${selectedCount} of ${group.changes.length} selected`}
+                    accessibilityLabel={t('dataTransfer.sectionSelected', { title: group.title, selected: selectedCount, total: group.changes.length })}
                     onPress={() => toggleExpanded(group.key)}
                     style={({ pressed }) => [styles.groupExpand, pressed && pressedFeedback]}
                   >
                     <Icon name={group.icon} size={20} color={theme.textSecondary} />
                     <View style={styles.groupCopy}>
                       <Text style={styles.groupTitle}>{group.title}</Text>
-                      <Text style={styles.groupSub}>{selectedCount} of {group.changes.length} selected</Text>
+                      <Text style={styles.groupSub}>{t('dataTransfer.selectedOf', { selected: selectedCount, total: group.changes.length })}</Text>
                     </View>
                     <Icon name={isExpanded ? 'chevron-down' : 'chevron-forward'} size={18} color={theme.textSecondary} />
                   </Pressable>
                 </View>
                 {isExpanded ? group.changes.map((change, index) => {
                   const isChecked = checked.has(change.id);
+                  const label = change.childExercise ? exerciseText.name(change.childExercise) : change.label;
+                  const detail = changeDetail(change, exerciseText);
                   return (
                     <Pressable
                       key={change.id}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: isChecked }}
-                      accessibilityLabel={change.label}
+                      accessibilityLabel={label}
                       onPress={() => toggleUnit(change.id)}
                       style={({ pressed }) => [styles.itemRow, index === 0 && styles.itemFirst, pressed && pressedFeedback]}
                     >
@@ -213,8 +220,8 @@ export function ImportConflictScreen({ navigation }: Props) {
                         </View>
                       ) : null}
                       <View style={styles.itemCopy}>
-                        <ForgeEntityName style={styles.itemLabel} presentation="full">{change.label}</ForgeEntityName>
-                        {change.detail ? <ForgeEntityName style={styles.itemSub} presentation="full">{change.detail}</ForgeEntityName> : null}
+                        <ForgeEntityName style={styles.itemLabel} presentation="full">{label}</ForgeEntityName>
+                        {detail ? <ForgeEntityName style={styles.itemSub} presentation="full">{detail}</ForgeEntityName> : null}
                       </View>
                       <Text
                         style={[styles.marker, { color: markerColor(change.type, theme) }]}
@@ -229,13 +236,13 @@ export function ImportConflictScreen({ navigation }: Props) {
             );
           })}
           <View style={styles.secondaryActions}>
-            <Button label="Keep both" variant="outline" onPress={() => resolve('keepBoth')} disabled={busy} style={styles.secondaryButton} />
-            <Button label="Skip" variant="ghost" tone="destructive" onPress={() => resolve('skip')} disabled={busy} style={styles.secondaryButton} />
+            <Button label={t('dataTransfer.keepBoth')} variant="outline" onPress={() => resolve('keepBoth')} disabled={busy} style={styles.secondaryButton} />
+            <Button label={t('dataTransfer.skip')} variant="ghost" tone="destructive" onPress={() => resolve('skip')} disabled={busy} style={styles.secondaryButton} />
           </View>
         </ScrollView>
         <ForgeFloatingCta
-          label="Update"
-          accessibilityLabel="Update"
+          label={t('dataTransfer.update')}
+          accessibilityLabel={t('dataTransfer.update')}
           disabled={busy || checked.size === 0}
           tone="success"
           icon="check"
@@ -245,8 +252,8 @@ export function ImportConflictScreen({ navigation }: Props) {
           visible={Boolean(failure)}
           title={failure?.title ?? ''}
           message={failure?.message ?? ''}
-          cancelLabel="Done"
-          confirmLabel="Done"
+          cancelLabel={t('common.done')}
+          confirmLabel={t('common.done')}
           confirmTone="neutral"
           showCancel={false}
           onCancel={() => setFailure(null)}
@@ -255,10 +262,10 @@ export function ImportConflictScreen({ navigation }: Props) {
         />
         <ForgeConfirmationDialog
           visible={Boolean(summary)}
-          title="Data merged"
+          title={t('dataTransfer.dataMerged')}
           message={summary ? mergeSummaryMessage(summary) : ''}
-          cancelLabel="Done"
-          confirmLabel="Done"
+          cancelLabel={t('common.done')}
+          confirmLabel={t('common.done')}
           confirmTone="success"
           showCancel={false}
           onCancel={() => { setSummary(null); navigation.goBack(); }}
@@ -283,7 +290,25 @@ function markerColor(type: ShareChange['type'], theme: import('../../types').For
 }
 
 function changeAccessibility(type: ShareChange['type']): string {
-  return type === 'added' ? 'Added' : type === 'removed' ? 'Removed' : 'Changed';
+  const t = currentTranslate();
+  return type === 'added' ? t('dataTransfer.changeAdded') : type === 'removed' ? t('dataTransfer.changeRemoved') : t('dataTransfer.changeChanged');
+}
+
+/** Field values are stored in English; show the ones that name a taxonomy or equipment translated. */
+function changeDetail(change: ShareChange, exerciseText: ExerciseText): string | undefined {
+  const kind = change.field?.key;
+  if (!change.values) return change.detail;
+  const t = currentTranslate();
+  const shown = (value: string): string => {
+    if (!value) return value;
+    if (kind === 'type') return taxonomyText(t, 'workoutTypes', value);
+    if (kind === 'primaryMuscle') return taxonomyText(t, 'muscles', value);
+    if (kind === 'category') return taxonomyText(t, 'categories', value);
+    if (kind === 'equipment') return exerciseText.equipment(value);
+    return value;
+  };
+  const { before, after } = change.values;
+  return change.type === 'added' ? shown(after) : change.type === 'removed' ? shown(before) : `${shown(before)} → ${shown(after)}`;
 }
 
 const createStyles = (theme: import('../../types').ForgeTheme) =>

@@ -4,6 +4,8 @@ import { builtInWorkoutTypeColors } from '../domain/workouts/workoutTypeDefaults
 /** Static first-install settings; persistence and upgrade behavior live in the repository. */
 export const defaultSettingsPreferences: SettingsPreferences = {
   appearance: 'system',
+  interfaceLanguage: 'system',
+  exerciseLanguage: 'interface',
   logsEnabled: false,
   autoBackupEnabled: true,
   iCloudBackupEnabled: false,

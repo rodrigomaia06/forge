@@ -38,12 +38,12 @@ import { useSettings } from '../../state/SettingsContext';
 import type { ExerciseSectionProps } from './activeWorkoutTypes';
 import type { RootNavigationProp, WorkoutExercise, WorkoutSet } from '../../types';
 import { measurementText, trackingFieldLabel, trackingFields, usesShortDistance } from '../../domain/exercises/tracking';
-import { formatExerciseMetadata } from '../../domain/exercises/exercisePresentation';
 import { isUnilateralExercise } from '../../domain/exercises/laterality';
 import { exerciseCatalogById } from '../../data/exerciseCatalog';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { hasNextSessionTarget, setTagPresentation } from '../../domain/workouts/setPresentation';
 import { HistorySetRow } from './HistorySetRow';
+import { useExerciseText, useT } from '../../state/LanguageContext';
 
 export const ExerciseSection = React.memo(function ExerciseSection({
   exercise,
@@ -79,6 +79,9 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   const theme = useForgeTheme();
   const reducedMotion = useForgeReducedMotion();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const exerciseText = useExerciseText();
+  const exerciseName = exerciseText.name(exercise);
   const deleteActionWidth = 64;
   const [optionsRequest, setOptionsRequest] = useState(0);
   const [openSetId, setOpenSetId] = useState<string | null>(null);
@@ -91,7 +94,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   const suppressDeletePress = useRef(false);
   const [deletePressed, setDeletePressed] = useState(false);
   const catalogMetadata = showCatalogMetadata
-    ? formatExerciseMetadata(exercise.exerciseSnapshot)
+    ? exerciseText.metadata(exercise.exerciseSnapshot)
     : null;
   const { completedWorkouts } = useWorkouts();
   const trackingType = effectiveTracking(exercise);
@@ -204,7 +207,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Delete ${exercise.name}`}
+            accessibilityLabel={t('live.deleteNamed', { name: exerciseName })}
             onPressIn={() => setDeletePressed(true)}
             onPressOut={() => setDeletePressed(false)}
             onPress={() => {
@@ -217,7 +220,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
             style={styles.deleteExerciseAction}
           >
             <Icon name="trash" size={20} color={theme.textDestructive} />
-            <Text style={styles.deleteExerciseText}>Delete</Text>
+            <Text style={styles.deleteExerciseText}>{t('common.delete')}</Text>
           </Pressable>
         </View>
         <Animated.View
@@ -236,7 +239,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
             {collapsible ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${exercise.name}`}
+                accessibilityLabel={t(expanded ? 'live.collapseNamed' : 'live.expandNamed', { name: exerciseName })}
                 accessibilityState={{ expanded }}
                 unstable_pressDelay={80}
                 onPress={() => {
@@ -254,22 +257,22 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                 <View style={styles.collapsibleExerciseCopy}>
                   <View style={styles.exerciseNameRow}>
                     <ForgeExerciseName style={[styles.exerciseName, styles.collapsibleExerciseName]}>
-                      {exercise.name}
+                      {exerciseName}
                     </ForgeExerciseName>
                     {unilateral ? <UnilateralBadge /> : null}
                     {exercise.offSession ? <OffSessionBadge /> : null}
                     {exercise.note?.trim() ? (
-                      <Icon accessibilityLabel="Exercise has a comment" name="comment" size={15} color={theme.slate} />
+                      <Icon accessibilityLabel={t('live.hasComment')} name="comment" size={15} color={theme.slate} />
                     ) : null}
                   </View>
                   <Text style={styles.collapsibleExerciseMeta}>
-                    {`${exercise.sets.length} ${exercise.sets.length === 1 ? 'set' : 'sets'}`}
+                    {t('common.setCount', { count: exercise.sets.length })}
                   </Text>
                 </View>
                 {showMoreOptions && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`More options for ${exercise.name}`}
+                    accessibilityLabel={t('live.moreOptions', { name: exerciseName })}
                     onPress={openOptions}
                     style={({ pressed }) => [styles.moreButton, pressed && pressedFeedback]}
                   >
@@ -290,12 +293,12 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                 <View style={styles.exerciseCopy}>
                   <View style={styles.exerciseNameRow}>
                     <ForgeExerciseName style={[styles.exerciseName, size === 'large' && styles.exerciseNameLarge]}>
-                      {exercise.name}
+                      {exerciseName}
                     </ForgeExerciseName>
                     {unilateral ? <UnilateralBadge /> : null}
                     {exercise.offSession ? <OffSessionBadge /> : null}
                     {exercise.note?.trim() ? (
-                      <Icon accessibilityLabel="Exercise has a comment" name="comment" size={16} color={theme.slate} />
+                      <Icon accessibilityLabel={t('live.hasComment')} name="comment" size={16} color={theme.slate} />
                     ) : null}
                   </View>
                   {catalogMetadata && (
@@ -307,7 +310,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                 {showMoreOptions && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`More options for ${exercise.name}`}
+                    accessibilityLabel={t('live.moreOptions', { name: exerciseName })}
                     onPress={openOptions}
                     style={({ pressed }) => [styles.moreButton, pressed && pressedFeedback]}
                   >
@@ -319,8 +322,8 @@ export const ExerciseSection = React.memo(function ExerciseSection({
             {(!collapsible || expanded) && (
               <View style={collapsible ? styles.collapsibleExerciseBody : undefined}>
                 <View onLayout={onTableLayout}>{tableProbe}{!stacked ? <View style={[styles.setHeader, size === 'large' && styles.setHeaderLarge]}>
-                  <Text style={[styles.setHeaderText, styles.setColumn]}>Set</Text>
-                  <Text style={[styles.setHeaderText, styles.previousColumn]}>Previous</Text>
+                  <Text style={[styles.setHeaderText, styles.setColumn]}>{t('live.columnSet')}</Text>
+                  <Text style={[styles.setHeaderText, styles.previousColumn]}>{t('live.columnPrevious')}</Text>
                   {trackingFields[trackingType].map((kind) => (
                     <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, setTargetMode === 'routine' && kind === 'duration' && styles.timeIntervalColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
                   ))}
@@ -379,8 +382,8 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                   />
                 ))}
                 <Button
-                  accessibilityLabel={`Add set to ${exercise.name}`}
-                  label="Add set"
+                  accessibilityLabel={t('live.addSetTo', { name: exerciseName })}
+                  label={t('live.addSet')}
                   icon="add"
                   iconSize={16}
                   variant="ghost"
@@ -432,6 +435,9 @@ export function ReadOnlyExerciseSection({
   const { preferences } = useSettings();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useForgeReducedMotion();
+  const t = useT();
+  const exerciseText = useExerciseText();
+  const exerciseName = exerciseText.name(exercise);
   const [expanded, setExpanded] = useState(false);
   const [openSetIndex, setOpenSetIndex] = useState<number | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -469,7 +475,7 @@ export function ReadOnlyExerciseSection({
       <View style={styles.readOnlyExerciseHeaderRow}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${exercise.name}`}
+        accessibilityLabel={t(expanded ? 'live.collapseNamed' : 'live.expandNamed', { name: exerciseName })}
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         unstable_pressDelay={80}
@@ -484,16 +490,16 @@ export function ReadOnlyExerciseSection({
           <View style={styles.readOnlyExerciseTitleRow}>
             <View style={styles.readOnlyExerciseNameRow}>
               <ForgeExerciseName style={styles.readOnlyExerciseName}>
-                {exercise.name}
+                {exerciseName}
               </ForgeExerciseName>
               {unilateral ? <UnilateralBadge /> : null}
               {exercise.offSession ? <OffSessionBadge /> : null}
               {exercise.note?.trim() ? (
-                <Icon accessibilityLabel="Exercise has a comment" name="comment" size={15} color={theme.slate} />
+                <Icon accessibilityLabel={t('live.hasComment')} name="comment" size={15} color={theme.slate} />
               ) : null}
             </View>
             <Text style={styles.readOnlyExerciseCount}>
-              {`${exercise.sets.length} ${exercise.sets.length === 1 ? 'set' : 'sets'}`}
+              {t('common.setCount', { count: exercise.sets.length })}
             </Text>
           </View>
         </View>
@@ -503,13 +509,13 @@ export function ReadOnlyExerciseSection({
           color={theme.slate}
         />
       </Pressable>
-      {showOptions ? <Pressable accessibilityRole="button" accessibilityLabel={`More options for ${exercise.name}`} onPress={() => { selectionHaptic(); setOptionsRestoreInstant(false); setOptionsOpen(true); setOptionsVisible(true); }} style={styles.readOnlyMoreButton}><Icon name="ellipsis-horizontal" size={20} color={theme.ink} /></Pressable> : null}
+      {showOptions ? <Pressable accessibilityRole="button" accessibilityLabel={t('live.moreOptions', { name: exerciseName })} onPress={() => { selectionHaptic(); setOptionsRestoreInstant(false); setOptionsOpen(true); setOptionsVisible(true); }} style={styles.readOnlyMoreButton}><Icon name="ellipsis-horizontal" size={20} color={theme.ink} /></Pressable> : null}
       </View>
       {expanded && (
         <View style={styles.readOnlySets}>
           <View onLayout={onTableLayout}>{tableProbe}{!stacked ? <View style={styles.setHeader}>
-            <Text style={[styles.setHeaderText, styles.setColumn]}>Set</Text>
-            <Text style={[styles.setHeaderText, styles.previousColumn]}>Previous</Text>
+            <Text style={[styles.setHeaderText, styles.setColumn]}>{t('live.columnSet')}</Text>
+            <Text style={[styles.setHeaderText, styles.previousColumn]}>{t('live.columnPrevious')}</Text>
             {trackingFields[trackingType].map((kind) => (
               <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
             ))}
@@ -561,7 +567,7 @@ export function ReadOnlyExerciseSection({
           setOptionsVisible(false);
           setRestorePreviousSessions(true);
           setPreviousSessionPushStarted(true);
-          navigation.push('WorkoutDetails', { workoutId: sessionWorkoutId, returnTo: 'History', returnContext: 'previous-sessions', backAccessibilityLabel: 'Back to workout' });
+          navigation.push('WorkoutDetails', { workoutId: sessionWorkoutId, returnTo: 'History', returnContext: 'previous-sessions', backAccessibilityLabel: t('live.backToWorkout') });
         }}
       /> : null}
     </View>
@@ -572,8 +578,9 @@ export function ReadOnlyExerciseSection({
 
 function OffSessionBadge() {
   const theme = useForgeTheme();
+  const t = useT();
   return (
-    <View accessible accessibilityLabel="Marked off-session; kept in history but excluded from previous values">
+    <View accessible accessibilityLabel={t('live.offSessionLabel')}>
       {/* A crossed-out notes glyph mirrors the "Mark off-session" action icon. */}
       <Icon name="notes-off" size={17} color={theme.slate} />
     </View>

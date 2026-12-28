@@ -4,6 +4,7 @@ import {
   measurementDisplay,
   trackingFields,
 } from '../../domain/exercises/tracking';
+import { currentTranslate, type Translate } from '../../i18n/translate';
 import { isCompletedSet, isCompletedWorkingSet, recordedMeasurements } from '../../domain/workouts/recordedSets';
 import { setTagPresentation } from '../../domain/workouts/setPresentation';
 import type {
@@ -16,11 +17,9 @@ import type {
 
 export type ShareDetailLevel = 'compact' | 'standard' | 'detailed';
 
-export const SHARE_DETAIL_LEVELS: readonly { value: ShareDetailLevel; label: string }[] = [
-  { value: 'compact', label: 'Compact' },
-  { value: 'standard', label: 'Standard' },
-  { value: 'detailed', label: 'Detailed' },
-];
+export function shareDetailLevels(t: Translate): readonly { value: ShareDetailLevel; label: string }[] {
+  return (['compact', 'standard', 'detailed'] as const).map((value) => ({ value, label: t(`share.${value}`) }));
+}
 
 export const DEFAULT_SHARE_DETAIL_LEVEL: ShareDetailLevel = 'standard';
 
@@ -55,7 +54,7 @@ function valueText(
   const text = roundImperial(measurementDisplay(set, kind, units), kind, units);
   if (!text) return '';
   if (kind === 'duration') return text;
-  if (kind === 'reps') return `${text} ${text === '1' ? 'rep' : 'reps'}`;
+  if (kind === 'reps') return currentTranslate()('share.reps', { count: Number(text), value: text });
   const unit = displayMeasurementUnit(kind, units);
   if (kind === 'addedWeight' && Number(text) !== 0)
     return `${mode.startsWith('assisted') ? '−' : '+'}${text} ${unit}`;
@@ -73,7 +72,7 @@ export function formatShareSetValues(
     .filter((kind) => recorded.has(kind))
     .map((kind) => valueText(set, kind, mode, units))
     .filter(Boolean);
-  return parts.length ? parts.join(' × ') : 'Not recorded';
+  return parts.length ? parts.join(' × ') : currentTranslate()('share.notRecorded');
 }
 
 // Which field decides the best set, first match wins; assistance is better when lower.

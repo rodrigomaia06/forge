@@ -1,4 +1,5 @@
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
+import { currentTranslate } from '../../i18n/translate';
 import type { ExerciseVariationFacets, TrackingType } from '../../types';
 
 export const variationAxes = ['load', 'assistance', 'stance', 'grip', 'setup', 'laterality'] as const;
@@ -14,12 +15,13 @@ export type VariationFamily = {
 
 export type ResolvedVariation = { exercise: ExerciseCatalogItem; source: 'bundled' | 'derived' };
 
-const labels: Record<VariationAxis, string> = {
-  load: 'Load', assistance: 'Assistance method', stance: 'Width / stance', grip: 'Grip', setup: 'Position / setup', laterality: 'Laterality',
-};
+const axisKeys = {
+  load: 'exercises.axisLoad', assistance: 'exercises.axisAssistance', stance: 'exercises.axisStance',
+  grip: 'exercises.axisGrip', setup: 'exercises.axisSetup', laterality: 'exercises.axisLaterality',
+} as const satisfies Record<VariationAxis, string>;
 const controlledFacetAxes = ['load', 'stance', 'grip', 'setup', 'laterality'] as const;
 
-export function variationAxisLabel(axis: VariationAxis): string { return labels[axis]; }
+export function variationAxisLabel(axis: VariationAxis): string { return currentTranslate()(axisKeys[axis]); }
 
 /**
  * Classifies every family without guessing at source-specific prose. `other`

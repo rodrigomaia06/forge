@@ -92,6 +92,7 @@ export type IconName =
   | 'contrast'
   | 'bell'
   | 'bell-ringing'
+  | 'language'
   | 'alert-triangle'
   | 'arrow-forward'
   | 'verified'

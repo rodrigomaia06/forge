@@ -20,6 +20,8 @@ import {
   selectionHaptic,
   successHaptic,
 } from '../../components/ui';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useT } from '../../state/LanguageContext';
 import { usePlans } from '../../state/PlansContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useActiveWorkout, useWorkouts } from '../../state/WorkoutContext';
@@ -37,7 +39,7 @@ import { WorkoutTypeColorSheet } from './WorkoutTypeColorSheet';
 import { WorkoutTypeIconSheet } from './WorkoutTypeIconSheet';
 import {
   workoutTypeIcon,
-  workoutTypeIconChoices,
+  workoutTypeIconName,
   workoutTypeUsage,
 } from '../../domain/workouts/workoutTypeMetadata';
 
@@ -48,6 +50,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
   const dashboardTheme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const { preferences, updatePreferences } = useSettings();
+  const t = useT();
   const activeWorkout = useActiveWorkout();
   const { completedWorkouts } = useWorkouts();
   const { plans, standaloneRoutines } = usePlans();
@@ -55,7 +58,8 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
   const initialDraft: WorkoutTypePreference | null = creating
     ? {
         id: route.params.draftId,
-        name: 'New type',
+        // Saved as typed text if left unchanged.
+        name: t('workoutTypeEditor.newTypeName'),
         color: route.params.initialColor,
         source: 'custom' as const,
       }
@@ -96,19 +100,22 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
     [baseline, completedWorkouts, plans, standaloneRoutines],
   );
 
-  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(type?.name.trim() || 'Workout type');
+  // Built-in names are read-only and shown translated; the draft keeps the stored English name.
+  const typeName = type?.source === 'builtIn' ? taxonomyText(t, 'workoutTypes', type.name) : (type?.name ?? '');
+  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(typeName.trim() || t('common.workoutType'));
 
   if (!type)
     return (
       <AppScreen backgroundColor={dashboardTheme.background}>
         <SettingsDetailHeader
-          title="Workout type"
+          title={t('common.workoutType')}
           navigation={navigation}
-          backAccessibilityLabel="Back to Workout types"
+          backAccessibilityLabel={t('workoutTypeEditor.backToTypes')}
         />
       </AppScreen>
     );
   const builtIn = type.source === 'builtIn';
+  const colorChoice = workoutTypeColorChoices.find((choice) => choice.value === type.color.toUpperCase());
   const change = (changes: Partial<WorkoutTypePreference>): void => {
     setSaveFailed(false);
     setDraft((current) => (current ? { ...current, ...changes } : current));
@@ -169,7 +176,9 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
     );
   };
   const mustHide = type.source === 'builtIn' || type.hasReferencedData || referenced;
-  const destructiveLabel = type.hidden ? 'Unhide type' : mustHide ? 'Hide type' : 'Delete type';
+  const destructiveLabel = type.hidden
+    ? t('workoutTypeEditor.unhideType')
+    : mustHide ? t('workoutTypeEditor.hideType') : t('workoutTypeEditor.deleteType');
   const removeOrHide = (): void => {
     setRemovalConfirmationOpen(true);
   };
@@ -180,7 +189,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
         {creating ? (
           <View style={styles.createHeader}>
             <HeaderAction
-              accessibilityLabel="Cancel new workout type"
+              accessibilityLabel={t('workoutTypeEditor.cancelNew')}
               icon="close"
               iconOnly
               onPress={discardDraft}
@@ -191,11 +200,11 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
               style={[styles.createTitleWrap, styles.pointerEventsNone]}
             >
               <Text numberOfLines={1} style={styles.createTitle}>
-                New workout type
+                {t('workoutTypeEditor.newTitle')}
               </Text>
             </View>
             <HeaderAction
-              accessibilityLabel="Save workout type"
+              accessibilityLabel={t('workoutTypeEditor.save')}
               icon="check"
               iconOnly
               variant="outline"
@@ -209,14 +218,14 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
         ) : (
           <SettingsDetailHeader
             titleContent={recordHeaderTitle}
-            title={type.name.trim() || 'Workout type'}
+            title={typeName.trim() || t('common.workoutType')}
             navigation={navigation}
-            backAccessibilityLabel="Back to Workout types"
+            backAccessibilityLabel={t('workoutTypeEditor.backToTypes')}
             elevated={headerElevated}
             rightAction={
               draftChanged ? (
                 <HeaderAction
-                  accessibilityLabel="Save workout type"
+                  accessibilityLabel={t('workoutTypeEditor.save')}
                   icon="check"
                   iconOnly
                   variant="outline"
@@ -253,14 +262,14 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
               />
               {builtIn ? (
                 <Text testID="workout-type-readonly-name" style={styles.name}>
-                  {type.name}
+                  {typeName}
                 </Text>
               ) : (
                 <TextInput
-                  accessibilityLabel="Workout type name"
+                  accessibilityLabel={t('workoutTypeEditor.nameField')}
                   value={type.name}
                   onChangeText={(name) => change({ name })}
-                  placeholder="Workout type"
+                  placeholder={t('common.workoutType')}
                   placeholderTextColor={dashboardTheme.muted}
                   style={styles.input}
                 />
@@ -274,25 +283,25 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
                   size={17}
                   color={dashboardTheme.slate}
                   accessibilityLabel={
-                    type.source === 'builtIn' ? 'Included with Forge' : 'Created by you'
+                    builtIn ? t('workoutTypeEditor.builtInSource') : t('workoutTypeEditor.customSource')
                   }
                 />
               </View>
               <Text style={styles.source}>
-                {type.source === 'builtIn' ? 'Included with Forge' : 'Created by you'}
+                {builtIn ? t('workoutTypeEditor.builtInSource') : t('workoutTypeEditor.customSource')}
               </Text>
             </View>
           </ForgeCard>
           <SettingsSection>
             <SettingsRow
-              title="Icon"
-              accessibilityLabel="Workout type icon"
+              title={t('common.icon')}
+              accessibilityLabel={t('workoutTypeEditor.iconRow')}
               leading={<Icon name={workoutTypeIcon(type)} color={dashboardTheme.textPrimary} />}
               trailing={
                 <Text style={styles.source}>
                   {type.icon
-                    ? workoutTypeIconChoices.find((choice) => choice.value === type.icon)?.label
-                    : 'Default'}
+                    ? workoutTypeIconName(t, type.icon)
+                    : t('workoutTypeEditor.defaultIcon')}
                 </Text>
               }
               onPress={() => setIconPickerOpen(true)}
@@ -300,8 +309,8 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
               showDivider
             />
             <SettingsRow
-              title="Color"
-              accessibilityLabel="Workout type color"
+              title={t('common.color')}
+              accessibilityLabel={t('workoutTypeEditor.colorRow')}
               onPress={() => setColorPickerOpen(true)}
               disclosure
               leading={
@@ -315,19 +324,17 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
                   {builtIn &&
                   !type.colorCustomized &&
                   type.color.toUpperCase() === builtInWorkoutTypeColors[type.id]
-                    ? 'Default'
-                    : (workoutTypeColorChoices.find(
-                        (choice) => choice.value === type.color.toUpperCase(),
-                      )?.name ?? 'Custom')}
+                    ? t('workoutTypeEditor.defaultColor')
+                    : colorChoice ? t(`common.color${colorChoice.name}`) : t('workoutTypeEditor.customColor')}
                 </Text>
               }
               showDivider={!creating}
             />
             {!creating && (
               <SettingsRow
-                title="Available in workout pickers"
+                title={t('workoutTypeEditor.available')}
                 accessibilityRole="switch"
-                accessibilityLabel={`Show ${type.name} in workout pickers`}
+                accessibilityLabel={t('workoutTypeEditor.showInPickers', { name: typeName })}
                 accessibilityState={{ checked: !type.hidden }}
                 onPress={() => {
                   selectionHaptic();
@@ -341,9 +348,9 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
             )}
           </SettingsSection>
           {!creating && usage ? (
-            <SettingsSection title="Used in">
+            <SettingsSection title={t('workoutTypeEditor.usedIn')}>
               <SettingsRow
-                title="Saved workouts"
+                title={t('workoutTypeEditor.savedWorkouts')}
                 icon="history"
                 trailing={<Text style={styles.source}>{usage.workouts.length}</Text>}
                 onPress={() =>
@@ -355,10 +362,10 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
                 disabled={!usage.workouts.length}
                 disclosure={usage.workouts.length > 0}
                 showDivider
-                accessibilityLabel={`Saved workouts using ${type.name}, ${usage.workouts.length}`}
+                accessibilityLabel={t('workoutTypeEditor.savedWorkoutsUsing', { name: typeName, count: usage.workouts.length })}
               />
               <SettingsRow
-                title="Routines"
+                title={t('common.routines')}
                 icon="book"
                 trailing={<Text style={styles.source}>{usage.routines.length}</Text>}
                 onPress={() =>
@@ -369,7 +376,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
                 }
                 disabled={!usage.routines.length}
                 disclosure={usage.routines.length > 0}
-                accessibilityLabel={`Routines using ${type.name}, ${usage.routines.length}`}
+                accessibilityLabel={t('workoutTypeEditor.routinesUsing', { name: typeName, count: usage.routines.length })}
               />
             </SettingsSection>
           ) : null}
@@ -407,10 +414,10 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
         ) : null}
         <ForgeConfirmationDialog
           visible={discardConfirmationOpen}
-          title="Discard changes?"
-          message="Your unsaved changes will be lost."
-          cancelLabel="Keep editing"
-          confirmLabel="Discard changes"
+          title={t('common.discardChangesTitle')}
+          message={t('workoutTypeEditor.unsavedLost')}
+          cancelLabel={t('common.keepEditing')}
+          confirmLabel={t('common.discardChanges')}
           onCancel={() => {
             pendingDiscardActionRef.current = null;
             setDiscardConfirmationOpen(false);
@@ -429,14 +436,14 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
         />
         <ForgeConfirmationDialog
           visible={removalConfirmationOpen}
-          title={mustHide ? 'Hide workout type?' : 'Delete workout type?'}
+          title={mustHide ? t('workoutTypeEditor.hideTitle') : t('workoutTypeEditor.deleteTitle')}
           message={
             mustHide
-              ? 'Past workouts, routines, and plans keep their saved type.'
-              : 'This cannot be undone.'
+              ? t('workoutTypeEditor.hideMessage')
+              : t('workoutTypeEditor.cannotUndo')
           }
-          cancelLabel="Cancel"
-          confirmLabel={mustHide ? 'Hide type' : 'Delete type'}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={mustHide ? t('workoutTypeEditor.hideType') : t('workoutTypeEditor.deleteType')}
           confirmTone={mustHide ? 'neutral' : 'destructive'}
           onCancel={() => setRemovalConfirmationOpen(false)}
           onConfirm={() => {

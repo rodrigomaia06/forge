@@ -1,3 +1,4 @@
+import { currentTranslate } from '../../i18n/translate';
 import type { WorkoutSet } from '../../types';
 
 /** One presentation source for set tags in Active Workout and history. */
@@ -9,6 +10,19 @@ export const SET_TAG_PRESENTATIONS = [
 ] as const;
 
 export type SetTagPresentation = (typeof SET_TAG_PRESENTATIONS)[number];
+
+const TAG_MESSAGES = {
+  'Warm Up': 'live.tagWarmUp',
+  'Drop Set': 'live.tagDropSet',
+  Failure: 'live.tagFailure',
+  'Back-Off': 'live.tagBackOff',
+} as const;
+
+/** A stored set tag in the interface language, for display only. Unknown tags stay as stored. */
+export function setTagText(tag: string): string {
+  const presentation = setTagPresentation(tag);
+  return presentation ? currentTranslate()(TAG_MESSAGES[presentation.label]) : tag;
+}
 
 /** Legacy records may use small spelling differences, but keep their intent. */
 export function setTagPresentation(tag?: string): SetTagPresentation | undefined {

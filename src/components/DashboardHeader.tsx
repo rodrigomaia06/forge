@@ -2,6 +2,8 @@ import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ForgeText as Text, HeaderAction, HeaderEditActions } from './ui';
+import type { Translate } from '../i18n/translate';
+import { useT } from '../state/LanguageContext';
 import { PreviousValueText } from '../screens/activeWorkout/PreviousValueText';
 import { spacing, typeScale } from '../theme/tokens';
 import type { ForgeTheme } from '../types';
@@ -29,7 +31,8 @@ export function DashboardHeader({
   editing = false,
   onToggleEdit,
 }: DashboardHeaderProps) {
-  const content = getHeaderContent(variant);
+  const t = useT();
+  const content = getHeaderContent(t, variant);
 
   return (
     <View
@@ -51,14 +54,14 @@ export function DashboardHeader({
             editing={editing}
             onToggleEdit={onToggleEdit}
             onAdd={onStart}
-            editLabel="Edit dashboard"
-            doneLabel="Done editing dashboard"
-            addLabel="Start workout"
+            editLabel={t('dashboard.edit')}
+            doneLabel={t('dashboard.doneEditingDashboard')}
+            addLabel={t('dashboard.startWorkout')}
             testID="dashboard-header-actions"
           />
         ) : (
           <HeaderAction
-            accessibilityLabel="Start workout"
+            accessibilityLabel={t('dashboard.startWorkout')}
             icon="add"
             iconSize={22}
             iconOnly
@@ -70,23 +73,23 @@ export function DashboardHeader({
   );
 }
 
-function getHeaderContent(variant: HeaderVariant): { title: string; subtitle?: string } {
+function getHeaderContent(t: Translate, variant: HeaderVariant): { title: string; subtitle?: string } {
   if (variant === HEADER_VARIANTS.archive) {
-    return { title: 'Dashboard' };
+    return { title: t('dashboard.title') };
   }
 
   if (variant === HEADER_VARIANTS.month) {
     return { title: 'August 2026', subtitle: '7 workout days · 8 workouts' };
   }
 
-  return { title: getDashboardGreeting() };
+  return { title: getDashboardGreeting(t) };
 }
 
-function getDashboardGreeting(date = new Date()): string {
+function getDashboardGreeting(t: Translate, date = new Date()): string {
   const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return t('dashboard.goodMorning');
+  if (hour < 18) return t('dashboard.goodAfternoon');
+  return t('dashboard.goodEvening');
 }
 
 const styles = StyleSheet.create({

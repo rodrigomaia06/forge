@@ -11,6 +11,8 @@ import {
   pressedFeedback,
   selectionHaptic,
 } from '../../components/ui';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useT } from '../../state/LanguageContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { ForgeCard } from '../../components/ui/ForgeCard';
 import {
@@ -20,12 +22,12 @@ import {
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { ForgeSegmentedSwitch, Icon } from '../../components/ui';
-import { MUSCLES_BY_GROUP, MUSCLE_LABELS } from '../../domain/dashboard/widgetMetrics';
+import { MUSCLES_BY_GROUP, muscleGroupText, muscleText } from '../../domain/dashboard/widgetMetrics';
 import { TREND_DAY_OPTIONS, trendDayLabel } from '../../domain/trends';
 import { MUSCLE_GROUP_COLORS } from './DashboardWidgetTiles';
 import type { DailyMeasurementDefinition, ForgeTheme, WorkoutTypePreference } from '../../types';
 import {
-  DASHBOARD_TILE_DEFAULT_TITLE,
+  dashboardTileTitle,
   tileSettings,
   type DashboardTileConfig,
   type DashboardTileKind,
@@ -53,6 +55,7 @@ function Stepper({ value, min, max, onChange, label }: { value: number; min: num
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const controlFill = resolveForgeControlFill(theme, useForgeControlSurface());
   const step = (delta: number) => {
     const next = Math.min(max, Math.max(min, value + delta));
@@ -62,11 +65,11 @@ function Stepper({ value, min, max, onChange, label }: { value: number; min: num
     <View style={styles.stepperRow}>
       <Text style={styles.stepperLabel}>{label}</Text>
       <View style={[styles.stepper, { backgroundColor: controlFill }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${label}`} accessibilityState={{ disabled: value <= min }} disabled={value <= min} onPress={() => step(-1)} style={({ pressed }) => [styles.stepBtn, pressed && pressedFeedback]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('dashboard.decrease', { label })} accessibilityState={{ disabled: value <= min }} disabled={value <= min} onPress={() => step(-1)} style={({ pressed }) => [styles.stepBtn, pressed && pressedFeedback]}>
           <Text style={[styles.stepGlyph, { color: value <= min ? theme.textDisabled : theme.ink }]}>−</Text>
         </Pressable>
         <Text style={styles.stepValue}>{value === 0 ? '—' : value}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${label}`} accessibilityState={{ disabled: value >= max }} disabled={value >= max} onPress={() => step(1)} style={({ pressed }) => [styles.stepBtn, pressed && pressedFeedback]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('dashboard.increase', { label })} accessibilityState={{ disabled: value >= max }} disabled={value >= max} onPress={() => step(1)} style={({ pressed }) => [styles.stepBtn, pressed && pressedFeedback]}>
           <Text style={[styles.stepGlyph, { color: value >= max ? theme.textDisabled : theme.ink }]}>+</Text>
         </Pressable>
       </View>
@@ -143,6 +146,7 @@ export function DashboardTileSettingsSheet({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const kind = config?.kind;
   const settings = config ? tileSettings(config) : {};
   const patch = (next: Partial<DashboardTileSettings>) => onChange({ ...settings, ...next });
@@ -157,13 +161,13 @@ export function DashboardTileSettingsSheet({
     <ForgeBottomSheet
       visible={config !== null}
       onClose={onClose}
-      accessibilityLabel="Close card settings"
+      accessibilityLabel={t('dashboard.closeSettings')}
       initialOffset={360}
       waitForContentLayoutBeforeEnter
     >
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
-        title={config?.title ?? (kind ? DASHBOARD_TILE_DEFAULT_TITLE[kind] : 'Settings')}
+        title={config?.title ?? (kind ? dashboardTileTitle(t, kind) : t('common.settings'))}
         onClose={onClose}
       />
       {elevated ? <View style={styles.headerDivider} /> : null}
@@ -179,30 +183,30 @@ export function DashboardTileSettingsSheet({
         scrollEventThrottle={16}
       >
             {kind === 'muscle-heatmap' && dayOptions ? (
-              <GroupCard title="Display">
-                <Text style={styles.subLabel}>Trend window</Text>
-                <Segmented accessibilityLabel="Trend window" options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={trendDayLabel} onSelect={(v) => patch({ windowDays: v })} />
-                <Text style={styles.subLabel}>Body model</Text>
+              <GroupCard title={t('dashboard.display')}>
+                <Text style={styles.subLabel}>{t('dashboard.trendWindow')}</Text>
+                <Segmented accessibilityLabel={t('dashboard.trendWindow')} options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={trendDayLabel} onSelect={(v) => patch({ windowDays: v })} />
+                <Text style={styles.subLabel}>{t('dashboard.bodyModel')}</Text>
                 <ForgeSegmentedSwitch
                   showLabels
-                  accessibilityLabel="Body model"
-                  options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] as const}
+                  accessibilityLabel={t('dashboard.bodyModel')}
+                  options={[{ value: 'male', label: t('dashboard.male') }, { value: 'female', label: t('dashboard.female') }] as const}
                   value={settings.gender ?? 'male'}
                   onChange={(gender) => patch({ gender })}
                 />
               </GroupCard>
             ) : dayOptions ? (
-              <GroupCard title="Trend window">
-                <Segmented accessibilityLabel="Trend window" options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={trendDayLabel} onSelect={(v) => patch({ windowDays: v })} />
+              <GroupCard title={t('dashboard.trendWindow')}>
+                <Segmented accessibilityLabel={t('dashboard.trendWindow')} options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={trendDayLabel} onSelect={(v) => patch({ windowDays: v })} />
               </GroupCard>
             ) : null}
             {weekOptions ? (
-              <GroupCard title="Window">
-                <Segmented accessibilityLabel="Window" options={weekOptions} value={settings.windowWeeks ?? weekOptions[0]} format={(v) => `${v} weeks`} onSelect={(v) => patch({ windowWeeks: v })} />
+              <GroupCard title={t('dashboard.window')}>
+                <Segmented accessibilityLabel={t('dashboard.window')} options={weekOptions} value={settings.windowWeeks ?? weekOptions[0]} format={(v) => t('dashboard.weeksOption', { count: v })} onSelect={(v) => patch({ windowWeeks: v })} />
               </GroupCard>
             ) : null}
             {kind === 'measurement' ? (
-              <GroupCard title="Metric" hint={measurements.length ? undefined : 'Add measurements in the More tab first.'}>
+              <GroupCard title={t('dashboard.metric')} hint={measurements.length ? undefined : t('dashboard.addMeasurementsFirst')}>
                 {measurements.map((def, i) => (
                   <ToggleRow
                     key={def.id}
@@ -216,7 +220,7 @@ export function DashboardTileSettingsSheet({
               </GroupCard>
             ) : null}
             {kind === 'measurements' ? (
-              <GroupCard title="Metrics to show" hint={measurements.length ? 'Pick the metrics this card charts together.' : 'Add measurements in the More tab first.'}>
+              <GroupCard title={t('dashboard.metricsToShow')} hint={t(measurements.length ? 'dashboard.metricsHint' : 'dashboard.addMeasurementsFirst')}>
                 {measurements.map((def, i) => (
                   <ToggleRow
                     key={def.id}
@@ -236,7 +240,7 @@ export function DashboardTileSettingsSheet({
             ) : null}
             {kind === 'muscle-balance' ? (
               <>
-                <Text style={styles.sectionIntro}>Tap muscles to chart them on their own. With none picked, the card shows the six groups.</Text>
+                <Text style={styles.sectionIntro}>{t('dashboard.musclesIntro')}</Text>
                 {MUSCLES_BY_GROUP.map((section) => {
                   const filter = settings.muscleFilter ?? [];
                   const groupColor = MUSCLE_GROUP_COLORS[section.group];
@@ -254,12 +258,12 @@ export function DashboardTileSettingsSheet({
                     <Pressable
                       accessibilityRole="checkbox"
                         accessibilityState={{ checked: selected }}
-                        accessibilityLabel={section.group}
+                        accessibilityLabel={muscleGroupText(t, section.group)}
                         onPress={() => toggle(slug)}
                         style={({ pressed }) => [styles.card, styles.soloCard, pressed && pressedFeedback]}
                       >
                         <View style={[styles.cardDot, { backgroundColor: groupColor }]} />
-                        <Text style={[styles.cardTitle, { flex: 1 }]}>{section.group}</Text>
+                        <Text style={[styles.cardTitle, { flex: 1 }]}>{muscleGroupText(t, section.group)}</Text>
                         <CompletionCheck selected={selected} tone="interactive" />
                       </Pressable>
                   </ForgeCard>
@@ -269,7 +273,7 @@ export function DashboardTileSettingsSheet({
                   return (
                     <GroupCard
                       key={section.group}
-                      title={section.group}
+                      title={muscleGroupText(t, section.group)}
                       accent={groupColor}
                       trailing={count ? (
                       <Text style={[styles.groupCount, { color: groupColor }]}>{count}</Text>
@@ -283,7 +287,7 @@ export function DashboardTileSettingsSheet({
                               key={slug}
                               accessibilityRole="checkbox"
                               accessibilityState={{ checked: selected }}
-                              accessibilityLabel={MUSCLE_LABELS[slug] ?? slug}
+                              accessibilityLabel={muscleText(t, slug)}
                               onPress={() => toggle(slug)}
                               style={({ pressed }) => [
                                 styles.chip,
@@ -291,7 +295,7 @@ export function DashboardTileSettingsSheet({
                                 pressed && pressedFeedback,
                               ]}
                             >
-                              <Text style={[styles.chipText, { color: selected ? theme.selectedText : theme.slate }]}>{MUSCLE_LABELS[slug] ?? slug}</Text>
+                              <Text style={[styles.chipText, { color: selected ? theme.selectedText : theme.slate }]}>{muscleText(t, slug)}</Text>
                             </Pressable>
                           );
                         })}
@@ -303,15 +307,15 @@ export function DashboardTileSettingsSheet({
             ) : null}
             {kind === 'streak' ? (
               <>
-                <GroupCard title="Weekly goal" hint="Or set targets per workout type below — those override this goal.">
-                  <Stepper label="Workouts / week" value={settings.weeklyTargetDefault ?? 3} min={1} max={7} onChange={(v) => patch({ weeklyTargetDefault: v })} />
+                <GroupCard title={t('dashboard.weeklyGoal')} hint={t('dashboard.weeklyGoalHint')}>
+                  <Stepper label={t('dashboard.workoutsPerWeek')} value={settings.weeklyTargetDefault ?? 3} min={1} max={7} onChange={(v) => patch({ weeklyTargetDefault: v })} />
                 </GroupCard>
                 {workoutTypes.length ? (
-                  <GroupCard title="Per workout type">
+                  <GroupCard title={t('dashboard.perType')}>
                     {workoutTypes.map((type, i) => (
                       <View key={type.id} style={i > 0 ? styles.rowDivider : undefined}>
                         <Stepper
-                          label={type.name}
+                          label={taxonomyText(t, 'workoutTypes', type.name)}
                           value={settings.weeklyTargets?.[type.name] ?? 0}
                           min={0}
                           max={7}

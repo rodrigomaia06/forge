@@ -9,6 +9,8 @@ import { readCsv, readCsvAsync } from './csv';
 import { adaptRow, detectCsvSource, type CsvRecord } from './adapters';
 import type { CsvDraft, CsvOptions } from './types';
 import { bodyweightLoadFromName } from '../../domain/exercises/tracking';
+import { currentTranslate } from '../../i18n/translate';
+import { fieldLabel } from './fieldLabel';
 
 /** Two independent lanes make stable ids without truncating identity to a date. */
 export function csvId(text: string): string {
@@ -123,12 +125,12 @@ const months: Record<string, number> = {
   ene: 1,
 };
 function dateValue(text: string, options: CsvOptions, used?: Set<string>): number {
-  if (!text?.trim()) throw new Error('Date is missing.');
+  if (!text?.trim()) throw new Error(currentTranslate()('dataTransfer.dateMissing'));
   const value = text.trim();
   if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/.test(value)) {
     dateValue(value.slice(0, 10), options, used);
     const timestamp = Date.parse(value);
-    if (!Number.isFinite(timestamp)) throw new Error('Invalid timestamp.');
+    if (!Number.isFinite(timestamp)) throw new Error(currentTranslate()('dataTransfer.invalidTimestamp'));
     return timestamp;
   }
   const clock = value.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?$/i);
@@ -157,7 +159,7 @@ function dateValue(text: string, options: CsvOptions, used?: Set<string>): numbe
     const words =
       normalized.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/) ??
       (monthFirst ? ['', monthFirst[2], monthFirst[1], monthFirst[3]] : null);
-    if (!words || !months[words[2]]) throw new Error('Unsupported or invalid date.');
+    if (!words || !months[words[2]]) throw new Error(currentTranslate()('dataTransfer.unsupportedDate'));
     day = Number(words[1]);
     month = months[words[2]];
     year = Number(words[3]);
@@ -166,7 +168,7 @@ function dateValue(text: string, options: CsvOptions, used?: Set<string>): numbe
   const minute = clock ? Number(clock[2]) : 0,
     second = clock ? Number(clock[3] ?? 0) : 0;
   if (clock?.[4]) {
-    if (hour < 1 || hour > 12) throw new Error('Invalid clock time.');
+    if (hour < 1 || hour > 12) throw new Error(currentTranslate()('dataTransfer.invalidClock'));
     hour = (hour % 12) + (clock[4].toUpperCase() === 'PM' ? 12 : 0);
   }
   const result = new Date(year, month - 1, day, hour, minute, second);
@@ -179,15 +181,15 @@ function dateValue(text: string, options: CsvOptions, used?: Set<string>): numbe
     result.getMonth() !== month - 1 ||
     result.getDate() !== day
   )
-    throw new Error('Invalid date or clock time.');
+    throw new Error(currentTranslate()('dataTransfer.invalidDateClock'));
   return result.getTime();
 }
 function numeric(text: string, field: string): number | undefined {
   if (!text?.trim()) return undefined;
   if (!/^\d+(?:[.,]\d+)?$/.test(text.trim()))
-    throw new Error(`${field} must be a nonnegative number.`);
+    throw new Error(currentTranslate()('dataTransfer.nonnegative', { field: fieldLabel(field) }));
   const value = Number(text.replace(',', '.'));
-  if (!Number.isFinite(value)) throw new Error(`${field} is too large.`);
+  if (!Number.isFinite(value)) throw new Error(currentTranslate()('dataTransfer.tooLarge', { field: fieldLabel(field) }));
   return value;
 }
 function seconds(text: string): number | undefined {
@@ -195,11 +197,11 @@ function seconds(text: string): number | undefined {
   if (/^\d+(?:[.,]\d+)?$/.test(text.trim())) return numeric(text, 'Duration');
   if (/^\d+(?::\d{1,2}){1,2}$/.test(text.trim())) {
     const parts = text.trim().split(':').map(Number);
-    if (parts.slice(1).some((part) => part >= 60)) throw new Error('Invalid duration.');
+    if (parts.slice(1).some((part) => part >= 60)) throw new Error(currentTranslate()('dataTransfer.invalidDuration'));
     return parts.reduce((total, part) => total * 60 + part, 0);
   }
   const duration = text.trim().match(/^(?:(\d+)\s*h\s*)?(?:(\d+)\s*m(?:in)?\s*)?(?:(\d+)\s*s)?$/i);
-  if (!duration || !duration.slice(1).some(Boolean)) throw new Error('Invalid duration.');
+  if (!duration || !duration.slice(1).some(Boolean)) throw new Error(currentTranslate()('dataTransfer.invalidDuration'));
   return Number(duration[1] ?? 0) * 3600 + Number(duration[2] ?? 0) * 60 + Number(duration[3] ?? 0);
 }
 export function inferTracking(sets: WorkoutSet[], name = ''): TrackingType {
@@ -256,11 +258,11 @@ function* parseChunks(
     requirements: [],
     skipped: [],
     limitations: [
-      'Dates without a timezone use this device’s local timezone. Source-only fields are retained as import metadata.',
-      'Imported sessions use the Strength workout type. You can change it in History after importing.',
+      currentTranslate()('dataTransfer.limitationTimezone'),
+      currentTranslate()('dataTransfer.limitationType'),
       ...(source.startsWith('fitnotes')
         ? [
-            'FitNotes exports without session IDs are grouped by date. Separate sessions on that date cannot be reconstructed.',
+            currentTranslate()('dataTransfer.limitationFitnotes'),
           ]
         : []),
     ],
@@ -319,14 +321,14 @@ function* parseChunks(
     let field = 'Record';
     try {
       if (row.values.length !== headers.length)
-        throw new Error(`Expected ${headers.length} columns, found ${row.values.length}.`);
+        throw new Error(currentTranslate()('dataTransfer.columnCount', { expected: headers.length, found: row.values.length }));
       field = 'Date';
       const startedAt = dateValue(adapted.date, options, group.chosen);
       group.date = startedAt;
       field = 'Exercise';
-      if (!adapted.exercise) throw new Error('Exercise name is missing.');
+      if (!adapted.exercise) throw new Error(currentTranslate()('dataTransfer.exerciseNameMissing'));
       field = 'Workout';
-      if (!adapted.name) throw new Error('Workout name is missing.');
+      if (!adapted.name) throw new Error(currentTranslate()('dataTransfer.workoutNameMissing'));
       const sessionKey = JSON.stringify(
         adapted.session ? [source, adapted.session] : [source, startedAt, adapted.name],
       );
@@ -339,7 +341,7 @@ function* parseChunks(
       const end = adapted.end
         ? dateValue(adapted.end, options, group.chosen)
         : startedAt + (duration ?? 0) * 1000;
-      if (end < startedAt) throw new Error('End time precedes the start.');
+      if (end < startedAt) throw new Error(currentTranslate()('dataTransfer.endBeforeStart'));
       if (!group.workout)
         group.workout = {
           id,
@@ -365,7 +367,7 @@ function* parseChunks(
         workout.completedAt !== end ||
         workout.note !== adapted.note
       )
-        throw new Error('Conflicting session details across rows.');
+        throw new Error(currentTranslate()('dataTransfer.conflictingDetails'));
       const blockKey = exerciseKey(source, adapted.exercise);
       if (adapted.kind === 'rest') {
         restRows++;
@@ -391,14 +393,14 @@ function* parseChunks(
         const unit = canonicalUnit(adapted.weightUnit) || options.weightUnit;
         if (!adapted.weightUnit && unit) group.chosen.add(`weight:${unit}`);
         if (!unit) throw new NeedsChoice('weightUnit');
-        if (unit !== 'kg' && unit !== 'lb') throw new Error('Unsupported weight unit.');
+        if (unit !== 'kg' && unit !== 'lb') throw new Error(currentTranslate()('dataTransfer.unsupportedWeightUnit'));
         if (unit === 'lb') weight *= 0.45359237;
       }
       add('weight', 'kg', weight);
       field = 'Reps';
       const reps = numeric(adapted.reps, field);
       if (reps !== undefined && !Number.isSafeInteger(reps))
-        throw new Error('Reps must be a whole number.');
+        throw new Error(currentTranslate()('dataTransfer.wholeReps'));
       add('reps', 'count', reps);
       field = 'Distance';
       let distance = numeric(adapted.distance, field);
@@ -407,7 +409,7 @@ function* parseChunks(
         if (!adapted.distanceUnit && unit) group.chosen.add(`distance:${unit}`);
         if (!unit) throw new NeedsChoice('distanceUnit');
         if (!Object.hasOwn(distanceKilometres, unit))
-          throw new Error('Unsupported distance unit.');
+          throw new Error(currentTranslate()('dataTransfer.unsupportedDistanceUnit'));
         distance *= distanceKilometres[unit];
       }
       add('distance', 'km', distance);
@@ -415,10 +417,10 @@ function* parseChunks(
       add('duration', 'sec', seconds(adapted.seconds));
       field = 'RPE';
       const rpe = numeric(adapted.rpe, field);
-      if (rpe !== undefined && rpe > 10) throw new Error('RPE must be between 0 and 10.');
+      if (rpe !== undefined && rpe > 10) throw new Error(currentTranslate()('dataTransfer.rpeRange'));
       add('rpe', 'rpe', rpe);
       if (!measurements.some((entry) => entry.kind !== 'rpe'))
-        throw new Error('Set has no measurements.');
+        throw new Error(currentTranslate()('dataTransfer.noMeasurements'));
       const previous = workout.exercises[workout.exercises.length - 1];
       const groupedKey = JSON.stringify([blockKey, adapted.superset, adapted.exerciseNote]);
       const grouped = adapted.superset ? group.blocks.get(groupedKey) : previous;
@@ -474,7 +476,7 @@ function* parseChunks(
         draft.issues.push({
           row: row.row,
           field,
-          message: `${error instanceof Error ? error.message : 'Invalid record.'}${group.uncertainIdentity ? ' Workouts sharing the available session name or date are also excluded to avoid partial sessions.' : ''}`,
+          message: `${error instanceof Error ? error.message : currentTranslate()('dataTransfer.invalidRecord')}${group.uncertainIdentity ? currentTranslate()('dataTransfer.uncertainIdentity') : ''}`,
           sessionKey: rawKey,
         });
       }
@@ -503,7 +505,7 @@ function* parseChunks(
       draft.issues.push({
         row: group.firstRow,
         field: 'Workout',
-        message: 'Workout has no recorded sets.',
+        message: currentTranslate()('dataTransfer.noRecordedSets'),
         sessionKey: rawKey,
       });
     }
@@ -526,15 +528,15 @@ function* parseChunks(
     draft.skipped!.push({
       key: 'rest-timer',
       count: restRows,
-      title: `${restRows} rest timer row${restRows === 1 ? '' : 's'} not imported`,
-      detail: 'Strong stores rest periods as separate rows. They are not sets, so Forge skips them.',
+      title: currentTranslate()('dataTransfer.restRowsTitle', { count: restRows }),
+      detail: currentTranslate()('dataTransfer.restRowsDetail'),
     });
   if (orphanNotes)
     draft.skipped!.push({
       key: 'orphan-note',
       count: orphanNotes,
-      title: `${orphanNotes} exercise note${orphanNotes === 1 ? '' : 's'} not imported`,
-      detail: 'These Strong notes belong to exercises with no recorded sets in their workout.',
+      title: currentTranslate()('dataTransfer.orphanNotesTitle', { count: orphanNotes }),
+      detail: currentTranslate()('dataTransfer.orphanNotesDetail'),
     });
   return draft;
 }

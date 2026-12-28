@@ -7,6 +7,7 @@ import {
   ForgeSheetHeader,
   ForgeSheetScrollView,
 } from '../../components/ui';
+import { useT } from '../../state/LanguageContext';
 import { spacing } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
 import type { WorkoutTypePreference } from '../../types';
@@ -23,11 +24,12 @@ export function WorkoutTypeColorSheet({
   onClose: () => void;
 }) {
   const defaultColor = type.source === 'builtIn' ? builtInWorkoutTypeColors[type.id] : undefined;
+  const t = useT();
   return (
     <ForgeBottomSheet
       visible
       onClose={onClose}
-      accessibilityLabel="Close workout type color"
+      accessibilityLabel={t('workoutTypeEditor.closeColor')}
       testID="workout-type-color-picker"
     >
       {(close) => {
@@ -35,14 +37,14 @@ export function WorkoutTypeColorSheet({
           <>
             <ForgeBottomSheetHandle />
             <ForgeSheetHeader
-              title="Color"
+              title={t('common.color')}
               onClose={close}
               closePosition="left"
-              closeAccessibilityLabel="Close workout type color"
+              closeAccessibilityLabel={t('workoutTypeEditor.closeColor')}
               trailing={
                 defaultColor ? (
                   <ForgePickerDefaultAction
-                    accessibilityLabel="Use default workout type color"
+                    accessibilityLabel={t('workoutTypeEditor.useDefaultColor')}
                     icon="restore"
                     onPress={() => {
                       onChange({ color: defaultColor, colorCustomized: false });

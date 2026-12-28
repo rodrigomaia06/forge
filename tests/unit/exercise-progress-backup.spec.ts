@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { translator } from '../../src/i18n/translate';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
@@ -36,6 +37,7 @@ function repository() {
       },
     },
     './uniqueById': unique,
+    '../i18n/translate': { currentTranslate: () => translator('en') },
     './webWriteQueue': webWriteQueue,
     './persistenceLifecycle': persistenceLifecycle,
     './workoutRepository': {

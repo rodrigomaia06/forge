@@ -1,4 +1,5 @@
 import { Platform, View } from 'react-native';
+import { useT } from '../state/LanguageContext';
 import { usePlans } from '../state/PlansContext';
 import { useSettings } from '../state/SettingsContext';
 import { AppScreen, Button, ForgeText } from '../components/ui';
@@ -196,6 +197,7 @@ function RecoverableMainTabs({ navigation }: import('@react-navigation/native-st
   const workouts = useWorkouts();
   const plans = usePlans();
   const theme = useForgeTheme();
+  const t = useT();
   const [retrying, setRetrying] = React.useState(false);
   if (!workouts.loadError && !plans.loadError) return <MainTabNavigator />;
   const retry = async () => {
@@ -205,10 +207,10 @@ function RecoverableMainTabs({ navigation }: import('@react-navigation/native-st
   };
   return <AppScreen>
     <View style={{ flex: 1, justifyContent: 'center', padding: 20, gap: 20 }}>
-      <ForgeText accessibilityRole="alert" style={{ ...typeScale.sectionTitle, color: theme.textPrimary }}>Could not load saved {plans.loadError && workouts.loadError ? 'plans and workouts' : plans.loadError ? 'plans' : 'workouts'}</ForgeText>
-      <ForgeText style={{ ...typeScale.body, color: theme.textSecondary }}>{Platform.OS === 'web' ? 'Your saved data has not been replaced. Try loading again. Database backup restore is available in the iOS and Android app.' : 'Your saved data has not been replaced. Try again, or open Backup & Export to restore a database backup.'}</ForgeText>
-      <Button label={retrying ? 'Retrying…' : 'Retry loading data'} disabled={retrying} onPress={retry} />
-      <Button label="Open Backup & Export" variant="outline" onPress={() => navigation.navigate('BackupExport')} />
+      <ForgeText accessibilityRole="alert" style={{ ...typeScale.sectionTitle, color: theme.textPrimary }}>{plans.loadError && workouts.loadError ? t('common.loadErrorBoth') : plans.loadError ? t('common.loadErrorPlans') : t('common.loadErrorWorkouts')}</ForgeText>
+      <ForgeText style={{ ...typeScale.body, color: theme.textSecondary }}>{Platform.OS === 'web' ? t('common.loadErrorWeb') : t('common.loadErrorNative')}</ForgeText>
+      <Button label={retrying ? t('common.retrying') : t('common.retryLoading')} disabled={retrying} onPress={retry} />
+      <Button label={t('common.openBackupExport')} variant="outline" onPress={() => navigation.navigate('BackupExport')} />
     </View>
   </AppScreen>;
 }
