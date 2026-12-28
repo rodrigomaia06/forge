@@ -1,3 +1,4 @@
+import { currentTranslate } from '../../i18n/translate';
 export interface CsvRow {
   row: number;
   values: string[];
@@ -37,7 +38,7 @@ function* tokenizeChunks(text: string, separator: string): Generator<void, CsvRo
         if (char === '\n') line++;
       }
     } else if (char === '"') {
-      if (field || closed) throw new Error(`Row ${start}: unexpected quote.`);
+      if (field || closed) throw new Error(currentTranslate()('dataTransfer.rowUnexpectedQuote', { row: start }));
       quoted = true;
     } else if (char === separator) {
       values.push(field);
@@ -48,11 +49,11 @@ function* tokenizeChunks(text: string, separator: string): Generator<void, CsvRo
       push();
       line++;
     } else {
-      if (closed && char.trim()) throw new Error(`Row ${start}: text after a closing quote.`);
+      if (closed && char.trim()) throw new Error(currentTranslate()('dataTransfer.rowTextAfterQuote', { row: start }));
       if (!closed) field += char;
     }
   }
-  if (quoted) throw new Error(`Row ${start}: quoted field is not closed.`);
+  if (quoted) throw new Error(currentTranslate()('dataTransfer.rowOpenQuote', { row: start }));
   if (field || values.length) push();
   return rows;
 }
@@ -75,13 +76,13 @@ async function tokenizeAsync(text: string, separator: string): Promise<CsvRow[]>
 function checkedText(text: string): string {
   text = text.replace(/^\uFEFF/, '');
   if (!text.trim())
-    throw new Error('This CSV is empty. Export your workout history and try again.');
+    throw new Error(currentTranslate()('dataTransfer.csvEmpty'));
   if (text.startsWith('SQLite format 3'))
     throw new Error(
-      'This is a database backup, not a CSV export. To import a Strive backup, choose Strive.',
+      currentTranslate()('dataTransfer.csvIsDatabase'),
     );
   if (text.startsWith('PK\u0003\u0004'))
-    throw new Error('This is a compressed archive. Extract the CSV export and choose that file.');
+    throw new Error(currentTranslate()('dataTransfer.csvIsArchive'));
   return text;
 }
 export function readCsv(text: string): { headers: string[]; rows: CsvRow[] } {
@@ -100,7 +101,7 @@ function chooseCsv(candidates: { rows: CsvRow[] }[]): { headers: string[]; rows:
   candidates.sort((a, b) => (b.rows[0]?.values.length ?? 0) - (a.rows[0]?.values.length ?? 0));
   if (!candidates.length)
     throw new Error(
-      'The CSV has malformed quoted fields. Export it again without editing its quoting.',
+      currentTranslate()('dataTransfer.csvQuoting'),
     );
   const [heading, ...rows] = candidates[0].rows;
   const headers = heading.values.map((value) => value.trim().toLowerCase());
@@ -109,8 +110,8 @@ function chooseCsv(candidates: { rows: CsvRow[] }[]): { headers: string[]; rows:
     headers.some((value) => !value) ||
     new Set(headers).size !== headers.length
   )
-    throw new Error('The CSV needs a header row with distinct, nonempty column names.');
-  if (!rows.length) throw new Error('This CSV has headers but no workouts.');
+    throw new Error(currentTranslate()('dataTransfer.csvHeader'));
+  if (!rows.length) throw new Error(currentTranslate()('dataTransfer.csvNoRows'));
   return { headers, rows };
 }
 export async function readCsvAsync(text: string): Promise<{ headers: string[]; rows: CsvRow[] }> {

@@ -21,6 +21,8 @@ const SELECTED_ICON_SCALE = 1.1;
 interface NavigationItemProps {
   icon: IconName;
   label: string;
+  /** Language-independent testID suffix. */
+  testKey: string;
   active?: boolean;
   emphasis?: boolean;
   onPress: () => void;
@@ -35,6 +37,7 @@ interface NavigationItemProps {
 export function NavigationItem({
   icon,
   label,
+  testKey,
   active = false,
   emphasis = false,
   onPress,
@@ -65,7 +68,7 @@ export function NavigationItem({
   return (
     <View style={styles.itemAnimation}>
       <Pressable
-        testID={active ? 'dashboard-nav-active' : `dashboard-nav-${label.toLowerCase()}`}
+        testID={active ? 'dashboard-nav-active' : `dashboard-nav-${testKey}`}
         // The dock's feedback is the moving selection pill and the icon's own selected
         // size; also shrinking the whole tab on press made the icon resample (soft) on iOS.
         pressScale={false}

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { consistency, muscleGroupOf, muscleBalance, muscleHeatBySlug, measurementSeries, restStats, streakStats, volumeSeries } from '../../src/domain/dashboard/widgetMetrics';
+import { translator } from '../../src/i18n/translate';
+import { MUSCLE_LABELS, muscleBalanceText, muscleText, consistency, muscleGroupOf, muscleBalance, muscleHeatBySlug, measurementSeries, restStats, streakStats, volumeSeries } from '../../src/domain/dashboard/widgetMetrics';
 import { msUntilNextMidnight, trainingTimeThisWeek, weekStrip } from '../../src/screens/dashboard/dashboardSummary';
 import type { Workout } from '../../src/types';
 
@@ -182,4 +183,11 @@ test('consistency load counts completed working sets only', () => {
 test('msUntilNextMidnight measures to the next local midnight', () => {
   expect(msUntilNextMidnight(new Date(2026, 0, 15, 23, 0, 0))).toBe(3600_000);
   expect(msUntilNextMidnight(new Date(2026, 0, 15, 0, 0, 0))).toBe(24 * 3600_000);
+});
+
+test('muscle names translate for display and keep their English casing', () => {
+  for (const slug of Object.keys(MUSCLE_LABELS)) expect(muscleText(translator('en'), slug)).toBe(MUSCLE_LABELS[slug]);
+  expect(muscleText(translator('pt-PT'), 'upperback')).toBe('Costas (parte superior)');
+  expect(muscleBalanceText(translator('pt-PT'), 'Legs')).toBe('Pernas');
+  expect(muscleBalanceText(translator('pt-PT'), 'Hip flexors')).toBe('Flexores da anca');
 });

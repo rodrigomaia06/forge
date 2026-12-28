@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { translator } from '../../src/i18n/translate';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -94,6 +95,7 @@ test('native Strive reader cancels, uses an isolated query-only database and cle
               },
             }),
           };
+        if (name === '../i18n/translate') return { currentTranslate: () => translator('en') };
         throw new Error(name);
       },
       Uint8Array,

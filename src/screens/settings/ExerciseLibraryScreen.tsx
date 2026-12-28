@@ -6,6 +6,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppScreen } from '../../components/ui';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useSettings } from '../../state/SettingsContext';
+import { useT } from '../../state/LanguageContext';
+import { taxonomyText } from '../../i18n/taxonomy';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import type { IconName, RootStackParamList } from '../../types';
@@ -18,6 +20,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseLibrary'>;
 export function ExerciseLibraryScreen({ navigation }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
+  const t = useT();
   const styles = useThemedStyles(createStyles);
   const { preferences } = useSettings();
   const { exercises, customExercises } = useExerciseCatalog();
@@ -30,7 +33,7 @@ export function ExerciseLibraryScreen({ navigation }: Props) {
   return (
     <AppScreen edges={['top']} testID="exercise-library-screen" backgroundColor={theme.background}>
       <View style={styles.screen}>
-        <SettingsDetailHeader title="Exercises" navigation={navigation} elevated={headerElevated} />
+        <SettingsDetailHeader title={t('common.exercises')} navigation={navigation} elevated={headerElevated} />
         <ScrollView
           testID="exercise-library-scroll"
           style={styles.scroll}
@@ -50,11 +53,12 @@ export function ExerciseLibraryScreen({ navigation }: Props) {
               return (
                 <React.Fragment key={type.id}>
                   <LibraryRow
+                    id={type.name}
                     icon={workoutTypeIcon(type)}
                     color={type.color}
-                    title={type.name}
+                    title={taxonomyText(t, 'workoutTypes', type.name)}
                     count={count}
-                    accessibilityLabel={`${type.name}, ${count} exercises`}
+                    accessibilityLabel={t('exercises.libraryCount', { name: taxonomyText(t, 'workoutTypes', type.name), count })}
                     onPress={() =>
                       navigation.navigate('ExerciseBrowser', { workoutTypeId: type.id })
                     }
@@ -66,20 +70,22 @@ export function ExerciseLibraryScreen({ navigation }: Props) {
           </SettingsSection>
           <SettingsSection>
             <LibraryRow
+              id="All"
               icon="layers"
               color={theme.slate}
-              title="All"
+              title={t('exercises.all')}
               count={exercises.length}
-              accessibilityLabel={`All exercises, ${exercises.length} exercises`}
+              accessibilityLabel={t('exercises.allCount', { count: exercises.length })}
               onPress={() => navigation.navigate('ExerciseBrowser')}
               showDivider
             />
             <LibraryRow
+              id="Custom"
               icon="sparkles"
               color={theme.slate}
-              title="Custom"
+              title={t('exercises.custom')}
               count={customExercises.length}
-              accessibilityLabel={`Custom exercises, ${customExercises.length} exercises`}
+              accessibilityLabel={t('exercises.customCount', { count: customExercises.length })}
               onPress={() => navigation.navigate('ExerciseBrowser', { custom: true })}
             />
           </SettingsSection>
@@ -90,6 +96,7 @@ export function ExerciseLibraryScreen({ navigation }: Props) {
 }
 
 function LibraryRow({
+  id,
   icon,
   color,
   title,
@@ -98,6 +105,8 @@ function LibraryRow({
   onPress,
   showDivider = false,
 }: {
+  /** English name the testID derives from. */
+  id: string;
   icon: IconName;
   color: string;
   title: string;
@@ -106,15 +115,16 @@ function LibraryRow({
   onPress: () => void;
   showDivider?: boolean;
 }) {
+  const t = useT();
   return (
     <SettingsRow
       title={title}
-      subtitle={`${count} ${count === 1 ? 'exercise' : 'exercises'}`}
+      subtitle={t('common.exerciseCount', { count })}
       icon={icon}
       iconColor={color}
       iconBackgroundColor={`${color}20`}
       accessibilityLabel={accessibilityLabel}
-      testID={`exercise-library-type-${title.toLowerCase().replace(/\s+/g, '-')}`}
+      testID={`exercise-library-type-${id.toLowerCase().replace(/\s+/g, '-')}`}
       onPress={onPress}
       haptic="selection"
       disclosure

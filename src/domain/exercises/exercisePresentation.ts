@@ -75,24 +75,35 @@ function titleAlreadySaysEquipment(name: string, equipment: string): boolean {
   return equipmentWords.size > 0 && [...equipmentWords].every((word) => titleWords.has(word));
 }
 
-/** Legacy snapshots omit this metadata and deliberately retain a name-only treatment. */
-export function formatExerciseMetadata(snapshot: ExerciseSnapshot | undefined): string | null {
+/**
+ * The variation and equipment a snapshot's name does not already say. Legacy snapshots omit this metadata and
+ * deliberately retain a name-only treatment.
+ */
+export function visibleSnapshotParts(
+  snapshot: ExerciseSnapshot | undefined,
+): { variation?: string; equipment?: string } | null {
   // Unresolved legacy/custom records remain name-only. Canonical migration
   // replaces recognised snapshots first, so this never guesses at user data.
   if (snapshot?.catalogueVersion !== CATALOG_VERSION) return null;
-  const primaryEquipment = snapshot?.primaryEquipment?.trim();
+  const primaryEquipment = snapshot.primaryEquipment?.trim();
   const equipment = primaryEquipment ? taxonomyLabel('equipment', primaryEquipment) : undefined;
-  const rawVariation = snapshot?.variation?.trim();
+  const rawVariation = snapshot.variation?.trim();
   const variation = rawVariation && equipment
     ? readableDetail(removePrimaryEquipment(rawVariation, equipment))
     : rawVariation ? readableDetail(rawVariation) : undefined;
-  const visibleVariation = snapshot ? formatCatalogVariation(snapshot.name, variation) ?? undefined : variation;
   const visibleEquipment = equipment && !genericDetail.has(equipment.toLocaleLowerCase())
     && !titleAlreadySaysEquipment(snapshot.name, equipment)
     ? equipment
     : undefined;
-  const metadata = [visibleVariation, visibleEquipment].filter((value): value is string => Boolean(value));
-  return metadata.length ? metadata.join(' · ') : null;
+  return {
+    variation: formatCatalogVariation(snapshot.name, variation) ?? undefined,
+    equipment: visibleEquipment,
+  };
+}
+
+export function formatExerciseMetadata(snapshot: ExerciseSnapshot | undefined): string | null {
+  const parts = visibleSnapshotParts(snapshot);
+  return [parts?.variation, parts?.equipment].filter(Boolean).join(' · ') || null;
 }
 
 /** Assisted movements must not look like ordinary machine variants in the picker. */

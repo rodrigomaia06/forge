@@ -11,6 +11,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSharedValue, withSpring } from 'react-native-reanimated';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '../state/LanguageContext';
 import { DockSurface } from './DockSurface';
 import { useWorkouts } from '../state/WorkoutContext';
 import { dashboardTheme } from '../theme/dashboardTheme';
@@ -82,6 +83,7 @@ export function DockChrome({
   onInteract,
   tabBarProps,
 }: DockChromeProps) {
+  const t = useT();
   const hasActiveWorkout = Boolean(useWorkouts().activeWorkoutId);
   const bottomOffset = useForgeDockBottomOffset();
   const gradientId = `dockFade${slotTestID || cylinderTestID || 'shared'}`.replace(
@@ -134,7 +136,7 @@ export function DockChrome({
       {(indicatorTestID || !slotTestID) && (
         <View
           testID={indicatorTestID}
-          accessibilityLabel="Home indicator"
+          accessibilityLabel={t('common.homeIndicator')}
           style={[
             styles.homeIndicator,
             styles.pointerEventsNone,

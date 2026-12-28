@@ -60,6 +60,8 @@ import { useWorkouts } from '../state/WorkoutContext';
 import { exercisesWithAddedPrevious, routineExercisesWithNextSessionTargets } from '../domain/workouts/nextSessionTargets';
 import { effectiveTracking } from '../domain/exercises/tracking';
 import { useSettings } from '../state/SettingsContext';
+import { useExerciseText, useT } from '../state/LanguageContext';
+import { taxonomyText } from '../i18n/taxonomy';
 import { copyRoutineExercises, makeWorkoutId } from '../state/workoutMutations';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
 import { useShareItem } from '../utils/useShareItem';
@@ -89,6 +91,8 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const { findRoutine, createRoutine, updateRoutine, deleteRoutine, plans, moveRoutine } = usePlans();
   const { completedWorkouts } = useWorkouts();
   const { preferences } = useSettings();
+  const t = useT();
+  const exerciseText = useExerciseText();
   const reducedMotion = useForgeReducedMotion();
   const creating = route.params.mode === 'create';
   const viewing = route.params.mode === 'view';
@@ -182,9 +186,9 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   };
   const confirmDiscard = (onDiscard: () => void): void =>
     setConfirmation({
-      title: 'Discard changes?',
-      message: 'Your edits to this routine will not be saved.',
-      confirmLabel: 'Discard changes',
+      title: t('plans.discardTitle'),
+      message: t('plans.discardMessage'),
+      confirmLabel: t('plans.discardChanges'),
       onConfirm: () => leave(onDiscard),
     });
   // Leaving a changed EXISTING routine offers Update / Save as new / Don't save in a
@@ -197,12 +201,12 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     onLeaveAttempt(() => navigation.dispatch(data.action));
   });
 
-  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(creating ? 'New routine' : viewing ? draft?.name.trim() || 'Routine' : 'Edit routine');
+  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(creating ? t('plans.newRoutine') : viewing ? draft?.name.trim() || t('common.routine') : t('plans.editRoutine'));
   if (!draft || !initialDraft || (!creating && !source)) {
     return (
       <MissingRecordScreen
-        title="Routine not found"
-        backLabel="Plans"
+        title={t('plans.routineNotFound')}
+        backLabel={t('common.plans')}
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MainTabs', { screen: 'Plans' }))}
       />
     );
@@ -263,11 +267,11 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     const name = draft.name.trim();
     const type = draft.type.trim();
     if (!name || !type) {
-      setError('Routine name and workout type are required.');
+      setError(t('plans.nameAndTypeRequired'));
       return null;
     }
     if (draft.planId && !plans.some((plan) => plan.id === draft.planId)) {
-      setError('This plan is no longer available. Choose another destination before saving.');
+      setError(t('plans.planUnavailable'));
       return null;
     }
     return {
@@ -286,7 +290,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const doUpdate = (onAfter: () => void): void => {
     if (savingRef.current) return;
     if ((route.params.mode === 'edit' || route.params.mode === 'view') && !findRoutine(route.params.routineId)) {
-      return setError('This routine is no longer available.');
+      return setError(t('plans.routineUnavailable'));
     }
     const saved = buildSaved();
     if (!saved) return;
@@ -304,7 +308,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     if (!saved) return;
     savingRef.current = true;
     const baseName = saved.name;
-    const newName = source && baseName === source.name.trim() ? `${baseName} - copy` : baseName;
+    const newName = source && baseName === source.name.trim() ? t('plans.copyName', { name: baseName }) : baseName;
     createRoutine({
       ...saved,
       id: undefined,
@@ -334,9 +338,9 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   };
   const confirmDelete = (): void =>
     setConfirmation({
-      title: 'Delete routine?',
-      message: `${draft.name.trim() || 'Untitled routine'}\n\nThis routine will be removed. This cannot be undone.`,
-      confirmLabel: 'Delete routine',
+      title: t('plans.deleteRoutineTitle'),
+      message: t('plans.deleteRoutineMessage', { name: draft.name.trim() || t('plans.untitledRoutine') }),
+      confirmLabel: t('plans.deleteRoutine'),
       onConfirm: () => leave(() => {
         deleteRoutine(draft.id);
         navigation.goBack();
@@ -457,7 +461,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
         dragHandle={
           drag && !viewing ? (
             <RoutineExerciseDragHandle
-              name={exercise.name}
+              name={exerciseText.name(exercise)}
               onDrag={drag}
               disabled={isActive}
               reorderActions={reorderAccessibility(
@@ -488,8 +492,8 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   };
   const addExercisesButton = !viewing ? (
     <Button
-      accessibilityLabel="Add exercises to routine"
-      label="Add exercises"
+      accessibilityLabel={t('plans.addExercisesToRoutine')}
+      label={t('plans.addExercises')}
       icon="add"
       iconSize={17}
       variant="outline"
@@ -514,7 +518,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
             <View style={{ width: 90 }}>
               <HeaderActionGroup testID="routine-editor-leading-actions">
                 <HeaderAction
-                  accessibilityLabel="Cancel editing routine"
+                  accessibilityLabel={t('plans.cancelEditingRoutine')}
                   icon="close"
                   iconOnly
                   variant="ghost"
@@ -522,7 +526,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                   onPress={discard}
                 />
                 <HeaderAction
-                  accessibilityLabel="Routine options"
+                  accessibilityLabel={t('plans.routineOptions')}
                   icon="ellipsis-horizontal"
                   iconSize={20}
                   iconOnly
@@ -534,7 +538,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
             </View>
           ) : (
             <HeaderAction
-              accessibilityLabel="Cancel editing routine"
+              accessibilityLabel={t('plans.cancelEditingRoutine')}
               icon="close"
               iconOnly
               onPress={discard}
@@ -544,14 +548,14 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           <View style={[styles.headerActions, { width: 44, justifyContent: 'flex-end' }]}>
             {viewing ? (
               <HeaderAction
-                accessibilityLabel="Routine options"
+                accessibilityLabel={t('plans.routineOptions')}
                 icon="ellipsis-horizontal"
                 iconOnly
                 onPress={() => setOptionsOpen(true)}
               />
             ) : (
               <HeaderAction
-                accessibilityLabel="Save routine"
+                accessibilityLabel={t('plans.saveRoutine')}
                 icon="check"
                 iconOnly
                 variant="outline"
@@ -590,18 +594,18 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                     controls such as the swipeable attribute rows. */}
                 <ForgeControlSurface.Provider value={theme.surface}>
                 <TextInput
-                  accessibilityLabel="Routine name"
+                  accessibilityLabel={t('plans.routineName')}
                   value={draft.name}
                   onChangeText={(name) => change((current) => ({ ...current, name }))}
                   editable={!viewing}
                   style={styles.nameInput}
-                  placeholder="Routine name"
+                  placeholder={t('plans.routineName')}
                   placeholderTextColor={theme.muted}
                 />
                 <View style={styles.divider} />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Workout type, ${draft.type}`}
+                  accessibilityLabel={t('plans.workoutTypeValue', { type: taxonomyText(t, 'workoutTypes', draft.type) })}
                   disabled={viewing}
                   onPress={() => {
                     selectionHaptic();
@@ -612,7 +616,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                     !viewing && pressed && styles.pressed,
                   ]}
                 >
-                  <Text style={styles.typeLabel}>Type</Text>
+                  <Text style={styles.typeLabel}>{t('plans.type')}</Text>
                   <View style={[styles.typeSelection, styles.pointerEventsNone]}>
                     <View
                       style={[
@@ -624,7 +628,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                         },
                       ]}
                     />
-                    <Text style={styles.typeValue}>{draft.type}</Text>
+                    <Text style={styles.typeValue}>{taxonomyText(t, 'workoutTypes', draft.type)}</Text>
                   </View>
                   {!viewing && (
                     <View style={[styles.typeChevron, styles.pointerEventsNone]}>
@@ -636,12 +640,12 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                   <>
                     <View style={styles.divider} />
                     <TextInput
-                      accessibilityLabel="Routine note"
+                      accessibilityLabel={t('plans.routineNote')}
                       value={draft.note || ''}
                       onChangeText={(note) => change((current) => ({ ...current, note }))}
                       editable={!viewing}
                       style={[styles.noteInput, { height: noteHeight }]}
-                      placeholder="Add a note"
+                      placeholder={t('plans.addNote')}
                       placeholderTextColor={theme.muted}
                       multiline
                     />
@@ -674,19 +678,19 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                     <View style={styles.divider} />
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Add attribute"
+                      accessibilityLabel={t('plans.addAttribute')}
                       onPress={() => openAttribute()}
                       style={({ pressed }) => [styles.addAttribute, pressed && styles.pressed]}
                     >
                       <Icon name="add" size={18} color={theme.textPrimary} />
-                      <Text style={styles.addAttributeText}>Add attribute</Text>
+                      <Text style={styles.addAttributeText}>{t('plans.addAttribute')}</Text>
                     </Pressable>
                   </>
                 )}
                 </ForgeControlSurface.Provider>
               </View>
               {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-              <Text style={styles.sectionTitle}>Exercises</Text>
+              <Text style={styles.sectionTitle}>{t('common.exercises')}</Text>
             </View>
           }
           ListFooterComponent={addExercisesButton}
@@ -712,16 +716,16 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
             visible={optionsOpen}
             onClose={() => setOptionsOpen(false)}
             onClosed={onOptionsClosed}
-            accessibilityLabel="Close routine options"
-            title="Routine options"
+            accessibilityLabel={t('plans.closeRoutineOptions')}
+            title={t('plans.routineOptions')}
             testID="routine-options-sheet"
             actions={[
               ...(viewing ? [{
-                label: 'Edit routine', icon: 'note' as const,
+                label: t('plans.editRoutine'), icon: 'note' as const,
                 onPress: () => runAfterClose(() => navigation.replace('RoutineEditor', { mode: 'edit', routineId: draft.id })),
               }] : []),
               ...(!viewing ? [{
-                label: draft.planId ? 'Move to standalone routines' : 'Move to a plan',
+                label: draft.planId ? t('plans.moveToStandalone') : t('plans.moveToPlan'),
                 icon: 'layers' as const,
                 disabled: !draft.planId && !plans[0],
                 onPress: () => {
@@ -732,10 +736,10 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                   }
                 },
               }] : []),
-              { label: 'Share routine', icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: draft.id })) },
+              { label: t('plans.shareRoutine'), icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: draft.id })) },
               // Confirm only after the options sheet has dismissed; iOS drops a
               // Modal presented while another is still closing.
-              { label: 'Delete routine', icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(confirmDelete) },
+              { label: t('plans.deleteRoutine'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(confirmDelete) },
             ]}
           />
         )}
@@ -743,8 +747,8 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           <ForgeActionSheet
             visible={choosingPlan}
             onClose={() => setChoosingPlan(false)}
-            accessibilityLabel="Close plan choice"
-            title="Move to a plan"
+            accessibilityLabel={t('plans.closePlanChoice')}
+            title={t('plans.moveToPlan')}
             testID="routine-plan-choice-sheet"
             actions={plans.map((plan) => ({
               label: plan.name,
@@ -757,13 +761,13 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           <ForgeActionSheet
             visible={saveChoice !== null}
             onClose={() => setSaveChoice(null)}
-            accessibilityLabel="Close save options"
-            title="Save changes?"
+            accessibilityLabel={t('plans.closeSaveOptions')}
+            title={t('plans.saveChangesTitle')}
             testID="routine-save-choice-sheet"
             actions={[
-              { label: 'Update routine', icon: 'check', onPress: () => { if (saveChoice) doUpdate(saveChoice.onAfter); } },
-              { label: 'Save as new routine', icon: 'copy', onPress: () => { if (saveChoice) doSaveAsNew(saveChoice.onAfter); } },
-              { label: "Don't save changes", icon: 'trash', tone: 'destructive', onPress: () => { if (saveChoice) leave(saveChoice.onAfter); } },
+              { label: t('plans.updateRoutine'), icon: 'check', onPress: () => { if (saveChoice) doUpdate(saveChoice.onAfter); } },
+              { label: t('plans.saveAsNewRoutine'), icon: 'copy', onPress: () => { if (saveChoice) doSaveAsNew(saveChoice.onAfter); } },
+              { label: t('plans.dontSaveChanges'), icon: 'trash', tone: 'destructive', onPress: () => { if (saveChoice) leave(saveChoice.onAfter); } },
             ]}
           />
         )}
@@ -782,7 +786,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           testID="routine-type-sheet"
         />
         {attributeSheet ? (
-          <ForgeBottomSheet visible onClose={() => setAttributeSheet(null)} accessibilityLabel="Close attribute editor" surfaceTestID="routine-attribute-sheet" style={styles.attributeSheet} animateContentLayout={false}>
+          <ForgeBottomSheet visible onClose={() => setAttributeSheet(null)} accessibilityLabel={t('plans.closeAttributeEditor')} surfaceTestID="routine-attribute-sheet" style={styles.attributeSheet} animateContentLayout={false}>
             {() => <ForgeAttributeEditorSheet value={attributeSheet} onClose={() => setAttributeSheet(null)} onSave={saveAttribute} onDelete={attributeSheet.original ? removeAttribute : undefined} />}
           </ForgeBottomSheet>
         ) : null}
@@ -790,7 +794,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           visible={confirmation !== null}
           title={confirmation?.title ?? ''}
           message={confirmation?.message ?? ''}
-          cancelLabel="Keep editing"
+          cancelLabel={t('plans.keepEditing')}
           confirmLabel={confirmation?.confirmLabel ?? ''}
           testID="routine-confirmation-sheet"
           onCancel={() => setConfirmation(null)}
@@ -819,12 +823,13 @@ function RoutineExerciseDragHandle({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Drag to reorder ${name}`}
+      accessibilityLabel={t('plans.dragToReorder', { name })}
       pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14), scaleUI(40))}
-      accessibilityHint="Hold to drag, or use the Move up and Move down actions"
+      accessibilityHint={t('plans.dragHint')}
       {...reorderActions}
       disabled={disabled}
       delayLongPress={180}

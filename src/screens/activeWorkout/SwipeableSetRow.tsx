@@ -24,6 +24,7 @@ import { mediumHaptic } from './activeWorkoutFeedback';
 import { SetDetailsCard } from './SetDetailsCard';
 import { SetRow } from './SetRow';
 import type { SwipeableSetRowProps } from './activeWorkoutTypes';
+import { useT } from '../../state/LanguageContext';
 
 const DELETE_ACTION_WIDTH = 76;
 
@@ -47,6 +48,7 @@ function SwipeableSetRowComponent({
   setTargetMode = 'next-session',
 }: SwipeableSetRowProps) {
   const theme = useForgeTheme();
+  const t = useT();
   const styles = useThemedStyles(createStyles);
   const deleteTranslateX = useSharedValue(deleteRevealed ? -DELETE_ACTION_WIDTH : 0);
   const deleteOpen = useSharedValue(deleteRevealed);
@@ -178,7 +180,7 @@ function SwipeableSetRowComponent({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Delete set ${index + 1}`}
+          accessibilityLabel={t('live.deleteSetNumber', { set: index + 1 })}
           onPress={handleDelete}
           style={({ pressed }) => [styles.deleteAction, pressed && styles.deleteActionPressed]}
         >
@@ -186,8 +188,8 @@ function SwipeableSetRowComponent({
         </Pressable>
       </Animated.View>
       <Animated.View
-        accessibilityLabel={`Set ${index + 1}`}
-        accessibilityActions={[{ name: 'delete', label: 'Delete set' }]}
+        accessibilityLabel={t('live.setNumber', { set: index + 1 })}
+        accessibilityActions={[{ name: 'delete', label: t('live.deleteSetAction') }]}
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === 'delete') handleDelete();
         }}

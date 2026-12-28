@@ -22,6 +22,7 @@ import {
 } from '../../domain/exercises/trackingChanges';
 import { spacing, typeScale } from '../../theme/tokens';
 import { useForgeTheme } from '../../theme/ThemeProvider';
+import { useT } from '../../state/LanguageContext';
 
 export interface TrackingConfirmation {
   mode: TrackingType;
@@ -46,6 +47,7 @@ export function TrackingChoices({
   resolveSelection?: boolean;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const [pending, setPending] = useState<TrackingType | null>(null);
   const [pendingExercise, setPendingExercise] = useState(exercise);
   const [busy, setBusy] = useState(false);
@@ -72,7 +74,7 @@ export function TrackingChoices({
           ((result.status === 'applied' || result.status === 'unchanged') &&
             (result.mode !== mode || result.blockId !== exercise.id)))
       ) {
-        setError('Tracking could not be changed. Try again.');
+        setError(t('live.trackingFailed'));
         return;
       }
       if (result?.status === 'confirmation') {
@@ -84,18 +86,18 @@ export function TrackingChoices({
         result?.status === 'failed'
       ) {
         setError(
-          result.status === 'missing'
-            ? 'This exercise is no longer in the workout.'
+          t(result.status === 'missing'
+            ? 'live.trackingMissing'
             : result.status === 'incompatible'
-              ? 'This tracking mode is no longer available.'
-              : 'Tracking could not be changed. Try again.',
+              ? 'live.trackingIncompatible'
+              : 'live.trackingFailed'),
         );
       } else if (result?.status !== 'unchanged') {
         setPending(null);
         onApplied();
       }
     } catch {
-      if (mounted.current) setError('Tracking could not be changed. Try again.');
+      if (mounted.current) setError(t('live.trackingFailed'));
     } finally {
       applying.current = false;
       if (mounted.current) setBusy(false);
@@ -125,24 +127,24 @@ export function TrackingChoices({
   const recorded = hasRecordedSets(exercise);
   const current = effectiveTracking(exercise);
   const fields = {
-    weight: 'weight',
-    addedWeight: 'load',
-    reps: 'reps',
-    duration: 'time',
-    distance: 'distance',
-    rpe: 'effort',
+    weight: t('live.fieldWeight'),
+    addedWeight: t('live.fieldLoad'),
+    reps: t('live.fieldReps'),
+    duration: t('live.fieldTime'),
+    distance: t('live.fieldDistance'),
+    rpe: t('live.fieldEffort'),
   };
+  const listed = (items: string[]) =>
+    items.length ? items.reduce((first, second) => t('live.and', { first, second })) : '';
   const cleared = pending
-    ? trackingFields[effectiveTracking(pendingExercise)]
+    ? listed(trackingFields[effectiveTracking(pendingExercise)]
         .filter((kind) => !trackingFields[pending].includes(kind))
-        .map((kind) => fields[kind])
-        .join(' and ')
+        .map((kind) => fields[kind]))
     : '';
   const next = pending
-    ? trackingFields[pending]
+    ? listed(trackingFields[pending]
         .filter((kind) => kind !== 'weight' && kind !== 'addedWeight')
-        .map((kind) => fields[kind])
-        .join(' and ')
+        .map((kind) => fields[kind]))
     : '';
   return (
     <ForgeSheetScrollView
@@ -184,20 +186,20 @@ export function TrackingChoices({
           accessibilityRole="alert"
           accessibilityLabel={
             resolveSelection
-              ? `Discard all current sets and change to ${trackingModeLabel(pending)}? Completed sets and sides will also be discarded.`
-              : `Change to ${trackingModeLabel(pending)}? ${cleared} values and targets will be cleared.`
+              ? t('live.discardAndChange', { mode: trackingModeLabel(pending) })
+              : t('live.clearAndChange', { mode: trackingModeLabel(pending), cleared })
           }
           style={{ gap: scaleUI(12) }}
         >
           <Button
             label={
-              resolveSelection ? `Discard sets and use ${next}` : `Clear ${cleared} and use ${next}`
+              resolveSelection ? t('live.discardSetsAndUse', { next }) : t('live.clearAndUse', { cleared, next })
             }
-            accessibilityLabel="Change tracking"
+            accessibilityLabel={t('live.changeTracking')}
             accessibilityHint={
               resolveSelection
-                ? `Discard all current sets, values, targets and completion. Switch to ${trackingModeLabel(pending)} with three empty sets.`
-                : `Switch to ${trackingModeLabel(pending)}. Clears ${cleared} values and targets.`
+                ? t('live.discardChangeHint', { mode: trackingModeLabel(pending) })
+                : t('live.clearChangeHint', { mode: trackingModeLabel(pending), cleared })
             }
             variant="outline"
             tone="destructive"
@@ -205,7 +207,7 @@ export function TrackingChoices({
             onPress={() => void apply(pending, true)}
           />
           <Button
-            label="Keep current tracking"
+            label={t('live.keepTracking')}
             variant="secondary"
             disabled={busy}
             onPress={() => {

@@ -36,6 +36,7 @@ import {
   type ShareDescriptor,
   type ShareKind,
 } from './transferFormat';
+import { currentTranslate } from '../i18n/translate';
 
 export {
   FORGE_TRANSFER_VERSION,
@@ -119,8 +120,8 @@ function shareFilename(transfer: ForgeDataTransfer): string {
 
 export async function shareFile(file: File, mimeType: string, UTI?: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync()))
-    throw new Error('File sharing is not available on this device.');
-  await Sharing.shareAsync(file.uri, { mimeType, ...(UTI ? { UTI } : {}), dialogTitle: 'Forge data' });
+    throw new Error(currentTranslate()('dataTransfer.sharingUnavailable'));
+  await Sharing.shareAsync(file.uri, { mimeType, ...(UTI ? { UTI } : {}), dialogTitle: currentTranslate()('dataTransfer.shareDialogTitle') });
 }
 
 export function cacheFile(name: string, contents: Uint8Array | string): File {
@@ -179,12 +180,13 @@ export async function shareTransfer(transfer: ForgeDataTransfer): Promise<void> 
 
 export async function exportText(selection = allDataTransferSelection()): Promise<void> {
   const transfer = await createDataTransfer(selection);
+  const t = currentTranslate();
   const lines = [
-    'Forge training data',
-    `Exported: ${transfer.exportedAt}`,
-    `Completed workouts: ${transfer.workouts.completedWorkouts.length}`,
-    `Plans: ${transfer.plans.plans.length}`,
-    `Custom exercises: ${transfer.customExercises.length}`,
+    t('dataTransfer.textHeading'),
+    t('dataTransfer.textExported', { date: transfer.exportedAt }),
+    t('dataTransfer.textWorkouts', { count: transfer.workouts.completedWorkouts.length }),
+    t('dataTransfer.textPlans', { count: transfer.plans.plans.length }),
+    t('dataTransfer.textExercises', { count: transfer.customExercises.length }),
   ];
   await shareFile(cacheFile(`Forge_summary_${dateStamp()}.txt`, lines.join('\n')), 'text/plain');
 }
@@ -250,7 +252,7 @@ async function pickTextFile(): Promise<string | null> {
   if (result.canceled) return null;
   const asset = result.assets[0];
   if (!/\.forge$/i.test(asset.name ?? '')) {
-    throw new Error('Choose a Forge (.forge) file. Other files are not accepted.');
+    throw new Error(currentTranslate()('dataTransfer.errorNotForgeFile'));
   }
   return new File(asset.uri).text();
 }

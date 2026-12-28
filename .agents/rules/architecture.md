@@ -39,6 +39,18 @@ sets, notes, completion and order and never guesses for custom or unrecognised r
 progression and "Previous" values match by exercise id. When changing the catalogue, verify no
 seeded id is missing, every logged `exerciseId` resolves, and the counts agree.
 
+## Languages
+
+English is canonical. Exercise names, groups, variations, equipment, muscles, categories and workout
+types are stored, snapshotted, exported, compared and matched in English, and translated only where
+they are displayed (`useExerciseText()`, `taxonomyText()`), by exercise id where there is one.
+Translated text never reaches storage, identity keys or import matching; text the user can edit, such
+as a new routine's default name, is written in the interface language. Every interface string goes
+through `useT()`, or `currentTranslate()` outside React. English and every other language share one
+type, so a missing key fails the typecheck; tests require complete, unique exercise names. A language
+enters `INTERFACE_LANGUAGES` or `EXERCISE_LANGUAGES` only once complete, so no screen is half
+translated. A new catalogue exercise needs its name in every `src/i18n/exercises/` table.
+
 ## Navigation
 
 Navigation-focused modules own the navigation structure. Screens request navigation but do not

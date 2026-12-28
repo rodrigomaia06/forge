@@ -1,3 +1,5 @@
+import { taxonomyText } from '../../i18n/taxonomy';
+import type { Translate } from '../../i18n/translate';
 import { dateFormatter } from '../../utils/dateFormatters';
 import type { Workout, WorkoutExercise } from '../../types';
 import type { WeekStartsOn } from '../../types';
@@ -60,6 +62,26 @@ export const MUSCLES_BY_GROUP: { group: MuscleGroup; slugs: string[] }[] = [
   { group: 'Arms', slugs: ['biceps', 'triceps', 'forearms'] },
   { group: 'Core', slugs: ['abs', 'obliques'] },
 ];
+
+/** Display name of a muscle group. The group itself stays the English key. */
+export function muscleGroupText(t: Translate, group: MuscleGroup): string {
+  return t(`dashboard.group${group}`);
+}
+
+/** Display name of an individual muscle by slug. English keeps the sentence case of MUSCLE_LABELS. */
+export function muscleText(t: Translate, slug: string): string {
+  const label = MUSCLE_LABELS[slug] ?? slug;
+  const translated = taxonomyText(t, 'muscles', label);
+  return translated.toLowerCase() === label.toLowerCase() ? label : translated;
+}
+
+/** Display name of a balance row, whose label is a group or an individual muscle. */
+export function muscleBalanceText(t: Translate, label: string): string {
+  const slug = Object.keys(MUSCLE_LABELS).find((key) => MUSCLE_LABELS[key] === label);
+  return MUSCLE_GROUPS.includes(label as MuscleGroup)
+    ? muscleGroupText(t, label as MuscleGroup)
+    : slug ? muscleText(t, slug) : label;
+}
 
 export interface MuscleBalanceEntry {
   label: string;

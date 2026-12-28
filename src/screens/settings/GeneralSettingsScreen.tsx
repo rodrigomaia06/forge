@@ -1,3 +1,4 @@
+import { searchable } from '../../utils/searchable';
 import { canonicalMeasurementText, displayMeasurementText, parseDecimalEntry } from '../../domain/exercises/tracking';
 import { ForgeTextInput as TextInput } from '../../components/ui/ForgeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +24,15 @@ import {
   formatDurationValue,
 } from '../../components/ui';
 import type { ForgeSegmentedOption, ForgeSingleSelectOption } from '../../components/ui';
+import {
+  EXERCISE_LANGUAGES,
+  INTERFACE_LANGUAGES,
+  LANGUAGE_NAMES,
+  type ExerciseLanguagePreference,
+  type InterfaceLanguagePreference,
+} from '../../i18n/languages';
+import { translator, type Translate } from '../../i18n/translate';
+import { useT } from '../../state/LanguageContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useRestTimer } from '../../state/RestTimerContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
@@ -39,40 +49,63 @@ import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GeneralSettings'>;
 
-const appearanceSegments: readonly ForgeSegmentedOption<AppearancePreference>[] = [
-  { value: 'system', label: 'System', icon: 'theme-system' },
-  { value: 'light', label: 'Light', icon: 'theme-light' },
-  { value: 'dark', label: 'Dark', icon: 'theme-dark' },
+const appearanceSegments = (t: Translate): readonly ForgeSegmentedOption<AppearancePreference>[] => [
+  { value: 'system', label: t('settings.appearanceSystem'), icon: 'theme-system' },
+  { value: 'light', label: t('settings.appearanceLight'), icon: 'theme-light' },
+  { value: 'dark', label: t('settings.appearanceDark'), icon: 'theme-dark' },
 ];
-const reminderOptions: readonly ForgeSingleSelectOption<number>[] = [
-  { value: 900, label: '15 minutes' },
-  { value: 1800, label: '30 minutes' },
-  { value: 3600, label: '1 hour' },
-  { value: 7200, label: '2 hours' },
+const reminderOptions = (t: Translate): readonly ForgeSingleSelectOption<number>[] => [
+  { value: 900, label: t('common.minuteCount', { count: 15 }) },
+  { value: 1800, label: t('common.minuteCount', { count: 30 }) },
+  { value: 3600, label: t('common.hourCount', { count: 1 }) },
+  { value: 7200, label: t('common.hourCount', { count: 2 }) },
 ];
+type SearchKey =
+  | 'settings.languageSearchTerms'
+  | 'settings.searchAppearance'
+  | 'settings.searchUnits'
+  | 'settings.searchBodyweight'
+  | 'settings.searchCalendar'
+  | 'settings.searchRestTimer'
+  | 'settings.searchRestAlert'
+  | 'settings.searchReminders';
 export function GeneralSettingsScreen({ navigation }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const { preferences, updatePreferences } = useSettings();
   const { alertStatus, alertSchedulingFailed, enableAlerts } = useRestTimer();
   const theme = useForgeTheme();
+  const t = useT();
+  const interfaceOptions: ForgeSingleSelectOption<InterfaceLanguagePreference>[] = [
+    { value: 'system', label: t('settings.languageSystem') },
+    ...INTERFACE_LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] })),
+  ];
+  const exerciseOptions: ForgeSingleSelectOption<ExerciseLanguagePreference>[] = [
+    { value: 'interface', label: t('settings.languageSameAsInterface') },
+    ...EXERCISE_LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] })),
+  ];
+  const [languageSheet, setLanguageSheet] = React.useState<'interface' | 'exercises' | null>(null);
   const [restSheetOpen, setRestSheetOpen] = React.useState(false);
   const [unilateralRestSheetOpen, setUnilateralRestSheetOpen] = React.useState(false);
   const [reminderSheetOpen, setReminderSheetOpen] = React.useState(false);
   const [headerElevated, setHeaderElevated] = React.useState(false);
   const [query, setQuery] = React.useState('');
-  // Lightweight in-screen filter: a section shows when its title or any of its
-  // keywords contains the query, so the whole (self-consistent) section stays
-  // intact rather than hiding dependent sub-rows.
-  const q = query.trim().toLowerCase();
-  const matches = (...terms: string[]): boolean => !q || terms.some((term) => term.includes(q));
-  const anyMatch =
-    matches('appearance', 'theme', 'display', 'dark', 'light', 'system') ||
-    matches('units', 'metric', 'imperial', 'kg', 'lb', 'kilograms', 'pounds') ||
-    matches('bodyweight', 'body weight') ||
-    matches('calendar', 'week', 'starts', 'monday', 'sunday') ||
-    matches('rest timer', 'rest', 'duration', 'between sides', 'unilateral', 'keep running') ||
-    matches('rest timer alert', 'sound', 'haptic', 'vibration', 'alert') ||
-    matches('reminders', 'unfinished', 'workout', 'reminder', 'notification');
+  // Lightweight in-screen filter: a section shows when one of its keywords, in the
+  // interface language or in English, contains the query, so the whole (self-consistent)
+  // section stays intact rather than hiding dependent sub-rows.
+  const q = searchable(query.trim());
+  const matches = (key: SearchKey): boolean =>
+    !q || [translator('en')(key), t(key)].some((terms) => searchable(terms).split(', ').some((term) => term.includes(q)));
+  const shown = {
+    appearance: matches('settings.searchAppearance'),
+    language: matches('settings.languageSearchTerms'),
+    units: matches('settings.searchUnits'),
+    bodyweight: matches('settings.searchBodyweight'),
+    calendar: matches('settings.searchCalendar'),
+    restTimer: matches('settings.searchRestTimer'),
+    restAlert: matches('settings.searchRestAlert'),
+    reminders: matches('settings.searchReminders'),
+  };
+  const anyMatch = Object.values(shown).some(Boolean);
   const displayedWeight = Number(displayMeasurementText(String(preferences.bodyweightKg), 'weight', preferences.units));
   const roundedWeight = preferences.units === 'imperial' ? Math.round(displayedWeight * 10) / 10 : displayedWeight;
   const [saveFailed, setSaveFailed] = React.useState(false);
@@ -104,7 +137,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
-        <SettingsDetailHeader title="General" navigation={navigation} elevated={headerElevated} />
+        <SettingsDetailHeader title={t('settings.general')} navigation={navigation} elevated={headerElevated} />
         <ScrollView
           testID="general-settings-scroll"
           style={styles.scroll}
@@ -120,59 +153,86 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           <ForgeSearchField
             value={query}
             onChangeText={setQuery}
-            accessibilityLabel="Search settings"
-            placeholder="Search settings"
+            accessibilityLabel={t('settings.searchSettings')}
+            placeholder={t('settings.searchSettings')}
           />
-          {matches('appearance', 'theme', 'display', 'dark', 'light', 'system') && (
+          {shown.appearance && (
           <SettingsSection
-            title="Appearance"
+            title={t('settings.appearance')}
             icon="contrast"
           >
             <SettingsRow
-              title="Appearance"
+              title={t('settings.appearance')}
               trailing={
                 <ForgeSegmentedSwitch
-                  options={appearanceSegments}
+                  options={appearanceSegments(t)}
                   value={preferences.appearance}
                   onChange={(value) => choose({ appearance: value })}
-                  accessibilityLabel="Appearance"
+                  accessibilityLabel={t('settings.appearance')}
                   size="compact"
                 />
               }
             />
           </SettingsSection>
           )}
-          {matches('units', 'metric', 'imperial', 'kg', 'lb', 'kilograms', 'pounds') && (
+          {shown.language && (
+          <SettingsSection title={t('settings.language')} icon="language" info={t('settings.languageInfo')}>
+            <SettingsRow
+              title={t('settings.interfaceLanguage')}
+              trailing={
+                <Text style={[styles.value, { color: theme.textSecondary }]}>
+                  {interfaceOptions.find(({ value }) => value === preferences.interfaceLanguage)?.label}
+                </Text>
+              }
+              disclosure
+              onPress={() => setLanguageSheet('interface')}
+              testID="interface-language-row"
+              showDivider
+            />
+            <SettingsRow
+              title={t('settings.exerciseLanguage')}
+              trailing={
+                <Text style={[styles.value, { color: theme.textSecondary }]}>
+                  {exerciseOptions.find(({ value }) => value === preferences.exerciseLanguage)?.label}
+                </Text>
+              }
+              disclosure
+              onPress={() => setLanguageSheet('exercises')}
+              testID="exercise-language-row"
+            />
+          </SettingsSection>
+          )}
+          {shown.units && (
           <SettingsSection
-            title="Units"
+            title={t('settings.units')}
             icon="measure"
-            info="Applies to every weight shown across Forge."
+            info={t('settings.unitsInfo')}
           >
             <Choice
-              title="Metric (kg)"
+              title={t('settings.unitsMetric')}
               selected={preferences.units === 'metric'}
               onPress={() => choose({ units: 'metric' as UnitsPreference })}
               divider
             />
             <Choice
-              title="Imperial (lb)"
+              title={t('settings.unitsImperial')}
               selected={preferences.units === 'imperial'}
               onPress={() => choose({ units: 'imperial' as UnitsPreference })}
             />
           </SettingsSection>
           )}
-          {matches('bodyweight', 'body weight') && (
+          {shown.bodyweight && (
           <SettingsSection
-            title="Bodyweight"
+            title={t('settings.bodyweight')}
             icon="weight"
-            info="Stored locally as your bodyweight reference. Leave empty to keep it unset."
+            info={t('settings.bodyweightInfo')}
           >
             <SettingsRow
-              title="Bodyweight"
+              title={t('settings.bodyweight')}
               trailing={
                 <View style={styles.inputAction}>
                   <TextInput
-                    accessibilityLabel="Bodyweight"
+                    accessibilityLabel={t('settings.bodyweight')}
                     value={weightDraft ?? (displayedWeight ? String(roundedWeight) : '')}
                     onChangeText={onChangeWeight}
                     onBlur={() => setWeightDraft(null)}
@@ -189,25 +249,26 @@ export function GeneralSettingsScreen({ navigation }: Props) {
             />
           </SettingsSection>
           )}
-          {matches('calendar', 'week', 'starts', 'monday', 'sunday') && (
-          <SettingsSection title="Calendar" icon="calendar">
+          {shown.calendar && (
+          <SettingsSection title={t('settings.calendar')} icon="calendar">
             <Choice
-              title="Monday"
+              title={t('settings.monday')}
               selected={preferences.weekStartsOn === 1}
               onPress={() => choose({ weekStartsOn: 1 as WeekStartsOn })}
               divider
             />
             <Choice
-              title="Sunday"
+              title={t('settings.sunday')}
               selected={preferences.weekStartsOn === 0}
               onPress={() => choose({ weekStartsOn: 0 as WeekStartsOn })}
             />
           </SettingsSection>
           )}
-          {matches('rest timer', 'rest', 'duration', 'between sides', 'unilateral', 'keep running') && (
-          <SettingsSection title="Rest timer" icon="stopwatch">
+          {shown.restTimer && (
+          <SettingsSection title={t('settings.restTimer')} icon="stopwatch">
             <Toggle
-              title="Rest timer"
+              id="rest-timer"
+              title={t('settings.restTimer')}
               value={preferences.showRestTimer}
               onPress={() => choose({ showRestTimer: !preferences.showRestTimer })}
               divider={preferences.showRestTimer}
@@ -215,8 +276,8 @@ export function GeneralSettingsScreen({ navigation }: Props) {
             {preferences.showRestTimer && (
               <>
                 <SettingsRow
-                  title="Default rest time"
-                  subtitle="Timer length after each completed set"
+                  title={t('settings.defaultRestTime')}
+                  subtitle={t('settings.defaultRestTimeHint')}
                   trailing={
                     <Text style={[styles.value, { color: theme.textSecondary }]}>
                       {formatDurationValue(preferences.defaultRestSeconds)}
@@ -228,8 +289,8 @@ export function GeneralSettingsScreen({ navigation }: Props) {
                 />
                 {!preferences.disableUnilateralBetweenSidesRest && (
                   <SettingsRow
-                    title="Rest between sides"
-                    subtitle="Unilateral exercises, after the first side"
+                    title={t('settings.restBetweenSides')}
+                    subtitle={t('settings.restBetweenSidesHint')}
                     trailing={
                       <Text style={[styles.value, { color: theme.textSecondary }]}>
                         {formatDurationValue(preferences.defaultUnilateralRestSeconds)}
@@ -241,8 +302,9 @@ export function GeneralSettingsScreen({ navigation }: Props) {
                   />
                 )}
                 <Toggle
-                  title="Skip rest between sides"
-                  subtitle="No rest timer between the two sides of a unilateral exercise"
+                  id="skip-rest-between-sides"
+                  title={t('settings.skipSideRest')}
+                  subtitle={t('settings.skipSideRestHint')}
                   value={preferences.disableUnilateralBetweenSidesRest}
                   onPress={() =>
                     choose({ disableUnilateralBetweenSidesRest: !preferences.disableUnilateralBetweenSidesRest })
@@ -250,8 +312,9 @@ export function GeneralSettingsScreen({ navigation }: Props) {
                   divider
                 />
                 <Toggle
-                  title="Keep rest timer running"
-                  subtitle="Keep counting after you leave the workout screen"
+                  id="keep-rest-timer-running"
+                  title={t('settings.keepRestTimer')}
+                  subtitle={t('settings.keepRestTimerHint')}
                   value={preferences.keepRestTimerRunning}
                   onPress={() =>
                     choose({ keepRestTimerRunning: !preferences.keepRestTimerRunning })
@@ -261,46 +324,49 @@ export function GeneralSettingsScreen({ navigation }: Props) {
             )}
           </SettingsSection>
           )}
-          {matches('rest timer alert', 'sound', 'haptic', 'vibration', 'alert') && (
-          <SettingsSection title="Rest timer alert" icon="bell" info="At the end of a rest, Forge can alert you in-app and on your locked device.">
+          {shown.restAlert && (
+          <SettingsSection title={t('settings.restAlert')} icon="bell" info={t('settings.restAlertInfo')}>
             {alertStatus === 'needs-permission' ? (
               <SettingsRow
-                title="Allow device alerts"
-                subtitle="Get a notification when rest ends with Forge in the background."
+                title={t('settings.allowAlerts')}
+                subtitle={t('settings.allowAlertsHint')}
                 onPress={enableAlerts}
                 disclosure
                 showDivider
               />
             ) : alertStatus === 'denied' || alertSchedulingFailed ? (
               <SettingsRow
-                title={alertStatus === 'denied' ? 'Device alerts are off' : 'Could not update a device alert'}
-                subtitle="Check notification access in system settings."
+                title={alertStatus === 'denied' ? t('settings.alertsOff') : t('settings.alertFailed')}
+                subtitle={t('settings.alertsCheck')}
                 onPress={() => { void Linking.openSettings().catch(() => undefined); }}
                 disclosure
                 showDivider
               />
             ) : null}
             <Toggle
-              title="Sound"
+              id="sound"
+              title={t('settings.sound')}
               value={preferences.restTimerSound}
               onPress={() => choose({ restTimerSound: !preferences.restTimerSound })}
               divider
             />
             <Toggle
-              title="Haptic"
+              id="haptic"
+              title={t('settings.haptic')}
               value={preferences.restTimerHaptic}
               onPress={() => choose({ restTimerHaptic: !preferences.restTimerHaptic })}
             />
           </SettingsSection>
           )}
-          {matches('reminders', 'unfinished', 'workout', 'reminder', 'notification') && (
+          {shown.reminders && (
           <SettingsSection
-            title="Reminders"
+            title={t('settings.reminders')}
             icon="bell-ringing"
-            info="Forge sends one local reminder while an unfinished workout remains open."
+            info={t('settings.remindersInfo')}
           >
             <Toggle
-              title="Unfinished workout reminder"
+              id="unfinished-workout-reminder"
+              title={t('settings.unfinishedReminder')}
               value={preferences.unfinishedWorkoutReminderEnabled}
               onPress={() =>
                 choose({
@@ -311,11 +377,11 @@ export function GeneralSettingsScreen({ navigation }: Props) {
             />
             {preferences.unfinishedWorkoutReminderEnabled && (
               <SettingsRow
-                title="Remind after"
-                subtitle="How long an open workout waits before the reminder"
+                title={t('settings.remindAfter')}
+                subtitle={t('settings.remindAfterHint')}
                 trailing={
                   <Text style={[styles.value, { color: theme.textSecondary }]}>
-                    {formatSeconds(preferences.unfinishedWorkoutReminderDelay)}
+                    {formatSeconds(t, preferences.unfinishedWorkoutReminderDelay)}
                   </Text>
                 }
                 disclosure
@@ -327,16 +393,36 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           {!anyMatch ? (
             <>
               <Text style={[styles.noResults, { color: theme.textSecondary }]}>
-                No settings match “{query.trim()}”.
+                {t('settings.noResults', { query: query.trim() })}
               </Text>
-              <Button label="Clear search" variant="ghost" onPress={() => setQuery('')} />
+              <Button label={t('common.clearSearch')} variant="ghost" onPress={() => setQuery('')} />
             </>
           ) : null}
         </ScrollView>
+        <ForgeSelectionSheet
+          visible={languageSheet === 'interface'}
+          onClose={() => setLanguageSheet(null)}
+          accessibilityLabel={t('settings.closeInterfaceLanguage')}
+          title={t('settings.interfaceLanguage')}
+          options={interfaceOptions}
+          selectedValue={preferences.interfaceLanguage}
+          onSelect={(value) => startTransition(() => { void write({ interfaceLanguage: value }); })}
+          testID="interface-language-sheet"
+        />
+        <ForgeSelectionSheet
+          visible={languageSheet === 'exercises'}
+          onClose={() => setLanguageSheet(null)}
+          accessibilityLabel={t('settings.closeExerciseLanguage')}
+          title={t('settings.exerciseLanguage')}
+          options={exerciseOptions}
+          selectedValue={preferences.exerciseLanguage}
+          onSelect={(value) => startTransition(() => { void write({ exerciseLanguage: value }); })}
+          testID="exercise-language-sheet"
+        />
         <ForgeRestDurationSheet
           visible={restSheetOpen}
           onClose={() => setRestSheetOpen(false)}
-          title="Default rest time"
+          title={t('settings.defaultRestTime')}
           selectedDuration={preferences.defaultRestSeconds}
           onSelect={(value) => void write({ defaultRestSeconds: value })}
           testID="default-rest-sheet"
@@ -344,7 +430,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
         <ForgeRestDurationSheet
           visible={unilateralRestSheetOpen}
           onClose={() => setUnilateralRestSheetOpen(false)}
-          title="Side rest"
+          title={t('settings.sideRest')}
           selectedDuration={preferences.defaultUnilateralRestSeconds}
           onSelect={(value) => void write({ defaultUnilateralRestSeconds: value })}
           testID="unilateral-rest-sheet"
@@ -352,9 +438,9 @@ export function GeneralSettingsScreen({ navigation }: Props) {
         <ForgeSelectionSheet
           visible={reminderSheetOpen}
           onClose={() => setReminderSheetOpen(false)}
-          accessibilityLabel="Close remind after picker"
-          title="Remind after"
-          options={reminderOptions}
+          accessibilityLabel={t('settings.closeRemindAfter')}
+          title={t('settings.remindAfter')}
+          options={reminderOptions(t)}
           selectedValue={preferences.unfinishedWorkoutReminderDelay}
           onSelect={(value) => void write({ unfinishedWorkoutReminderDelay: value })}
           testID="reminder-sheet"
@@ -393,12 +479,15 @@ function ChoiceCheck() {
   return <Icon name="check" size={20} color={theme.selectionIndicator} weight="bold" />;
 }
 function Toggle({
+  id,
   title,
   subtitle,
   value,
   onPress,
   divider = false,
 }: {
+  /** Language-independent testID suffix. */
+  id: string;
   title: string;
   subtitle?: string;
   value: boolean;
@@ -417,19 +506,17 @@ function Toggle({
       trailing={
         <ForgeSwitch
           value={value}
-          testID={`general-switch-${title.replace(/\s+/g, '-').toLowerCase()}`}
+          testID={`general-switch-${id}`}
         />
       }
       showDivider={divider}
     />
   );
 }
-function formatSeconds(seconds: number) {
-  if (seconds >= 3600) {
-    const hours = seconds / 3600;
-    return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-  }
-  return `${Math.round(seconds / 60)} min`;
+function formatSeconds(t: Translate, seconds: number) {
+  return seconds >= 3600
+    ? t('common.hourCount', { count: seconds / 3600 })
+    : t('common.minutesShort', { count: Math.round(seconds / 60) });
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 },

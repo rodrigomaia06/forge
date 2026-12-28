@@ -1,3 +1,4 @@
+import type { ExerciseLanguagePreference, InterfaceLanguagePreference } from '../i18n/languages';
 import type { IconName } from './icons';
 import type { ProgressOverrides } from '../domain/exercises/progress';
 import type { WorkoutSide } from './workout';
@@ -35,6 +36,10 @@ export interface DailyMeasurementEntry {
 
 export interface SettingsPreferences {
   appearance: AppearancePreference;
+  /** Language of Forge's own text, dates and numbers. */
+  interfaceLanguage: InterfaceLanguagePreference;
+  /** Language exercises are shown in. Stored records keep the English catalogue names. */
+  exerciseLanguage: ExerciseLanguagePreference;
   logsEnabled: boolean;
   /** Weekly snapshot backup (local, mirrored to iCloud when available). On by default. */
   autoBackupEnabled: boolean;

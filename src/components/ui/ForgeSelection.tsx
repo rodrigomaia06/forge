@@ -1,3 +1,4 @@
+import { useT } from '../../state/LanguageContext';
 import { ForgePressable as Pressable } from './ForgePressable';
 import React, { useRef, useEffect } from 'react';
 import { FlatList, StyleSheet, View, useWindowDimensions, type ListRenderItemInfo } from 'react-native';
@@ -67,6 +68,7 @@ export function ForgeSingleSelectList<T extends SelectionValue>({
   embedded = false,
   appearance = 'list',
 }: ForgeSingleSelectListProps<T>) {
+  const t = useT();
   const listRef = useRef<FlatList<ForgeSingleSelectOption<T>>>(null);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retries = useRef(0);
@@ -163,7 +165,7 @@ export function ForgeSingleSelectList<T extends SelectionValue>({
             initialNumToRender={visibleRows + 2}
             ItemSeparatorComponent={() => divider}
             showsVerticalScrollIndicator
-            accessibilityLabel="Selection options"
+            accessibilityLabel={t('common.selectionOptions')}
           />,
         )}
       </View>

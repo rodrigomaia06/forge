@@ -1,4 +1,5 @@
 import { exerciseCatalog } from '../../data/exerciseCatalog';
+import { currentTranslate } from '../../i18n/translate';
 import type { SetMeasurement, SetMeasurementKind, TrackingType, UnitsPreference, WorkoutSet } from '../../types';
 export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]> = {
   'weight-reps': ['weight', 'reps'], 'bodyweight-reps': ['reps'], 'weighted-bodyweight': ['addedWeight', 'reps'], 'assisted-bodyweight': ['addedWeight', 'reps'], 'reps-only': ['reps'],
@@ -8,8 +9,6 @@ export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]>
   'assisted-bodyweight-duration': ['addedWeight', 'duration'],
 };
 export const measurementUnit: Record<SetMeasurementKind, SetMeasurement['unit']> = { reps: 'count', weight: 'kg', addedWeight: 'kg', duration: 'sec', distance: 'km', rpe: 'rpe' };
-export const trackingLabels: Record<SetMeasurementKind, string> = { reps: 'Reps', weight: 'kg', addedWeight: 'kg', duration: 'Time', distance: 'km', rpe: 'RPE',
-};
 const KG_PER_LB = 0.45359237;
 const KM_PER_MI = 1.609344;
 const KM_PER_YD = 0.0009144;
@@ -91,10 +90,13 @@ export function displayMeasurementText(text: string, kind: SetMeasurementKind, u
 
 export function trackingFieldLabel(type: TrackingType, kind: SetMeasurementKind, units: UnitsPreference = 'metric', short = false): string {
   const unit = displayMeasurementUnit(kind, units, short);
-  if (kind === 'addedWeight') return type.startsWith('assisted-bodyweight') ? `Assisted ${unit}` : `Added ${unit}`;
+  if (kind === 'addedWeight')
+    return currentTranslate()(type.startsWith('assisted-bodyweight') ? 'exercises.fieldAssisted' : 'exercises.fieldAdded', { unit });
   if (units === 'imperial' && kind === 'weight') return 'lb';
   if (kind === 'distance' && (short || units === 'imperial')) return unit;
-  return trackingLabels[kind];
+  if (kind === 'reps') return currentTranslate()('exercises.fieldReps');
+  if (kind === 'duration') return currentTranslate()('exercises.fieldTime');
+  return measurementUnit[kind] === 'rpe' ? 'RPE' : measurementUnit[kind];
 }
 export function measurementsFor(mode: TrackingType | undefined, set: WorkoutSet): SetMeasurement[] {
   if (set.measurements?.length) return mode && !set.importMetadata
@@ -177,19 +179,20 @@ export function previousMeasurementSummary(set: Pick<WorkoutSet, 'previous' | 'p
 }
 
 export function trackingModeLabel(mode: TrackingType): string {
+  const t = currentTranslate();
   const labels: Record<TrackingType, string> = {
-    'weight-reps': 'Weight + reps',
-    'bodyweight-reps': 'Reps',
-    'reps-only': 'Reps',
-    'weighted-bodyweight': 'Added weight + reps',
-    'assisted-bodyweight': 'Assisted weight + reps',
-    duration: 'Time',
-    'duration-weight': 'Weight + time',
-    distance: 'Distance',
-    'distance-duration': 'Distance + time',
-    'weight-distance': 'Weight + distance',
-    'weighted-bodyweight-duration': 'Added weight + time',
-    'assisted-bodyweight-duration': 'Assisted weight + time',
+    'weight-reps': t('exercises.modeWeightReps'),
+    'bodyweight-reps': t('exercises.modeReps'),
+    'reps-only': t('exercises.modeReps'),
+    'weighted-bodyweight': t('exercises.modeAddedReps'),
+    'assisted-bodyweight': t('exercises.modeAssistedReps'),
+    duration: t('exercises.modeTime'),
+    'duration-weight': t('exercises.modeWeightTime'),
+    distance: t('exercises.modeDistance'),
+    'distance-duration': t('exercises.modeDistanceTime'),
+    'weight-distance': t('exercises.modeWeightDistance'),
+    'weighted-bodyweight-duration': t('exercises.modeAddedTime'),
+    'assisted-bodyweight-duration': t('exercises.modeAssistedTime'),
   };
   return labels[mode];
 }

@@ -38,6 +38,8 @@ import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import type { Workout, WorkoutExercise, WorkoutSide } from '../../types';
 import { animateLayout } from './activeWorkoutFeedback';
+import { useT } from '../../state/LanguageContext';
+import { currentTranslate } from '../../i18n/translate';
 
 export function WarmupSetsContent({
   exercise,
@@ -52,6 +54,7 @@ export function WarmupSetsContent({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useForgeReducedMotion();
+  const t = useT();
   const { preferences: { units } } = useSettings();
   const previousWorkingSet = useMemo(() =>
     findPreviousSessions(exercise, workouts)
@@ -94,21 +97,21 @@ export function WarmupSetsContent({
       entering={reducedMotion ? undefined : FadeIn.duration(forgeMotion.state)}
       exiting={reducedMotion ? undefined : FadeOut.duration(forgeMotion.feedback)}
     >
-      <Text style={styles.sectionLabel}>Working set</Text>
+      <Text style={styles.sectionLabel}>{t('live.workingSet')}</Text>
       <ForgeCard variant="nested" style={styles.workingCard}>
         <View style={styles.workingRow}>
-          <Text style={styles.workingLabel}>Weight</Text>
-          <TextInput accessibilityLabel="Working weight" value={weight} selectTextOnFocus={false} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
+          <Text style={styles.workingLabel}>{t('live.weight')}</Text>
+          <TextInput accessibilityLabel={t('live.workingWeight')} value={weight} selectTextOnFocus={false} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
           <Text style={styles.unit}>{displayMeasurementUnit('weight', units)}</Text>
         </View>
         <View style={[styles.divider, { backgroundColor: theme.divider }]} />
         <View style={styles.workingRow}>
-          <Text style={styles.workingLabel}>Reps</Text>
-          <TextInput accessibilityLabel="Working reps" value={reps} selectTextOnFocus={false} onChangeText={setReps} keyboardType="number-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
-          <Text style={styles.unit}>reps</Text>
+          <Text style={styles.workingLabel}>{t('live.reps')}</Text>
+          <TextInput accessibilityLabel={t('live.workingReps')} value={reps} selectTextOnFocus={false} onChangeText={setReps} keyboardType="number-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
+          <Text style={styles.unit}>{t('live.repsUnit')}</Text>
         </View>
       </ForgeCard>
-      <Text style={styles.sectionLabel}>Warm-up sets</Text>
+      <Text style={styles.sectionLabel}>{t('live.warmupSets')}</Text>
       <ForgeCard variant="nested" style={styles.planCard}>
         {plan.length ? plan.map((set, index) => (
           <View key={`${set.weight}-${set.reps}`} style={[styles.planRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider }]}>
@@ -118,13 +121,13 @@ export function WarmupSetsContent({
           </View>
         )) : (
           <Text style={[styles.emptyMessage, { color: theme.textSecondary }]}>
-            Enter a working weight to see a warm-up ramp.
+            {t('live.warmupEmpty')}
           </Text>
         )}
       </ForgeCard>
       <Button
-        label="Add warm-up sets"
-        accessibilityLabel="Add warm-up sets"
+        label={t('live.addWarmupSets')}
+        accessibilityLabel={t('live.addWarmupSets')}
         icon="check"
         variant="outline"
         tone={plan.length ? 'success' : 'neutral'}
@@ -147,12 +150,13 @@ export function ExerciseInfoSheet({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const detail = useMemo(() => catalogueDetail(exercise), [exercise]);
   if (!detail) return null;
   return (
-    <ForgeBottomSheet visible={visible} onClose={onClose} accessibilityLabel="Close exercise information">
+    <ForgeBottomSheet visible={visible} onClose={onClose} accessibilityLabel={t('live.closeExerciseInfo')}>
       <ForgeBottomSheetHandle />
-      <ForgeSheetHeader title="Exercise info" onClose={onClose} />
+      <ForgeSheetHeader title={t('live.exerciseInfo')} onClose={onClose} />
       <ExerciseInfoContent exercise={exercise} />
     </ForgeBottomSheet>
   );
@@ -172,10 +176,11 @@ export function PreviousSessionsSheet({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const sessions = useMemo(() => findPreviousSessions(exercise, workouts), [exercise, workouts]);
+  const t = useT();
   return (
-    <ForgeBottomSheet visible={visible} onClose={onClose} accessibilityLabel="Close previous sessions">
+    <ForgeBottomSheet visible={visible} onClose={onClose} accessibilityLabel={t('live.closePreviousSessions')}>
       <ForgeBottomSheetHandle />
-      <ForgeSheetHeader title="Previous sessions" onClose={onClose} />
+      <ForgeSheetHeader title={t('live.previousSessions')} onClose={onClose} />
       <PreviousSessionsContent exercise={exercise} workouts={workouts} />
     </ForgeBottomSheet>
   );
@@ -183,7 +188,7 @@ export function PreviousSessionsSheet({
 
 function restReadout(seconds: number | undefined): string {
   return seconds === undefined
-    ? 'Default'
+    ? currentTranslate()('live.restDefault')
     : formatDurationValue(seconds);
 }
 
@@ -223,10 +228,11 @@ export function ExerciseInfoContent({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { preferences } = useSettings();
   const { exercises: catalogExercises } = useExerciseCatalog();
   const detail = useMemo(() => catalogueDetail(exercise), [exercise]);
-  if (!detail) return <ExerciseInfoTabs exercise={exercise} workouts={workouts} excludeWorkoutId={excludeWorkoutId} onOpenWorkout={onOpenWorkout} tab={tab} onTabChange={onTabChange} review={review} onReviewChange={onReviewChange} onHeaderChange={onHeaderChange} info={<ForgeSheetScrollView contentContainerStyle={styles.infoScroll}><Text style={{ color: theme.textSecondary }}>Catalogue details are not available for this exercise.</Text></ForgeSheetScrollView>} />;
+  if (!detail) return <ExerciseInfoTabs exercise={exercise} workouts={workouts} excludeWorkoutId={excludeWorkoutId} onOpenWorkout={onOpenWorkout} tab={tab} onTabChange={onTabChange} review={review} onReviewChange={onReviewChange} onHeaderChange={onHeaderChange} info={<ForgeSheetScrollView contentContainerStyle={styles.infoScroll}><Text style={{ color: theme.textSecondary }}>{t('live.noCatalogueDetails')}</Text></ForgeSheetScrollView>} />;
   // Same resolution as the live rest timer (ActiveWorkoutScreen).
   const restLabel = restReadout(exerciseRestSeconds(exercise, preferences.exerciseRestSeconds, catalogExercises));
   const unilateralRestLabel = restReadout(unilateralRestOverride);
@@ -240,7 +246,7 @@ export function ExerciseInfoContent({
       // padding small so it doesn't stack into dead space under the last card.
       bottomPadding={2}
       secondaryRest={unilateral
-        ? { title: 'Between sides', value: unilateralRestLabel, onPress: onPressUnilateralRest }
+        ? { title: t('live.betweenSides'), value: unilateralRestLabel, onPress: onPressUnilateralRest }
         : undefined}
       footer={unilateral ? (
         <UnilateralDetailSection leadSide={leadSide} onToggleLeadSide={onToggleLeadSide} />

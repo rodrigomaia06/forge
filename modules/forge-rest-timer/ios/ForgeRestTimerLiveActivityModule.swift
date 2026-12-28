@@ -11,13 +11,16 @@ struct ForgeRestTimerAttributes: ActivityAttributes {
     var tint: ForgeRestTimerTint = .normal
     // Without keep-running the timer stops at 0:00 instead of counting overdue.
     var keepRunning: Bool = true
+    // Interface-language "Rest" from JS; the widget shows English without it.
+    var label: String? = nil
 
-    init(startDate: Date, endDate: Date, isOverrun: Bool = false, tint: ForgeRestTimerTint = .normal, keepRunning: Bool = true) {
+    init(startDate: Date, endDate: Date, isOverrun: Bool = false, tint: ForgeRestTimerTint = .normal, keepRunning: Bool = true, label: String? = nil) {
       self.startDate = startDate
       self.endDate = endDate
       self.isOverrun = isOverrun
       self.tint = tint
       self.keepRunning = keepRunning
+      self.label = label
     }
 
     // Older states lack the key; decode them as keep-running.
@@ -28,6 +31,7 @@ struct ForgeRestTimerAttributes: ActivityAttributes {
       isOverrun = try c.decodeIfPresent(Bool.self, forKey: .isOverrun) ?? false
       tint = try c.decodeIfPresent(ForgeRestTimerTint.self, forKey: .tint) ?? .normal
       keepRunning = try c.decodeIfPresent(Bool.self, forKey: .keepRunning) ?? true
+      label = try c.decodeIfPresent(String.self, forKey: .label)
     }
   }
 }
@@ -51,9 +55,9 @@ final class ForgeRestTimerLiveActivityController {
 
   private init() {}
 
-  func sync(start: Date, end: Date, keepRunning: Bool) {
+  func sync(start: Date, end: Date, keepRunning: Bool, label: String?) {
     queue.async { [self] in
-      apply(start: start, end: end, keepRunning: keepRunning)
+      apply(start: start, end: end, keepRunning: keepRunning, label: label)
     }
   }
 
@@ -63,7 +67,7 @@ final class ForgeRestTimerLiveActivityController {
     }
   }
 
-  private func apply(start: Date, end: Date, keepRunning: Bool) {
+  private func apply(start: Date, end: Date, keepRunning: Bool, label: String?) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else {
       endAll()
       return
@@ -81,7 +85,8 @@ final class ForgeRestTimerLiveActivityController {
       endDate: end,
       isOverrun: isOverrun,
       tint: timerTint(start: start, end: end, now: now),
-      keepRunning: keepRunning
+      keepRunning: keepRunning,
+      label: label
     )
     let content = ActivityContent(state: state, staleDate: end)
 
@@ -109,7 +114,7 @@ final class ForgeRestTimerLiveActivityController {
       tintTask?.cancel()
       tintTask = nil
     } else {
-      scheduleTintUpdate(start: start, end: end, now: now, keepRunning: keepRunning)
+      scheduleTintUpdate(start: start, end: end, now: now, keepRunning: keepRunning, label: label)
     }
   }
 
@@ -119,7 +124,7 @@ final class ForgeRestTimerLiveActivityController {
     return end.timeIntervalSince(now) <= totalDuration * 0.2 ? .warning : .normal
   }
 
-  private func scheduleTintUpdate(start: Date, end: Date, now: Date, keepRunning: Bool) {
+  private func scheduleTintUpdate(start: Date, end: Date, now: Date, keepRunning: Bool, label: String?) {
     tintTask?.cancel()
     let warningAt = end.addingTimeInterval(-max(1, end.timeIntervalSince(start)) * 0.2)
     let nextTransition = now < warningAt ? warningAt : end
@@ -129,7 +134,7 @@ final class ForgeRestTimerLiveActivityController {
         try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
       }
       guard !Task.isCancelled else { return }
-      self?.queue.async { self?.apply(start: start, end: end, keepRunning: keepRunning) }
+      self?.queue.async { self?.apply(start: start, end: end, keepRunning: keepRunning, label: label) }
     }
   }
 
@@ -147,11 +152,12 @@ public final class ForgeRestTimerLiveActivityModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ForgeRestTimerLiveActivity")
 
-    AsyncFunction("syncAsync") { (startAt: Double, endAt: Double, keepRunning: Bool) in
+    AsyncFunction("syncAsync") { (startAt: Double, endAt: Double, keepRunning: Bool, texts: [String: String]?) in
       ForgeRestTimerLiveActivityController.shared.sync(
         start: Date(timeIntervalSince1970: startAt / 1_000),
         end: Date(timeIntervalSince1970: endAt / 1_000),
-        keepRunning: keepRunning
+        keepRunning: keepRunning,
+        label: texts?["label"]
       )
     }
 

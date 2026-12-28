@@ -1,3 +1,4 @@
+import { midSentence } from '../../i18n/translate';
 import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
 import { ForgeEntityName, ForgeSegmentedSwitch } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
@@ -37,6 +38,8 @@ import {
 import { ForgeLineChart } from '../../components/charts/ForgeLineChart';
 import { upsertDailyMeasurement } from '../../domain/workouts/dailyMeasurements';
 import { parseDecimalEntry } from '../../domain/exercises/tracking';
+import { useT } from '../../state/LanguageContext';
+import { iconName } from '../../components/ui/iconNames';
 import { useSettings } from '../../state/SettingsContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -44,7 +47,7 @@ import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { TREND_DAY_OPTIONS, trendDayLabel, trendWindow, type TrendDays } from '../../domain/trends';
 import type { DailyMeasurementDefinition, DailyMeasurementEntry, IconName, RootStackParamList } from '../../types';
-import { dateFormatter } from '../../utils/dateFormatters';
+import { dateFormatter, formattingLocale } from '../../utils/dateFormatters';
 import { EmptyState, MeasurementsArt } from '../../components/EmptyState';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { settingsLayout } from './SettingsRow';
@@ -91,7 +94,7 @@ function historyMonthLabel(key: string): string {
 
 function formatValue(value: number, unit: string): string {
   const rounded = Math.round(value * 10) / 10;
-  return `${rounded.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`;
+  return `${rounded.toLocaleString(formattingLocale(), { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`;
 }
 
 export function DailyMeasurementsScreen({ navigation, route }: Props) {
@@ -101,6 +104,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const styles = useThemedStyles(createStyles);
   const floatingCtaClearance = useForgeFloatingCtaClearance();
   const { preferences, updatePreferences } = useSettings();
+  const t = useT();
   const [range, setRange] = useState<Range>(30);
   const [headerElevated, setHeaderElevated] = useState(false);
   const [selectedId, setSelectedId] = useState<string | undefined>(() => {
@@ -196,7 +200,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       const denom = n * sxx - sx * sx;
       if (denom !== 0) {
         const perWeek = ((n * sxy - sx * sy) / denom) * 7;
-        weeklyRate = `${perWeek >= 0 ? '+' : ''}${formatValue(perWeek, displayUnit)}/wk`;
+        weeklyRate = t('measurements.perWeek', { value: `${perWeek >= 0 ? '+' : ''}${formatValue(perWeek, displayUnit)}` });
       }
     }
     // 7-day average across the metric's entries logged in the last 7 days.
@@ -213,7 +217,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       }
     }
     return { weeklyRate, weekAverage };
-  }, [entries, preferences.dailyMeasurementEntries, selected, displayUnit]);
+  }, [entries, preferences.dailyMeasurementEntries, selected, displayUnit, t]);
 
   const openRecordFor = (dateKey: string) => {
     if (!selected) return;
@@ -304,7 +308,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <SettingsDetailHeader
-        title="Measurements"
+        title={t('measurements.title')}
         navigation={navigation}
         elevated={headerElevated}
         rightAction={
@@ -313,13 +317,13 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               editing={editing}
               onToggleEdit={() => { lightHaptic(); setEditing(!editing); }}
               onAdd={selected ? openRecord : () => setMetricOpen(true)}
-              editLabel="Edit measurements"
-              doneLabel="Done editing measurements"
-              addLabel={selected ? 'Record measurement' : 'Add measure'}
+              editLabel={t('measurements.edit')}
+              doneLabel={t('measurements.doneEditing')}
+              addLabel={selected ? t('measurements.record') : t('measurements.addMeasure')}
             />
           ) : (
             <HeaderAction
-              accessibilityLabel="Add measure"
+              accessibilityLabel={t('measurements.addMeasure')}
               icon="add"
               iconSize={22}
               iconOnly
@@ -348,15 +352,15 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         {preferences.dailyMeasurementDefinitions.length ? (
           <View style={styles.metricPickerSection}>
             <View style={styles.metricPickerHeading}>
-              <Text style={styles.historyTitle}>Measures</Text>
+              <Text style={styles.historyTitle}>{t('measurements.measures')}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Add measure"
+                accessibilityLabel={t('measurements.addMeasure')}
                 onPress={() => setMetricOpen(true)}
                 style={({ pressed }) => [styles.addMetricInline, pressed && pressedFeedback]}
               >
                 <Icon name="add" size={16} color={theme.textPrimary} />
-                <Text style={styles.addMetricInlineText}>Add</Text>
+                <Text style={styles.addMetricInlineText}>{t('common.add')}</Text>
               </Pressable>
             </View>
             <ScrollView
@@ -366,7 +370,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               contentContainerStyle={styles.metricPickerContent}
               onLayout={(e) => setPickerWidth(e.nativeEvent.layout.width)}
               accessibilityRole="radiogroup"
-              accessibilityLabel="Measure"
+              accessibilityLabel={t('measurements.measure')}
             >
               {preferences.dailyMeasurementDefinitions.map((definition) => (
                 <Pressable
@@ -394,7 +398,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   {editing ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Delete ${definition.name}`}
+                      accessibilityLabel={t('measurements.deleteNamed', { name: definition.name })}
                       hitSlop={8}
                       onPress={() => { selectionHaptic(); setMetricMenu(definition); }}
                       style={({ pressed }) => [styles.metricPickerDelete, pressed && pressedFeedback]}
@@ -414,11 +418,11 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
           <EmptyState
             testID="measurements-empty"
             illustration={<MeasurementsArt />}
-            title="No measurements yet"
-            subtitle="Add a measure such as body weight to start tracking it."
+            title={t('measurements.emptyTitle')}
+            subtitle={t('measurements.emptySubtitle')}
             action={(
               <Button
-                label="Add measure"
+                label={t('measurements.addMeasure')}
                 icon="add"
                 onPress={() => setMetricOpen(true)}
               />
@@ -446,7 +450,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                       <ForgeEntityName style={styles.metricCardName} presentation="full">{selected.name}</ForgeEntityName>
                     </View>
                     <View style={styles.metricCardLatest}>
-                      <Text style={styles.metricCardStatLabel}>Latest</Text>
+                      <Text style={styles.metricCardStatLabel}>{t('measurements.latest')}</Text>
                       <Text style={styles.metricCardValue}>{formatValue(latest.value, displayUnit)}</Text>
                     </View>
                   </View>
@@ -455,17 +459,17 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   <View style={styles.metricStatList}>
                     {summaryStats.weekAverage ? (
                       <View style={styles.metricStat}>
-                        <Text style={styles.metricStatKey}>7-day avg</Text>
+                        <Text style={styles.metricStatKey}>{t('measurements.weekAverage')}</Text>
                         <Text style={styles.metricStatVal}>{summaryStats.weekAverage}</Text>
                       </View>
                     ) : null}
                     <View style={styles.metricStat}>
-                      <Text style={styles.metricStatKey}>{range}d change</Text>
+                      <Text style={styles.metricStatKey}>{t('measurements.rangeChange', { days: range })}</Text>
                       <Text style={styles.metricStatVal}>{trendDelta}</Text>
                     </View>
                     {summaryStats.weeklyRate ? (
                       <View style={styles.metricStat}>
-                        <Text style={styles.metricStatKey}>Rate</Text>
+                        <Text style={styles.metricStatKey}>{t('measurements.rate')}</Text>
                         <Text style={styles.metricStatVal}>{summaryStats.weeklyRate}</Text>
                       </View>
                     ) : null}
@@ -473,11 +477,11 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                 </ForgeCard>
                 <ForgeCard variant="base" style={styles.trendCard}>
                   <View style={styles.trendHeader}>
-                    <Text style={styles.chartEyebrow}>Trend</Text>
+                    <Text style={styles.chartEyebrow}>{t('measurements.trend')}</Text>
                     <ForgeSegmentedSwitch
                       showLabels
                       size="compact"
-                      accessibilityLabel="Chart range"
+                      accessibilityLabel={t('measurements.chartRange')}
                       options={TREND_DAY_OPTIONS.map((days) => ({ value: days, label: trendDayLabel(days) }))}
                       value={range}
                       onChange={setRange}
@@ -494,10 +498,10 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                       />
                       <View style={styles.chartFooter}>
                         <Text style={styles.chartAxis}>
-                          Low <Text style={styles.chartAxisValue}>{formatValue(Math.min(...chartEntries.map((e) => e.value)), displayUnit)}</Text>
+                          {t('measurements.low')} <Text style={styles.chartAxisValue}>{formatValue(Math.min(...chartEntries.map((e) => e.value)), displayUnit)}</Text>
                         </Text>
                         <Text style={styles.chartAxis}>
-                          High <Text style={styles.chartAxisValue}>{formatValue(Math.max(...chartEntries.map((e) => e.value)), displayUnit)}</Text>
+                          {t('measurements.high')} <Text style={styles.chartAxisValue}>{formatValue(Math.max(...chartEntries.map((e) => e.value)), displayUnit)}</Text>
                         </Text>
                       </View>
                     </>
@@ -506,9 +510,9 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                       <View style={[styles.trendEmptyGlyph, { backgroundColor: `${selected.color}1F` }]}>
                         <Icon name="chart-line" size={22} color={selected.color} />
                       </View>
-                      <Text style={styles.trendEmptyTitle}>No trend yet</Text>
+                      <Text style={styles.trendEmptyTitle}>{t('measurements.noTrend')}</Text>
                       <Text style={styles.trendEmptyBody}>
-                        One entry recorded. Record another to plot your trend.
+                        {t('measurements.noTrendBody')}
                       </Text>
                     </View>
                   )}
@@ -522,11 +526,11 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   </View>
                   <View style={styles.metricHeadingCopy}>
                     <Text style={styles.metricTitle}>{selected.name}</Text>
-                    <Text style={styles.metricSubtitle}>No measurements yet</Text>
+                    <Text style={styles.metricSubtitle}>{t('measurements.emptyTitle')}</Text>
                   </View>
                 </View>
                 <Button
-                  label={`Record ${selected.name.toLocaleLowerCase()}`}
+                  label={t('measurements.recordNamed', { name: midSentence(selected.name) })}
                   icon="add"
                   variant="outline"
                   onPress={openRecord}
@@ -538,8 +542,8 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         ) : null}
         {historyRows.length ? (
           <View style={styles.historyHeaderRow}>
-            <Text style={styles.historyTitle}>History</Text>
-            {editing ? <Text style={styles.historyHint}>Tap to edit · swipe to delete</Text> : null}
+            <Text style={styles.historyTitle}>{t('common.history')}</Text>
+            {editing ? <Text style={styles.historyHint}>{t('measurements.tapHint')}</Text> : null}
           </View>
         ) : null}
         </View>}
@@ -550,12 +554,12 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         historyEntries.length > HISTORY_PREVIEW ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={historyExpanded ? 'Show fewer records' : `Show all ${historyEntries.length} records`}
+            accessibilityLabel={historyExpanded ? t('measurements.showFewerRecords') : t('measurements.showAllRecords', { count: historyEntries.length })}
             onPress={() => { selectionHaptic(); setHistoryExpanded((current) => !current); }}
             style={({ pressed }) => [styles.showMore, pressed && pressedFeedback]}
           >
             <Text style={styles.showMoreText}>
-              {historyExpanded ? 'Show less' : `Show ${historyEntries.length - HISTORY_PREVIEW} more`}
+              {historyExpanded ? t('measurements.showLess') : t('measurements.showMore', { count: historyEntries.length - HISTORY_PREVIEW })}
             </Text>
             <View style={{ transform: [{ rotate: historyExpanded ? '180deg' : '0deg' }] }}>
               <Icon name="chevron-down" size={16} color={theme.textSecondary} />
@@ -566,10 +570,10 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       />
       <ForgeConfirmationDialog
         visible={metricMenu !== null}
-        title="Delete measure?"
-        message={`${metricMenu?.name ?? 'Measure'}\n\nThis removes the measure and all ${metricMenu ? preferences.dailyMeasurementEntries.filter((e) => e.definitionId === metricMenu.id).length : 0} measurements. This cannot be undone.`}
-        cancelLabel="Cancel"
-        confirmLabel="Delete measure"
+        title={t('measurements.deleteTitle')}
+        message={`${metricMenu?.name ?? t('measurements.measure')}\n\n${t('measurements.deleteMessage', { count: metricMenu ? preferences.dailyMeasurementEntries.filter((e) => e.definitionId === metricMenu.id).length : 0 })}`}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('measurements.deleteConfirm')}
         confirmTone="destructive"
         onCancel={() => setMetricMenu(null)}
         onConfirm={() => { if (metricMenu) deleteMetric(metricMenu.id); }}
@@ -580,22 +584,22 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         onBeforeClose={() => !recordSaving && recordGuard.onBeforeClose()}
         onBackRequest={recordGuard.onBackRequest}
         overlay={recordGuard.overlay}
-        accessibilityLabel="Close record measurement"
+        accessibilityLabel={t('measurements.closeRecord')}
         keyboardAvoiding
       >
         {(close) => (
           <View style={styles.recordSheet}>
             <ForgeBottomSheetHandle />
-            <ForgeSheetHeader title="Record value" onClose={recordSaving ? undefined : close} closePosition="left" />
+            <ForgeSheetHeader title={t('measurements.recordValue')} onClose={recordSaving ? undefined : close} closePosition="left" />
             <ForgeSheetScrollView contentContainerStyle={{ paddingBottom: floatingCtaClearance }} keyboardShouldPersistTaps="handled">
               <ForgeEntityName style={[typeScale.sectionTitle, { color: theme.textPrimary, marginHorizontal: 20, textAlign: 'center' }]}>{selected?.name}</ForgeEntityName>
               <Text style={styles.recordDate}>
-                {recordDateKey === localDateKey() ? 'Today · ' : ''}{displayDate(recordDateKey)}
+                {recordDateKey === localDateKey() ? t('measurements.todayDate', { date: displayDate(recordDateKey) }) : displayDate(recordDateKey)}
               </Text>
               <ForgeCard variant="nested" style={styles.valueField}>
                 <TextInput
                   autoFocus
-                  accessibilityLabel={`${selected?.name ?? 'Measurement'} value`}
+                  accessibilityLabel={selected ? t('measurements.valueOf', { name: selected.name }) : t('measurements.value')}
                   value={recordValue}
                   onChangeText={setRecordValue}
                   keyboardType="decimal-pad"
@@ -610,16 +614,16 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   <ForgeCard variant="nested" style={styles.recordError} testID="measurement-save-error">
                     <Icon name="alert-triangle" size={22} color={theme.textDestructive} />
                     <View style={styles.recordErrorCopy}>
-                      <Text style={styles.recordErrorTitle}>Measurement not saved</Text>
-                      <Text style={styles.recordErrorBody}>Your edit is still here. Try saving again.</Text>
+                      <Text style={styles.recordErrorTitle}>{t('measurements.notSaved')}</Text>
+                      <Text style={styles.recordErrorBody}>{t('measurements.notSavedBody')}</Text>
                     </View>
                   </ForgeCard>
                 </View>
               ) : null}
             </ForgeSheetScrollView>
             <ForgeFloatingCta
-              label={recordSaving ? "Saving measurement…" : "Save measurement"}
-              accessibilityLabel="Save measurement"
+              label={recordSaving ? t('measurements.saving') : t('measurements.save')}
+              accessibilityLabel={t('measurements.save')}
               disabled={recordSaving || !Number.isFinite(parseDecimalEntry(recordValue))}
               tone="success"
               onPress={saveRecord}
@@ -633,13 +637,13 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
         onBeforeClose={metricGuard.onBeforeClose}
         onBackRequest={metricGuard.onBackRequest}
         overlay={metricGuard.overlay}
-        accessibilityLabel="Close add measure"
+        accessibilityLabel={t('measurements.closeAddMeasure')}
         keyboardAvoiding
       >
         {(close) => (
           <View style={styles.metricSheet}>
             <ForgeBottomSheetHandle />
-            <ForgeSheetHeader title="Add measure" onClose={close} closePosition="left" />
+            <ForgeSheetHeader title={t('measurements.addMeasure')} onClose={close} closePosition="left" />
             <ScrollView
               style={styles.metricFormScroll}
               contentContainerStyle={[styles.metricForm, { paddingBottom: floatingCtaClearance }]}
@@ -647,39 +651,39 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
             >
-              <Text style={styles.fieldLabel}>Name</Text>
+              <Text style={styles.fieldLabel}>{t('common.name')}</Text>
               <ForgeCard variant="nested" style={styles.fieldCard}>
                 <TextInput
                   autoFocus
-                  accessibilityLabel="Measure name"
+                  accessibilityLabel={t('measurements.measureName')}
                   value={metricName}
                   onChangeText={setMetricName}
                   returnKeyType="next"
                   onSubmitEditing={() => unitInputRef.current?.focus()}
-                  placeholder="e.g. Resting heart rate"
+                  placeholder={t('measurements.namePlaceholder')}
                   placeholderTextColor={theme.textDisabled}
                   style={styles.fieldInput}
                 />
               </ForgeCard>
-              <Text style={styles.fieldLabel}>Unit</Text>
+              <Text style={styles.fieldLabel}>{t('measurements.unit')}</Text>
               <ForgeCard variant="nested" style={styles.fieldCard}>
                 <TextInput
                   ref={unitInputRef}
-                  accessibilityLabel="Measure unit"
+                  accessibilityLabel={t('measurements.measureUnit')}
                   value={metricUnit}
                   onChangeText={setMetricUnit}
-                  placeholder="e.g. bpm, cm, score"
+                  placeholder={t('measurements.unitPlaceholder')}
                   placeholderTextColor={theme.textDisabled}
                   style={styles.fieldInput}
                 />
               </ForgeCard>
-              <Text style={styles.fieldLabel}>Icon</Text>
-              <View style={styles.iconChoices} accessibilityRole="radiogroup" accessibilityLabel="Measure icon">
+              <Text style={styles.fieldLabel}>{t('common.icon')}</Text>
+              <View style={styles.iconChoices} accessibilityRole="radiogroup" accessibilityLabel={t('measurements.measureIcon')}>
                 {metricIcons.map((icon) => (
                   <Pressable
                     key={icon}
                     accessibilityRole="radio"
-                    accessibilityLabel={`Use ${icon} icon`}
+                    accessibilityLabel={t('common.useIcon', { icon: iconName(t, icon) })}
                     accessibilityState={{ checked: metricIcon === icon }}
                     onPress={() => { selectionHaptic(); setMetricIcon(icon); }}
                     style={({ pressed }) => [
@@ -692,13 +696,13 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   </Pressable>
                 ))}
               </View>
-              <Text style={styles.fieldLabel}>Color</Text>
-              <View style={styles.colorChoices} accessibilityRole="radiogroup" accessibilityLabel="Measure color">
+              <Text style={styles.fieldLabel}>{t('common.color')}</Text>
+              <View style={styles.colorChoices} accessibilityRole="radiogroup" accessibilityLabel={t('measurements.measureColor')}>
                 {metricColorChoices.map((choice) => (
                   <Pressable
                     key={choice.value}
                     accessibilityRole="radio"
-                    accessibilityLabel={`Use ${choice.name} color`}
+                    accessibilityLabel={t('common.useColor', { color: t(`common.color${choice.name}`) })}
                     accessibilityState={{ checked: metricColor === choice.value }}
                     aria-checked={metricColor === choice.value}
                     onPress={() => { selectionHaptic(); setMetricColor(choice.value); }}
@@ -711,8 +715,8 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               </View>
             </ScrollView>
             <ForgeFloatingCta
-              label="Add measure"
-              accessibilityLabel="Add measure"
+              label={t('measurements.addMeasure')}
+              accessibilityLabel={t('measurements.addMeasure')}
               disabled={!metricName.trim()}
               tone="success"
               onPress={saveMetric}
@@ -739,6 +743,7 @@ function MeasurementRecordRow({
   onEdit: (entry: DailyMeasurementEntry) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { entry, month, first, last } = row;
   const swipeIsOpen = useRef(false);
   const onRevealChange = useCallback((revealed: boolean) => {
@@ -758,14 +763,14 @@ function MeasurementRecordRow({
       >
         <SwipeToDeleteRow
           enabled={editing}
-          deleteAccessibilityLabel={`Delete ${displayHistoryDate(entry.date)} record`}
+          deleteAccessibilityLabel={t('measurements.deleteRecord', { date: displayHistoryDate(entry.date) })}
           onRevealChange={onRevealChange}
           onDelete={() => onDelete(entry.id)}
           showDivider={!last}
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Edit ${displayHistoryDate(entry.date)}, ${formatValue(entry.value, unit)}`}
+            accessibilityLabel={t('measurements.editRecord', { date: displayHistoryDate(entry.date), value: formatValue(entry.value, unit) })}
             onPress={() => {
               if (swipeIsOpen.current) return;
               selectionHaptic();

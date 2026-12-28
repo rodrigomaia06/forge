@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../utils/dateFormatters';
 import { workoutDayTime } from '../../domain/workouts/calendarDate';
 import { ForgeEntityName } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
@@ -17,7 +18,9 @@ import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { formatTrainingTime, formatVolume } from './dashboardSummary';
 import { useTileChrome, tileBodyPressFeedback, tileHeaderRightInset } from './tileChrome';
-import { DASHBOARD_TILE_DEFAULT_TITLE } from '../../state/dashboardLayout';
+import { dashboardTileTitle } from '../../state/dashboardLayout';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useT } from '../../state/LanguageContext';
 import type { ForgeTheme, Workout, WorkoutTypePreference } from '../../types';
 import type { WorkoutSuggestion } from '../../domain/workouts/suggestNextWorkout';
 import type { WeekStripDay } from './dashboardSummary';
@@ -37,17 +40,21 @@ export function DashboardStartCard({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const routine = suggestion?.routine;
   const plan = suggestion?.plan;
   const presentation = getWorkoutTypePresentation(routine?.type ?? 'strength', workoutTypes, theme, 0.14);
   const exerciseCount = routine?.exercises.length ?? 0;
   const setCount = suggestion ? routineSetCount(suggestion) : 0;
   const meta = routine
-    ? `${exerciseCount} ${exerciseCount === 1 ? 'exercise' : 'exercises'} · ${setCount} ${setCount === 1 ? 'set' : 'sets'}`
-    : 'Blank or from a routine';
+    ? t('dashboard.exercisesAndSets', {
+        exercises: t('common.exerciseCount', { count: exerciseCount }),
+        sets: t('common.setCount', { count: setCount }),
+      })
+    : t('dashboard.blankOrRoutine');
   // Name the plan alongside the routine, the same "Plan - Routine" form the
   // history timeline uses for plan-based sessions, so the suggestion reads the same.
-  const title = routine ? (plan ? `${plan.name} - ${routine.name}` : routine.name) : 'Start a workout';
+  const title = routine ? (plan ? `${plan.name} - ${routine.name}` : routine.name) : t('dashboard.startAWorkout');
   // Keep a long title clear of the edit-mode Hide control in the corner.
   const inset = tileHeaderRightInset(useTileChrome());
 
@@ -58,15 +65,15 @@ export function DashboardStartCard({
           <Icon name={routine ? presentation.icon : 'fitness'} size={26} color={presentation.color} />
         </View>
         <View style={[styles.startCopy, inset ? { paddingRight: inset } : null]}>
-          {suggestion ? <Text style={styles.startEyebrow}>Suggested workout</Text> : null}
+          {suggestion ? <Text style={styles.startEyebrow}>{t('dashboard.tile_start')}</Text> : null}
           <ForgeEntityName style={styles.startTitle} presentation="full">{title}</ForgeEntityName>
           <Text style={styles.startMeta} numberOfLines={1}>{meta}</Text>
         </View>
       </View>
       <Button
-        label="Start workout"
+        label={t('dashboard.startWorkout')}
         icon="play"
-        accessibilityLabel={routine ? `Start ${routine.name}` : 'Start a workout'}
+        accessibilityLabel={routine ? t('dashboard.startName', { name: routine.name }) : t('dashboard.startAWorkout')}
         onPress={onStart}
         pressDelay={80}
         style={styles.startButton}
@@ -89,17 +96,18 @@ export function DashboardWeekCard({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const inset = tileHeaderRightInset(useTileChrome());
   return (
     <View style={styles.blockInner}>
       <View style={[styles.cardHeaderRow, { paddingRight: inset }]}>
-        <Text style={styles.cardTitle}>{DASHBOARD_TILE_DEFAULT_TITLE.week}</Text>
-        <Text style={styles.cardAside}>{workoutCount} {workoutCount === 1 ? 'workout' : 'workouts'}</Text>
+        <Text style={styles.cardTitle}>{dashboardTileTitle(t, 'week')}</Text>
+        <Text style={styles.cardAside}>{t('common.workoutCount', { count: workoutCount })}</Text>
       </View>
       <View testID="dashboard-week-labels" style={styles.weekRow}>
         {days.map((day, index) => {
           const interactive = day.hasWorkout && !!onSelectDay;
-          const dayName = day.date.toLocaleDateString(undefined, { weekday: 'long' });
+          const dayName = day.date.toLocaleDateString(formattingLocale(), { weekday: 'long' });
           const dot = (
             <View
               style={[
@@ -136,7 +144,10 @@ export function DashboardWeekCard({
               {interactive ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Open ${dayName}'s ${day.types.join(', ')} workout`}
+                  accessibilityLabel={t('dashboard.openDayWorkout', {
+                    day: dayName,
+                    types: day.types.map((type) => taxonomyText(t, 'workoutTypes', type)).join(', '),
+                  })}
                   // Delay the press so a scroll that starts on this control from
                   // standstill is handed to the list instead of being swallowed.
                   unstable_pressDelay={80}
@@ -172,18 +183,20 @@ export function DashboardTrainingTimeCard({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const inset = tileHeaderRightInset(useTileChrome());
   const maxSeconds = Math.max(1, ...perDaySeconds);
   return (
     <View style={styles.blockInner}>
-      <View style={styles.trainingHeaderRow}>
+      <View style={[styles.trainingHeaderRow, { paddingRight: inset }]}>
         <Icon name="time-outline" size={17} color={theme.slate} />
-        <Text style={styles.cardTitle}>{DASHBOARD_TILE_DEFAULT_TITLE['training-time']}</Text>
+        <Text style={[styles.cardTitle, styles.trainingTitle]}>{dashboardTileTitle(t, 'training-time')}</Text>
       </View>
       <View style={styles.trainingBody}>
         <View style={styles.trainingMetricBlock}>
           <Text style={styles.trainingMetric}>{formatTrainingTime(totalSeconds)}</Text>
           <Text style={styles.trainingCaption}>
-            {totalSeconds > 0 ? 'this week' : 'No training logged this week'}
+            {t(totalSeconds > 0 ? 'dashboard.thisWeekLower' : 'dashboard.noTrainingWeek')}
           </Text>
         </View>
         <View style={styles.chart}>
@@ -220,11 +233,12 @@ export function DashboardLastWorkoutTile({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const presentation = lastWorkout
     ? getWorkoutTypePresentation(lastWorkout.type, workoutTypes, theme, 0.14)
     : null;
   const lastDate = lastWorkout
-    ? new Date(workoutDayTime(lastWorkout)).toLocaleDateString(undefined, {
+    ? new Date(workoutDayTime(lastWorkout)).toLocaleDateString(formattingLocale(), {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
@@ -234,7 +248,7 @@ export function DashboardLastWorkoutTile({
   return (
     <Pressable
       accessibilityRole={lastWorkout ? 'button' : undefined}
-      accessibilityLabel={lastWorkout ? `Open ${lastWorkout.name}` : undefined}
+      accessibilityLabel={lastWorkout ? t('dashboard.openNamed', { name: lastWorkout.name }) : undefined}
       disabled={!lastWorkout}
       unstable_pressDelay={80}
       onPress={lastWorkout ? () => {
@@ -248,7 +262,7 @@ export function DashboardLastWorkoutTile({
         <Icon name={presentation?.icon ?? 'fitness'} size={26} color={presentation?.color ?? theme.muted} />
       </View>
       <View style={styles.wideCopy}>
-        <Text style={styles.tileLabel}>{DASHBOARD_TILE_DEFAULT_TITLE['last-workout']}</Text>
+        <Text style={styles.tileLabel}>{dashboardTileTitle(t, 'last-workout')}</Text>
         {lastWorkout ? (
           <>
             <ForgeEntityName style={styles.wideValue} presentation="preview">{lastWorkout.name}</ForgeEntityName>
@@ -257,7 +271,7 @@ export function DashboardLastWorkoutTile({
             </Text>
           </>
         ) : (
-          <Text style={styles.tileEmpty}>No workouts yet</Text>
+          <Text style={styles.tileEmpty}>{t('dashboard.noWorkouts')}</Text>
         )}
       </View>
       {lastWorkout ? <Icon name="chevron-forward" size={18} color={theme.slate} /> : null}
@@ -276,6 +290,7 @@ export function DashboardVolumeTile({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const deltaUp = (deltaPct ?? 0) >= 0;
   // An empty week is not zero volume — it means "nothing logged yet". Keep the
   // tile useful by carrying last week's total forward as context, so the number
@@ -287,15 +302,15 @@ export function DashboardVolumeTile({
         <Icon name="activity" size={20} color={theme.ink} />
       </View>
       <View style={styles.wideCopy}>
-        <Text style={styles.tileLabel}>{DASHBOARD_TILE_DEFAULT_TITLE.volume}</Text>
+        <Text style={styles.tileLabel}>{dashboardTileTitle(t, 'volume')}</Text>
         {started ? (
           <Text style={styles.wideValue} numberOfLines={1}>{formatVolume(thisWeekKg)}</Text>
         ) : lastWeekKg > 0 ? (
           <Text style={styles.tileDetail} numberOfLines={1}>
-            Nothing yet · last week {formatVolume(lastWeekKg)}
+            {t('dashboard.nothingLastWeek', { volume: formatVolume(lastWeekKg) })}
           </Text>
         ) : (
-          <Text style={styles.tileEmpty}>No training logged yet</Text>
+          <Text style={styles.tileEmpty}>{t('dashboard.noTrainingYet')}</Text>
         )}
       </View>
       {started && deltaPct !== null ? (
@@ -353,6 +368,7 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   weekLabelToday: { color: theme.ink },
 
   // Training time.
+  trainingTitle: { flexShrink: 1 },
   trainingHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   // The chart box top sits this far below the title, so the tallest bar (capped
   // at the box height) always clears the "Training time" title.

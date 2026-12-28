@@ -1,4 +1,5 @@
 import type { TrackingType, Workout, WorkoutExercise, SetMeasurementKind } from '../../types';
+import { currentTranslate } from '../../i18n/translate';
 import { effectiveTracking, trackingFields } from './tracking';
 import { isCompletedWorkingSet, recordedMeasurements } from '../workouts/recordedSets';
 
@@ -76,19 +77,20 @@ export function defaultMetricFor(mode: TrackingType): ProgressMetric {
   return mode === 'weight-reps' && metrics.includes('volume') ? 'volume' : metrics[0];
 }
 export function metricLabel(metric: ProgressMetric, mode: TrackingType): string {
+  const t = currentTranslate();
   return {
     load: mode.startsWith('assisted')
-      ? 'Assistance'
+      ? t('exercises.metricAssistance')
       : mode.startsWith('weighted-bodyweight')
-        ? 'Added weight'
-        : 'Weight',
-    volume: 'Volume',
-    'best-reps': 'Best-set reps',
-    'total-reps': 'Session reps',
-    'longest-duration': 'Longest set',
-    'total-duration': 'Total duration',
-    distance: 'Total distance',
-    pace: 'Average pace',
+        ? t('exercises.metricAddedWeight')
+        : t('exercises.metricWeight'),
+    volume: t('exercises.metricVolume'),
+    'best-reps': t('exercises.metricBestReps'),
+    'total-reps': t('exercises.metricTotalReps'),
+    'longest-duration': t('exercises.metricLongest'),
+    'total-duration': t('exercises.metricDuration'),
+    distance: t('exercises.metricDistance'),
+    pace: t('exercises.metricPace'),
   }[metric];
 }
 export function completedProgressSets(session: ExerciseSession, mode: TrackingType) {

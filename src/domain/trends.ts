@@ -1,3 +1,5 @@
+import { currentTranslate } from '../i18n/translate';
+
 /**
  * The one set of day windows every day-based trend selector offers, so a trend
  * period means the same thing on the measurements page, the dashboard tiles and
@@ -10,7 +12,7 @@ export type TrendDays = (typeof TREND_DAY_OPTIONS)[number];
 
 /** Compact selector label, e.g. `30d`. */
 export function trendDayLabel(days: number): string {
-  return `${days}d`;
+  return currentTranslate()('common.daysShort', { count: days });
 }
 
 /**

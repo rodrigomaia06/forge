@@ -47,6 +47,9 @@ import { spacing, typeScale } from '../theme/tokens';
 import { useForgeReducedMotion } from '../theme/motion';
 import { usePlans } from '../state/PlansContext';
 import { useSettings } from '../state/SettingsContext';
+import { useT } from '../state/LanguageContext';
+import { taxonomyText } from '../i18n/taxonomy';
+import type { Translate } from '../i18n/translate';
 import { useWorkouts } from '../state/WorkoutContext';
 import { routineExercisesWithNextSessionTargets } from '../domain/workouts/nextSessionTargets';
 import { getWorkoutTypePresentation } from '../domain/workouts/presentation';
@@ -84,6 +87,7 @@ export function PlansScreen({ navigation, route }: Props) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const dockScrollInset = useForgeDockScrollInset();
+  const t = useT();
   const { preferences } = useSettings();
   const { plans, standaloneRoutines, createPlan, deletePlan, deleteRoutine, duplicateRoutine, moveRoutine, updatePlan, reorderPlans, reorderRoutines } = usePlans();
   const { completedWorkouts } = useWorkouts();
@@ -274,7 +278,7 @@ export function PlansScreen({ navigation, route }: Props) {
   // plus every other plan. Kept behind a single "Move to…" step so the option
   // list stays short no matter how many plans exist.
   const moveDestinations = (routine: WorkoutRoutine): { key: string; label: string; icon: IconName; planId?: string }[] => [
-    ...(routine.planId ? [{ key: 'standalone', label: 'Routines', icon: 'book' as IconName, planId: undefined }] : []),
+    ...(routine.planId ? [{ key: 'standalone', label: t('common.routines'), icon: 'book' as IconName, planId: undefined }] : []),
     ...plans
       .filter((plan) => plan.id !== routine.planId)
       .map((plan) => ({ key: plan.id, label: plan.name, icon: 'layers' as IconName, planId: plan.id })),
@@ -288,13 +292,13 @@ export function PlansScreen({ navigation, route }: Props) {
       const canMove = moveDestinations(routine).length > 0;
       return [
         ...(canMove
-          ? [{ label: 'Move to…', icon: 'arrow-forward' as IconName, dismiss: false, onPress: () => setMoveMode(true) }]
+          ? [{ label: t('plans.moveToMore'), icon: 'arrow-forward' as IconName, dismiss: false, onPress: () => setMoveMode(true) }]
           : []),
-        { label: 'Edit', icon: 'note', onPress: () => openRoutine(routine, false) },
-        { label: 'Duplicate', icon: 'duplicate', onPress: () => duplicate(routine) },
-        { label: 'Share', icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: routine.id })) },
+        { label: t('common.edit'), icon: 'note', onPress: () => openRoutine(routine, false) },
+        { label: t('common.duplicate'), icon: 'duplicate', onPress: () => duplicate(routine) },
+        { label: t('common.share'), icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: routine.id })) },
         {
-          label: 'Delete',
+          label: t('common.delete'),
           icon: 'trash',
           tone: 'destructive' as const,
           // Confirm only after the options sheet has dismissed; iOS drops a Modal
@@ -304,10 +308,10 @@ export function PlansScreen({ navigation, route }: Props) {
       ];
     }
     return [
-      { label: 'Start', icon: 'play', onPress: () => startRoutine(routine, false) },
-      { label: 'Visualize', icon: 'info', onPress: () => viewRoutine(routine, false) },
-      { label: 'Edit', icon: 'note', onPress: () => openRoutine(routine, false) },
-      { label: 'Share', icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: routine.id })) },
+      { label: t('plans.start'), icon: 'play', onPress: () => startRoutine(routine, false) },
+      { label: t('plans.visualize'), icon: 'info', onPress: () => viewRoutine(routine, false) },
+      { label: t('common.edit'), icon: 'note', onPress: () => openRoutine(routine, false) },
+      { label: t('common.share'), icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: routine.id })) },
     ];
   };
   const addPlan = (): void => {
@@ -364,21 +368,21 @@ export function PlansScreen({ navigation, route }: Props) {
     <AppScreen backgroundColor={theme.background} edges={['top']}>
       <View style={styles.screen}>
         <View style={styles.header}>
-          <ScreenTitle color={theme.textPrimary}>Plans</ScreenTitle>
+          <ScreenTitle color={theme.textPrimary}>{t('common.plans')}</ScreenTitle>
           <View style={styles.headerActions}>
             {hasContent ? (
               <HeaderEditActions
                 editing={editing}
                 onToggleEdit={toggleEditing}
                 onAdd={() => setCreateSheetOpen(true)}
-                editLabel="Edit plans"
-                doneLabel="Done editing plans"
-                addLabel="Create workout, routine, or plan"
+                editLabel={t('plans.editPlans')}
+                doneLabel={t('plans.doneEditingPlans')}
+                addLabel={t('plans.createMenu')}
                 testID="plans-header-actions"
               />
             ) : (
               <HeaderAction
-                accessibilityLabel="Create workout, routine, or plan"
+                accessibilityLabel={t('plans.createMenu')}
                 icon="add"
                 iconOnly
                 onPress={() => setCreateSheetOpen(true)}
@@ -411,7 +415,7 @@ export function PlansScreen({ navigation, route }: Props) {
             ListHeaderComponent={hasContent ? (
               <View style={styles.listHeader}>
                 {standaloneRoutines.length > 0 ? (
-                  <Section title="Routines">
+                  <Section title={t('common.routines')}>
                     <ForgeCard testID="standalone-routines-card" variant="base" style={styles.groupedCard}>
                       <RoutineReorderGroup
                         data={standaloneRoutines}
@@ -444,7 +448,7 @@ export function PlansScreen({ navigation, route }: Props) {
                     </ForgeCard>
                   </Section>
                 ) : null}
-                {plans.length > 0 ? <Text style={styles.sectionTitle}>Plans</Text> : null}
+                {plans.length > 0 ? <Text style={styles.sectionTitle}>{t('common.plans')}</Text> : null}
               </View>
             ) : null}
             ListEmptyComponent={standaloneRoutines.length === 0 ? <EmptyPlans /> : null}
@@ -475,21 +479,21 @@ export function PlansScreen({ navigation, route }: Props) {
         <ForgeActionSheet
           visible={createSheetOpen}
           onClose={() => setCreateSheetOpen(false)}
-          accessibilityLabel="Close create menu"
-          title="Create"
+          accessibilityLabel={t('plans.closeCreateMenu')}
+          title={t('plans.create')}
           testID="plans-creation-popover"
           actions={[
-            { label: 'New workout', icon: 'fitness', onPress: startBlankWorkout },
-            { label: 'New routine', icon: 'book', onPress: () => addRoutine() },
-            { label: 'New workout plan', icon: 'layers', onPress: addPlan },
+            { label: t('plans.newWorkout'), icon: 'fitness', onPress: startBlankWorkout },
+            { label: t('plans.newRoutine'), icon: 'book', onPress: () => addRoutine() },
+            { label: t('plans.newWorkoutPlan'), icon: 'layers', onPress: addPlan },
           ]}
         />
         <ForgeActionSheet
           visible={routineTarget !== null}
           onClose={() => { setRoutineTarget(null); setMoveMode(false); }}
           onClosed={onOptionsClosed}
-          accessibilityLabel="Close routine options"
-          title="Routine options"
+          accessibilityLabel={t('plans.closeRoutineOptions')}
+          title={t('plans.routineOptions')}
           testID="plans-options-sheet"
           actions={routineTarget ? routineOptionActions(routineTarget) : []}
           replacement={
@@ -510,12 +514,12 @@ export function PlansScreen({ navigation, route }: Props) {
           visible={planTarget !== null}
           onClose={() => setPlanTarget(null)}
           onClosed={onOptionsClosed}
-          accessibilityLabel="Close plan options"
-          title="Plan options"
+          accessibilityLabel={t('plans.closePlanOptions')}
+          title={t('plans.planOptions')}
           testID="plans-plan-options-sheet"
           actions={planTarget ? [
             {
-              label: 'Edit plan',
+              label: t('plans.editPlan'),
               icon: 'note',
               onPress: () => {
                 // Open the edit sheet only after the options sheet has dismissed,
@@ -524,9 +528,9 @@ export function PlansScreen({ navigation, route }: Props) {
                 runAfterClose(() => setPlanEditTarget(target));
               },
             },
-            { label: 'Share', icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'plan', id: planTarget.id })) },
+            { label: t('common.share'), icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'plan', id: planTarget.id })) },
             {
-              label: 'Delete',
+              label: t('common.delete'),
               icon: 'trash',
               tone: 'destructive' as const,
               // Confirm only after the options sheet has dismissed; iOS drops a
@@ -541,7 +545,7 @@ export function PlansScreen({ navigation, route }: Props) {
           onBeforeClose={planEditGuard.onBeforeClose}
           onBackRequest={planEditGuard.onBackRequest}
           overlay={planEditGuard.overlay}
-          accessibilityLabel="Close edit plan"
+          accessibilityLabel={t('plans.closeEditPlan')}
           keyboardAvoiding
         >
           {(close) =>
@@ -561,10 +565,10 @@ export function PlansScreen({ navigation, route }: Props) {
         </ForgeBottomSheet>
         <ForgeConfirmationDialog
           visible={routinePendingDelete !== null}
-          title="Delete routine?"
-          message={`${routinePendingDelete?.name ?? ''}\n\nThis routine will be removed. This cannot be undone.`}
-          cancelLabel="Cancel"
-          confirmLabel="Delete routine"
+          title={t('plans.deleteRoutineTitle')}
+          message={t('plans.deleteRoutineMessage', { name: routinePendingDelete?.name ?? '' })}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={t('plans.deleteRoutine')}
           confirmTone="destructive"
           onCancel={() => { setRoutinePendingDelete(null); setSwipeCloseSignal((n) => n + 1); }}
           onConfirm={confirmDeleteRoutine}
@@ -572,10 +576,10 @@ export function PlansScreen({ navigation, route }: Props) {
         />
         <ForgeConfirmationDialog
           visible={planPendingDelete !== null}
-          title="Delete plan?"
-          message={`${planPendingDelete?.name ?? ''}\n\nThis plan will be removed. Its routines are kept and moved to Routines.`}
-          cancelLabel="Cancel"
-          confirmLabel="Delete plan"
+          title={t('plans.deletePlanTitle')}
+          message={t('plans.deletePlanMessage', { name: planPendingDelete?.name ?? '' })}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={t('plans.deletePlan')}
           confirmTone="destructive"
           onCancel={() => { setPlanPendingDelete(null); setSwipeCloseSignal((n) => n + 1); }}
           onConfirm={confirmDeletePlan}
@@ -612,21 +616,22 @@ function MoveDestinations({
   onMove: (planId?: string) => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const styles = useThemedStyles(createStyles);
   return (
     <>
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
-        title="Move to"
+        title={t('plans.moveTo')}
         onClose={onClose}
-        leading={<ForgeBackButton accessibilityLabel="Back to routine options" onPress={onBack} />}
+        leading={<ForgeBackButton accessibilityLabel={t('plans.backToRoutineOptions')} onPress={onBack} />}
       />
       <ForgeCard variant="nested" style={styles.moveList}>
         {destinations.map((destination, index) => (
           <Pressable
             key={destination.key}
             accessibilityRole="button"
-            accessibilityLabel={`Move ${routine.name} to ${destination.label}`}
+            accessibilityLabel={t('plans.moveNamed', { name: routine.name, destination: destination.label })}
             onPress={() => onMove(destination.planId)}
             style={({ pressed }) => [styles.moveRow, index > 0 && styles.divider, pressed && pressedFeedbackSubtle]}
           >
@@ -656,6 +661,7 @@ function PlanEditSheet({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const [name, setName] = useState(plan.name);
   const [description, setDescription] = useState(plan.description ?? '');
   const descriptionRef = useRef<React.ComponentRef<typeof ForgeTextInput>>(null);
@@ -671,15 +677,15 @@ function PlanEditSheet({
     <View style={styles.editSheet}>
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
-        title="Edit plan"
+        title={t('plans.editPlan')}
         onClose={onClose}
-        closeAccessibilityLabel="Close edit plan"
+        closeAccessibilityLabel={t('plans.closeEditPlan')}
         // Close on the left, Save (the success check) on the right — matching
         // the app's other edit forms instead of a full-width bottom button.
         closePosition="left"
         trailing={
           <HeaderAction
-            accessibilityLabel="Save plan"
+            accessibilityLabel={t('plans.savePlan')}
             icon="check"
             iconOnly
             variant="outline"
@@ -693,12 +699,12 @@ function PlanEditSheet({
       <ForgeSheetScrollView contentContainerStyle={styles.editSheetBody} keyboardShouldPersistTaps="handled">
         <ForgeCard variant="nested" style={styles.editFieldCard}>
           <ForgeTextInput
-            accessibilityLabel="Plan name"
+            accessibilityLabel={t('plans.planName')}
             value={name}
             onChangeText={setName}
             returnKeyType="next"
             onSubmitEditing={() => descriptionRef.current?.focus()}
-            placeholder="Plan name"
+            placeholder={t('plans.planName')}
             placeholderTextColor={theme.muted}
             style={styles.editNameInput}
           />
@@ -706,10 +712,10 @@ function PlanEditSheet({
         <ForgeCard variant="nested" style={styles.editFieldCard}>
           <ForgeTextInput
             ref={descriptionRef}
-            accessibilityLabel="Plan description"
+            accessibilityLabel={t('plans.planDescription')}
             value={description}
             onChangeText={setDescription}
-            placeholder="Add a short description (optional)"
+            placeholder={t('plans.descriptionPlaceholder')}
             placeholderTextColor={theme.muted}
             multiline
             style={styles.editDescriptionInput}
@@ -757,6 +763,7 @@ function PlanCard({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const description = plan.description?.trim();
   const header = editing ? (
     <View style={[styles.planHeader, styles.planOptions]}>
@@ -765,7 +772,7 @@ function PlanCard({
       <View style={styles.planMove}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Move ${plan.name} up`}
+          accessibilityLabel={t('plans.moveUp', { name: plan.name })}
           disabled={!canMoveUp}
           onPress={onMoveUp}
           hitSlop={{ top: 20, bottom: 0, left: 12, right: 12 }}
@@ -777,7 +784,7 @@ function PlanCard({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Move ${plan.name} down`}
+          accessibilityLabel={t('plans.moveDown', { name: plan.name })}
           disabled={!canMoveDown}
           onPress={onMoveDown}
           hitSlop={{ top: 0, bottom: 20, left: 12, right: 12 }}
@@ -794,7 +801,7 @@ function PlanCard({
       <Pressable
         testID={`plan-options-${plan.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`Options for ${plan.name}`}
+        accessibilityLabel={t('plans.optionsFor', { name: plan.name })}
         hitSlop={8}
         onPress={onOpenOptions}
         style={({ pressed }) => [styles.planEditTitle, pressed && pressedFeedbackSubtle]}
@@ -813,7 +820,7 @@ function PlanCard({
       <Pressable
         testID={`plan-options-${plan.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`Options for ${plan.name}`}
+        accessibilityLabel={t('plans.optionsFor', { name: plan.name })}
         hitSlop={8}
         onPress={onOpenOptions}
         style={({ pressed }) => [styles.planEditTitle, pressed && pressedFeedbackSubtle]}
@@ -833,7 +840,7 @@ function PlanCard({
         deferCloseOnDelete
         closeSignal={swipeCloseSignal}
         onDelete={onDelete}
-        deleteAccessibilityLabel={`Delete ${plan.name}`}
+        deleteAccessibilityLabel={t('plans.deleteNamed', { name: plan.name })}
         contentBackgroundColor={theme.surface}
         borderRadius={24}
         deleteWidth={64}
@@ -873,13 +880,13 @@ function PlanCard({
           {editing ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Add routine to ${plan.name}`}
+              accessibilityLabel={t('plans.addRoutineTo', { name: plan.name })}
               unstable_pressDelay={80}
               onPress={onAddRoutine}
               style={({ pressed }) => [styles.addToPlan, pressed && pressedFeedbackSubtle]}
             >
               <Icon name="add" size={16} color={theme.textPrimary} />
-              <Text style={styles.addToPlanText}>Add routine</Text>
+              <Text style={styles.addToPlanText}>{t('plans.addRoutine')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -888,10 +895,11 @@ function PlanCard({
   );
 }
 
-function routineSummary(routine: WorkoutRoutine): string {
+function routineSummary(t: Translate, routine: WorkoutRoutine): string {
+  const type = taxonomyText(t, 'workoutTypes', routine.type);
   return routine.exercises.length
-    ? `${routine.type} · ${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'}`
-    : routine.type;
+    ? `${type} · ${t('common.exerciseCount', { count: routine.exercises.length })}`
+    : type;
 }
 
 function RoutineRow({
@@ -923,6 +931,7 @@ function RoutineRow({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const presentation = getWorkoutTypePresentation(
     routine.type,
     workoutTypes,
@@ -943,7 +952,7 @@ function RoutineRow({
       deferCloseOnDelete
       closeSignal={closeSignal}
       onDelete={onDelete}
-      deleteAccessibilityLabel={`Delete ${routine.name}`}
+      deleteAccessibilityLabel={t('plans.deleteNamed', { name: routine.name })}
       contentBackgroundColor={theme.surface}
       insetDeleteButton
       deleteWidth={64}
@@ -959,7 +968,7 @@ function RoutineRow({
               <View
                 accessible
                 accessibilityRole="button"
-                accessibilityLabel={`Reorder ${routine.name}`}
+                accessibilityLabel={t('plans.reorderNamed', { name: routine.name })}
                 {...reorderActions}
                 hitSlop={8}
                 style={styles.dragRail}
@@ -977,7 +986,7 @@ function RoutineRow({
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Start ${routine.name}`}
+            accessibilityLabel={t('plans.startNamed', { name: routine.name })}
             unstable_pressDelay={80}
             onPress={onStart}
             style={({ pressed }) => [
@@ -991,7 +1000,7 @@ function RoutineRow({
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Routine actions for ${routine.name}`}
+          accessibilityLabel={t('plans.routineActions', { name: routine.name })}
           pressFeedback="group"
           unstable_pressDelay={80}
           onPress={onOpenOptions}
@@ -1002,7 +1011,7 @@ function RoutineRow({
               {routine.name}
             </ForgeEntityName>
             <Text style={styles.routineSummary} numberOfLines={1}>
-              {routineSummary(routine)}
+              {routineSummary(t, routine)}
             </Text>
           </View>
           <Icon name="chevron-forward" size={19} color={theme.slate} />
@@ -1013,14 +1022,15 @@ function RoutineRow({
 }
 
 function EmptyPlans() {
+  const t = useT();
   return (
     <EmptyState
       rootTab
       testID="plans-empty"
       illustrationTestID="plans-empty-illustration"
       illustration={<PlansArt />}
-      title="Build your first routine"
-      subtitle="Use the add button above to create a routine or workout plan."
+      title={t('plans.emptyTitle')}
+      subtitle={t('plans.emptySubtitle')}
     />
   );
 }

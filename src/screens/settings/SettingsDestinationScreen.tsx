@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../utils/dateFormatters';
 import appConfig from '../../../app.json';
 import { CompletionCheck } from '../activeWorkout/CompletionCheck';
 import { subscribePersistenceReset } from '../../data/persistenceLifecycle';
@@ -32,6 +33,9 @@ import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useRestTimer } from '../../state/RestTimerContext';
+import { currentTranslate } from '../../i18n/translate';
+import { useExerciseText, useT } from '../../state/LanguageContext';
+import type { ExerciseText } from '../../domain/exercises/exerciseText';
 
 type DestinationRoute = 'ExerciseLibrary' | 'WorkoutTypes' | 'BackupExport' | 'Logs' | 'About';
 type Props = NativeStackScreenProps<RootStackParamList, DestinationRoute>;
@@ -40,12 +44,13 @@ export function SettingsDestinationScreen({ navigation, route }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
   const [headerElevated, setHeaderElevated] = React.useState(false);
+  const t = useT();
   const title = {
-    ExerciseLibrary: 'Exercises',
-    WorkoutTypes: 'Workout types',
-    BackupExport: 'Backup & Export',
-    Logs: 'Logs',
-    About: 'About',
+    ExerciseLibrary: t('dataTransfer.exerciseLibraryTitle'),
+    WorkoutTypes: t('dataTransfer.workoutTypesTitle'),
+    BackupExport: t('dataTransfer.backupExportTitle'),
+    Logs: t('dataTransfer.logsTitle'),
+    About: t('dataTransfer.aboutTitle'),
   }[route.name];
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
@@ -66,7 +71,7 @@ export function SettingsDestinationScreen({ navigation, route }: Props) {
             <Logs />
           ) : (
             <SettingsSection>
-              <Text style={styles.copy}>Your exercise library will appear here.</Text>
+              <Text style={styles.copy}>{t('dataTransfer.libraryPlaceholder')}</Text>
             </SettingsSection>
           )}
         </ScrollView>
@@ -76,6 +81,8 @@ export function SettingsDestinationScreen({ navigation, route }: Props) {
 }
 
 function BackupExport() {
+  const t = useT();
+  const exerciseText = useExerciseText();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [busy, setBusy] = React.useState(false);
   const [transferStep, setTransferStep] = React.useState<'export-json' | 'export-text' | 'import-selection' | 'import-review' | null>(null);
@@ -121,7 +128,8 @@ function BackupExport() {
   const reportFailure = React.useCallback(async (error: unknown) => {
     await recordDiagnostic('operation-failed', error instanceof Error && /compatible|valid|SQLite/.test(error.message) ? 'invalid-file' : 'unknown');
     setNotice({
-      title: 'Could not complete this action',
+      // Read at call time: the warm file-open listener keeps the first render's callbacks.
+      title: currentTranslate()('dataTransfer.actionFailedTitle'),
       message: localDataErrorMessage(error),
     });
   }, []);
@@ -229,7 +237,7 @@ function BackupExport() {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    setBackupDialog({ phase: 'working', message: 'Saving a copy of your data on this phone.' });
+    setBackupDialog({ phase: 'working', message: t('dataTransfer.savingCopy') });
     void createSnapshot('manual')
       .then((result) => {
         successHaptic();
@@ -257,12 +265,12 @@ function BackupExport() {
   return (
     <View style={styles.stack}>
       {Platform.OS === 'web' ? null : <SettingsSection
-        title="Backups"
+        title={t('dataTransfer.backups')}
         icon="cloud"
-        info={BACKUP_INFO}
+        info={backupInfo()}
       >
         <Action
-          title="Back up now"
+          title={t('dataTransfer.backUpNow')}
           subtitle={backUpSubtitle(backupState)}
           icon="save"
           divider
@@ -271,9 +279,9 @@ function BackupExport() {
           onPress={backUpNow}
         />
         {backupFolderSupported() ? <Action
-          title="Backup folder"
+          title={t('dataTransfer.backupFolder')}
           // Short enough for one line on narrow phones; the details live in the section info and footer.
-          subtitle={backupState.folder ? (folderReachable ? backupState.folder.name : 'Can’t reach folder') : DEFAULT_FOLDER_NAME}
+          subtitle={backupState.folder ? (folderReachable ? backupState.folder.name : t('dataTransfer.folderUnreachableShort')) : defaultFolderName()}
           icon="folder"
           divider
           disabled={busy}
@@ -282,14 +290,14 @@ function BackupExport() {
             if (!folder) return;
             reloadBackupState();
             setNotice({
-              title: 'Backup folder chosen',
-              message: `Forge now saves backups in ${folder.name}, which stays on this phone even if Forge is deleted. Backups already there appear in Manage backups.`,
+              title: t('dataTransfer.folderChosenTitle'),
+              message: t('dataTransfer.folderChosenMessage', { folder: folder.name }),
               tone: 'success',
             });
           })}
         /> : null}
         <SettingsRow
-          title="Weekly backup"
+          title={t('dataTransfer.weeklyBackup')}
           icon="calendar"
           accessibilityRole="switch"
           accessibilityState={{ checked: preferences.autoBackupEnabled }}
@@ -299,7 +307,7 @@ function BackupExport() {
           showDivider
         />
         {Platform.OS === 'ios' ? <SettingsRow
-          title="iCloud copy"
+          title={t('dataTransfer.iCloudCopy')}
           icon="cloud"
           accessibilityRole="switch"
           accessibilityState={{ checked: preferences.iCloudBackupEnabled }}
@@ -314,15 +322,15 @@ function BackupExport() {
             }
             if (!(await isICloudAvailable())) {
               setNotice({
-                title: 'iCloud isn’t available',
-                message: 'Sign in to iCloud with iCloud Drive turned on in the iPhone Settings app. Builds installed without a paid Apple developer account can’t use iCloud.',
+                title: t('dataTransfer.iCloudUnavailableTitle'),
+                message: t('dataTransfer.iCloudUnavailableMessage'),
               });
               return;
             }
             await updatePreferences({ iCloudBackupEnabled: true });
             setNotice({
-              title: 'iCloud copy on',
-              message: 'From the next backup, Forge also copies it to a hidden iCloud folder only Forge can read. It uses your iCloud storage.',
+              title: t('dataTransfer.iCloudOnTitle'),
+              message: t('dataTransfer.iCloudOnMessage'),
               tone: 'success',
             });
           })}
@@ -330,21 +338,21 @@ function BackupExport() {
           trailing={<ForgeSwitch value={preferences.iCloudBackupEnabled} testID="icloud-backup-switch" />}
           showDivider
         /> : null}
-        <Action title="Manage backups" icon="history" onPress={() => navigation.navigate('ManageBackups')} />
+        <Action title={t('dataTransfer.manageBackups')} icon="history" onPress={() => navigation.navigate('ManageBackups')} />
       </SettingsSection>}
       <SettingsSection
-        title="Data transfer"
+        title={t('dataTransfer.dataTransfer')}
         icon="database-export"
-        info={DATA_TRANSFER_INFO}
-        footer={history.lastExportAt ? `Last export ${relativeTime(history.lastExportAt)}.` : undefined}
+        info={dataTransferInfo()}
+        footer={history.lastExportAt ? t('dataTransfer.lastExport', { time: relativeTime(history.lastExportAt) }) : undefined}
       >
-        <Action title="Export data" divider onPress={() => { setSelection(allDataTransferSelection()); setTransferStep('export-json'); }} />
-        <Action title="Export summary" divider onPress={() => { setSelection(allDataTransferSelection()); setTransferStep('export-text'); }} />
-        <Action title="Import data" divider onPress={importData} />
-        <Action title="Import from another app" divider onPress={() => navigation.navigate('CsvImport')} />
-        <Action title="Delete all app data" destructive onPress={erase} />
+        <Action title={t('dataTransfer.exportData')} divider onPress={() => { setSelection(allDataTransferSelection()); setTransferStep('export-json'); }} />
+        <Action title={t('dataTransfer.exportSummary')} divider onPress={() => { setSelection(allDataTransferSelection()); setTransferStep('export-text'); }} />
+        <Action title={t('dataTransfer.importData')} divider onPress={importData} />
+        <Action title={t('dataTransfer.importOtherApp')} divider onPress={() => navigation.navigate('CsvImport')} />
+        <Action title={t('dataTransfer.deleteAll')} destructive onPress={erase} />
       </SettingsSection>
-      {busy ? <Text style={styles.unavailable}>Working securely with local data…</Text> : null}
+      {busy ? <Text style={styles.unavailable}>{t('dataTransfer.working')}</Text> : null}
       <DataTransferSheet
         step={transferStep}
         selection={selection}
@@ -362,10 +370,10 @@ function BackupExport() {
       />
       <ForgeConfirmationDialog
         visible={deleteConfirmationOpen}
-        title="Delete all app data?"
-        message="This permanently deletes your workouts, plans, routines, custom exercises, measurements, preferences and local diagnostics from this device. This cannot be undone."
-        cancelLabel="Keep data"
-        confirmLabel="Delete all data"
+        title={t('dataTransfer.deleteAllTitle')}
+        message={t('dataTransfer.deleteAllMessage')}
+        cancelLabel={t('dataTransfer.keepData')}
+        confirmLabel={t('dataTransfer.deleteAllData')}
         onCancel={() => setDeleteConfirmationOpen(false)}
         onConfirm={confirmErase}
         testID="delete-all-data-confirmation"
@@ -373,10 +381,10 @@ function BackupExport() {
       <ForgeConfirmationDialog
         visible={Boolean(backupDialog)}
         busy={backupDialog?.phase === 'working'}
-        title={backupDialog?.phase === 'working' ? 'Backing up…' : backupDialog?.phase === 'failed' ? 'Backup failed' : 'Backup saved'}
+        title={backupDialog?.phase === 'working' ? t('dataTransfer.backingUp') : backupDialog?.phase === 'failed' ? t('dataTransfer.backupFailed') : t('dataTransfer.backupSaved')}
         message={backupDialog?.message ?? ''}
-        cancelLabel="Done"
-        confirmLabel="Done"
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         confirmTone={backupDialog?.phase === 'failed' ? 'neutral' : 'success'}
         showCancel={false}
         onCancel={() => setBackupDialog(null)}
@@ -387,8 +395,8 @@ function BackupExport() {
         visible={Boolean(notice)}
         title={notice?.title ?? ''}
         message={notice?.message ?? ''}
-        cancelLabel="Done"
-        confirmLabel="Done"
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         confirmTone={notice?.tone ?? 'neutral'}
         showCancel={false}
         onCancel={() => setNotice(null)}
@@ -397,10 +405,10 @@ function BackupExport() {
       />
       <ForgeConfirmationDialog
         visible={Boolean(mergeSummary)}
-        title="Data merged"
+        title={t('dataTransfer.dataMerged')}
         message={mergeSummary ? mergeSummaryMessage(mergeSummary) : ''}
-        cancelLabel="Done"
-        confirmLabel="Done"
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         confirmTone="success"
         showCancel={false}
         onCancel={() => { setMergeSummary(null); setInspection(null); setTransfer(null); setTransferStep(null); }}
@@ -409,10 +417,10 @@ function BackupExport() {
       />
       <ForgeConfirmationDialog
         visible={deleteCompleteOpen}
-        title="All app data deleted"
-        message="Forge is ready for a fresh start."
-        cancelLabel="Done"
-        confirmLabel="Done"
+        title={t('dataTransfer.deletedTitle')}
+        message={t('dataTransfer.deletedMessage')}
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         confirmTone="success"
         showCancel={false}
         onCancel={() => setDeleteCompleteOpen(false)}
@@ -424,107 +432,136 @@ function BackupExport() {
 }
 
 /** On iPhone, backups without a chosen folder sit in Forge's own folder in Files (On My iPhone › Forge). */
-const DEFAULT_FOLDER_NAME = Platform.OS === 'ios' ? 'Forge' : 'Not chosen';
+function defaultFolderName(): string {
+  return Platform.OS === 'ios' ? 'Forge' : currentTranslate()('dataTransfer.folderNotChosen');
+}
 
-const BACKUP_INFO = Platform.OS === 'ios'
-  ? [
-      'Saved in Files › On My iPhone › Forge',
-      'That folder is deleted with the app',
-      'Backup folder: keep backups outside Forge',
-      'iCloud copy: also save to iCloud',
-      'Kept: 7 days, then weekly, then monthly',
-    ]
-  : [
-      'Saved inside Forge until you choose a folder',
-      'Backup folder: keep backups outside Forge',
-      'Kept: 7 days, then weekly, then monthly',
-    ];
+function backupInfo(): string[] {
+  const t = currentTranslate();
+  const outside = [t('dataTransfer.infoOutside')];
+  return Platform.OS === 'ios'
+    ? [
+        t('dataTransfer.infoIosFiles'),
+        t('dataTransfer.infoIosFolderDeleted'),
+        ...outside,
+        t('dataTransfer.infoICloud'),
+        t('dataTransfer.infoKept'),
+      ]
+    : [t('dataTransfer.infoInsideForge'), ...outside, t('dataTransfer.infoKept')];
+}
 
-const DATA_TRANSFER_INFO = [
-  'Export data: a .forge file for another device',
-  'Export summary: a read-only text overview',
-  'Import data: adds a .forge file',
-  'Import from another app: Hevy, Strong and more',
-  'Delete all app data: erases this device',
-];
+function dataTransferInfo(): string[] {
+  const t = currentTranslate();
+  return [
+    t('dataTransfer.infoExportData'),
+    t('dataTransfer.infoExportSummary'),
+    t('dataTransfer.infoImportData'),
+    t('dataTransfer.infoImportOther'),
+    t('dataTransfer.infoDelete'),
+  ];
+}
 
 /** One short line under Back up now: when the last backup ran, or what went wrong. */
 function backUpSubtitle(state: BackupState): string {
-  if (state.lastError) return 'Last backup failed';
-  if (state.folderUnavailable) return 'Backup folder unreachable';
-  return state.lastSuccessAt ? `Last backup ${relativeTime(Date.parse(state.lastSuccessAt))}` : 'No backup yet';
+  const t = currentTranslate();
+  if (state.lastError) return t('dataTransfer.lastBackupFailed');
+  if (state.folderUnavailable) return t('dataTransfer.folderUnreachable');
+  return state.lastSuccessAt
+    ? t('dataTransfer.lastBackup', { time: relativeTime(Date.parse(state.lastSuccessAt)) })
+    : t('dataTransfer.noBackupYet');
 }
 
 /** One short line under iCloud copy while it is on. */
 function cloudSubtitle(state: BackupState): string {
-  if (state.cloud === 'synced') return 'Up to date';
-  if (state.cloud === 'pending') return 'Uploading';
-  if (state.cloud === 'no-space') return 'iCloud full';
-  if (state.cloud === 'error') return 'Last copy failed';
-  if (state.cloud === 'unavailable') return 'iCloud unavailable';
-  return 'Copies the next backup';
+  const t = currentTranslate();
+  if (state.cloud === 'synced') return t('dataTransfer.cloudUpToDate');
+  if (state.cloud === 'pending') return t('dataTransfer.cloudUploading');
+  if (state.cloud === 'no-space') return t('dataTransfer.cloudFull');
+  if (state.cloud === 'error') return t('dataTransfer.cloudLastFailed');
+  if (state.cloud === 'unavailable') return t('dataTransfer.cloudUnavailable');
+  return t('dataTransfer.cloudNext');
 }
 
 function backupSavedMessage(cloud: SnapshotRunResult['cloud']): string {
-  if (cloud === 'pending') return 'Your data is saved on this phone, and iCloud is uploading a copy.';
-  if (cloud === 'no-space') return 'Your data is saved on this phone. iCloud is full, so it was not copied there.';
-  if (cloud === 'error' || cloud === 'unavailable') return 'Your data is saved on this phone. Forge could not copy it to iCloud this time.';
-  return 'Your data is saved on this phone.';
+  const t = currentTranslate();
+  if (cloud === 'pending') return t('dataTransfer.savedPending');
+  if (cloud === 'no-space') return t('dataTransfer.savedNoSpace');
+  if (cloud === 'error' || cloud === 'unavailable') return t('dataTransfer.savedCloudFailed');
+  return t('dataTransfer.savedPhone');
 }
 
 export function localDataErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   if (/\.forge/i.test(message)) return message;
+  // Matched against the data layer's messages, which stay English; only what is returned is translated.
+  const t = currentTranslate();
   if (/unable to open database|prepareAsync|SQLiteError/i.test(message))
-    return 'Forge could not open that SQLite file. Your current data was not changed. Choose a complete Forge backup and try again.';
+    return t('dataTransfer.errorSqliteOpen');
   if (/compatible|integrity|header/i.test(message))
-    return 'This file is not a valid Forge SQLite backup. Your current data was not changed.';
-  return 'Your local data was not changed. Try again.';
+    return t('dataTransfer.errorSqliteInvalid');
+  return t('dataTransfer.errorUnchanged');
 }
 
 export function mergeSummaryMessage(result: DataTransferMergeResult): string {
+  const t = currentTranslate();
   // A resolved single-item conflict leads with the applied decision — an update
   // and a skip both net zero new records, so the generic tally would misread.
   if (result.resolution?.action === 'updated') {
-    return `Updated “${result.resolution.name}” in place with the shared version.`;
+    return t('dataTransfer.updatedInPlace', { name: result.resolution.name });
   }
   if (result.resolution?.action === 'skipped') {
-    return `Skipped “${result.resolution.name}”. Nothing was imported.`;
+    return t('dataTransfer.skippedShared', { name: result.resolution.name });
   }
-  const labels: Record<DataTransferCategory, string> = {
-    workouts: 'workouts', plans: 'plans and routines', exercises: 'custom exercises', workoutTypes: 'workout types', measurements: 'measurements',
-  };
+  const labels = {
+    workouts: 'workoutsPhrase', plans: 'plansAndRoutinesPhrase', exercises: 'customExercisesPhrase', workoutTypes: 'workoutTypesPhrase', measurements: 'measurementsPhrase',
+  } as const satisfies Record<DataTransferCategory, string>;
   const added = (Object.entries(result.categories) as Array<[DataTransferCategory, number]>)
     .filter(([, count]) => count > 0)
-    .map(([key, count]) => `${count} ${labels[key]}`);
-  if (result.activeWorkoutAdded) added.push('current workout');
+    .map(([key, count]) => t(`dataTransfer.${labels[key]}`, { count }));
+  if (result.activeWorkoutAdded) added.push(t('dataTransfer.currentWorkoutPhrase'));
   const parts = [
-    added.length
-      ? `Added ${added.join(', ')}.`
-      : 'Nothing new to add — this device already had these items.',
+    added.length ? t('dataTransfer.added', { items: added.join(', ') }) : t('dataTransfer.nothingNewToAdd'),
   ];
   if (result.skipped.length) {
-    const n = result.skipped.length;
-    parts.push(`${n} item${n === 1 ? '' : 's'} already on this device ${n === 1 ? 'was' : 'were'} skipped.`);
+    parts.push(t('dataTransfer.itemsSkipped', { count: result.skipped.length }));
   }
   if (result.renamed.length) {
     const renames = result.renamed.map(({ from, to }) => `“${from}” → “${to}”`).join(', ');
-    parts.push(`Kept as a separate copy: ${renames}.`);
+    parts.push(t('dataTransfer.keptSeparate', { names: renames }));
   }
   return parts.join('\n\n');
 }
 
 function shareKindLabel(kind: ShareDescriptor['kind']): string {
-  return { routine: 'Shared routine', plan: 'Shared plan', workout: 'Shared workout', exercise: 'Shared exercise' }[kind];
+  const t = currentTranslate();
+  return {
+    routine: t('dataTransfer.sharedRoutine'),
+    plan: t('dataTransfer.sharedPlan'),
+    workout: t('dataTransfer.sharedWorkout'),
+    exercise: t('dataTransfer.sharedExercise'),
+  }[kind];
 }
 
-const transferCategories: Array<{ key: DataTransferCategory; title: string; detail: string; icon: IconName }> = [
-  { key: 'workouts', title: 'Workouts', detail: 'Completed training and the current workout', icon: 'history' },
-  { key: 'plans', title: 'Plans & routines', detail: 'Your saved training structures', icon: 'layers' },
-  { key: 'exercises', title: 'Custom exercises', detail: 'Exercises you created', icon: 'fitness' },
-  { key: 'workoutTypes', title: 'Workout types', detail: 'Your type library', icon: 'tag' },
-  { key: 'measurements', title: 'Measurements', detail: 'Definitions and entries', icon: 'measure' },
-];
+/** The file's summary is written in English; show its counts in the interface language. */
+function shareSummaryText(share: ShareDescriptor, exerciseText: ExerciseText): string | undefined {
+  if (!share.summary) return undefined;
+  if (share.kind === 'exercise') return exerciseText.group(share.summary);
+  const t = currentTranslate();
+  return share.summary.replace(/(\d+) (exercise|routine)s?$/, (_match, count: string, noun: string) =>
+    t(noun === 'exercise' ? 'common.exerciseCount' : 'common.routineCount', { count: Number(count) }),
+  );
+}
+
+function transferCategories(): Array<{ key: DataTransferCategory; title: string; detail: string; icon: IconName }> {
+  const t = currentTranslate();
+  return [
+    { key: 'workouts', title: t('common.workouts'), detail: t('dataTransfer.categoryWorkoutsDetail'), icon: 'history' },
+    { key: 'plans', title: t('dataTransfer.categoryPlans'), detail: t('dataTransfer.categoryPlansDetail'), icon: 'layers' },
+    { key: 'exercises', title: t('dataTransfer.categoryExercises'), detail: t('dataTransfer.categoryExercisesDetail'), icon: 'fitness' },
+    { key: 'workoutTypes', title: t('dataTransfer.workoutTypesTitle'), detail: t('dataTransfer.categoryTypesDetail'), icon: 'tag' },
+    { key: 'measurements', title: t('dataTransfer.categoryMeasurements'), detail: t('dataTransfer.categoryMeasurementsDetail'), icon: 'measure' },
+  ];
+}
 
 function DataTransferSheet({
   step, selection, inspection, share, onChangeSelection, onClose, onClosed, onBack, onExportJson, onExportText, onReviewImport, onImport, busy,
@@ -544,17 +581,20 @@ function DataTransferSheet({
   busy: boolean;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
+  const exerciseText = useExerciseText();
+  const categories = transferCategories();
   const clearance = useForgeFloatingCtaClearance();
-  const selectedCount = transferCategories.filter(({ key }) => selection[key]).length;
+  const selectedCount = categories.filter(({ key }) => selection[key]).length;
   const exporting = step === 'export-json' || step === 'export-text';
   const reviewing = step === 'import-review';
   const importing = step === 'import-selection' || reviewing;
-  const title = exporting ? 'Export data' : reviewing ? 'Review import' : 'Choose import data';
+  const title = exporting ? t('dataTransfer.exportData') : reviewing ? t('dataTransfer.reviewImport') : t('dataTransfer.chooseImportData');
   const toggle = (key: DataTransferCategory): void => onChangeSelection({ ...selection, [key]: !selection[key] });
   // Nothing new to add means the file is already on this device — surface that
   // instead of an enabled Import that quietly does nothing.
   const newTotal = reviewing && inspection
-    ? transferCategories.reduce((sum, { key }) => sum + (selection[key] ? inspection.categories[key].newRecords : 0), 0)
+    ? categories.reduce((sum, { key }) => sum + (selection[key] ? inspection.categories[key].newRecords : 0), 0)
       + (inspection.activeWorkout ? 1 : 0)
     : 0;
   const nothingNew = reviewing && inspection !== null && newTotal === 0;
@@ -562,6 +602,7 @@ function DataTransferSheet({
   const [viewportHeight, setViewportHeight] = React.useState(0);
   const [contentHeight, setContentHeight] = React.useState(0);
   const scrollable = contentHeight > viewportHeight + 1;
+  const ctaLabel = reviewing ? t('dataTransfer.importSelectedData') : importing ? t('dataTransfer.reviewSelectedData') : t('dataTransfer.exportSelectedData');
   return (
     <ForgeBottomSheet
       visible={step !== null}
@@ -577,7 +618,7 @@ function DataTransferSheet({
         title={title}
         closePosition="right"
         onClose={onClose}
-        leading={reviewing && !share ? <ForgeBackButton accessibilityLabel="Back" onPress={onBack} /> : undefined}
+        leading={reviewing && !share ? <ForgeBackButton accessibilityLabel={t('common.back')} onPress={onBack} /> : undefined}
       />
       <ScrollView
         style={styles.transferScroll}
@@ -593,7 +634,7 @@ function DataTransferSheet({
             <View style={styles.transferOptionText}>
               <Text style={[styles.transferOptionTitle, { color: theme.textPrimary }]}>{share.title}</Text>
               <Text style={[styles.transferOptionDetail, { color: theme.textSecondary }]}>
-                {shareKindLabel(share.kind)}{share.summary ? ` · ${share.summary}` : ''}
+                {shareKindLabel(share.kind)}{share.summary ? ` · ${shareSummaryText(share, exerciseText)}` : ''}
               </Text>
             </View>
           </ForgeCard>
@@ -604,15 +645,15 @@ function DataTransferSheet({
           <>
             <Text style={[styles.transferIntro, { color: theme.textSecondary }]}>
               {exporting
-                ? 'Create a portable file with only the data you want to keep or share.'
-                : 'Choose the compatible Forge data to add. Existing records are kept.'}
+                ? t('dataTransfer.exportIntro')
+                : t('dataTransfer.importIntro')}
             </Text>
             <ForgeCard variant="nested" size="compact">
-              {transferCategories.map(({ key, title: categoryTitle, detail, icon }, index) => (
+              {categories.map(({ key, title: categoryTitle, detail, icon }, index) => (
                 <Pressable
                   key={key}
                   accessibilityRole="checkbox"
-                  accessibilityLabel={`${selection[key] ? 'Remove' : 'Include'} ${categoryTitle}`}
+                  accessibilityLabel={t(selection[key] ? 'dataTransfer.removeCategory' : 'dataTransfer.includeCategory', { category: categoryTitle })}
                   accessibilityState={{ checked: selection[key] }}
                   aria-checked={selection[key]}
                   onPress={() => toggle(key)}
@@ -633,8 +674,8 @@ function DataTransferSheet({
         )}
       </ScrollView>
       <ForgeFloatingCta
-        label={reviewing ? 'Import selected data' : importing ? 'Review selected data' : 'Export selected data'}
-        accessibilityLabel={reviewing ? 'Import selected data' : importing ? 'Review selected data' : 'Export selected data'}
+        label={ctaLabel}
+        accessibilityLabel={ctaLabel}
         disabled={!selectedCount || busy || nothingNew}
         tone={reviewing ? 'success' : 'neutral'}
         icon={reviewing ? 'check' : undefined}
@@ -646,8 +687,9 @@ function DataTransferSheet({
 
 function ImportReview({ inspection, selection, nothingNew }: { inspection: DataTransferInspection | null; selection: DataTransferSelection; nothingNew: boolean }) {
   const theme = useForgeTheme();
+  const t = useT();
   if (!inspection) return null;
-  const reviewCategories = transferCategories.filter(({ key }) => (
+  const reviewCategories = transferCategories().filter(({ key }) => (
     selection[key] && inspection.categories[key].available > 0
   ));
   return (
@@ -655,7 +697,7 @@ function ImportReview({ inspection, selection, nothingNew }: { inspection: DataT
       {nothingNew ? (
         <ForgeCard variant="nested" size="compact" style={styles.reviewNoticeCard}>
           <Icon name="verified" size={20} color={theme.textSecondary} />
-          <Text style={[styles.reviewNotice, { color: theme.textSecondary }]}>Everything here is already on this device — nothing new to import.</Text>
+          <Text style={[styles.reviewNotice, { color: theme.textSecondary }]}>{t('dataTransfer.everythingOnDevice')}</Text>
         </ForgeCard>
       ) : null}
       {reviewCategories.length ? <ForgeCard variant="nested" size="compact">
@@ -663,32 +705,51 @@ function ImportReview({ inspection, selection, nothingNew }: { inspection: DataT
           const summary = inspection.categories[key];
           return (
           <View key={key} style={[styles.reviewRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-              <View><Text style={[styles.transferOptionTitle, { color: theme.textPrimary }]}>{categoryTitle}</Text><Text style={[styles.transferOptionDetail, { color: theme.textSecondary }]}>{key === 'plans' ? `${summary.planCount ?? 0} plans · ${summary.routineCount ?? 0} routines · ${summary.existingRecords} on device` : `${summary.available} in file · ${summary.existingRecords} on device`}</Text></View>
-              <Text style={[styles.reviewNew, { color: summary.newRecords ? theme.success : theme.textSecondary }]}>{summary.newRecords} new</Text>
+              <View><Text style={[styles.transferOptionTitle, { color: theme.textPrimary }]}>{categoryTitle}</Text><Text style={[styles.transferOptionDetail, { color: theme.textSecondary }]}>{[
+                ...(key === 'plans'
+                  ? [t('dataTransfer.plansPhrase', { count: summary.planCount ?? 0 }), t('dataTransfer.routinesPhrase', { count: summary.routineCount ?? 0 })]
+                  : [t('dataTransfer.inFile', { count: summary.available })]),
+                t('dataTransfer.onDeviceCount', { count: summary.existingRecords }),
+              ].join(' · ')}</Text></View>
+              <Text style={[styles.reviewNew, { color: summary.newRecords ? theme.success : theme.textSecondary }]}>{t('dataTransfer.newCount', { count: summary.newRecords })}</Text>
             </View>
           );
         })}
-      </ForgeCard> : <Text style={[styles.transferNote, { color: theme.textSecondary }]}>No compatible records are selected.</Text>}
-      {inspection.activeWorkout ? <Text style={[styles.transferNote, { color: theme.textSecondary }]}>Includes the current workout.</Text> : null}
+      </ForgeCard> : <Text style={[styles.transferNote, { color: theme.textSecondary }]}>{t('dataTransfer.noCompatibleSelected')}</Text>}
+      {inspection.activeWorkout ? <Text style={[styles.transferNote, { color: theme.textSecondary }]}>{t('dataTransfer.includesCurrentWorkout')}</Text> : null}
     </View>
   );
 }
 
 
-const logFilterOptions: readonly ForgeSingleSelectOption<DiagnosticKind | 'all'>[] = [
-  { value: 'all', label: 'All events' },
-  { value: 'operation-failed', label: 'Failures' },
-  { value: 'app-opened', label: 'App opened' },
-  { value: 'data-exported', label: 'Data exported' },
-  { value: 'data-imported', label: 'Data imported' },
-  { value: 'backup-created', label: 'Backup created' },
-  { value: 'backup-restored', label: 'Backup restored' },
-];
+function logFilterOptions(): ForgeSingleSelectOption<DiagnosticKind | 'all'>[] {
+  const t = currentTranslate();
+  return [
+    { value: 'all', label: t('dataTransfer.allEvents') },
+    { value: 'operation-failed', label: t('dataTransfer.failures') },
+    { value: 'app-opened', label: t('dataTransfer.appOpened') },
+    { value: 'data-exported', label: t('dataTransfer.dataExported') },
+    { value: 'data-imported', label: t('dataTransfer.dataImported') },
+    { value: 'backup-created', label: t('dataTransfer.backupCreated') },
+    { value: 'backup-restored', label: t('dataTransfer.backupRestored') },
+  ];
+}
+
+/** Whole sentences for an empty filter; "All events" is never empty while there are entries. */
+const emptyFilterKeys = {
+  'operation-failed': 'noFailures',
+  'app-opened': 'noAppOpened',
+  'data-exported': 'noDataExported',
+  'data-imported': 'noDataImported',
+  'backup-created': 'noBackupCreated',
+  'backup-restored': 'noBackupRestored',
+} as const;
 
 function Logs() {
   const theme = useForgeTheme();
   const [entries, setEntries] = React.useState<DiagnosticEntry[]>([]);
-  const [status, setStatus] = React.useState('Checking local storage…');
+  const t = useT();
+  const [status, setStatus] = React.useState<{ database: string; tables: number } | 'checking' | 'unavailable'>('checking');
   const [filter, setFilter] = React.useState<DiagnosticKind | 'all'>('all');
   const [copied, setCopied] = React.useState<string | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = React.useState(false);
@@ -697,8 +758,8 @@ function Logs() {
   const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const refresh = React.useCallback(() => {
     void Promise.all([loadDiagnostics(), databaseStatus()]).then(([next, database]) => {
-      setEntries(next); setStatus(`${database.database} · ${database.tables} tables · local only`);
-    }).catch(() => setStatus('Local storage is unavailable.'));
+      setEntries(next); setStatus(database);
+    }).catch(() => setStatus('unavailable'));
   }, []);
   React.useEffect(() => { refresh(); }, [refresh]);
   React.useEffect(() => () => { if (copiedTimer.current) clearTimeout(copiedTimer.current); }, []);
@@ -722,16 +783,22 @@ function Logs() {
     });
   };
   const visible = filter === 'all' ? entries : entries.filter((entry) => entry.kind === filter);
-  const filterLabel = logFilterOptions.find((option) => option.value === filter)?.label ?? 'All events';
+  const filterOptions = logFilterOptions();
+  const filterLabel = filterOptions.find((option) => option.value === filter)?.label ?? t('dataTransfer.allEvents');
+  const statusText = status === 'checking'
+    ? t('dataTransfer.checkingStorage')
+    : status === 'unavailable'
+      ? t('dataTransfer.storageUnavailable')
+      : t('dataTransfer.storageStatus', { database: status.database, count: status.tables });
   return <View style={styles.stack}>
-    <SettingsSection title="Local diagnostics" info="Logs are private to this device and limited to 80 technical events. They never contain workout names, exercises, values, notes or identifiers.">
-      <Text style={styles.copy}>{status}</Text>
+    <SettingsSection title={t('dataTransfer.localDiagnostics')} info={t('dataTransfer.diagnosticsInfo')}>
+      <Text style={styles.copy}>{statusText}</Text>
     </SettingsSection>
-    <SettingsSection title="Recent events">
+    <SettingsSection title={t('dataTransfer.recentEvents')}>
       {entries.length ? (
         <>
           <SettingsRow
-            title="Show"
+            title={t('dataTransfer.show')}
             trailing={<Text style={[styles.value, { color: theme.textSecondary }]}>{filterLabel}</Text>}
             disclosure
             onPress={() => setFilterSheetOpen(true)}
@@ -744,51 +811,51 @@ function Logs() {
               iconColor={entry.kind === 'operation-failed' ? theme.textPrimary : theme.textSecondary}
               title={diagnosticLabel(entry)}
               subtitle={relativeTime(entry.at)}
-              accessibilityLabel={`${diagnosticLabel(entry)}, ${new Date(entry.at).toLocaleString()}. Tap to copy.`}
+              accessibilityLabel={t('dataTransfer.tapToCopy', { event: diagnosticLabel(entry), date: new Date(entry.at).toLocaleString(formattingLocale()) })}
               trailing={<Icon name={copied === entry.id ? 'check' : 'copy'} size={18} color={copied === entry.id ? theme.success : theme.textSecondary} />}
               onPress={() => copyEntry(entry)}
               showDivider={index < visible.length - 1}
             />
-          )) : <Text style={styles.copy}>No {filterLabel.toLowerCase()} recorded.</Text>}
+          )) : filter === 'all' ? null : <Text style={styles.copy}>{t(`dataTransfer.${emptyFilterKeys[filter]}`)}</Text>}
         </>
       ) : (
         <View style={styles.logsEmpty}>
           <Icon name="clipboard" size={30} color={theme.textSecondary} />
-          <Text style={[styles.logsEmptyText, { color: theme.textSecondary }]}>No diagnostic events recorded yet.</Text>
+          <Text style={[styles.logsEmptyText, { color: theme.textSecondary }]}>{t('dataTransfer.noEvents')}</Text>
         </View>
       )}
     </SettingsSection>
     <SettingsSection>
-      <Action title={copied === 'all' ? 'Copied to clipboard' : 'Copy all logs'} icon={copied === 'all' ? 'check' : 'copy'} iconColor={copied === 'all' ? theme.success : undefined} disabled={!entries.length} disclosure={false} divider onPress={copyAll} />
-      <Action title="Export logs" icon="database-export" disclosure={false} divider onPress={exportLogs} />
-      <Action title="Clear logs" icon="trash" disclosure={false} destructive onPress={() => setClearOpen(true)} />
+      <Action title={copied === 'all' ? t('dataTransfer.copied') : t('dataTransfer.copyAllLogs')} icon={copied === 'all' ? 'check' : 'copy'} iconColor={copied === 'all' ? theme.success : undefined} disabled={!entries.length} disclosure={false} divider onPress={copyAll} />
+      <Action title={t('dataTransfer.exportLogs')} icon="database-export" disclosure={false} divider onPress={exportLogs} />
+      <Action title={t('dataTransfer.clearLogs')} icon="trash" disclosure={false} destructive onPress={() => setClearOpen(true)} />
     </SettingsSection>
     <ForgeSelectionSheet
       visible={filterSheetOpen}
       onClose={() => setFilterSheetOpen(false)}
-      accessibilityLabel="Close log filter picker"
-      title="Show"
-      options={logFilterOptions}
+      accessibilityLabel={t('dataTransfer.closeLogFilter')}
+      title={t('dataTransfer.show')}
+      options={filterOptions}
       selectedValue={filter}
       onSelect={(value) => setFilter(value)}
       testID="logs-filter-sheet"
     />
     <ForgeConfirmationDialog
       visible={clearOpen}
-      title="Clear diagnostic logs?"
-      message="This removes local technical events. Workout names, values, notes and identifiers are never recorded here."
-      cancelLabel="Cancel"
-      confirmLabel="Clear"
+      title={t('dataTransfer.clearLogsTitle')}
+      message={t('dataTransfer.clearLogsMessage')}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('dataTransfer.clear')}
       onCancel={() => setClearOpen(false)}
       onConfirm={() => { setClearOpen(false); void clearDiagnostics().then(refresh); }}
       testID="clear-logs-confirmation"
     />
     <ForgeConfirmationDialog
       visible={exportFailed}
-      title="Could not export logs"
-      message="Local diagnostics are still available on this device."
-      cancelLabel="Done"
-      confirmLabel="Done"
+      title={t('dataTransfer.exportLogsFailedTitle')}
+      message={t('dataTransfer.exportLogsFailedMessage')}
+      cancelLabel={t('common.done')}
+      confirmLabel={t('common.done')}
       confirmTone="neutral"
       showCancel={false}
       onCancel={() => setExportFailed(false)}
@@ -808,8 +875,10 @@ function kindIcon(kind: DiagnosticKind): IconName {
   } as Record<DiagnosticKind, IconName>)[kind];
 }
 function diagnosticLabel(entry: DiagnosticEntry): string {
-  const label = ({ 'app-opened': 'App opened', 'data-exported': 'Data exported', 'data-imported': 'Data imported', 'backup-created': 'Backup created', 'backup-restored': 'Backup restored', 'operation-failed': 'Operation could not complete' } as Record<DiagnosticEntry['kind'], string>)[entry.kind];
-  return entry.detail === 'icloud-no-space' ? `${label}, iCloud full` : label;
+  const t = currentTranslate();
+  const keys = { 'app-opened': 'appOpened', 'data-exported': 'dataExported', 'data-imported': 'dataImported', 'backup-created': 'backupCreated', 'backup-restored': 'backupRestored', 'operation-failed': 'operationFailed' } as const;
+  const label = t(`dataTransfer.${keys[entry.kind]}`);
+  return entry.detail === 'icloud-no-space' ? t('dataTransfer.withCloudFull', { label }) : label;
 }
 function logEntryLine(entry: DiagnosticEntry): string {
   return `${new Date(entry.at).toISOString()} ${entry.kind}${entry.detail ? ` (${entry.detail})` : ''}`;
@@ -825,6 +894,7 @@ const FORGE_LINKS = {
 
 function About() {
   const theme = useForgeTheme();
+  const t = useT();
   const { preferences, updatePreferences } = useSettings();
   const logoPresses = React.useRef(0);
   const togglingLogs = React.useRef(false);
@@ -839,11 +909,11 @@ function About() {
       const enabled = !preferences.logsEnabled;
       const saved = await updatePreferences({ logsEnabled: enabled });
       setNotice(saved ? {
-        title: enabled ? 'Logs enabled' : 'Logs disabled',
-        message: enabled ? 'The Logs screen is now available in More.' : 'The Logs screen is now hidden from More.',
+        title: enabled ? t('dataTransfer.logsEnabled') : t('dataTransfer.logsDisabled'),
+        message: enabled ? t('dataTransfer.logsShown') : t('dataTransfer.logsHidden'),
       } : {
-        title: 'Could not update Logs',
-        message: 'Your setting was not changed. Tap the logo three times to try again.',
+        title: t('dataTransfer.logsUpdateFailed'),
+        message: t('dataTransfer.logsUpdateFailedMessage'),
       });
     } finally {
       togglingLogs.current = false;
@@ -855,11 +925,11 @@ function About() {
   return (
     <View style={styles.stack}>
       <View style={styles.brand}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Forge logo" onPress={() => void toggleLogs()} style={styles.logo}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('dataTransfer.forgeLogo')} onPress={() => void toggleLogs()} style={styles.logo}>
         <Image
           source={require('../../../assets/forge-app-icon.png')}
           style={styles.logo}
-          accessibilityLabel="Forge icon"
+          accessibilityLabel={t('dataTransfer.forgeIcon')}
         />
         </Pressable>
         <View style={styles.brandCopy}>
@@ -867,34 +937,34 @@ function About() {
             Forge {appConfig.expo.version}{buildCommit ? ` (${buildCommit})` : ''}
           </Text>
           <Text style={[styles.brandSubtitle, { color: theme.textSecondary }]}>
-            Training, kept simple.
+            {t('dataTransfer.tagline')}
           </Text>
         </View>
       </View>
       <SettingsSection>
         <Action
-          title="Source code"
+          title={t('dataTransfer.sourceCode')}
           icon="git"
           iconSize={26}
           divider
           onPress={() => openExternal(FORGE_LINKS.source)}
         />
         <Action
-          title="Issues"
-          subtitle="Report a problem or suggest a feature"
+          title={t('dataTransfer.issues')}
+          subtitle={t('dataTransfer.issuesDetail')}
           icon="bug"
           iconSize={26}
           divider
           onPress={() => openExternal(FORGE_LINKS.issues)}
         />
         <Action
-          title="License: GPL v3.0"
+          title={t('dataTransfer.license')}
           icon="license"
           iconSize={26}
           onPress={() => openExternal(FORGE_LINKS.license)}
         />
       </SettingsSection>
-      <SettingsSection title="Libraries">
+      <SettingsSection title={t('dataTransfer.libraries')}>
         <Action
           title="Tabler Icons"
           subtitle="MIT License"
@@ -903,7 +973,7 @@ function About() {
           onPress={() => openExternal(FORGE_LINKS.tabler)}
         />
         <Action
-          title="Manrope typeface"
+          title={t('dataTransfer.manrope')}
           subtitle="SIL Open Font License 1.1"
           icon="typography"
           onPress={() => openExternal(FORGE_LINKS.manrope)}
@@ -913,8 +983,8 @@ function About() {
         visible={!!notice}
         title={notice?.title ?? ''}
         message={notice?.message ?? ''}
-        cancelLabel="Done"
-        confirmLabel="Done"
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         showCancel={false}
         onCancel={() => setNotice(null)}
         onConfirm={() => setNotice(null)}

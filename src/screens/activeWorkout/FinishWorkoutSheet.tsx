@@ -21,6 +21,7 @@ import type { FinishRoutineChoice, Workout, WorkoutPlan, WorkoutRoutine } from '
 import { workoutFinishSummary } from '../../domain/workouts/finishWorkout';
 import { hasRoutineStructureChanged } from '../../domain/workouts/routineStructure';
 import { formatElapsed } from './activeWorkoutFormatters';
+import { useT } from '../../state/LanguageContext';
 
 export function FinishWorkoutSheet({
   workout,
@@ -39,12 +40,13 @@ export function FinishWorkoutSheet({
 }) {
   const theme = useForgeTheme();
   const insets = useSafeAreaInsets();
+  const t = useT();
+  const defaultName = t('live.newRoutineName', {
+    name: source?.name ?? workout.routineStructureBaseline?.routineName ?? workout.name,
+  });
   const [choice, setChoice] = useState('');
-  const [name, setName] = useState(
-    `${source?.name ?? workout.routineStructureBaseline?.routineName ?? workout.name} (new)`,
-  );
+  const [name, setName] = useState(defaultName);
   const [busy, setBusy] = useState(false);
-  const defaultName = `${source?.name ?? workout.routineStructureBaseline?.routineName ?? workout.name} (new)`;
   useEffect(() => {
     if (visible) {
       setChoice('');
@@ -64,8 +66,8 @@ export function FinishWorkoutSheet({
   const body = { ...typeScale.body, color: theme.textSecondary };
   const title = { ...typeScale.cardTitle, color: theme.textPrimary };
   const finishLabel = summary.incomplete
-    ? `Finish with ${summary.incomplete} incomplete ${summary.incomplete === 1 ? 'set' : 'sets'}`
-    : 'Finish workout';
+    ? t('live.finishIncomplete', { count: summary.incomplete })
+    : t('live.finishWorkout');
   const submit = async () => {
     if (locked.current) return;
     locked.current = true;
@@ -80,13 +82,9 @@ export function FinishWorkoutSheet({
             : { kind: 'keep' },
       );
       if (!result)
-        setError(
-          'The workout could not be saved. Your workout and choices are still here. Try again.',
-        );
+        setError(t('live.finishFailed'));
     } catch {
-      setError(
-        'The workout could not be saved. Your workout and choices are still here. Try again.',
-      );
+      setError(t('live.finishFailed'));
     } finally {
       locked.current = false;
       setBusy(false);
@@ -96,9 +94,9 @@ export function FinishWorkoutSheet({
     return (
       <ForgeConfirmationDialog
         visible={visible}
-        title={`${summary.incomplete} ${summary.incomplete === 1 ? 'set is' : 'sets are'} incomplete`}
-        message={`Finish ${workout.name}? ${summary.completed}/${summary.total} sets are complete. Partially completed sides will keep their progress.`}
-        cancelLabel="Keep working out"
+        title={t('live.incompleteTitle', { count: summary.incomplete })}
+        message={t('live.incompleteMessage', { name: workout.name, completed: summary.completed, total: summary.total })}
+        cancelLabel={t('live.keepWorkingOut')}
         confirmLabel={finishLabel}
         confirmTone="success"
         busy={busy}
@@ -112,7 +110,7 @@ export function FinishWorkoutSheet({
   return (
     <ForgeBottomSheet
       visible={visible}
-      accessibilityLabel="Close Finish workout"
+      accessibilityLabel={t('live.closeFinish')}
       onClose={close}
       onBeforeClose={() => !locked.current}
       dragEnabled={!busy}
@@ -124,7 +122,7 @@ export function FinishWorkoutSheet({
           <ForgeBottomSheetHandle />
           <ForgeSheetHeader
             testID="finish-workout-header"
-            title="Finish workout"
+            title={t('live.finishWorkout')}
             onClose={dismiss}
             closePosition="left"
             trailing={
@@ -162,17 +160,16 @@ export function FinishWorkoutSheet({
                       ? (workout.durationSeconds ?? 0)
                       : Math.max(0, Math.round((Date.now() - workout.startedAt) / 1000)),
                   )}{' '}
-                  · {workout.exercises.length}{' '}
-                  {workout.exercises.length === 1 ? 'exercise' : 'exercises'}
+                  · {t('common.exerciseCount', { count: workout.exercises.length })}
                 </Text>
                 <Text style={body}>
-                  {summary.completed}/{summary.total} sets completed
+                  {t('live.setsCompleted', { completed: summary.completed, total: summary.total })}
                 </Text>
               </View>
               {workout.exercises.length > 0 && summary.incomplete > 0 ? (
                 <View
                   testID="finish-incomplete-count"
-                  accessibilityLabel={`${summary.incomplete} ${summary.incomplete === 1 ? 'set is' : 'sets are'} incomplete`}
+                  accessibilityLabel={t('live.incompleteTitle', { count: summary.incomplete })}
                   style={{ alignItems: 'flex-end', gap: scaleUI(2), flexShrink: 0 }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: scaleUI(6) }}>
@@ -182,17 +179,17 @@ export function FinishWorkoutSheet({
                     </Text>
                   </View>
                   <Text style={{ ...typeScale.supporting, color: theme.textSecondary }}>
-                    Incomplete
+                    {t('live.incomplete')}
                   </Text>
                 </View>
               ) : null}
             </View>
             {requiresRoutineChoice ? (
               <View style={{ gap: scaleUI(8) }}>
-                <Text style={title}>{changed ? 'Routine changes' : 'Save workout'}</Text>
+                <Text style={title}>{changed ? t('live.routineChanges') : t('live.saveWorkout')}</Text>
                 {changed && !source ? (
                   <Text style={{ ...typeScale.supporting, color: theme.textSecondary }}>
-                    The original routine was deleted.
+                    {t('live.routineDeleted')}
                   </Text>
                 ) : null}
                 <ForgeCard variant="nested" size="compact" testID="finish-routine-choices">
@@ -206,29 +203,29 @@ export function FinishWorkoutSheet({
                         value: 'keep',
                         label: changed
                           ? source
-                            ? 'Keep original routine'
-                            : 'Save workout only'
-                          : 'History only',
+                            ? t('live.keepOriginalRoutine')
+                            : t('live.saveWorkoutOnly')
+                          : t('live.historyOnly'),
                         description:
                           changed && source
-                            ? 'Leave the template unchanged'
-                            : 'Save this session to History',
+                            ? t('live.leaveTemplate')
+                            : t('live.saveToHistory'),
                       },
                       ...(changed && source
                         ? [
                             {
                               value: 'update',
-                              label: 'Update existing routine',
-                              description: 'Use this exercise and set structure',
+                              label: t('live.updateRoutine'),
+                              description: t('live.updateRoutineDescription'),
                             },
                           ]
                         : []),
                       {
                         value: 'new',
-                        label: changed ? 'Save as new routine' : 'Save as routine',
+                        label: changed ? t('live.saveAsNewRoutine') : t('live.saveAsRoutine'),
                         description: changed
-                          ? 'Keep the original and create a copy'
-                          : 'Save to History and create a reusable routine',
+                          ? t('live.newRoutineCopy')
+                          : t('live.newRoutineFresh'),
                       },
                     ]}
                   />
@@ -245,10 +242,10 @@ export function FinishWorkoutSheet({
                         }}
                       >
                         <Text style={{ ...typeScale.supporting, color: theme.textSecondary }}>
-                          Routine name
+                          {t('live.routineName')}
                         </Text>
                         <ForgeTextInput
-                          accessibilityLabel="New routine name"
+                          accessibilityLabel={t('live.newRoutineNameLabel')}
                           value={name}
                           onChangeText={setName}
                           style={{
@@ -265,7 +262,7 @@ export function FinishWorkoutSheet({
                           }}
                         />
                         <Text style={{ ...typeScale.supporting, color: theme.textSecondary }}>
-                          Destination: {destination?.name ?? 'Standalone routines'}
+                          {t('live.destination', { name: destination?.name ?? t('live.standaloneRoutines') })}
                         </Text>
                       </ForgeCard>
                     </View>

@@ -5,6 +5,8 @@ import type { ForgeDataTransfer, ShareKind } from './transferFormat';
 import { contentSignature } from './importMatch';
 import { normalizeName } from './dataTransferPlans';
 import { calendarDateKey } from '../domain/workouts/calendarDate';
+import { currentTranslate } from '../i18n/translate';
+import type { ExerciseReference } from '../domain/exercises/exerciseText';
 
 export type ShareChangeType = 'added' | 'removed' | 'changed';
 /** Which section a change unit belongs to: a scalar field or a child record. */
@@ -29,6 +31,10 @@ export type ShareChange = {
   child?: { name: string; /** 0-based position among same-named children. */ occurrence: number; incoming?: unknown };
   /** A child's own workout type (routines), for the per-kind leading icon. */
   childType?: string;
+  /** An exercise child, so the review can name it in the exercise language. */
+  childExercise?: ExerciseReference;
+  /** A field unit's stored values, so the review can translate taxonomy and equipment. */
+  values?: { before: string; after: string };
 };
 
 /**
@@ -119,14 +125,29 @@ function fieldUnit(spec: FieldSpec): ShareChange | null {
   const type: ShareChangeType = !b ? 'added' : !a ? 'removed' : 'changed';
   const detail = type === 'added' ? a : type === 'removed' ? b : `${b} → ${a}`;
   const value = 'value' in spec ? spec.value : spec.after;
-  return { id: `field:${spec.key}`, label: spec.label, type, detail, group: 'field', field: { key: spec.key, value } };
+  return {
+    id: `field:${spec.key}`,
+    label: spec.label,
+    type,
+    detail,
+    group: 'field',
+    field: { key: spec.key, value },
+    values: { before: b, after: a },
+  };
 }
 
 function scalarChanges(specs: FieldSpec[]): ShareChange[] {
   return specs.map(fieldUnit).filter((change): change is ShareChange => change !== null);
 }
 
-type Child = { name: string; signature: string; count: number; raw: unknown; type?: string };
+type Child = {
+  name: string;
+  signature: string;
+  count: number;
+  raw: unknown;
+  type?: string;
+  exercise?: ExerciseReference;
+};
 
 /**
  * Compare two child collections by name: entries only in the incoming set are
@@ -135,7 +156,7 @@ type Child = { name: string; signature: string; count: number; raw: unknown; typ
  * counts differ). Each unit carries the incoming child object so an "Update" can
  * apply that single change. Deliberately not a word-level text diff.
  */
-function childChanges(incoming: readonly Child[], existing: readonly Child[], unit: string): ShareChange[] {
+function childChanges(incoming: readonly Child[], existing: readonly Child[], unit: 'set' | 'exercise'): ShareChange[] {
   // Same-named children match by occurrence (2nd "Squat" with 2nd "Squat"), so repeats stay distinct.
   const keyed = (items: readonly Child[]) => {
     const seen = new Map<string, number>();
@@ -161,14 +182,15 @@ function childChanges(incoming: readonly Child[], existing: readonly Child[], un
         group: 'child',
         child: { name: item.name, occurrence, incoming: item.raw },
         childType: item.type,
+        childExercise: item.exercise,
       });
       continue;
     }
     if (match.signature !== item.signature) {
       const detail =
         match.count !== item.count
-          ? `${match.count} → ${item.count} ${unit}${item.count === 1 ? '' : 's'}`
-          : 'edited';
+          ? currentTranslate()(`dataTransfer.${unit}CountChange`, { before: match.count, count: item.count })
+          : currentTranslate()('dataTransfer.edited');
       changes.push({
         id: `child:changed:${key}`,
         label: item.name,
@@ -177,6 +199,7 @@ function childChanges(incoming: readonly Child[], existing: readonly Child[], un
         group: 'child',
         child: { name: item.name, occurrence, incoming: item.raw },
         childType: item.type,
+        childExercise: item.exercise,
       });
     }
   }
@@ -189,6 +212,7 @@ function childChanges(incoming: readonly Child[], existing: readonly Child[], un
         group: 'child',
         child: { name: item.name, occurrence },
         childType: item.type,
+        childExercise: item.exercise,
       });
   }
   return changes;
@@ -199,6 +223,7 @@ const exerciseChild = (exercise: WorkoutExerciseInput | Workout['exercises'][num
   signature: contentSignature(exercise),
   count: exercise.sets?.length ?? 0,
   raw: exercise,
+  exercise,
 });
 const routineChild = (routine: WorkoutRoutine): Child => ({
   name: routine.name,
@@ -209,25 +234,39 @@ const routineChild = (routine: WorkoutRoutine): Child => ({
 });
 
 /** One-line rollup, child changes first (the common case), scalar-only otherwise. */
-function rollup(childNoun: string | null, fieldChanges: ShareChange[], children: ShareChange[]): string {
+function rollup(childNoun: 'exercise' | 'routine' | null, fieldChanges: ShareChange[], children: ShareChange[]): string {
+  const t = currentTranslate();
   const segments: string[] = [];
   if (childNoun && children.length) {
     const count = (type: ShareChangeType) => children.filter((change) => change.type === type).length;
     let leading = true;
-    const push = (n: number, verb: string): void => {
+    const routines = childNoun === 'routine';
+    const push = (type: ShareChangeType): void => {
+      const n = count(type);
       if (!n) return;
-      segments.push(leading ? `${n} ${n === 1 ? childNoun : `${childNoun}s`} ${verb}` : `${n} ${verb}`);
+      // The first segment names the noun; the ones after it only the verb, agreeing with it.
+      const key = leading
+        ? ({
+            changed: routines ? 'routinesChanged' : 'exercisesChanged',
+            added: routines ? 'routinesAddedSummary' : 'exercisesAdded',
+            removed: routines ? 'routinesRemoved' : 'exercisesRemoved',
+          } as const)[type]
+        : ({
+            changed: routines ? 'routinesChanged' : 'exercisesChanged',
+            added: routines ? 'moreRoutinesAdded' : 'moreExercisesAdded',
+            removed: routines ? 'moreRoutinesRemoved' : 'moreExercisesRemoved',
+          } as const)[type];
+      segments.push(t(`dataTransfer.${key}`, { count: n }));
       leading = false;
     };
-    push(count('changed'), 'changed');
-    push(count('added'), 'added');
-    push(count('removed'), 'removed');
+    push('changed');
+    push('added');
+    push('removed');
   }
   if (!segments.length && fieldChanges.length) {
-    const n = fieldChanges.length;
-    segments.push(`${n} detail${n === 1 ? '' : 's'} changed`);
+    segments.push(t('dataTransfer.detailsChanged', { count: fieldChanges.length }));
   }
-  return segments.join(' · ') || 'Updated';
+  return segments.join(' · ') || t('dataTransfer.updated');
 }
 
 function firstRoutine(plans: PlansState): WorkoutRoutine | undefined {
@@ -251,7 +290,7 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
     diff: (incomingItem: T, existingItem: T) => {
       fields: ShareChange[];
       children: ShareChange[];
-      childNoun: string | null;
+      childNoun: 'exercise' | 'routine' | null;
       type?: string;
     },
   ): ShareConflict | null => {
@@ -274,9 +313,9 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
     case 'routine':
       return build(firstRoutine(incoming.plans), allRoutines(current.plans), sameName, (incomingItem, existingItem) => ({
         fields: scalarChanges([
-          { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
-          { label: 'Type', key: 'type', before: existingItem.type, after: incomingItem.type },
-          { label: 'Note', key: 'note', before: existingItem.note, after: incomingItem.note },
+          { label: currentTranslate()('common.name'), key: 'name', before: existingItem.name, after: incomingItem.name },
+          { label: currentTranslate()('dataTransfer.fieldType'), key: 'type', before: existingItem.type, after: incomingItem.type },
+          { label: currentTranslate()('dataTransfer.fieldNote'), key: 'note', before: existingItem.note, after: incomingItem.note },
         ]),
         children: childChanges(
           (incomingItem.exercises ?? []).map(exerciseChild),
@@ -289,8 +328,8 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
     case 'plan':
       return build(incoming.plans.plans[0], current.plans.plans, sameName, (incomingItem, existingItem) => ({
         fields: scalarChanges([
-          { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
-          { label: 'Description', key: 'description', before: existingItem.description, after: incomingItem.description },
+          { label: currentTranslate()('common.name'), key: 'name', before: existingItem.name, after: incomingItem.name },
+          { label: currentTranslate()('dataTransfer.fieldDescription'), key: 'description', before: existingItem.description, after: incomingItem.description },
         ]),
         children: childChanges(
           (incomingItem.routines ?? []).map(routineChild),
@@ -302,9 +341,9 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
     case 'workout':
       return build(incoming.workouts.completedWorkouts[0], current.workouts, sameWorkoutDay, (incomingItem, existingItem) => ({
         fields: scalarChanges([
-          { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
-          { label: 'Type', key: 'type', before: existingItem.type, after: incomingItem.type },
-          { label: 'Note', key: 'note', before: existingItem.note, after: incomingItem.note },
+          { label: currentTranslate()('common.name'), key: 'name', before: existingItem.name, after: incomingItem.name },
+          { label: currentTranslate()('dataTransfer.fieldType'), key: 'type', before: existingItem.type, after: incomingItem.type },
+          { label: currentTranslate()('dataTransfer.fieldNote'), key: 'note', before: existingItem.note, after: incomingItem.note },
         ]),
         children: childChanges(
           (incomingItem.exercises ?? []).map(exerciseChild),
@@ -317,12 +356,12 @@ function conflictFor(kind: ShareKind, incoming: ForgeDataTransfer, current: Shar
     case 'exercise':
       return build(incoming.customExercises[0], current.exercises, sameName, (incomingItem, existingItem) => ({
         fields: scalarChanges([
-          { label: 'Name', key: 'name', before: existingItem.name, after: incomingItem.name },
-          { label: 'Muscle', key: 'primaryMuscle', before: existingItem.primaryMuscle, after: incomingItem.primaryMuscle },
-          { label: 'Equipment', key: 'equipment', before: existingItem.equipment, after: incomingItem.equipment },
-          { label: 'Category', key: 'category', before: existingItem.category, after: incomingItem.category },
+          { label: currentTranslate()('common.name'), key: 'name', before: existingItem.name, after: incomingItem.name },
+          { label: currentTranslate()('dataTransfer.fieldMuscle'), key: 'primaryMuscle', before: existingItem.primaryMuscle, after: incomingItem.primaryMuscle },
+          { label: currentTranslate()('dataTransfer.fieldEquipment'), key: 'equipment', before: existingItem.equipment, after: incomingItem.equipment },
+          { label: currentTranslate()('dataTransfer.fieldCategory'), key: 'category', before: existingItem.category, after: incomingItem.category },
           {
-            label: 'Rest',
+            label: currentTranslate()('dataTransfer.fieldRest'),
             key: 'restSeconds',
             before: restLabel(existingItem.restSeconds),
             after: restLabel(incomingItem.restSeconds),

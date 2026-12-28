@@ -7,6 +7,7 @@ import { normalizePersistedWorkout } from './workoutNormalization';
 import { prepareCsvCommit } from './csvImport/review';
 import { remapRetiredCsvMappings } from './exerciseCanonicalization';
 import type { CsvImportRequest, CsvImportResult, CsvMappings } from './csvImport/types';
+import { currentTranslate } from '../i18n/translate';
 
 const MAPPINGS_KEY = 'csv-exercise-mappings-v1';
 export async function loadCsvMappings(): Promise<CsvMappings> {
@@ -24,7 +25,7 @@ export function parseCsvMappings(value: string | null): CsvMappings {
     Array.isArray(parsed) ||
     Object.values(parsed).some((id) => typeof id !== 'string')
   )
-    throw new Error('Saved import exercise matches could not be read.');
+    throw new Error(currentTranslate()('dataTransfer.mappingsUnreadable'));
   return remapRetiredCsvMappings(parsed as CsvMappings);
 }
 export async function commitCsvImport(request: CsvImportRequest): Promise<CsvImportResult> {
@@ -64,9 +65,7 @@ export async function commitCsvImport(request: CsvImportRequest): Promise<CsvImp
       'SELECT id FROM workouts WHERE is_active = 1',
     );
     if (next.writes.some((workout) => active.some((entry) => entry.id === workout.id)))
-      throw new Error(
-        'An imported session conflicts with the active workout. No records were saved.',
-      );
+      throw new Error(currentTranslate()('dataTransfer.activeConflict'));
     for (const exercise of next.additions)
       await db.runAsync(
         'INSERT INTO custom_exercises (id, archived, value_json) VALUES (?, 0, ?)',

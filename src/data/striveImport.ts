@@ -9,6 +9,8 @@ import type {
 import type { CsvDraft, CsvOptions } from './csvImport/types';
 import { bodyweightLoadFromName, trackingFields } from '../domain/exercises/tracking';
 import { csvId } from './csvImport/parse';
+import { currentTranslate } from '../i18n/translate';
+import { fieldLabel } from './csvImport/fieldLabel';
 
 export type StriveRow = Record<string, unknown>;
 export const striveColumns = {
@@ -88,23 +90,23 @@ export interface StriveSnapshot {
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 function requiredText(value: unknown, field: string): string {
-  if (!text(value).trim()) throw new Error(`${field} is missing.`);
+  if (!text(value).trim()) throw new Error(currentTranslate()('dataTransfer.isMissing', { field: fieldLabel(field) }));
   return text(value);
 }
 function number(value: unknown, field: string): number | undefined {
   if (value === null || value === undefined) return undefined;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
-    throw new Error(`${field} must be a non-negative number.`);
+    throw new Error(currentTranslate()('dataTransfer.nonNegativeStrive', { field: fieldLabel(field) }));
   return value;
 }
 function epoch(value: unknown, field: string): number {
   const seconds = number(value, field);
   if (seconds === undefined || !Number.isSafeInteger(seconds) || seconds * 1000 > 8640000000000000)
-    throw new Error(`${field} is not a valid Unix-seconds date.`);
+    throw new Error(currentTranslate()('dataTransfer.notUnixDate', { field: fieldLabel(field) }));
   return seconds * 1000;
 }
 function flag(value: unknown, field: string): boolean {
-  if (value !== 0 && value !== 1) throw new Error(`${field} must be 0 or 1.`);
+  if (value !== 0 && value !== 1) throw new Error(currentTranslate()('dataTransfer.zeroOrOne', { field: fieldLabel(field) }));
   return value === 1;
 }
 function metadata(row: StriveRow): Record<string, string> {
@@ -120,7 +122,7 @@ export function normalizeStriveSnapshot(snapshot: StriveSnapshot): StriveSnapsho
   for (const table of striveTables) {
     const source = snapshot.tables[table];
     if (!Array.isArray(source) && (requiredStriveTables as readonly string[]).includes(table))
-      throw new Error(`The Strive backup is missing ${table}.`);
+      throw new Error(currentTranslate()('dataTransfer.striveMissingTable', { table }));
     tables[table] = (Array.isArray(source) ? source : []).map((row) =>
       Object.fromEntries(
         striveColumns[table]
@@ -165,7 +167,7 @@ function ordered(rows: StriveRow[]): StriveRow[] {
   for (const row of rows) {
     const order = number(row.order, 'Order');
     if (order === undefined || !Number.isInteger(order) || seen.has(order))
-      throw new Error('Set or exercise ordering is missing or duplicated.');
+      throw new Error(currentTranslate()('dataTransfer.striveOrdering'));
     seen.add(order);
   }
   return [...rows].sort((a, b) => (a.order as number) - (b.order as number));
@@ -197,7 +199,7 @@ function* parseStriveChunks(
 ): Generator<void, CsvDraft> {
   for (const table of striveTables)
     if (!Array.isArray(snapshot.tables[table]))
-      throw new Error(`The Strive backup is missing ${table}.`);
+      throw new Error(currentTranslate()('dataTransfer.striveMissingTable', { table }));
   const t = templates ? routineSnapshot(snapshot).tables : snapshot.tables;
   const logs = index(t.routine_logs, 'id');
   const blocks = index(t.routine_exercise_logs, 'routine_log_id');
@@ -218,10 +220,10 @@ function* parseStriveChunks(
     excluded: 0,
     requirements: [],
     limitations: [
-      'Imports workout history and active routines as standalone routines. Plan schedules, deleted routines, measurements, preferences, photos and personal-record tables are not imported.',
-      'Durations are imported in seconds. Metric distances use kilometres and imperial distances use miles. Routine rep ranges remain planned targets.',
-      'Unknown columns, unsupported set types, calories, timers, training-max percentages and progression automation are ignored. Values without a known unit are omitted.',
-      'Exercise names use the English catalogue label, falling back to Polish. Archived exercises used in recorded workouts remain importable.',
+      currentTranslate()('dataTransfer.striveLimitScope'),
+      currentTranslate()('dataTransfer.striveLimitUnits'),
+      currentTranslate()('dataTransfer.striveLimitIgnored'),
+      currentTranslate()('dataTransfer.striveLimitNames'),
     ],
   };
   const orphaned =
@@ -233,29 +235,27 @@ function* parseStriveChunks(
           ?.some((block) => block.id === row.routine_exercise_log_id),
     );
   if (orphaned)
-    throw new Error(
-      'The Strive backup contains orphaned workout records. Repair or re-export it before importing.',
-    );
+    throw new Error(currentTranslate()('dataTransfer.striveOrphanedWorkouts'));
   let ordinal = 0;
   let emptySets = 0;
   for (const [sourceId, candidates] of logs) {
     const rowNumber = ++ordinal;
     if (ordinal % 20 === 0) yield;
     try {
-      if (candidates.length !== 1) throw new Error('Workout identity is duplicated.');
+      if (candidates.length !== 1) throw new Error(currentTranslate()('dataTransfer.striveDuplicateWorkout'));
       const log = candidates[0];
       const sessionKey = JSON.stringify(['strive', sourceId]);
       const workoutId = csvId(sessionKey);
       const startedAt = epoch(log.started_at, 'Start date'),
         completedAt = epoch(log.ended_at, 'End date');
-      if (completedAt < startedAt) throw new Error('End date precedes start date.');
+      if (completedAt < startedAt) throw new Error(currentTranslate()('dataTransfer.striveEndBeforeStart'));
       const sourceBlocks = ordered(blocks.get(sourceId) ?? []);
-      if (!templates && !sourceBlocks.length) throw new Error('Workout has no recorded exercises.');
+      if (!templates && !sourceBlocks.length) throw new Error(currentTranslate()('dataTransfer.striveNoExercises'));
       const blockIds = new Set(
         sourceBlocks.map((block) => requiredText(block.id, 'Exercise log ID')),
       );
       if (blockIds.size !== sourceBlocks.length)
-        throw new Error('Exercise log identity is duplicated.');
+        throw new Error(currentTranslate()('dataTransfer.striveDuplicateLog'));
       const parent = new Map([...blockIds].map((id) => [id, id]));
       function root(id: string): string {
         let next = id;
@@ -266,7 +266,7 @@ function* parseStriveChunks(
         if (block.superset_with !== null && block.superset_with !== undefined) {
           const target = requiredText(block.superset_with, 'Superset partner');
           if (!blockIds.has(target) || target === block.id)
-            throw new Error('Superset references an exercise outside this workout.');
+            throw new Error(currentTranslate()('dataTransfer.striveSupersetOutside'));
           const a = root(text(block.id)),
             b = root(target);
           parent.set(a > b ? a : b, a > b ? b : a);
@@ -283,7 +283,7 @@ function* parseStriveChunks(
       const built = sourceBlocks.map((block) => {
         const matches = catalog.get(requiredText(block.exercise_id, 'Exercise ID'));
         if (matches?.length !== 1)
-          throw new Error('A recorded exercise is missing or duplicated in the Strive catalogue.');
+          throw new Error(currentTranslate()('dataTransfer.striveExerciseCatalog'));
         const sourceExercise = matches[0];
         const name = requiredText(
           text(sourceExercise.name_en).trim() || sourceExercise.name_pl,
@@ -291,7 +291,7 @@ function* parseStriveChunks(
         );
         const allSets = ordered(sets.get(text(block.id)) ?? []);
         if (!templates && !allSets.length)
-          throw new Error(`A recorded exercise has no sets: ${name}.`);
+          throw new Error(currentTranslate()('dataTransfer.striveExerciseNoSets', { name }));
         // Strive keeps untouched 0 x 0 "none" sets as placeholders; they are not recorded work.
         // Routine templates keep theirs: there a 0 x 0 set is a planned set.
         const sourceSets = templates ? allSets : allSets.filter((set) => !emptyPlaceholder(set));
@@ -321,7 +321,7 @@ function* parseStriveChunks(
         if (!templates && !sourceSets.length) return undefined;
         const translated: WorkoutSet[] = sourceSets.map((set) => {
           if (set.routine_log_id !== sourceId || set.exercise_id !== block.exercise_id)
-            throw new Error('Set parent links disagree with its exercise or workout.');
+            throw new Error(currentTranslate()('dataTransfer.striveSetParents'));
           const setId = csvId(JSON.stringify(['strive-set', sourceId, block.id, set.order]));
           const measurements: SetMeasurement[] = [];
           const add = (
@@ -337,7 +337,7 @@ function* parseStriveChunks(
             weight *= flag(set.is_weight_unit_metric, 'Weight unit') ? 1 : 0.45359237;
           const reps = number(set.reps, duration ? 'Duration' : 'Repetitions');
           if (!duration && reps !== undefined && !Number.isInteger(reps))
-            throw new Error('Repetitions must be a whole number.');
+            throw new Error(currentTranslate()('dataTransfer.striveWholeReps'));
           if (duration) {
             add(
               'duration',
@@ -357,17 +357,17 @@ function* parseStriveChunks(
           }
           const rpe = number(set.rpe, 'RPE');
           if (rpe !== undefined && (rpe < 0 || rpe > 10))
-            throw new Error('RPE must be between 0 and 10.');
+            throw new Error(currentTranslate()('dataTransfer.rpeRange'));
           add('rpe', 'rpe', rpe);
           if (!templates && !measurements.some((entry) => entry.kind !== 'rpe'))
-            throw new Error('A recorded set has no supported measurements.');
+            throw new Error(currentTranslate()('dataTransfer.striveNoSupported'));
           const min = templates ? number(set.reps_min, 'Minimum repetitions') : undefined;
           const max = templates ? number(set.reps_max, 'Maximum repetitions') : undefined;
           if (
             [min, max].some((value) => value !== undefined && !Number.isInteger(value)) ||
             (min !== undefined && max !== undefined && min > max)
           )
-            throw new Error('The routine repetition range is invalid.');
+            throw new Error(currentTranslate()('dataTransfer.striveRepRange'));
           requiredText(set.type, 'Set type');
           return {
             id: setId,
@@ -438,7 +438,7 @@ function* parseStriveChunks(
         if (
           [...kinds].some((kind) => kind !== 'rpe' && !trackingFields[trackingType].includes(kind))
         )
-          throw new Error(`The measurements for ${name} cannot be represented together in Forge.`);
+          throw new Error(currentTranslate()('dataTransfer.striveMeasurements', { name }));
         return {
           id: csvId(JSON.stringify(['strive-exercise', sourceId, block.id])),
           importKey: `strive:${block.exercise_id}`,
@@ -456,7 +456,7 @@ function* parseStriveChunks(
         } as WorkoutExercise;
       });
       const exercises = built.filter((exercise): exercise is WorkoutExercise => !!exercise);
-      if (!templates && !exercises.length) throw new Error('Workout has no recorded sets.');
+      if (!templates && !exercises.length) throw new Error(currentTranslate()('dataTransfer.noRecordedSets'));
       // A superset whose partners were all dropped is no longer a superset.
       for (const exercise of exercises)
         if (
@@ -496,7 +496,7 @@ function* parseStriveChunks(
       draft.issues.push({
         row: rowNumber,
         field: 'Workout',
-        message: error instanceof Error ? error.message : 'Invalid workout.',
+        message: error instanceof Error ? error.message : currentTranslate()('dataTransfer.striveInvalidWorkout'),
         sessionKey: sourceId,
       });
     }
@@ -506,9 +506,9 @@ function* parseStriveChunks(
       {
         key: 'empty-set',
         count: emptySets,
-        title: `${emptySets} empty set${emptySets === 1 ? '' : 's'} not imported`,
+        title: currentTranslate()('dataTransfer.emptySetsTitle', { count: emptySets }),
         detail:
-          'Strive keeps untouched 0 x 0 placeholder sets in workout history. They are not recorded work, so Forge skips them.',
+          currentTranslate()('dataTransfer.emptySetsDetail'),
       },
     ];
   return draft;
@@ -524,9 +524,7 @@ function routineSnapshot(snapshot: StriveSnapshot): StriveSnapshot {
       (set) => blockById.get(set.routine_exercise_id)?.routine_id !== set.routine_id,
     )
   )
-    throw new Error(
-      'The Strive backup contains orphaned routine records. Repair or re-export it before importing.',
-    );
+    throw new Error(currentTranslate()('dataTransfer.striveOrphanedRoutines'));
   const routines = t.routines.filter((routine) => routine.deleted_at === null);
   const ids = new Set(routines.map((routine) => routine.id));
   const blocks = t.routine_exercises.filter((block) => ids.has(block.routine_id));

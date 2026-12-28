@@ -1,4 +1,5 @@
 import type { ViewProps } from 'react-native';
+import { currentTranslate } from '../../i18n/translate';
 
 export function moveListItem<T>(items: T[], from: number, to: number): T[] {
   if (from < 0 || from >= items.length || to < 0 || to >= items.length || from === to) return items;
@@ -15,9 +16,10 @@ export function reorderAccessibility(
   onMove: ((direction: -1 | 1) => void) | undefined,
 ): Pick<ViewProps, 'accessibilityActions' | 'onAccessibilityAction'> {
   if (!onMove || index < 0 || index >= count) return {};
+  const t = currentTranslate();
   const accessibilityActions = [
-    ...(index > 0 ? [{ name: 'moveUp', label: 'Move up' }] : []),
-    ...(index < count - 1 ? [{ name: 'moveDown', label: 'Move down' }] : []),
+    ...(index > 0 ? [{ name: 'moveUp', label: t('common.moveUp') }] : []),
+    ...(index < count - 1 ? [{ name: 'moveDown', label: t('common.moveDown') }] : []),
   ];
   return {
     accessibilityActions,

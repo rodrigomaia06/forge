@@ -17,13 +17,16 @@ struct ForgeRestTimerAttributes: ActivityAttributes {
     var tint: ForgeRestTimerTint = .normal
     // Without keep-running the timer stops at 0:00 instead of counting overdue.
     var keepRunning: Bool = true
+    // Interface-language "Rest" from JS; the widget shows English without it.
+    var label: String? = nil
 
-    init(startDate: Date, endDate: Date, isOverrun: Bool = false, tint: ForgeRestTimerTint = .normal, keepRunning: Bool = true) {
+    init(startDate: Date, endDate: Date, isOverrun: Bool = false, tint: ForgeRestTimerTint = .normal, keepRunning: Bool = true, label: String? = nil) {
       self.startDate = startDate
       self.endDate = endDate
       self.isOverrun = isOverrun
       self.tint = tint
       self.keepRunning = keepRunning
+      self.label = label
     }
 
     // Older states lack the key; decode them as keep-running.
@@ -34,6 +37,7 @@ struct ForgeRestTimerAttributes: ActivityAttributes {
       isOverrun = try c.decodeIfPresent(Bool.self, forKey: .isOverrun) ?? false
       tint = try c.decodeIfPresent(ForgeRestTimerTint.self, forKey: .tint) ?? .normal
       keepRunning = try c.decodeIfPresent(Bool.self, forKey: .keepRunning) ?? true
+      label = try c.decodeIfPresent(String.self, forKey: .label)
     }
   }
 }
@@ -140,7 +144,7 @@ struct ForgeRestTimerLiveActivity: Widget {
           HStack(spacing: 7) {
             ForgeRestTimerGlyph(color: context.forgeTimerTint)
               .frame(width: 23, height: 23)
-            Text("Rest")
+            Text(context.state.label ?? "Rest")
           }
             .font(.forgeTimer(20, relativeTo: .title2))
             .foregroundStyle(context.forgeTimerTint)

@@ -1,8 +1,7 @@
 import React, { useEffect } from 'react';
-import { AppState, InteractionManager, Platform } from 'react-native';
+import { InteractionManager, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { embeddedFontsReady } from './src/theme/fonts';
-import { refreshDateFormatters } from './src/utils/dateFormatters';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -15,6 +14,7 @@ import {
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { WorkoutProvider } from './src/state/WorkoutContext';
 import { SettingsProvider } from './src/state/SettingsContext';
+import { LanguageProvider } from './src/state/LanguageContext';
 import { PlansProvider } from './src/state/PlansContext';
 import { ForgeThemeProvider, useForgeTheme } from './src/theme/ThemeProvider';
 import { ExerciseCatalogProvider } from './src/state/ExerciseCatalogContext';
@@ -38,24 +38,17 @@ export default function App() {
     // RN Web's virtualized lists queue work through InteractionManager. A bounded
     // timer budget prevents idle callbacks from starving after continuous gestures.
     if (Platform.OS === 'web') InteractionManager.setDeadline(8);
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refreshDateFormatters();
-    });
-    if (Platform.OS === 'web') window.addEventListener('languagechange', refreshDateFormatters);
-    return () => {
-      subscription.remove();
-      if (Platform.OS === 'web')
-        window.removeEventListener('languagechange', refreshDateFormatters);
-    };
   }, []);
 
   if (!fontsLoaded) return <ForgeLoadingScreen />;
 
   return (
     <SettingsProvider>
-      <ForgeThemeProvider>
-        <ThemedApp />
-      </ForgeThemeProvider>
+      <LanguageProvider>
+        <ForgeThemeProvider>
+          <ThemedApp />
+        </ForgeThemeProvider>
+      </LanguageProvider>
     </SettingsProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../utils/dateFormatters';
 import { EmptyState, HistoryArt } from '../EmptyState';
 import { ForgeEntityName } from '../ui/ForgeEntityName';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,6 +27,7 @@ import type { Workout, WorkoutExercise, WorkoutSet, TrackingType } from '../../t
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import { useSettings } from '../../state/SettingsContext';
+import { useT } from '../../state/LanguageContext';
 import { scaleUI } from '../../theme/scale';
 
 export function ExerciseHistory({
@@ -56,6 +58,7 @@ export function ExerciseHistory({
   onScrollOffsetChange?: (value: number) => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const { preferences: { units } } = useSettings();
   const focused = useIsFocused();
   const latestOffset = useRef(scrollOffset);
@@ -146,7 +149,7 @@ export function ExerciseHistory({
       >
         <Pressable
           accessibilityRole={onOpenWorkout ? 'button' : undefined}
-          accessibilityLabel={onOpenWorkout ? `Open ${workout.name}` : undefined}
+          accessibilityLabel={onOpenWorkout ? t('exercises.openWorkout', { name: workout.name }) : undefined}
           onPress={() => {
             if (!onOpenWorkout) return;
             // Hiding the route can emit a zero offset before focus updates.
@@ -163,7 +166,7 @@ export function ExerciseHistory({
               {workout.name}
             </ForgeEntityName>
             <Text style={[styles.caption, { color: theme.textSecondary }]}>
-              {new Date(workout.startedAt).toLocaleString(undefined, {
+              {new Date(workout.startedAt).toLocaleString(formattingLocale(), {
                 month: 'short',
                 day: 'numeric',
                 hour: '2-digit',
@@ -185,12 +188,12 @@ export function ExerciseHistory({
                 <Text
                   style={[styles.caption, { color: theme.textSecondary, paddingHorizontal: 14 }]}
                 >
-                  Off-session
+                  {t('exercises.offSession')}
                 </Text>
               ) : null}
               <View style={[styles.setHeader, { borderBottomColor: theme.divider }]}>
                 <Text style={[styles.setColumn, styles.caption, { color: theme.textSecondary }]}>
-                  Set
+                  {t('exercises.setColumn')}
                 </Text>
                 {trackingFields[effectiveTracking(block)].map((kind) => (
                   <Text
@@ -242,8 +245,8 @@ export function ExerciseHistory({
           <EmptyState
             testID="exercise-history-empty"
             illustration={<HistoryArt />}
-            title="No exercise history"
-            subtitle="No completed sessions for this exercise yet."
+            title={t('exercises.noHistoryTitle')}
+            subtitle={t('exercises.noHistorySubtitle')}
             style={styles.emptyState}
           />
         </PreviewScroll>
@@ -287,8 +290,8 @@ export function ExerciseHistory({
           ))}
           {sessions.length > 3 ? (
             <Button
-              label={`Show ${sessions.length - 3} more`}
-              accessibilityLabel={`Show ${sessions.length - 3} more sessions`}
+              label={t('exercises.showMore', { count: sessions.length - 3 })}
+              accessibilityLabel={t('exercises.showMoreSessions', { count: sessions.length - 3 })}
               variant="secondary"
               onPress={() => {
                 initialOffset.current = 0;

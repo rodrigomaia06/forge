@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { translator } from '../../src/i18n/translate';
 import * as tracking from '../../src/domain/exercises/tracking';
 import * as changes from '../../src/domain/exercises/trackingChanges';
 import type { WorkoutExercise } from '../../src/types';
@@ -43,6 +44,7 @@ function choicesHarness(onSelect: (...args: any[]) => any) {
   const mocks: Record<string, any> = {
     react,
     'react-native': { View: 'View' },
+    '../../state/LanguageContext': { useT: () => translator('en') },
     '../../theme/scale': { scaleUI: (value: number) => value },
     '../../theme/tokens': { spacing: { screen: 20 }, typeScale: { supporting: {} } },
     '../../theme/ThemeProvider': { useForgeTheme: () => ({ textDestructive: '#000000' }) },

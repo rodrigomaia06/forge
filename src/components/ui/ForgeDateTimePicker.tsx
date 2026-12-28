@@ -1,3 +1,5 @@
+import { useT } from '../../state/LanguageContext';
+import { formattingLocale } from '../../utils/dateFormatters';
 import { ForgePressable as Pressable } from './ForgePressable';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -43,6 +45,7 @@ function ForgeDatePicker({
   testID,
 }: Omit<ForgeDateTimePickerProps, 'mode'>) {
   const theme = useForgeTheme();
+  const t = useT();
   const [month, setMonth] = useState(() => startOfMonth(value));
 
   useEffect(() => {
@@ -50,7 +53,8 @@ function ForgeDatePicker({
   }, [value.getFullYear(), value.getMonth()]);
 
   const days = useMemo(() => daysForMonth(month, weekStartsOn), [month, weekStartsOn]);
-  const weekdays = weekStartsOn === 1 ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const fromSunday = t('common.weekdayInitials').split(',');
+  const weekdays = [...fromSunday.slice(weekStartsOn), ...fromSunday.slice(0, weekStartsOn)];
   const previousMonthLabel = formatMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
   const nextMonthLabel = formatMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
   const previousMonth = () => {
@@ -63,11 +67,11 @@ function ForgeDatePicker({
   };
 
   return (
-    <View testID={testID} accessibilityLabel="Date picker" style={styles.datePicker}>
+    <View testID={testID} accessibilityLabel={t('common.datePicker')} style={styles.datePicker}>
       <View style={styles.monthHeader}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Previous month"
+          accessibilityLabel={t('common.previousMonth')}
           onPress={previousMonth}
           style={({ pressed }) => [styles.monthButton, { backgroundColor: theme.surfaceMuted }, pressed && pressedFeedback]}
         >
@@ -75,11 +79,11 @@ function ForgeDatePicker({
           <Text style={[styles.monthButtonText, { color: theme.textPrimary }]}>{previousMonthLabel}</Text>
         </Pressable>
         <Text style={[styles.monthTitle, { color: theme.textPrimary }]}>
-          {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+          {month.toLocaleDateString(formattingLocale(), { month: 'long', year: 'numeric' })}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Next month"
+          accessibilityLabel={t('common.nextMonth')}
           onPress={nextMonth}
           style={({ pressed }) => [styles.monthButton, { backgroundColor: theme.surfaceMuted }, pressed && pressedFeedback]}
         >
@@ -100,7 +104,7 @@ function ForgeDatePicker({
             <View key={day.toISOString()} style={styles.dayCell}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Select ${day.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`}
+                accessibilityLabel={t('common.selectDate', { date: day.toLocaleDateString(formattingLocale(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) })}
                 accessibilityState={{ selected }}
                 onPress={() => {
                   selectionHaptic();
@@ -124,18 +128,19 @@ function ForgeDatePicker({
 
 function ForgeTimePicker({ value, onChange, testID }: Omit<ForgeDateTimePickerProps, 'mode' | 'weekStartsOn'>) {
   const theme = useForgeTheme();
+  const t = useT();
   return (
-    <View testID={testID} accessibilityLabel="Time picker" style={styles.timePicker}>
+    <View testID={testID} accessibilityLabel={t('common.timePicker')} style={styles.timePicker}>
       <View style={styles.timeColumn}>
         <ForgeWheelColumn
-          label="Hours"
+          label={t('common.hours')}
           testID="forge-time-hours-wheel"
           accessibilityRole="radio"
           options={HOURS}
           selectedValue={value.getHours()}
           visibleRows={WHEEL_TIME_VISIBLE_ROWS}
           formatValue={pad}
-          accessibilityLabel={(hour) => `Hours ${pad(hour)}`}
+          accessibilityLabel={(hour) => t('common.hoursValue', { value: pad(hour) })}
           onSelect={(hour) => {
             const next = new Date(value);
             next.setHours(hour);
@@ -146,14 +151,14 @@ function ForgeTimePicker({ value, onChange, testID }: Omit<ForgeDateTimePickerPr
       <Text style={[styles.timeSeparator, { color: theme.textPrimary }]}>:</Text>
       <View style={styles.timeColumn}>
         <ForgeWheelColumn
-          label="Minutes"
+          label={t('common.minutes')}
           testID="forge-time-minutes-wheel"
           accessibilityRole="radio"
           options={MINUTES}
           selectedValue={value.getMinutes()}
           visibleRows={WHEEL_TIME_VISIBLE_ROWS}
           formatValue={pad}
-          accessibilityLabel={(minute) => `Minutes ${pad(minute)}`}
+          accessibilityLabel={(minute) => t('common.minutesValue', { value: pad(minute) })}
           onSelect={(minute) => {
             const next = new Date(value);
             next.setMinutes(minute);
@@ -174,7 +179,7 @@ function startOfMonth(value: Date): Date {
 }
 
 function formatMonth(value: Date): string {
-  return value.toLocaleDateString(undefined, { month: 'short' });
+  return value.toLocaleDateString(formattingLocale(), { month: 'short' });
 }
 
 function daysForMonth(month: Date, weekStartsOn: WeekStartsOn): Array<Date | null> {

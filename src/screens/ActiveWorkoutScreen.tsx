@@ -33,7 +33,9 @@ import { useSettings } from '../state/SettingsContext';
 import { exerciseRestSeconds } from '../domain/rest/exerciseRest';
 import { useExerciseCatalog } from '../state/ExerciseCatalogContext';
 import { useForgeTheme } from '../theme/ThemeProvider';
+import { typeScale } from '../theme/tokens';
 import { useThemedStyles } from '../theme/useThemedStyles';
+import { hasLongWord } from '../utils/longWord';
 import type { ForgeAttributeDraft } from '../components/ui';
 import type { RootTabScreenProps, Workout, WorkoutExercise, WorkoutSetChanges } from '../types';
 import { animateLayout, lightHaptic, successHaptic } from './activeWorkout/activeWorkoutFeedback';
@@ -56,6 +58,7 @@ import { EmptyState, WorkoutArt } from '../components/EmptyState';
 import { withPreviousRefreshed } from '../domain/workouts/nextSessionTargets';
 import { duplicateWorkoutSet, hasWorkToPreserve, recordRestTimerSample, replaceWorkoutExercise, setWorkoutStartedAt } from '../state/workoutMutations';
 import { useSynchronizedNow } from '../domain/rest/synchronizedClock';
+import { useExerciseText, useT } from '../state/LanguageContext';
 
 type ActiveWorkoutScreenProps = RootTabScreenProps<'ActiveWorkout'>;
 const exerciseKeyExtractor = (exercise: WorkoutExercise): string => exercise.id;
@@ -63,6 +66,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const theme = useForgeTheme();
   const styles = useThemedStyles(createActiveWorkoutStyles);
   const reducedMotion = useForgeReducedMotion();
+  const t = useT();
+  const exerciseText = useExerciseText();
   const dockScrollInset = useForgeDockScrollInset();
   const currentWorkout = useActiveWorkout();
   const [finishSnapshot, setFinishSnapshot] = useState<Workout | null>(null);
@@ -107,7 +112,12 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const { preferences } = useSettings();
   const { findRoutine, plans, reload: reloadPlans } = usePlans();
   const restTimer = useRestTimer();
-  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(activeWorkout?.name ?? 'Workout', 'live-workout-header-title', styles.headerTitle);
+  const workoutName = activeWorkout?.name ?? t('common.workout');
+  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(
+    workoutName,
+    'live-workout-header-title',
+    hasLongWord(workoutName) ? [styles.headerTitle, typeScale.sectionTitle, { fontSize: 16 }] : styles.headerTitle,
+  );
 
 
   useEffect(
@@ -298,7 +308,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     return (
       <AppScreen backgroundColor={theme.background}>
         <View style={styles.center}>
-          <Text style={styles.muted}>Loading workout…</Text>
+          <Text style={styles.muted}>{t('live.loadingWorkout')}</Text>
         </View>
       </AppScreen>
     );
@@ -306,9 +316,9 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     return (
       <AppScreen backgroundColor={theme.background}>
         <View style={styles.center}>
-          <Text style={styles.title}>No active workout</Text>
+          <Text style={styles.title}>{t('live.noActiveWorkout')}</Text>
           <Button
-            label="Back to Dashboard"
+            label={t('live.backToDashboard')}
             onPress={() => navigation.navigate('Dashboard')}
             theme={theme}
           />
@@ -359,10 +369,10 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     setFinishError('');
     try {
       if (!(await completeWorkout({ kind: 'keep' }))) {
-        setFinishError('The workout could not be saved. Try again.');
+        setFinishError(t('live.saveFailed'));
       }
     } catch {
-      setFinishError('The workout could not be saved. Try again.');
+      setFinishError(t('live.saveFailed'));
     } finally {
       directFinishLocked.current = false;
       setFinishingDirect(false);
@@ -374,7 +384,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     discarding.current = true;
     try {
       if (await cancelWorkout()) returnToDashboard(null);
-      else setFinishError('The workout could not be discarded. Try again.');
+      else setFinishError(t('live.discardFailed'));
     } finally {
       discarding.current = false;
     }
@@ -424,9 +434,9 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
           <View style={{ width: 90 }}>
             <HeaderActionGroup testID="live-workout-leading-actions">
               <HeaderAction
-                accessibilityLabel="Cancel workout"
+                accessibilityLabel={t('live.cancelWorkout')}
                 icon="close"
-                label="Cancel"
+                label={t('common.cancel')}
                 iconOnly
                 onPress={handleCancel}
                 disabled={Boolean(finishSnapshot)}
@@ -434,7 +444,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
                 style={styles.joinedHeaderAction}
               />
               <HeaderAction
-                accessibilityLabel="Edit live workout"
+                accessibilityLabel={t('live.editLiveWorkout')}
                 icon="note"
                 iconOnly
                 onPress={openWorkoutEditor}
@@ -457,15 +467,15 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         {activeSaveError ? (
           <View style={{ paddingHorizontal: 12 }}>
             <Text accessibilityRole="alert" style={{ color: theme.textDestructive }}>
-              Recent workout changes could not be saved.
+              {t('live.changesNotSaved')}
             </Text>
-            <Button label="Retry saving workout" variant="ghost" onPress={() => void retryActiveSave()} />
+            <Button label={t('live.retrySaving')} variant="ghost" onPress={() => void retryActiveSave()} />
           </View>
         ) : null}
         <View testID="workout-timer-strip" style={styles.elapsedPanel}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open workout duration"
+          accessibilityLabel={t('live.openDuration')}
           onPress={() => {
             lightHaptic();
             setDurationSheetOpen(true);
@@ -474,7 +484,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         >
             <Icon name="clock" size={22} color={theme.slate} />
             <ElapsedTimer workout={activeWorkout} style={styles.elapsedValue} />
-            <Text style={styles.timerLabel}>Elapsed</Text>
+            <Text style={styles.timerLabel}>{t('live.elapsed')}</Text>
           </Pressable>
           {preferences.showRestTimer ? <>
             <View style={styles.timerDivider} />
@@ -533,10 +543,10 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
       />
       <ForgeConfirmationDialog
         visible={pendingReplacement !== null && !replacementPickerClosing}
-        title="Replace exercise?"
-        message="This clears the original exercise’s sets, targets and note. Keep the exercise if you want to save its recorded work."
-        cancelLabel="Keep exercise"
-        confirmLabel="Replace and clear"
+        title={t('live.replaceTitle')}
+        message={t('live.replaceMessage')}
+        cancelLabel={t('live.keepExercise')}
+        confirmLabel={t('live.replaceAndClear')}
         onCancel={() => setPendingReplacement(null)}
         onConfirm={() => {
           if (pendingReplacement) applyReplacement(pendingReplacement.exerciseId, pendingReplacement.replacement);
@@ -563,10 +573,13 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
       />
       <ForgeConfirmationDialog
         visible={implausibleValues.length > 0}
-        title="Check these values"
-        message={`${implausibleValues.length === 1 ? 'This value looks' : 'These values look'} unusually high:\n${implausibleValues.map((issue) => describeImplausibleSetValue(issue, preferences.units)).join('\n')}`}
-        cancelLabel="Edit"
-        confirmLabel="Finish anyway"
+        title={t('live.checkValues')}
+        message={`${t('live.unusualValues', { count: implausibleValues.length })}\n${implausibleValues.map((issue) => {
+          const exercise = activeWorkout.exercises.find((item) => item.id === issue.exerciseId);
+          return describeImplausibleSetValue(exercise ? { ...issue, exerciseName: exerciseText.name(exercise) } : issue, preferences.units);
+        }).join('\n')}`}
+        cancelLabel={t('common.edit')}
+        confirmLabel={t('live.finishAnyway')}
         confirmTone="success"
         onCancel={() => setImplausibleValues([])}
         onConfirm={() => {
@@ -577,10 +590,10 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
       />
       <ForgeConfirmationDialog
         visible={discardConfirmationOpen}
-        title="Discard workout?"
-        message="Your active workout and its progress will be discarded."
-        cancelLabel="Keep working out"
-        confirmLabel="Discard workout"
+        title={t('live.discardTitle')}
+        message={t('live.discardMessage')}
+        cancelLabel={t('live.keepWorkingOut')}
+        confirmLabel={t('live.discardWorkout')}
         onCancel={() => setDiscardConfirmationOpen(false)}
         onConfirm={() => {
           setDiscardConfirmationOpen(false);
@@ -641,6 +654,7 @@ const RestTimerHeaderAction = React.memo(function RestTimerHeaderAction({
   onOpen: () => void;
   onRestart: () => void;
 }) {
+  const t = useT();
   const now = useSynchronizedNow();
   const [displayRemaining, setDisplayRemaining] = useState(fallbackRemaining);
   const longPress = useRef(false);
@@ -648,18 +662,18 @@ const RestTimerHeaderAction = React.memo(function RestTimerHeaderAction({
   useEffect(() => { setDisplayRemaining(remaining); }, [remaining]);
   return <Pressable
     accessibilityRole="button"
-    accessibilityLabel={running ? `Rest timer, ${Math.abs(displayRemaining)} seconds remaining` : 'Start rest timer'}
+    accessibilityLabel={running ? t('live.restRemaining', { count: Math.abs(displayRemaining) }) : t('live.startRestTimer')}
     onPress={() => { if (longPress.current) return; onOpen(); }}
     onLongPress={() => { longPress.current = true; onRestart(); }}
     // RN does not fire onPress after a long-press, so reset the guard on release
     // instead — otherwise the next genuine tap is swallowed.
     onPressOut={() => { longPress.current = false; }}
     delayLongPress={450}
-    accessibilityHint="Tap to open the rest timer or hold to restart it"
+    accessibilityHint={t('live.restTimerHint')}
     style={({ pressed }) => [style, pressed && pressedFeedback]}
   >
     <RestTimerIndicator remaining={remaining} duration={duration} running={running} endAt={endAt} onRemainingChange={setDisplayRemaining} />
-    <Text style={labelStyle}>Rest</Text>
+    <Text style={labelStyle}>{t('live.rest')}</Text>
   </Pressable>;
 });
 
@@ -702,6 +716,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createActiveWorkoutStyles);
+  const t = useT();
   const [openExerciseId, setOpenExerciseId] = useState<string | null>(null);
   // Keep modal state outside recycled rows: keyboard restoration can move the
   // selected exercise out of the render window while a request is pending.
@@ -868,7 +883,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
             <View style={styles.listSectionHeader}>{contentTitle}
               {liveAttributeEntries.length ? (
                 <View style={styles.liveAttributesSection}>
-                  <Text style={styles.listSectionTitle}>Attributes</Text>
+                  <Text style={styles.listSectionTitle}>{t('live.attributes')}</Text>
                   <ForgeCard variant="base" size="compact">
                     {liveAttributeEntries.map(([label, value], index) => (
                       <ForgeSwipeableAttributeRow
@@ -881,10 +896,10 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
                         onDelete={() => deleteLiveAttribute(label)}
                         valueInput={
                           <ForgeTextInput
-                            accessibilityLabel={`${label} value`}
+                            accessibilityLabel={t('live.attributeValue', { label })}
                             value={value}
                             onChangeText={(nextValue) => updateLiveAttributeValue(label, nextValue)}
-                            placeholder="Add value"
+                            placeholder={t('live.addValue')}
                             placeholderTextColor={theme.textDisabled}
                             style={styles.liveAttributeInput}
                           />
@@ -894,15 +909,15 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
                   </ForgeCard>
                 </View>
               ) : null}
-              {workout.exercises.length ? <Text style={styles.listSectionTitle}>Exercises</Text> : null}
+              {workout.exercises.length ? <Text style={styles.listSectionTitle}>{t('common.exercises')}</Text> : null}
             </View>
           ) : null
         }
         ListFooterComponent={
           workout.exercises.length ? (
             <Button
-              accessibilityLabel="Add exercise"
-              label="Add exercise"
+              accessibilityLabel={t('live.addExercise')}
+              label={t('live.addExercise')}
               icon="add"
               iconSize={17}
               variant="outline"
@@ -913,12 +928,12 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
             <EmptyState
               testID="live-workout-empty"
               illustration={<WorkoutArt />}
-              title="No exercises yet"
-              subtitle="Add an exercise to start logging sets."
+              title={t('live.noExercisesTitle')}
+              subtitle={t('live.noExercisesSubtitle')}
               action={(
                 <Button
-                  accessibilityLabel="Add exercise"
-                  label="Add exercise"
+                  accessibilityLabel={t('live.addExercise')}
+                  label={t('live.addExercise')}
                   icon="add"
                   iconSize={17}
                   variant="outline"
@@ -944,7 +959,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
         />
       ) : null}
       {attributeDraft ? (
-        <ForgeBottomSheet visible onClose={() => setAttributeDraft(null)} accessibilityLabel="Close attribute editor" animateContentLayout={false}>
+        <ForgeBottomSheet visible onClose={() => setAttributeDraft(null)} accessibilityLabel={t('live.closeAttributeEditor')} animateContentLayout={false}>
           {() => <ForgeAttributeEditorSheet value={attributeDraft} onClose={() => setAttributeDraft(null)} onSave={saveLiveAttribute} onDelete={() => deleteLiveAttribute(attributeDraft.original ?? attributeDraft.label)} />}
         </ForgeBottomSheet>
       ) : null}

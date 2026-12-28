@@ -1,3 +1,5 @@
+import { currentTranslate } from '../../i18n/translate';
+
 export interface EditableTiming {
   startedAt: number;
   completedAt?: number | null;
@@ -65,7 +67,7 @@ export function moveWorkoutToDate(
 
 /** Why a recorded interval cannot be saved because it lies after `now`, or null. */
 export function futureTimingError(startedAt: number, completedAt: number, now: number): string | null {
-  if (startedAt > now) return 'Start time cannot be in the future.';
-  if (completedAt > now) return 'End time cannot be in the future.';
+  if (startedAt > now) return currentTranslate()('history.startFuture');
+  if (completedAt > now) return currentTranslate()('history.endFuture');
   return null;
 }

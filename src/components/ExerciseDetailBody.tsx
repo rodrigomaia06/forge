@@ -1,5 +1,8 @@
+import { midSentence } from '../i18n/translate';
 import { ForgePressable as Pressable } from './ui/ForgePressable';
 import { trackingModeLabel } from '../domain/exercises/tracking';
+import { useExerciseText, useT } from '../state/LanguageContext';
+import { taxonomyText } from '../i18n/taxonomy';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -46,32 +49,36 @@ export function ExerciseDetailBody({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const exerciseText = useExerciseText();
+  const muscle = (value: string) =>
+    value === 'Accessories' ? t('exercises.accessories') : taxonomyText(t, 'muscles', value);
   const essentials: DetailFact[] = [
-    { label: 'Category', value: detail.category, icon: 'tag' },
-    { label: 'Equipment', value: detail.equipment, icon: 'weight' },
-    { label: 'Tracking', value: formatTrackingType(detail.trackingType), icon: 'task-list' },
-    { label: 'Movement family', value: detail.group, icon: 'layers' },
+    { id: 'category', label: t('exercises.category'), value: taxonomyText(t, 'categories', detail.category), icon: 'tag' },
+    { id: 'equipment', label: t('exercises.equipment'), value: exerciseText.equipment(detail.equipment), icon: 'weight' },
+    { id: 'tracking', label: t('exercises.tracking'), value: formatTrackingType(detail.trackingType), icon: 'task-list' },
+    { id: 'movement-family', label: t('exercises.movementFamily'), value: exerciseText.group(detail.group), icon: 'layers' },
   ];
   const types = detail.workoutTypeIds.map((id) => {
     const type = workoutTypes.find((item) => item.id === id);
-    return { id, name: type?.name ?? id, icon: type ? workoutTypeIcon(type) : 'layers' as const };
+    return { id, name: taxonomyText(t, 'workoutTypes', type?.name ?? id), icon: type ? workoutTypeIcon(type) : 'layers' as const };
   });
   const muscles: DetailFact[] = [
-    { label: 'Primary muscle', value: detail.primaryMuscle, icon: 'goal' },
-    { label: 'Secondary muscles', value: detail.secondaryMuscles.join(', '), icon: 'fitness-outline' },
+    { id: 'primary-muscle', label: t('exercises.primaryMuscle'), value: muscle(detail.primaryMuscle), icon: 'goal' },
+    { id: 'secondary-muscles', label: t('exercises.secondaryMuscles'), value: detail.secondaryMuscles.map(muscle).join(', '), icon: 'fitness-outline' },
   ];
   if (presentation === 'screen') {
     return (
       <View style={[styles.detailContent, styles.screenContent, bottomPadding !== undefined && { paddingBottom: bottomPadding }]}>
-        <DetailFactSection title="Exercise essentials" facts={essentials} />
-        <DetailFactSection title="Muscle profile" facts={[
+        <DetailFactSection title={t('exercises.essentialsTitle')} facts={essentials} />
+        <DetailFactSection title={t('exercises.muscleProfile')} facts={[
           ...muscles,
-          { label: 'Workout types', value: types.map(({ name }) => name).join(', '), icon: 'clipboard' },
+          { id: 'workout-types', label: t('exercises.workoutTypes'), value: types.map(({ name }) => name).join(', '), icon: 'clipboard' },
         ]} />
         <View style={styles.screenSection}>
-          <Text accessibilityRole="header" style={styles.screenSectionLabel}>Exercise settings</Text>
+          <Text accessibilityRole="header" style={styles.screenSectionLabel}>{t('exercises.settingsTitle')}</Text>
           <ForgeCard testID="exercise-settings-group">
-            <RestRow title="Rest time" value={restLabel} onPress={onPressRest} presentation="screen" />
+            <RestRow title={t('exercises.restTime')} value={restLabel} onPress={onPressRest} presentation="screen" />
             {secondaryRest ? <><View style={styles.screenDivider} /><RestRow title={secondaryRest.title} value={secondaryRest.value} onPress={secondaryRest.onPress} presentation="screen" /></> : null}
             {settingsFooter ? <><View style={styles.screenDivider} />{settingsFooter}</> : null}
           </ForgeCard>
@@ -82,9 +89,9 @@ export function ExerciseDetailBody({
   }
   return (
     <View style={[styles.detailContent, bottomPadding !== undefined && { paddingBottom: bottomPadding }]}>
-      <Text style={styles.detailSectionLabel}>Rest</Text>
+      <Text style={styles.detailSectionLabel}>{t('exercises.rest')}</Text>
       <ForgeCard variant="nested" style={styles.restTimeCard}>
-        <RestRow title="Rest time" value={restLabel} onPress={onPressRest} />
+        <RestRow title={t('exercises.restTime')} value={restLabel} onPress={onPressRest} />
         {secondaryRest ? (
           <>
             <View style={styles.restRowDivider} />
@@ -93,16 +100,16 @@ export function ExerciseDetailBody({
         ) : null}
       </ForgeCard>
 
-      <Text style={styles.detailSectionLabel}>Essentials</Text>
+      <Text style={styles.detailSectionLabel}>{t('exercises.essentials')}</Text>
       <ForgeCard variant="nested" size="compact" style={styles.detailFactGrid}>
-        {essentials.map(({ label, value }) => <Fact key={label} label={label} value={value} />)}
+        {essentials.map(({ id, label, value }) => <Fact key={id} label={label} value={value} />)}
       </ForgeCard>
 
-      <Text style={styles.detailSectionLabel}>Training profile</Text>
+      <Text style={styles.detailSectionLabel}>{t('exercises.trainingProfile')}</Text>
       <ForgeCard variant="nested" size="compact" style={styles.detailProfileCard}>
         {types.length > 0 ? (
           <View style={styles.detailProfileRow}>
-            <Text style={styles.detailProfileLabel}>Workout types</Text>
+            <Text style={styles.detailProfileLabel}>{t('exercises.workoutTypes')}</Text>
             <View style={styles.sectionTypes}>
               {types.map(({ id, name, icon }) => (
                 <View key={id} testID={`exercise-section-type-${id}`} style={styles.sectionType}>
@@ -113,8 +120,8 @@ export function ExerciseDetailBody({
             </View>
           </View>
         ) : null}
-        {muscles.filter(({ value }) => value).map(({ label, value }) => (
-          <View key={label} style={styles.detailProfileRow}>
+        {muscles.filter(({ value }) => value).map(({ id, label, value }) => (
+          <View key={id} style={styles.detailProfileRow}>
             <Text style={styles.detailProfileLabel}>{label}</Text>
             <Text style={styles.detailProfileValue}>{value}</Text>
           </View>
@@ -126,7 +133,7 @@ export function ExerciseDetailBody({
   );
 }
 
-type DetailFact = { label: string; value: string; icon: IconName };
+type DetailFact = { id: string; label: string; value: string; icon: IconName };
 
 function DetailFactSection({ title, facts }: { title: string; facts: DetailFact[] }) {
   const theme = useForgeTheme();
@@ -137,10 +144,10 @@ function DetailFactSection({ title, facts }: { title: string; facts: DetailFact[
     <View style={styles.screenSection}>
       <Text accessibilityRole="header" style={styles.screenSectionLabel}>{title}</Text>
       <ForgeCard>
-        {available.map(({ label, value, icon }, index) => (
-          <React.Fragment key={label}>
+        {available.map(({ id, label, value, icon }, index) => (
+          <React.Fragment key={id}>
             {index > 0 ? <View style={styles.screenDivider} /> : null}
-            <View testID={`exercise-fact-${label.toLowerCase().replaceAll(' ', '-')}`} style={styles.screenFact}>
+            <View testID={`exercise-fact-${id}`} style={styles.screenFact}>
               <View style={styles.screenFactCopy}>
                 <Icon name={icon} size={scaleUI(20)} color={theme.textSecondary} />
                 <Text style={styles.screenFactLabel}>{label}</Text>
@@ -157,11 +164,12 @@ function DetailFactSection({ title, facts }: { title: string; facts: DetailFact[
 function RestRow({ title, value, onPress, presentation = 'sheet' }: { title: string; value: string; onPress?: () => void; presentation?: 'sheet' | 'screen' }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Change ${title.toLowerCase()}, currently ${value}`}
-      accessibilityHint="Opens the duration picker"
+      accessibilityLabel={t('exercises.changeSetting', { setting: midSentence(title), value })}
+      accessibilityHint={t('exercises.durationPickerHint')}
       disabled={!onPress}
       onPress={() => {
         if (!onPress) return;
@@ -214,20 +222,21 @@ export function UnilateralDetailSection({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const row = (
     <View style={[styles.uniRow, presentation === 'screen' && styles.screenSetting]}>
       <View style={[styles.uniRowIcon, presentation === 'screen' && styles.screenSettingIcon]}>
         <Icon name="square-rounded-letter-s" size={scaleUI(20)} color={theme.textSecondary} />
       </View>
-      <Text style={[styles.uniRowTitle, presentation === 'screen' && styles.screenSettingTitle]}>Leading side</Text>
+      <Text style={[styles.uniRowTitle, presentation === 'screen' && styles.screenSettingTitle]}>{t('exercises.leadingSide')}</Text>
       {onToggleLeadSide ? (
         <LeadingSideToggle value={leadSide} onChange={(side) => { if (side !== leadSide) onToggleLeadSide(); }} />
-      ) : <Text style={styles.uniRowValue}>{leadSide === 'right' ? 'Right' : 'Left'}</Text>}
+      ) : <Text style={styles.uniRowValue}>{leadSide === 'right' ? t('exercises.right') : t('exercises.left')}</Text>}
     </View>
   );
   return presentation === 'screen' ? row : (
     <>
-      <Text style={styles.detailSectionLabel}>Unilateral</Text>
+      <Text style={styles.detailSectionLabel}>{t('exercises.unilateral')}</Text>
       <ForgeCard variant="nested" style={styles.uniCard}>{row}</ForgeCard>
     </>
   );
@@ -235,14 +244,15 @@ export function UnilateralDetailSection({
 
 /** The leading side, as the shared compact segmented switch. */
 function LeadingSideToggle({ value, onChange }: { value: WorkoutSide; onChange: (side: WorkoutSide) => void }) {
+  const t = useT();
   return (
     <ForgeSegmentedSwitch
       showLabels
       size="compact"
-      accessibilityLabel="Leading side"
+      accessibilityLabel={t('exercises.leadingSide')}
       options={[
-        { value: 'left', label: 'Left', accessibilityLabel: 'Lead with the left side' },
-        { value: 'right', label: 'Right', accessibilityLabel: 'Lead with the right side' },
+        { value: 'left', label: t('exercises.left'), accessibilityLabel: t('exercises.leadLeft') },
+        { value: 'right', label: t('exercises.right'), accessibilityLabel: t('exercises.leadRight') },
       ]}
       value={value}
       onChange={onChange}
@@ -258,7 +268,7 @@ const createStyles = (theme: ForgeTheme) =>
     screenFact: { flexDirection: 'row', alignItems: 'center', gap: scaleUI(16), minHeight: Math.max(44, scaleUI(64)), padding: scaleUI(16) },
     screenFactCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: scaleUI(12) },
     screenFactLabel: { flex: 1, minWidth: 0, ...typeScale.body, color: theme.textSecondary },
-    screenFactValue: { flex: 1.15, minWidth: 0, textAlign: 'right', ...typeScale.body, color: theme.textPrimary },
+    screenFactValue: { flexShrink: 1, maxWidth: '53%', textAlign: 'right', ...typeScale.body, color: theme.textPrimary },
     screenDivider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.divider, marginHorizontal: scaleUI(16) },
     screenSetting: { padding: scaleUI(16), gap: scaleUI(12), minHeight: Math.max(44, scaleUI(64)) },
     screenSettingIcon: { width: scaleUI(20), height: scaleUI(24), backgroundColor: 'transparent', borderRadius: 0 },

@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../utils/dateFormatters';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -19,6 +20,7 @@ import {
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import type { WeekStartsOn } from '../../types';
+import { useT } from '../../state/LanguageContext';
 
 type DurationSheetView = 'settings' | 'date-picker' | 'time-picker';
 
@@ -42,6 +44,7 @@ export function WorkoutDurationSheet({
   onResetStartTime: () => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const [view, setView] = useState<DurationSheetView>('settings');
   const [draftStartedAt, setDraftStartedAt] = useState(startedAt);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -77,7 +80,7 @@ export function WorkoutDurationSheet({
     <ForgeBottomSheet
       visible={visible}
       onClose={closeSheet}
-      accessibilityLabel="Close workout duration"
+      accessibilityLabel={t('live.closeDuration')}
       initialOffset={320}
       closeDistance={420}
       surfaceTestID="workout-duration-sheet-surface"
@@ -86,15 +89,15 @@ export function WorkoutDurationSheet({
       {(close) => view === 'settings' ? (
         <>
           <ForgeBottomSheetHandle />
-          <ForgeSheetHeader title="Workout duration" onClose={close} closeAccessibilityLabel="Close workout duration" />
+          <ForgeSheetHeader title={t('live.duration')} onClose={close} closeAccessibilityLabel={t('live.closeDuration')} />
           <ForgeCard variant="nested" size="compact" style={styles.settingsCard}>
-            <View accessibilityLabel={`Workout started ${date} at ${time}`} style={styles.startRow}>
-              <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Start</Text>
+            <View accessibilityLabel={t('live.startedAt', { date, time })} style={styles.startRow}>
+              <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>{t('live.startRow')}</Text>
               <View style={styles.startValues}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Choose workout start date" onPress={() => openPicker('date-picker')} style={({ pressed }) => [styles.valueChip, { backgroundColor: theme.surfaceMuted }, pressed && pressedFeedback]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('live.chooseStartDate')} onPress={() => openPicker('date-picker')} style={({ pressed }) => [styles.valueChip, { backgroundColor: theme.surfaceMuted }, pressed && pressedFeedback]}>
                   <Text style={[styles.valueText, { color: theme.textPrimary }]}>{date}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Choose workout start time" onPress={() => openPicker('time-picker')} style={({ pressed }) => [styles.valueChip, styles.timeChip, { backgroundColor: theme.surfaceMuted }, pressed && pressedFeedback]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('live.chooseStartTime')} onPress={() => openPicker('time-picker')} style={({ pressed }) => [styles.valueChip, styles.timeChip, { backgroundColor: theme.surfaceMuted }, pressed && pressedFeedback]}>
                   <Text style={[styles.valueText, { color: theme.textPrimary }]}>{time}</Text>
                 </Pressable>
               </View>
@@ -102,23 +105,23 @@ export function WorkoutDurationSheet({
             <View style={[styles.divider, { backgroundColor: theme.divider }]} />
             <Pressable
               accessibilityRole="switch"
-              accessibilityLabel="Automatic time tracking"
+              accessibilityLabel={t('live.automaticTracking')}
               accessibilityState={{ checked: automaticTracking }}
               aria-checked={automaticTracking}
               onPress={() => onAutomaticTrackingChange(!automaticTracking)}
               style={({ pressed }) => [styles.trackingRow, pressed && pressedFeedback]}
             >
-              <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Automatic time tracking</Text>
+              <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>{t('live.automaticTracking')}</Text>
               <ForgeSwitch value={automaticTracking} testID="workout-duration-automatic-switch" />
             </Pressable>
           </ForgeCard>
-          <Button accessibilityLabel="Reset start time" label="Reset start time" variant="outline" tone="destructive" onPress={() => setConfirmingReset(true)} style={styles.resetButton} />
+          <Button accessibilityLabel={t('live.resetStartTime')} label={t('live.resetStartTime')} variant="outline" tone="destructive" onPress={() => setConfirmingReset(true)} style={styles.resetButton} />
           <ForgeConfirmationDialog
             visible={confirmingReset}
-            title="Reset start time?"
-            message="This resets the workout duration to zero."
-            cancelLabel="Keep current time"
-            confirmLabel="Reset start time"
+            title={t('live.resetStartTitle')}
+            message={t('live.resetStartMessage')}
+            cancelLabel={t('live.keepCurrentTime')}
+            confirmLabel={t('live.resetStartTime')}
             onCancel={() => setConfirmingReset(false)}
             onConfirm={() => {
               setConfirmingReset(false);
@@ -131,9 +134,9 @@ export function WorkoutDurationSheet({
         <>
           <ForgeBottomSheetHandle />
           <ForgeSheetHeader
-            title={view === 'date-picker' ? 'Start date' : 'Start time'}
+            title={t(view === 'date-picker' ? 'live.startDate' : 'live.startTime')}
             onClose={close}
-            closeAccessibilityLabel="Close workout duration"
+            closeAccessibilityLabel={t('live.closeDuration')}
             leading={<BackButton onPress={discardPicker} />}
           />
           <ForgeDateTimePicker
@@ -143,7 +146,7 @@ export function WorkoutDurationSheet({
             weekStartsOn={weekStartsOn}
             testID={view === 'date-picker' ? 'workout-duration-date-picker' : 'workout-duration-time-picker'}
           />
-          <Button accessibilityLabel="Save workout start time" label="Done" onPress={savePicker} style={styles.doneButton} />
+          <Button accessibilityLabel={t('live.saveStartTime')} label={t('common.done')} onPress={savePicker} style={styles.doneButton} />
         </>
       )}
     </ForgeBottomSheet>
@@ -151,15 +154,16 @@ export function WorkoutDurationSheet({
 }
 
 function BackButton({ onPress }: { onPress: () => void }) {
-  return <ForgeBackButton accessibilityLabel="Back to workout duration" onPress={onPress} />;
+  const t = useT();
+  return <ForgeBackButton accessibilityLabel={t('live.backToDuration')} onPress={onPress} />;
 }
 
 function formatDate(value: Date): string {
-  return value.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  return value.toLocaleDateString(formattingLocale(), { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function formatTime(value: Date): string {
-  return value.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+  return value.toLocaleTimeString(formattingLocale(), { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
 const styles = StyleSheet.create({

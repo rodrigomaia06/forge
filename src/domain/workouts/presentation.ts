@@ -1,3 +1,4 @@
+import { currentTranslate } from '../../i18n/translate';
 import type { ForgeTheme, IconName, Workout, WorkoutTypePreference } from '../../types';
 import { builtInWorkoutTypeColors } from './workoutTypeDefaults';
 import { resolveWorkoutTypeIcon } from './workoutTypeMetadata';
@@ -17,15 +18,16 @@ const FALLBACK_TYPES: Record<string, { color: string }> = {
 
 /** "45m" / "1h 05m": the one hour-scale duration format. */
 export function formatMinutesLabel(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+  const t = currentTranslate();
+  if (minutes < 60) return t('common.durationMinutes', { count: minutes });
+  return t('common.durationHours', { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, '0') });
 }
 
 /** "1h 05m" / "45m"; "<1m" under half a minute; "—" when no duration was recorded. */
 export function formatCompactDuration(seconds?: number): string {
   if (!seconds || seconds <= 0) return '—';
   const minutes = Math.round(seconds / 60);
-  return minutes < 1 ? '<1m' : formatMinutesLabel(minutes);
+  return minutes < 1 ? `<${formatMinutesLabel(1)}` : formatMinutesLabel(minutes);
 }
 
 export function countWorkoutSets(workout: Pick<Workout, 'exercises'>): number {

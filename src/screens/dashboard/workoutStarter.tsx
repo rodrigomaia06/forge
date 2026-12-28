@@ -19,6 +19,8 @@ import {
   selectionHaptic,
   useAfterSheetClose,
 } from '../../components/ui';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useT } from '../../state/LanguageContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { usePlans } from '../../state/PlansContext';
@@ -53,6 +55,7 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
   const { completedWorkouts } = useWorkouts();
   const { plans, standaloneRoutines } = usePlans();
   const { guardStart, notice } = useStartWorkoutGuard();
+  const t = useT();
   const { runAfterClose, onClosed } = useAfterSheetClose();
   const [workoutSourceOpen, setWorkoutSourceOpen] = React.useState(false);
   const [selectedPlanId, setSelectedPlanId] = React.useState<string | null>(null);
@@ -124,7 +127,7 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
           return true;
         }}
         onClosed={onClosed}
-        accessibilityLabel="Close workout source chooser"
+        accessibilityLabel={t('dashboard.closeSource')}
         surfaceTestID="dashboard-workout-source-chooser"
         waitForContentLayoutBeforeEnter
       >
@@ -173,6 +176,7 @@ function RoutineSourceContent({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createRoutineSourceStyles);
   const reducedMotion = useForgeReducedMotion();
+  const t = useT();
   const [hasOpenedPlan, setHasOpenedPlan] = React.useState(false);
   const [routinesExpanded, setRoutinesExpanded] = React.useState(false);
   const [plansExpanded, setPlansExpanded] = React.useState(false);
@@ -181,12 +185,12 @@ function RoutineSourceContent({
     <>
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
-        title={selectedPlan?.name ?? 'Start workout'}
+        title={selectedPlan?.name ?? t('dashboard.startWorkout')}
         onClose={closeSheet}
-        closeAccessibilityLabel="Close workout chooser"
+        closeAccessibilityLabel={t('dashboard.closeChooser')}
         leading={
           selectedPlan ? (
-            <ForgeBackButton accessibilityLabel="Back to workout sources" onPress={onBack} />
+            <ForgeBackButton accessibilityLabel={t('dashboard.backToSources')} onPress={onBack} />
           ) : undefined
         }
       />
@@ -209,7 +213,7 @@ function RoutineSourceContent({
                 />
               </ForgeCard>
             ) : (
-              <Text style={styles.empty}>This plan has no routines yet.</Text>
+              <Text style={styles.empty}>{t('dashboard.planEmpty')}</Text>
             )
           ) : (
             <>
@@ -221,14 +225,14 @@ function RoutineSourceContent({
                 />
               ) : (
                 <Button
-                  label="Blank workout"
+                  label={t('dashboard.blank')}
                   icon="play"
                   onPress={onStartBlank}
                   style={styles.blank}
                 />
               )}
               <RoutineSourceGroup
-                title="Standalone routines"
+                title={t('dashboard.standalone')}
                 count={standaloneRoutines.length}
                 plural="routines"
                 expanded={routinesExpanded}
@@ -240,7 +244,7 @@ function RoutineSourceContent({
                 />
               </RoutineSourceGroup>
               <RoutineSourceGroup
-                title="Plans"
+                title={t('common.plans')}
                 count={availablePlans.length}
                 plural="plans"
                 expanded={plansExpanded}
@@ -250,7 +254,7 @@ function RoutineSourceContent({
                   <Pressable
                     key={plan.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`Choose routine from ${plan.name}`}
+                    accessibilityLabel={t('dashboard.chooseFromPlan', { name: plan.name })}
                     onPress={() => {
                       lightHaptic();
                       setHasOpenedPlan(true);
@@ -266,9 +270,7 @@ function RoutineSourceContent({
                     <View style={styles.rowText}>
                       <Text style={styles.rowLabel}>{plan.name}</Text>
                       <Text style={styles.rowDetail}>
-                        {plan.routines.length === 1
-                          ? '1 routine'
-                          : `${plan.routines.length} routines`}
+                        {t('common.routineCount', { count: plan.routines.length })}
                       </Text>
                     </View>
                     <Icon name="chevron-forward" size={20} color={theme.slate} />
@@ -296,6 +298,7 @@ function WorkoutStartChoices({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createRoutineSourceStyles);
   const { preferences } = useSettings();
+  const t = useT();
   const { background } = getWorkoutTypePresentation(
     routine.type,
     preferences.workoutTypes,
@@ -311,13 +314,13 @@ function WorkoutStartChoices({
       >
         <View style={styles.suggestedHeading}>
           <Text style={styles.suggestedTitle}>{routine.name}</Text>
-          <Text style={[styles.groupCount, styles.suggestedMetadata]}>Up next · {routine.type}</Text>
+          <Text style={[styles.groupCount, styles.suggestedMetadata]}>{t('dashboard.upNext', { type: taxonomyText(t, 'workoutTypes', routine.type) })}</Text>
         </View>
         <Button
-          label="Start"
+          label={t('dashboard.start')}
           icon="play"
           haptic="none"
-          accessibilityLabel={`Start suggested workout: ${routine.name}`}
+          accessibilityLabel={t('dashboard.startSuggested', { name: routine.name })}
           onPress={onStart}
           style={styles.startButton}
         />
@@ -325,7 +328,7 @@ function WorkoutStartChoices({
       <ForgeCard variant="nested" size="compact">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Blank workout"
+          accessibilityLabel={t('dashboard.blank')}
           onPress={() => {
             lightHaptic();
             onStartBlank();
@@ -333,8 +336,8 @@ function WorkoutStartChoices({
           style={({ pressed }) => [styles.row, pressed && pressedFeedback]}
         >
           <View style={styles.rowText}>
-            <Text style={styles.choiceTitle}>Blank workout</Text>
-            <Text style={styles.label}>Choose exercises</Text>
+            <Text style={styles.choiceTitle}>{t('dashboard.blank')}</Text>
+            <Text style={styles.label}>{t('dashboard.chooseExercises')}</Text>
           </View>
           <Icon name="chevron-forward" size={scaleUI(18)} color={theme.slate} />
         </Pressable>
@@ -360,10 +363,11 @@ function RoutineSourceGroup({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createRoutineSourceStyles);
+  const t = useT();
   if (!count) return null;
 
   const collapsible = count > 2;
-  const countLabel = `${count} ${plural}`;
+  const countLabel = t(plural === 'plans' ? 'dashboard.planCount' : 'dashboard.routinesPlural', { count });
   return (
     <View style={styles.group}>
       {!collapsible ? (
@@ -414,6 +418,7 @@ function RoutineChoiceRows({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createRoutineSourceStyles);
   const { preferences } = useSettings();
+  const t = useT();
   return (
     <>
       {routines.map((routine, index) => {
@@ -428,7 +433,7 @@ function RoutineChoiceRows({
           <Pressable
             key={routine.id}
             accessibilityRole="button"
-            accessibilityLabel={`Use ${routine.name} routine`}
+            accessibilityLabel={t('dashboard.useRoutine', { name: routine.name })}
             onPress={() => onPress(routine)}
             style={({ pressed }) => [
               styles.row,
@@ -439,7 +444,7 @@ function RoutineChoiceRows({
             <Icon name={workoutTypeIcon(type)} size={21} color={theme.ink} />
             <View style={styles.rowText}>
               <Text style={styles.rowLabel}>{routine.name}</Text>
-              <Text style={styles.rowDetail}>{routine.type}</Text>
+              <Text style={styles.rowDetail}>{taxonomyText(t, 'workoutTypes', routine.type)}</Text>
             </View>
             <Icon name="play" size={20} color={theme.slate} />
           </Pressable>

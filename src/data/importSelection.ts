@@ -1,5 +1,8 @@
+import { formattingLocale } from '../utils/dateFormatters';
 import type { ForgeDataTransfer } from './transferFormat';
 import type { ExerciseCatalogItem } from './exerciseCatalog';
+import { currentTranslate } from '../i18n/translate';
+import { taxonomyText } from '../i18n/taxonomy';
 
 /**
  * Per-item selection for a full data-dump import: which specific records the
@@ -24,34 +27,32 @@ export const emptyImportSelection = (): Record<ImportSelectionKey, Set<string>> 
   measurements: new Set(),
 });
 
-function count(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? '' : 's'}`;
-}
-
 /** The individual, selectable records a transfer carries, per category. */
 export function transferItems(transfer: ForgeDataTransfer): ImportCategoryItems {
+  const t = currentTranslate();
+  const exerciseCount = (count: number) => t('common.exerciseCount', { count });
   return {
     workouts: transfer.workouts.completedWorkouts.map((workout) => ({
       id: workout.id,
-      label: workout.name || 'Workout',
-      sublabel: `${new Date(workout.completedAt ?? workout.startedAt).toLocaleDateString()} · ${count(workout.exercises.length, 'exercise')}`,
+      label: workout.name || t('common.workout'),
+      sublabel: `${new Date(workout.completedAt ?? workout.startedAt).toLocaleDateString(formattingLocale())} · ${exerciseCount(workout.exercises.length)}`,
     })),
     plans: transfer.plans.plans.map((plan) => ({
       id: plan.id,
-      label: plan.name || 'Plan',
-      sublabel: count(plan.routines.length, 'routine'),
+      label: plan.name || t('dataTransfer.fallbackPlan'),
+      sublabel: t('common.routineCount', { count: plan.routines.length }),
     })),
     routines: transfer.plans.standaloneRoutines.map((routine) => ({
       id: routine.id,
-      label: routine.name || 'Routine',
-      sublabel: `${routine.type} · ${count(routine.exercises.length, 'exercise')}`,
+      label: routine.name || t('common.routine'),
+      sublabel: `${taxonomyText(t, 'workoutTypes', routine.type)} · ${exerciseCount(routine.exercises.length)}`,
     })),
     exercises: transfer.customExercises.map((exercise: ExerciseCatalogItem) => ({
       id: exercise.id,
-      label: exercise.name || 'Exercise',
+      label: exercise.name || t('common.exercise'),
       sublabel: exercise.group,
     })),
-    workoutTypes: transfer.settings.workoutTypes.map((type) => ({ id: type.id, label: type.name })),
+    workoutTypes: transfer.settings.workoutTypes.map((type) => ({ id: type.id, label: taxonomyText(t, 'workoutTypes', type.name) })),
     measurements: transfer.settings.dailyMeasurementDefinitions.map((definition) => ({
       id: definition.id,
       label: definition.name,

@@ -22,6 +22,7 @@ import { scaleUI } from '../../theme/scale';
 import type { SetMeasurementKind, TrackingType, WorkoutSet } from '../../types';
 import { CompletionCheck } from './CompletionCheck';
 import { selectionHaptic } from './activeWorkoutFeedback';
+import { useT } from '../../state/LanguageContext';
 
 /** Read-only recorded-set row shared by workout details and Previous sessions. */
 export function HistorySetRow({
@@ -49,6 +50,7 @@ export function HistorySetRow({
   onOpenDetails: () => void;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const { preferences: { units } } = useSettings();
   const styles = useThemedStyles(createStyles);
   const { stacked, onLayout, probe } = useSetRowLayout(trackingFields[trackingType].length, showPrevious);
@@ -87,7 +89,7 @@ export function HistorySetRow({
       {probe}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open details for set ${index + 1}`}
+        accessibilityLabel={t('live.openSetDetails', { set: index + 1 })}
         onPress={() => {
           selectionHaptic();
           onOpenDetails();
@@ -102,7 +104,9 @@ export function HistorySetRow({
           style={[styles.previousColumn, stacked && styles.stackedPrevious]}
           textStyle={[styles.previous, stacked && styles.stackedPreviousText]}
         >
-          {`${stacked ? 'Previous: ' : ''}${previousMeasurementSummary(set, units, shortDistance) || 'Not recorded'}`}
+          {stacked
+            ? t('live.previousValue', { value: previousMeasurementSummary(set, units, shortDistance) || t('live.notRecorded') })
+            : previousMeasurementSummary(set, units, shortDistance) || t('live.notRecorded')}
         </PreviousValueText>
       ) : null}
       {trackingFields[trackingType].map((kind) => (

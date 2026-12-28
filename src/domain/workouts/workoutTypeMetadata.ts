@@ -1,3 +1,4 @@
+import type { Translate } from '../../i18n/translate';
 import type {
   IconName,
   Workout,
@@ -7,35 +8,41 @@ import type {
 } from '../../types';
 
 export const workoutTypeIconChoices = [
-  { value: 'fitness-outline', label: 'Barbell' },
-  { value: 'weight', label: 'Kettlebell' },
-  { value: 'activity', label: 'Runner' },
-  { value: 'running', label: 'Treadmill' },
-  { value: 'cycling', label: 'Cycling' },
-  { value: 'swimming', label: 'Swimming' },
-  { value: 'walking', label: 'Walking' },
-  { value: 'hiking', label: 'Hiking' },
-  { value: 'stretching', label: 'Stretching' },
-  { value: 'yoga', label: 'Yoga' },
-  { value: 'warm-up', label: 'Gymnastics' },
-  { value: 'martial-arts', label: 'Martial arts' },
-  { value: 'jump-rope', label: 'Jump rope' },
-  { value: 'tennis-ball', label: 'Tennis ball' },
-  { value: 'basketball', label: 'Football' },
-  { value: 'basketball-ball', label: 'Basketball' },
-  { value: 'volleyball', label: 'Volleyball' },
-  { value: 'baseball', label: 'Baseball' },
-  { value: 'golf', label: 'Golf' },
-  { value: 'table-tennis', label: 'Table tennis' },
-  { value: 'skiing', label: 'Ski jumping' },
-  { value: 'skateboarding', label: 'Skateboarding' },
-  { value: 'task-list', label: 'Checklist' },
-  { value: 'heart', label: 'Heartbeat' },
-  { value: 'recovery', label: 'Recovery' },
-  { value: 'stopwatch', label: 'Stopwatch' },
-  { value: 'shoe', label: 'Shoe' },
-  { value: 'layers', label: 'Layers' },
-] as const satisfies readonly { value: IconName; label: string }[];
+  { value: 'fitness-outline' },
+  { value: 'weight' },
+  { value: 'activity' },
+  { value: 'running' },
+  { value: 'cycling' },
+  { value: 'swimming' },
+  { value: 'walking' },
+  { value: 'hiking' },
+  { value: 'stretching' },
+  { value: 'yoga' },
+  { value: 'warm-up' },
+  { value: 'martial-arts' },
+  { value: 'jump-rope' },
+  { value: 'tennis-ball' },
+  { value: 'basketball' },
+  { value: 'basketball-ball' },
+  { value: 'volleyball' },
+  { value: 'baseball' },
+  { value: 'golf' },
+  { value: 'table-tennis' },
+  { value: 'skiing' },
+  { value: 'skateboarding' },
+  { value: 'task-list' },
+  { value: 'heart' },
+  { value: 'recovery' },
+  { value: 'stopwatch' },
+  { value: 'shoe' },
+  { value: 'layers' },
+] as const satisfies readonly { value: IconName }[];
+
+/** Readable icon name in the interface language, for accessibility labels and the editor row. */
+export function workoutTypeIconName(t: Translate, icon: string): string {
+  const choice = workoutTypeIconChoices.find(({ value }) => value === icon);
+  return choice ? t(`workoutTypeEditor.icon_${choice.value}`) : icon;
+}
 
 const defaultIcons: Record<string, IconName> = {
   strength: 'fitness-outline',

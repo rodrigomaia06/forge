@@ -14,6 +14,7 @@ import {
   type ProgressMetric,
 } from '../../domain/exercises/progress';
 import { useSettings } from '../../state/SettingsContext';
+import { useT } from '../../state/LanguageContext';
 import { runWhenIdle } from '../../utils/idle';
 import { scaleUI } from '../../theme/scale';
 import type { Workout, WorkoutExercise } from '../../types';
@@ -32,9 +33,9 @@ export type ExerciseInfoReview = {
   offset?: number;
 };
 const tabs = [
-  { value: 'info', label: 'Info', icon: 'note' },
-  { value: 'progress', label: 'Progress', icon: 'activity' },
-  { value: 'history', label: 'History', icon: 'time' },
+  { value: 'info', labelKey: 'exercises.tabInfo', icon: 'note' },
+  { value: 'progress', labelKey: 'exercises.tabProgress', icon: 'activity' },
+  { value: 'history', labelKey: 'common.history', icon: 'time' },
 ] as const;
 
 export function ExerciseInfoTabs({
@@ -69,6 +70,7 @@ export function ExerciseInfoTabs({
   onScrollOffsetChange?: (offset: number) => void;
 }) {
   const { preferences } = useSettings();
+  const t = useT();
   const [ownTab, setOwnTab] = useState<ExerciseInfoTab>('info');
   const tab = controlledTab ?? ownTab;
   const [ownReview, setOwnReview] = useState<ExerciseInfoReview>({});
@@ -119,7 +121,7 @@ export function ExerciseInfoTabs({
     <>
       <View style={styles.tabs}>
         <ForgeSegmentedSwitch
-          options={tabs}
+          options={tabs.map(({ value, labelKey, icon }) => ({ value, label: t(labelKey), icon }))}
           value={tab}
           onChange={(next) => {
             if (next === 'progress' && page) setPrepared(true);
@@ -127,7 +129,7 @@ export function ExerciseInfoTabs({
             else setOwnTab(next);
           }}
           showLabels
-          accessibilityLabel="Exercise information"
+          accessibilityLabel={t('exercises.information')}
         />
       </View>
       <View style={page ? styles.body : styles.sheetBody}>

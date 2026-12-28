@@ -12,6 +12,7 @@ import { ForgeText as Text } from './ForgeText';
 import { HeaderAction } from './HeaderAction';
 import { Icon } from './Icon';
 import { errorHaptic, selectionHaptic } from './haptics';
+import { hasLongWord } from '../../utils/longWord';
 import { pressedFeedback } from './pressFeedback';
 import { ForgeSheetHeader } from './ForgeSheetHeader';
 import { ForgeCard } from './ForgeCard';
@@ -33,6 +34,8 @@ export interface ForgeActionSheetAction {
 }
 
 export interface ForgeActionSheetSection {
+  /** Stable testID suffix; set it when the title is translated. Defaults to the title. */
+  id?: string;
   title: string;
   layout?: 'tiles' | 'list';
   actions: readonly ForgeActionSheetAction[];
@@ -184,12 +187,12 @@ export function ForgeActionSheet({
                 {sections.filter((section) => section.actions.some((action) => action.tone !== 'destructive')).map((section) => {
                   const items = section.actions.filter((action) => action.tone !== 'destructive');
                   return (
-                    <View key={section.title} testID={`action-section-${section.title}`} style={styles.section}>
+                    <View key={section.id ?? section.title} testID={`action-section-${section.id ?? section.title}`} style={styles.section}>
                       <Text accessibilityRole="header" style={[typeScale.sectionTitle, { color: theme.textPrimary }]}>{section.title}</Text>
                       {section.layout === 'tiles' ? (
                         <View style={styles.tiles}>
                           {items.map((action) => <ForgeCard key={action.label} variant="nested" size="compact" style={styles.tileCard}>
-                            <ActionRow action={action} close={close} tile />
+                            <ActionRow action={action} close={close} tile smallLabel={items.some(({ label }) => hasLongWord(label))} />
                           </ForgeCard>)}
                         </View>
                       ) : (
@@ -254,6 +257,7 @@ function ActionRow({
   compact = false,
   grouped = false,
   tile = false,
+  smallLabel = false,
 }: {
   action: ForgeActionSheetAction;
   close: () => void;
@@ -261,6 +265,7 @@ function ActionRow({
   compact?: boolean;
   grouped?: boolean;
   tile?: boolean;
+  smallLabel?: boolean;
 }) {
   const theme = useForgeTheme();
   const destructive = action.tone === 'destructive';
@@ -302,7 +307,7 @@ function ActionRow({
           <Icon name={action.icon} size={21} color={action.disabled ? theme.textDisabled : color} />
         </View>
         <View style={tile ? styles.tileCopy : styles.actionCopy}>
-          <Text style={[styles.actionLabel, tile && styles.tileLabel, { color: action.disabled ? theme.textDisabled : color }]}>
+          <Text style={[styles.actionLabel, tile && styles.tileLabel, smallLabel && styles.tileLabelSmall, { color: action.disabled ? theme.textDisabled : color }]}>
             {action.label}
           </Text>
           {action.description ? (
@@ -335,6 +340,7 @@ const styles = StyleSheet.create({
   tileAction: { minHeight: scaleUI(88), flexGrow: 1, paddingHorizontal: scaleUI(6), paddingVertical: scaleUI(12), flexDirection: 'column', justifyContent: 'center', gap: scaleUI(8) },
   tileCopy: { alignSelf: 'stretch' },
   tileLabel: { textAlign: 'center' },
+  tileLabelSmall: { ...typeScale.label },
   groupedActionRow: { minHeight: Math.max(44, scaleUI(48)), borderRadius: 0, paddingVertical: scaleUI(10) },
   descriptionCard: {
     marginHorizontal: scaleUI(20),

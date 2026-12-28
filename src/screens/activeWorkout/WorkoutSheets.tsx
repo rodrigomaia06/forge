@@ -42,7 +42,6 @@ import { animateLayout, animateSheetContent, lightHaptic, mediumHaptic, selectio
 import type { RootStackParamList, Workout, WorkoutExercise } from '../../types';
 import { WarmupSetsContent } from './ExerciseOptionSheets';
 import { catalogFacets, filterCatalog, groupCatalogByPrimaryEquipment } from '../../domain/exercises/catalogSelectors';
-import { formatCatalogVariation, formatPickerPrimaryEquipment } from '../../domain/exercises/exercisePresentation';
 import {
   buildVariationFamily,
   hasComposableInputs,
@@ -58,6 +57,8 @@ import {
   type CatalogFilterFacet,
   type CatalogFilterState,
 } from '../../components/ui';
+import { useExerciseText, useT } from '../../state/LanguageContext';
+import { taxonomyText } from '../../i18n/taxonomy';
 
 type CatalogMovementData = {
   category: string;
@@ -74,12 +75,19 @@ type VariationResolution = { direct: ExerciseCatalogItem[]; choices: ResolvedVar
 
 const EMPTY_CATALOG: ExerciseCatalogItem[] = [];
 
+/** Options follow their visible label; while labels equal their values (English) the value order stays. */
+function inLabelOrder<Option extends { value: string; label: string }>(options: Option[]): Option[] {
+  return options.some((option) => option.label !== option.value)
+    ? [...options].sort((left, right) => left.label.localeCompare(right.label))
+    : options;
+}
+
 export const AddExerciseSheet = React.memo(function AddExerciseSheet({
   visible,
   session = 0,
   workoutType,
   selectionLimit,
-  title = 'Add exercises',
+  title,
   persistDerivedExercises = true,
   onClose,
   onClosed,
@@ -100,6 +108,8 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
   onSubmit: (exercises: ExerciseCatalogItem[]) => void;
 }) {
   const reducedMotion = useForgeReducedMotion();
+  const t = useT();
+  const exerciseText = useExerciseText();
   const { exercises: exerciseCatalog, addCustomExercise } = useExerciseCatalog();
   const { preferences } = useSettings();
   const theme = useForgeTheme();
@@ -151,23 +161,28 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
       });
       return scoped;
     };
+    const equipmentOptions = (values: string[]) =>
+      inLabelOrder(values.map((value) => ({ value, label: exerciseText.equipment(value) })));
+    const categoryOptions = (items: ExerciseCatalogItem[]) =>
+      inLabelOrder([...new Set(items.map((exercise) => exercise.category))].sort()
+        .map((value) => ({ value, label: taxonomyText(t, 'categories', value) })));
     return [
       {
-        key: 'types', title: 'Workout type', icon: 'layers',
-        options: preferences.workoutTypes.filter((type) => !type.hidden).map((type) => ({ value: type.id, label: type.name })),
+        key: 'types', title: t('live.filterWorkoutType'), icon: 'layers',
+        options: preferences.workoutTypes.filter((type) => !type.hidden).map((type) => ({ value: type.id, label: taxonomyText(t, 'workoutTypes', type.name) })),
       },
       {
-        key: 'equipment', title: 'Equipment', icon: 'fitness-outline',
-        options: catalogFacets(projectionCatalog).equipment.map((value) => ({ value, label: value })),
-        optionsFor: (draft) => catalogFacets(optionsFor(draft, false)).equipment.map((value) => ({ value, label: value })),
+        key: 'equipment', title: t('live.filterEquipment'), icon: 'fitness-outline',
+        options: equipmentOptions(catalogFacets(projectionCatalog).equipment),
+        optionsFor: (draft) => equipmentOptions(catalogFacets(optionsFor(draft, false)).equipment),
       },
       {
-        key: 'exerciseCategories', title: 'Category', icon: 'activity',
-        options: [...new Set(projectionCatalog.map((exercise) => exercise.category))].sort().map((value) => ({ value, label: value })),
-        optionsFor: (draft) => [...new Set(optionsFor(draft, true).map((exercise) => exercise.category))].sort().map((value) => ({ value, label: value })),
+        key: 'exerciseCategories', title: t('live.filterCategory'), icon: 'activity',
+        options: categoryOptions(projectionCatalog),
+        optionsFor: (draft) => categoryOptions(optionsFor(draft, true)),
       },
     ];
-  }, [projectionCatalog, preferences.workoutTypes]);
+  }, [exerciseText, projectionCatalog, preferences.workoutTypes, t]);
   const filteredExercises = useMemo(
     () => filterCatalog(projectionCatalog, {
       query,
@@ -175,8 +190,9 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
       equipment: filters.equipment,
       exerciseCategories: filters.exerciseCategories,
       includeGroupInSearch: false,
+      language: exerciseText.language,
     }),
-    [projectionCatalog, filters.equipment, filters.exerciseCategories, filters.types, query],
+    [exerciseText, projectionCatalog, filters.equipment, filters.exerciseCategories, filters.types, query],
   );
   const allVariantsByGroup = useMemo(() => {
     const groups = new Map<string, ExerciseCatalogItem[]>();
@@ -313,7 +329,7 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
       // sheet already notifies the parent synchronously on every close intent,
       // so this no longer needs to force the close itself.
       onCloseStart={reset}
-      accessibilityLabel="Close add exercises"
+      accessibilityLabel={t('live.closeAddExercises')}
       initialOffset={360}
       closeDistance={520}
       dismissThreshold={260}
@@ -360,16 +376,16 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
           <>
             <ForgeBottomSheetHandle />
             <ForgeSheetHeader
-              title={title}
+              title={title ?? t('live.addExercises')}
               onClose={closeSheet}
-              closeAccessibilityLabel="Close add exercises"
+              closeAccessibilityLabel={t('live.closeAddExercises')}
               horizontalInset={0}
             />
           <View style={styles.searchRow}>
             <ForgeSearchField
-              accessibilityLabel="Search exercises"
-              clearAccessibilityLabel="Clear exercise search"
-              placeholder="Search exercises"
+              accessibilityLabel={t('live.searchExercises')}
+              clearAccessibilityLabel={t('live.clearExerciseSearch')}
+              placeholder={t('live.searchExercises')}
               value={query}
               onChangeText={setQuery}
               compact
@@ -377,7 +393,7 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}
+              accessibilityLabel={activeFilterCount ? t('live.filtersActive', { count: activeFilterCount }) : t('common.filters')}
               onPress={() => setFiltersOpen(true)}
               style={({ pressed }) => [
                 styles.filterButton,
@@ -386,7 +402,7 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
               ]}
             >
               <Icon name="filter" size={17} color={dashboardTheme.ink} />
-              <Text style={styles.filterText}>Filters</Text>
+              <Text style={styles.filterText}>{t('common.filters')}</Text>
               {activeFilterCount > 0 && (
                 <View style={styles.filterBadge}>
                   <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
@@ -431,10 +447,10 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
               </View>
             ) : !filteredExercises.length ? (
               <View style={styles.emptyState}>
-                <Text style={styles.emptySearch}>{query && activeFilterCount ? 'No exercises match this search and filters' : query ? 'No exercises match this search' : 'No exercises match these filters'}</Text>
+                <Text style={styles.emptySearch}>{t(query && activeFilterCount ? 'live.noMatchBoth' : query ? 'live.noMatchSearch' : 'live.noMatchFilters')}</Text>
                 {(query || activeFilterCount > 0) && (
                   <Button
-                    label={activeFilterCount > 0 ? 'Clear filters' : 'Clear search'}
+                    label={t(activeFilterCount > 0 ? 'live.clearFilters' : 'live.clearSearch')}
                     variant="ghost"
                     onPress={() => activeFilterCount > 0 ? setFilters(emptyCatalogFilters()) : setQuery('')}
                   />
@@ -443,8 +459,8 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
             ) : null}
           />
           <ForgeFloatingCta
-            label={selectionLimit === 1 ? 'Choose exercise' : `Add exercises${selected.size + [...modifierSelections.values()].reduce((count, values) => count + values.size, 0) ? ` (${selected.size + [...modifierSelections.values()].reduce((count, values) => count + values.size, 0)})` : ''}`}
-            accessibilityLabel="Confirm selected exercises"
+            label={selectionLimit === 1 ? t('live.chooseExercise') : selected.size + [...modifierSelections.values()].reduce((count, values) => count + values.size, 0) ? t('live.addExercisesCount', { count: selected.size + [...modifierSelections.values()].reduce((count, values) => count + values.size, 0) }) : t('live.addExercises')}
+            accessibilityLabel={t('live.confirmSelected')}
             labelStyle={selectionLimit === 1 && (selected.size > 0 || modifierSelections.size > 0) ? { color: theme.textPrimary } : undefined}
             disabled={!selected.size && !modifierSelections.size}
             onPress={submit}
@@ -470,10 +486,12 @@ function ExerciseOutputChooser({ resolution, selectionLimit, onBack, onClose, on
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const exerciseText = useExerciseText();
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   return <>
     <ForgeBottomSheetHandle />
-    <ForgeSheetHeader title={selectionLimit === 1 ? 'Choose one' : 'Choose exercises'} onClose={onClose} leading={<ForgeEditorBackButton onPress={onBack} accessibilityLabel="Back to exercise choices" />} />
+    <ForgeSheetHeader title={t(selectionLimit === 1 ? 'live.chooseOne' : 'live.chooseExercises')} onClose={onClose} leading={<ForgeEditorBackButton onPress={onBack} accessibilityLabel={t('live.backToChoices')} />} />
     <FlatList
       testID="variation-output-chooser"
       // Always-full (ADR 0005): fill the fixed-height picker card like the
@@ -485,15 +503,15 @@ function ExerciseOutputChooser({ resolution, selectionLimit, onBack, onClose, on
       contentContainerStyle={[styles.outputChooserContent, { paddingBottom: 124 }]}
       renderItem={({ item }) => {
         const checked = selected.has(item.exercise.id);
-        return <Pressable accessibilityRole="checkbox" accessibilityLabel={item.exercise.name} accessibilityState={{ checked }} aria-checked={checked} onPress={() => setSelected((current) => {
+        return <Pressable accessibilityRole="checkbox" accessibilityLabel={exerciseText.catalogName(item.exercise)} accessibilityState={{ checked }} aria-checked={checked} onPress={() => setSelected((current) => {
           const next = new Set(current); if (next.has(item.exercise.id)) next.delete(item.exercise.id); else { if (selectionLimit === 1) next.clear(); next.add(item.exercise.id); } return next;
         })} style={({ pressed }) => [styles.outputChoice, checked && styles.outputChoiceSelected, pressed && styles.exerciseOptionPressed]}>
-          <View style={styles.exerciseOptionCopy}><ForgeExerciseName style={styles.groupName}>{item.exercise.name}</ForgeExerciseName>{formatCatalogVariation(item.exercise.name, item.exercise.variation) ? <Text style={styles.groupMeta}>{formatCatalogVariation(item.exercise.name, item.exercise.variation)}</Text> : null}</View>
+          <View style={styles.exerciseOptionCopy}><ForgeExerciseName style={styles.groupName}>{exerciseText.catalogName(item.exercise)}</ForgeExerciseName>{exerciseText.variationDetail(item.exercise) ? <Text style={styles.groupMeta}>{exerciseText.variationDetail(item.exercise)}</Text> : null}</View>
           <CompletionCheck selected={checked} tone="selection" />
         </Pressable>;
       }}
     />
-    <ForgeFloatingCta label={selectionLimit === 1 ? 'Use exercise' : `Add exercises${selected.size ? ` (${selected.size + resolution.direct.length})` : ''}`} labelStyle={selectionLimit === 1 && (selected.size > 0 || resolution.direct.length > 0) ? { color: theme.textPrimary } : undefined} accessibilityLabel="Confirm resolved exercises" disabled={!selected.size && !resolution.direct.length} icon="check" tone={selected.size || resolution.direct.length ? 'success' : 'neutral'} theme={theme} onPress={() => onConfirm(resolution.choices.filter((item) => selected.has(item.exercise.id)).map((item) => item.exercise))} />
+    <ForgeFloatingCta label={selectionLimit === 1 ? t('live.useExercise') : selected.size ? t('live.addExercisesCount', { count: selected.size + resolution.direct.length }) : t('live.addExercises')} labelStyle={selectionLimit === 1 && (selected.size > 0 || resolution.direct.length > 0) ? { color: theme.textPrimary } : undefined} accessibilityLabel={t('live.confirmResolved')} disabled={!selected.size && !resolution.direct.length} icon="check" tone={selected.size || resolution.direct.length ? 'success' : 'neutral'} theme={theme} onPress={() => onConfirm(resolution.choices.filter((item) => selected.has(item.exercise.id)).map((item) => item.exercise))} />
   </>;
 }
 
@@ -519,6 +537,8 @@ const CatalogMovement = React.memo(function CatalogMovement({
   onToggleModifier: (familyKey: string, inputId: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const exerciseText = useExerciseText();
   const { category, group, variations, family, equipmentGroups, first, last } = movement;
   const selected = useMemo(
     () => new Set(selectedKey ? selectedKey.split('\u0001') : []),
@@ -527,6 +547,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
   const groupKey = `${category}-${group}`;
   const familyKey = `${category}\u0001${group}`;
   const selectedCount = selected.size + selectedModifiers.size;
+  const groupName = exerciseText.group(group);
   const content = (() => {
     if (variations.length === 1) {
       const exercise = variations[0];
@@ -535,7 +556,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
         <Pressable
           key={group}
           accessibilityRole="checkbox"
-          accessibilityLabel={`${group}, variation`}
+          accessibilityLabel={t('live.groupVariation', { group: groupName })}
           accessibilityState={{ checked: isSelected }}
           aria-checked={isSelected}
           onPress={() => onToggleExercise(exercise)}
@@ -548,8 +569,8 @@ const CatalogMovement = React.memo(function CatalogMovement({
           ]}
         >
           <View style={styles.exerciseOptionCopy}>
-            <ForgeExerciseName style={styles.groupName}>{group}</ForgeExerciseName>
-            {exercise.variation ? <Text style={styles.groupMeta}>{exercise.variation}</Text> : null}
+            <ForgeExerciseName style={styles.groupName}>{groupName}</ForgeExerciseName>
+            {exercise.variation ? <Text style={styles.groupMeta}>{exerciseText.variation(exercise.variation)}</Text> : null}
           </View>
           <CompletionCheck
             selected={isSelected}
@@ -564,7 +585,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
       <View key={group} style={styles.exerciseGroup}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${group} & ${variations.length} variations`}
+          accessibilityLabel={t('live.groupAndVariations', { group: groupName, count: variations.length })}
           onPress={() => onToggleGroup(groupKey, expanded)}
           style={({ pressed }) => [
             styles.groupRow,
@@ -573,8 +594,8 @@ const CatalogMovement = React.memo(function CatalogMovement({
           ]}
         >
           <View style={styles.exerciseOptionCopy}>
-            <ForgeExerciseName style={styles.groupName}>{group}</ForgeExerciseName>
-            <Text style={styles.groupMeta}>{variations.length} variations</Text>
+            <ForgeExerciseName style={styles.groupName}>{groupName}</ForgeExerciseName>
+            <Text style={styles.groupMeta}>{t('live.variationCount', { count: variations.length })}</Text>
           </View>
           <View style={styles.groupActions}>
             <View
@@ -602,7 +623,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
               <Pressable
                 key={exercise.id}
                 accessibilityRole="checkbox"
-                accessibilityLabel={`${group}, ${exercise.name}`}
+                accessibilityLabel={`${groupName}, ${exerciseText.catalogName(exercise)}`}
                 accessibilityState={{ checked: isSelected }}
                 aria-checked={isSelected}
                 onPress={() => onToggleExercise(exercise)}
@@ -613,10 +634,10 @@ const CatalogMovement = React.memo(function CatalogMovement({
                 ]}
               >
                 <View style={styles.exerciseOptionCopy}>
-                  <ForgeExerciseName style={styles.variationName}>{exercise.name}</ForgeExerciseName>
-                  {formatCatalogVariation(exercise.name, exercise.variation) ? (
+                  <ForgeExerciseName style={styles.variationName}>{exerciseText.catalogName(exercise)}</ForgeExerciseName>
+                  {exerciseText.variationDetail(exercise) ? (
                     <Text style={styles.equipmentMeta}>
-                      {formatCatalogVariation(exercise.name, exercise.variation)}
+                      {exerciseText.variationDetail(exercise)}
                     </Text>
                   ) : null}
                 </View>
@@ -636,16 +657,17 @@ const CatalogMovement = React.memo(function CatalogMovement({
             const hasSubVariations = exercises.length > 1;
             const equipmentKey = `${groupKey}-${equipment}`;
             const equipmentExpanded = expandedEquipment === equipmentKey;
+            const equipmentName = exerciseText.equipment(equipment);
 
             if (!hasSubVariations) {
               const exercise = exercises[0];
-              const equipmentLabel = formatPickerPrimaryEquipment(exercise, equipment);
+              const equipmentLabel = exerciseText.pickerEquipment(exercise, equipment);
               const isSelected = selected.has(exercise.id);
               return (
                 <Pressable
                   key={equipment}
                   accessibilityRole="checkbox"
-                  accessibilityLabel={`${group}, ${equipmentLabel}`}
+                  accessibilityLabel={`${groupName}, ${equipmentLabel}`}
                   accessibilityState={{ checked: isSelected }}
                   aria-checked={isSelected}
                   onPress={() => onToggleExercise(exercise)}
@@ -656,7 +678,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
                   ]}
                 >
                   <View style={styles.exerciseOptionCopy}>
-                    <ForgeExerciseName style={styles.equipmentName}>{exercise.name}</ForgeExerciseName>
+                    <ForgeExerciseName style={styles.equipmentName}>{exerciseText.catalogName(exercise)}</ForgeExerciseName>
                     <Text style={styles.equipmentMeta}>{equipmentLabel}</Text>
                   </View>
                   <CompletionCheck
@@ -672,7 +694,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
               <View key={equipment} style={styles.equipmentGroup}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${equipment} & ${exercises.length} variations`}
+                  accessibilityLabel={t('live.groupAndVariations', { group: equipmentName, count: exercises.length })}
                   onPress={() => onToggleEquipment(equipmentKey, equipmentExpanded)}
                   style={({ pressed }) => [
                     styles.equipmentRow,
@@ -680,8 +702,8 @@ const CatalogMovement = React.memo(function CatalogMovement({
                   ]}
                 >
                   <View style={styles.exerciseOptionCopy}>
-                    <Text style={styles.equipmentName}>{equipment}</Text>
-                    <Text style={styles.equipmentMeta}>{exercises.length} variations</Text>
+                    <Text style={styles.equipmentName}>{equipmentName}</Text>
+                    <Text style={styles.equipmentMeta}>{t('live.variationCount', { count: exercises.length })}</Text>
                   </View>
                   <View style={styles.groupActions}>
                     <View
@@ -700,12 +722,12 @@ const CatalogMovement = React.memo(function CatalogMovement({
                   exercises.map((exercise) => {
                     const isSelected = selected.has(exercise.id);
                     const label =
-                      formatCatalogVariation(exercise.name, exercise.variation) || exercise.name;
+                      exerciseText.variationDetail(exercise) || exerciseText.catalogName(exercise);
                     return (
                       <Pressable
                         key={exercise.id}
                         accessibilityRole="checkbox"
-                        accessibilityLabel={`${group}, ${equipment}, ${label}`}
+                        accessibilityLabel={`${groupName}, ${equipmentName}, ${label}`}
                         accessibilityState={{ checked: isSelected }}
                         aria-checked={isSelected}
                         onPress={() => onToggleExercise(exercise)}
@@ -715,7 +737,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
                           pressed && styles.exerciseOptionPressed,
                         ]}
                       >
-                        <ForgeExerciseName style={styles.variationName}>{exercise.name}</ForgeExerciseName>
+                        <ForgeExerciseName style={styles.variationName}>{exerciseText.catalogName(exercise)}</ForgeExerciseName>
                         <CompletionCheck
                           selected={isSelected}
                           tone="selection"
@@ -732,7 +754,7 @@ const CatalogMovement = React.memo(function CatalogMovement({
   })();
   return (
     <View>
-      {first ? <Text style={styles.categoryTitle}>{category}</Text> : null}
+      {first ? <Text style={styles.categoryTitle}>{taxonomyText(t, 'categories', category)}</Text> : null}
       <View
         style={[
           styles.categoryCard,
@@ -754,15 +776,16 @@ function FacetPickerRows({ family, familyKey, selected, onToggle }: {
   onToggle: (familyKey: string, inputId: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const exerciseText = useExerciseText();
   const assistedSelected = family.inputs.some((input) => input.axis === 'load' && input.value === 'Assisted' && selected.has(input.id));
-  const groups = variationAxes.map((axis) => ({ axis, inputs: family.inputs.filter((input) => input.axis === axis && (axis !== 'assistance' || assistedSelected)) })).filter((group) => group.inputs.length);
+  const groups = variationAxes.map((axis) => ({ axis, inputs: inLabelOrder(family.inputs.filter((input) => input.axis === axis && (axis !== 'assistance' || assistedSelected)).map((input) => ({ ...input, label: exerciseText.variation(input.value) }))) })).filter((group) => group.inputs.length);
   return <View style={styles.facetPicker}>
     {groups.map(({ axis, inputs }) => <View key={axis} style={styles.facetGroup}>
       <Text style={styles.facetGroupTitle}>{variationAxisLabel(axis)}</Text>
       <ForgeCard variant="nested" style={styles.facetGroupCard}>
         {inputs.map((input, index) => {
           const checked = selected.has(input.id);
-          return <Pressable key={input.id} accessibilityRole="checkbox" accessibilityLabel={`${family.group}, ${input.label}`} accessibilityState={{ checked }} aria-checked={checked} onPress={() => onToggle(familyKey, input.id)} style={({ pressed }) => [styles.facetRow, index > 0 && styles.groupRowDivider, checked && styles.subVariationRowSelected, pressed && styles.exerciseOptionPressed]}>
+          return <Pressable key={input.id} accessibilityRole="checkbox" accessibilityLabel={`${exerciseText.group(family.group)}, ${input.label}`} accessibilityState={{ checked }} aria-checked={checked} onPress={() => onToggle(familyKey, input.id)} style={({ pressed }) => [styles.facetRow, index > 0 && styles.groupRowDivider, checked && styles.subVariationRowSelected, pressed && styles.exerciseOptionPressed]}>
             <Text style={styles.variationName}>{input.label}</Text>
             <CompletionCheck selected={checked} tone="selection" />
           </Pressable>;
@@ -833,6 +856,8 @@ export function ExerciseOptionsSheet({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useForgeReducedMotion();
+  const t = useT();
+  const exerciseText = useExerciseText();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [view, setView] = useState<
     'actions' | 'note' | 'warmup' | 'tracking'
@@ -893,8 +918,8 @@ export function ExerciseOptionsSheet({
       enterInstant={enterInstant}
       onClose={close}
       onClosed={handleClosed}
-      accessibilityLabel="Close options"
-      title="Exercise options"
+      accessibilityLabel={t('live.closeOptions')}
+      title={t('live.exerciseOptions')}
       appearance="compact"
       dragEnabled={!trackingConfirmation}
       onBackRequest={() => {
@@ -906,10 +931,10 @@ export function ExerciseOptionsSheet({
         <ForgeConfirmationDialog
           presentation="embedded"
           visible
-          title="Discard current sets?"
-          message={`Switch to ${trackingModeLabel(trackingConfirmation.mode)} with three empty sets. All current set values, targets and completion will be discarded.`}
-          cancelLabel="Keep current tracking"
-          confirmLabel="Discard sets"
+          title={t('live.discardSetsTitle')}
+          message={t('live.discardSetsMessage', { mode: trackingModeLabel(trackingConfirmation.mode) })}
+          cancelLabel={t('live.keepTracking')}
+          confirmLabel={t('live.discardSets')}
           busy={trackingConfirmation.busy}
           error={trackingConfirmation.error}
           onCancel={trackingConfirmation.onCancel}
@@ -927,41 +952,42 @@ export function ExerciseOptionsSheet({
       animateContentLayout={false}
       sections={[
         {
-          title: 'Log & setup',
+          id: 'Log & setup',
+          title: t('live.sectionLog'),
           layout: 'tiles',
           actions: [
             ...(!readOnly && onTrackingChange ? [{
               icon: 'measure' as const,
-              label: 'Tracking',
+              label: t('live.tracking'),
               dismiss: false,
               onPress: () => openView('tracking'),
             }] : []),
             ...((onEditNote || (readOnly && exercise.note?.trim())) ? [{
               icon: 'note' as const,
-              label: readOnly ? 'View note' : exercise.note?.trim() ? 'Edit note' : 'Add note',
+              label: t(readOnly ? 'live.viewNote' : exercise.note?.trim() ? 'live.editNote' : 'live.addNote'),
               dismiss: false,
               onPress: () => openView('note'),
             }] : []),
-            ...(addWarmupSets ? [{ icon: 'temperature-sun' as const, label: 'Warm-up sets', dismiss: false, onPress: () => openView('warmup') }] : []),
+            ...(addWarmupSets ? [{ icon: 'temperature-sun' as const, label: t('live.warmupSets'), dismiss: false, onPress: () => openView('warmup') }] : []),
           ],
         },
         {
-          title: 'Explore',
+          id: 'Explore',
+          title: t('live.sectionExplore'),
           actions: [
-            ...(onOpenPreviousSessions ? [{ icon: 'history' as const, label: 'Previous sessions', dismiss: false, onPress: () => openInfo('history') }] : []),
-            ...(onOpenExerciseInfo ? [{ icon: 'info' as const, label: 'Exercise info', dismiss: false, onPress: () => openInfo('info') }] : []),
+            ...(onOpenPreviousSessions ? [{ icon: 'history' as const, label: t('live.previousSessions'), dismiss: false, onPress: () => openInfo('history') }] : []),
+            ...(onOpenExerciseInfo ? [{ icon: 'info' as const, label: t('live.exerciseInfo'), dismiss: false, onPress: () => openInfo('info') }] : []),
           ],
         },
         {
-          title: 'Change exercise',
+          id: 'Change exercise',
+          title: t('live.sectionChange'),
           actions: [
-            ...(!readOnly && onReplaceExercise ? [{ icon: 'replace' as const, label: 'Replace exercise', onPress: onReplaceExercise }] : []),
+            ...(!readOnly && onReplaceExercise ? [{ icon: 'replace' as const, label: t('live.replaceExercise'), onPress: onReplaceExercise }] : []),
             ...(!readOnly && onToggleOffSession ? [{
               icon: exercise.offSession ? ('notes' as const) : ('notes-off' as const),
-              label: exercise.offSession ? 'Count in session' : 'Mark off-session',
-              accessibilityLabel: exercise.offSession
-                ? `Count ${exercise.name} in this session`
-                : `Mark ${exercise.name} as done off-session`,
+              label: t(exercise.offSession ? 'live.countInSession' : 'live.markOffSession'),
+              accessibilityLabel: t(exercise.offSession ? 'live.countNamed' : 'live.markNamedOffSession', { name: exerciseText.name(exercise) }),
               onPress: onToggleOffSession,
             }] : []),
           ],
@@ -970,8 +996,8 @@ export function ExerciseOptionsSheet({
       actions={[
         ...(!readOnly && onRemove ? [{
           icon: 'trash' as const,
-          label: 'Remove exercise',
-          accessibilityLabel: `Remove ${exercise.name}`,
+          label: t('live.removeExercise'),
+          accessibilityLabel: t('live.removeNamed', { name: exerciseText.name(exercise) }),
           tone: 'destructive' as const,
           onPress: onRemove,
         }] : []),
@@ -982,10 +1008,10 @@ export function ExerciseOptionsSheet({
               <React.Fragment key={view}>
                 <ForgeBottomSheetHandle />
                 <ForgeSheetHeader
-                  title={view === 'tracking' ? 'Tracking' : view === 'note' ? 'Exercise note' : 'Warm-up sets'}
+                  title={t(view === 'tracking' ? 'live.tracking' : view === 'note' ? 'live.exerciseNote' : 'live.warmupSets')}
                   onClose={closeSheet}
-                  closeAccessibilityLabel={`Close ${view === 'tracking' ? 'tracking' : view === 'note' ? 'exercise note' : 'warm-up sets'}`}
-                  leading={<ForgeEditorBackButton onPress={backToActions} accessibilityLabel="Back to exercise options" />}
+                  closeAccessibilityLabel={t(view === 'tracking' ? 'live.closeTracking' : view === 'note' ? 'live.closeExerciseNote' : 'live.closeWarmupSets')}
+                  leading={<ForgeEditorBackButton onPress={backToActions} accessibilityLabel={t('live.backToOptions')} />}
                 />
                 {view === 'tracking' && onTrackingChange ? (
                   <TrackingChoices
@@ -1013,7 +1039,7 @@ export function ExerciseOptionsSheet({
                 {view === 'note' && !readOnly ? <Animated.View style={styles.exerciseNoteContent} entering={viewEntering} exiting={viewExiting}>
             <ForgeCard variant="nested" style={styles.exerciseNoteCard}>
               <TextInput
-                accessibilityLabel="Exercise note"
+                accessibilityLabel={t('live.exerciseNote')}
                 value={noteDraft}
                 onChangeText={setNoteDraft}
                 // Taps inside the field reposition the cursor; keep them from
@@ -1027,7 +1053,7 @@ export function ExerciseOptionsSheet({
                 }}
                 multiline
                 scrollEnabled={false}
-                placeholder="Add a note for this exercise..."
+                placeholder={t('live.notePlaceholder')}
                 placeholderTextColor={theme.textDisabled}
                 style={[styles.exerciseNoteInput, { height: noteHeight, color: theme.textPrimary }]}
               />
@@ -1070,21 +1096,22 @@ export function WorkoutOptionsSheet({
   onDelete: () => void;
   onEdit?: () => void;
 }) {
+  const t = useT();
   return (
     <ForgeActionSheet
       visible={visible}
       onClose={onClose}
-      accessibilityLabel="Close workout options"
-      title="Workout options"
+      accessibilityLabel={t('live.closeWorkoutOptions')}
+      title={t('live.workoutOptions')}
       initialOffset={320}
       closeDistance={320}
       dismissThreshold={160}
       actions={[
-        ...(onEdit ? [{ icon: 'note' as const, label: 'Edit workout', onPress: onEdit }] : []),
+        ...(onEdit ? [{ icon: 'note' as const, label: t('live.editWorkout'), onPress: onEdit }] : []),
         {
           icon: 'trash',
-          label: 'Delete workout',
-          accessibilityLabel: `Delete ${workoutName}`,
+          label: t('live.deleteWorkout'),
+          accessibilityLabel: t('live.deleteNamed', { name: workoutName }),
           tone: 'destructive' as const,
           onPress: onDelete,
         },

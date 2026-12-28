@@ -1,7 +1,12 @@
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import { taxonomyLabel } from '../../data/exerciseCatalog';
+import { exerciseTranslations } from '../../i18n/exercises';
+import type { Language } from '../../i18n/languages';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { translator } from '../../i18n/translate';
+import { exerciseText } from './exerciseText';
 
-export type CatalogFilters = { query?: string; types?: string[]; equipment?: string[]; categories?: string[]; exerciseCategories?: string[]; includeGroupInSearch?: boolean };
+export type CatalogFilters = { query?: string; types?: string[]; equipment?: string[]; categories?: string[]; exerciseCategories?: string[]; includeGroupInSearch?: boolean; /** Exercise language to search besides English. */ language?: Language };
 
 /**
  * Keeps catalogue search tolerant of punctuation and the ordinary singular/
@@ -13,8 +18,9 @@ export function catalogSearchKey(value: string): string {
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase()
+    .replace(/ß/g, 'ss')
     .replace(/\bpull[\s-]*ups?\b/g, 'pullup')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
     .split(' ')
     .map((word) => word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word)
@@ -54,7 +60,6 @@ const SEARCH_SYNONYMS: Record<string, string[]> = Object.fromEntries(
 type CatalogItemIndex = {
   equipment: string[];
   muscles: string[];
-  haystack: string;
   groupHaystack: string;
   // Granular normalized fields used to score how relevant a query is, so the
   // most on-point exercise (a name match) ranks above one that only matched a
@@ -80,16 +85,10 @@ function catalogItemIndex(item: ExerciseCatalogItem): CatalogItemIndex {
   const facetTerms = item.variationFacets
     ? Object.values(item.variationFacets).flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []))
     : [];
-  const searchable = [item.name, ...equipment, item.category, item.primaryMuscle, ...secondaryMuscles, ...aliases, ...(item.searchTerms ?? []), ...facetTerms];
   const name = catalogSearchKey(item.name);
-  // Store one full haystack plus the small group-token string separately rather
-  // than a second near-duplicate haystack that repeats every field. The group is
-  // space-joined, so a single-word query term matches the combined text exactly
-  // when checked against either piece.
   const index: CatalogItemIndex = {
     equipment,
     muscles,
-    haystack: catalogSearchKey(searchable.join(' ')),
     groupHaystack: catalogSearchKey(item.group),
     name,
     nameWords: name ? name.split(' ') : [],
@@ -97,6 +96,54 @@ function catalogItemIndex(item: ExerciseCatalogItem): CatalogItemIndex {
     tagText: catalogSearchKey([...equipment, item.category, ...muscles, ...facetTerms].join(' ')),
   };
   itemIndexCache.set(item, index);
+  return index;
+}
+
+const localizedIndexCaches = new Map<Language, WeakMap<ExerciseCatalogItem, CatalogItemIndex>>();
+
+/**
+ * Search key in the exercise language: joining words are dropped, and Portuguese -ões/-ão count as one word.
+ * English text goes through it unchanged apart from those joining words.
+ */
+function localizedSearchKey(value: string, language: Language): string {
+  const stopWords = exerciseTranslations[language]?.searchStopWords ?? [];
+  const words = catalogSearchKey(value).split(' ')
+    .map((word) => language === 'pt-PT' && word.length > 4 ? word.replace(/oe$/, 'ao') : word);
+  const meaningful = words.filter((word) => !stopWords.includes(word));
+  return (meaningful.length ? meaningful : words).join(' ');
+}
+
+/** The same projection over an item's translated text; undefined when the language is the catalogue's own. */
+function localizedItemIndex(item: ExerciseCatalogItem, language: Language | undefined): CatalogItemIndex | undefined {
+  if (!language || !exerciseTranslations[language]) return undefined;
+  let cache = localizedIndexCaches.get(language);
+  if (!cache) localizedIndexCaches.set(language, cache = new WeakMap());
+  const cached = cache.get(item);
+  if (cached) return cached;
+  const text = exerciseText(language);
+  const t = translator(language);
+  const { equipment, muscles } = catalogItemIndex(item);
+  const name = localizedSearchKey(text.catalogName(item), language);
+  // Short names leave out words people still type, such as "alongamento" for "Alongar gémeos".
+  const nameWords = name ? name.split(' ') : [];
+  const aliases = Object.entries(exerciseTranslations[language]?.searchAliases ?? {})
+    .filter(([word]) => nameWords.includes(localizedSearchKey(word, language))).map(([, alias]) => alias);
+  const tags = [
+    ...equipment.map(text.equipment),
+    ...(item.variation ? [text.variation(item.variation)] : []),
+    taxonomyText(t, 'categories', item.category),
+    ...muscles.map((muscle) => taxonomyText(t, 'muscles', muscle)),
+  ];
+  const index: CatalogItemIndex = {
+    equipment,
+    muscles,
+    groupHaystack: localizedSearchKey(text.group(item.group), language),
+    name,
+    nameWords,
+    aliasText: localizedSearchKey(aliases.join(' '), language),
+    tagText: localizedSearchKey(tags.join(' '), language),
+  };
+  cache.set(item, index);
   return index;
 }
 
@@ -164,11 +211,14 @@ function scoreTerms(index: CatalogItemIndex, expandedTerms: string[][], includeG
  * interaction path. Warming it once at startup keeps the first picker/browser
  * open from paying the full normalization cost in a single JS frame.
  */
-export function warmCatalogIndex(items: ExerciseCatalogItem[], chunkSize = 40): void {
+export function warmCatalogIndex(items: ExerciseCatalogItem[], language?: Language, chunkSize = 40): void {
   let cursor = 0;
   const step = (): void => {
     const end = Math.min(cursor + chunkSize, items.length);
-    for (; cursor < end; cursor += 1) catalogItemIndex(items[cursor]);
+    for (; cursor < end; cursor += 1) {
+      catalogItemIndex(items[cursor]);
+      localizedItemIndex(items[cursor], language);
+    }
     if (cursor < items.length) {
       (globalThis.requestAnimationFrame ?? ((cb: () => void) => setTimeout(cb, 16)))(step);
     }
@@ -177,7 +227,9 @@ export function warmCatalogIndex(items: ExerciseCatalogItem[], chunkSize = 40): 
 }
 
 export function filterCatalog(items: ExerciseCatalogItem[], filters: CatalogFilters): ExerciseCatalogItem[] {
-  const query = catalogSearchKey(filters.query ?? '');
+  const { language } = filters;
+  const localized = Boolean(language && exerciseTranslations[language]);
+  const query = localized ? localizedSearchKey(filters.query ?? '', language!) : catalogSearchKey(filters.query ?? '');
   const terms = query ? query.split(' ') : [];
   // Each term carries its synonym/abbreviation expansions; scored as best variant.
   const expandedTerms = terms.map((term) => [term, ...(SEARCH_SYNONYMS[term] ?? [])]);
@@ -190,20 +242,30 @@ export function filterCatalog(items: ExerciseCatalogItem[], filters: CatalogFilt
     return true;
   };
 
-  // No query: keep the catalogue's own order after facet filtering.
+  // No query: keep the catalogue's own order after facet filtering. That order is alphabetical in English, so a
+  // translated list puts its groups in the order the reader sees them; within a group nothing moves.
   if (!terms.length) {
-    return items.filter((item) => passesFacets(item, catalogItemIndex(item)));
+    const shown = items.filter((item) => passesFacets(item, catalogItemIndex(item)));
+    if (!localized) return shown;
+    const group = (item: ExerciseCatalogItem) => localizedItemIndex(item, language)!.groupHaystack;
+    return shown.sort((a, b) => (group(a) < group(b) ? -1 : group(a) > group(b) ? 1 : 0));
   }
 
   // With a query, rank by relevance so the best match surfaces first. Facets and
   // token matching (tag-aware, order-independent, one-typo tolerant) narrow the
   // set; the score then sorts it, with the original order as a stable tiebreak.
   const n = expandedTerms.length;
-  const candidates: { item: ExerciseCatalogItem; index: CatalogItemIndex; order: number; scores: number[] }[] = [];
+  const candidates: { item: ExerciseCatalogItem; index: CatalogItemIndex; localIndex?: CatalogItemIndex; order: number; scores: number[] }[] = [];
   items.forEach((item, order) => {
     const index = catalogItemIndex(item);
     if (!passesFacets(item, index)) return;
-    candidates.push({ item, index, order, scores: scoreTerms(index, expandedTerms, includeGroup) });
+    const localIndex = localizedItemIndex(item, language);
+    const scores = scoreTerms(index, expandedTerms, includeGroup);
+    const localScores = localIndex && scoreTerms(localIndex, expandedTerms, includeGroup);
+    candidates.push({
+      item, index, localIndex, order,
+      scores: localScores ? scores.map((score, term) => Math.max(score, localScores[term])) : scores,
+    });
   });
   // A term is "known" when at least one in-scope item matches it. An unknown term
   // (a typo or stray word the catalogue has nothing for) is ignored so it cannot
@@ -225,13 +287,15 @@ export function filterCatalog(items: ExerciseCatalogItem[], filters: CatalogFilt
     // all (an all-unknown query surfaces no results rather than the whole list).
     if (missedKnown || matched === 0) continue;
     // Whole-query exactness and specificity break ties toward the tightest match.
-    if (candidate.index.name === query) total += 200;
-    else if (candidate.index.name.startsWith(`${query} `)) total += 40;
+    const names = [candidate.index.name, candidate.localIndex?.name];
+    if (names.includes(query)) total += 200;
+    else if (names.some((name) => name?.startsWith(`${query} `))) total += 40;
     ranked.push({ item: candidate.item, score: total, order: candidate.order });
   }
+  const displayedName = (item: ExerciseCatalogItem) => (localizedItemIndex(item, language) ?? catalogItemIndex(item)).name;
   ranked.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    const nameLength = catalogItemIndex(a.item).name.length - catalogItemIndex(b.item).name.length;
+    const nameLength = displayedName(a.item).length - displayedName(b.item).length;
     if (nameLength !== 0) return nameLength;
     return a.order - b.order;
   });

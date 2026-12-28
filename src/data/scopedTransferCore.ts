@@ -1,3 +1,4 @@
+import { formattingLocale } from '../utils/dateFormatters';
 import { FORGE_TRANSFER_VERSION, type DataTransferSelection, type ForgeDataTransfer } from './transferFormat';
 import { defaultSettingsPreferences } from './settingsDefaults';
 import type { ExerciseCatalogItem } from './exerciseCatalog';
@@ -9,6 +10,7 @@ import type {
   WorkoutState,
   WorkoutTypePreference,
 } from '../types';
+import { currentTranslate } from '../i18n/translate';
 
 /**
  * Pure derivation of a portable transfer centred on a single item plus only its
@@ -70,7 +72,7 @@ function plural(count: number, noun: string): string {
 }
 
 function workoutSummary(workout: Workout): string {
-  const date = new Date(workout.completedAt ?? workout.startedAt).toLocaleDateString();
+  const date = new Date(workout.completedAt ?? workout.startedAt).toLocaleDateString(formattingLocale());
   return `${date} · ${plural(workout.exercises.length, 'exercise')}`;
 }
 
@@ -94,7 +96,7 @@ export function scopedTransferFrom(
 
   if (scope.kind === 'routine') {
     const routine = findRoutine(plans, scope.id);
-    if (!routine) throw new Error('That routine is no longer available.');
+    if (!routine) throw new Error(currentTranslate()('dataTransfer.routineGone'));
     const usedCustom = withCustom(exerciseIdsOf(routine.exercises));
     const usedTypes = customTypesFor([routine.type], settings.workoutTypes);
     return {
@@ -116,7 +118,7 @@ export function scopedTransferFrom(
 
   if (scope.kind === 'plan') {
     const plan = plans.plans.find((item) => item.id === scope.id);
-    if (!plan) throw new Error('That plan is no longer available.');
+    if (!plan) throw new Error(currentTranslate()('dataTransfer.planGone'));
     const usedCustom = withCustom(exerciseIdsOf(plan.routines.flatMap((routine) => routine.exercises)));
     const usedTypes = customTypesFor(plan.routines.map((routine) => routine.type), settings.workoutTypes);
     return {
@@ -137,7 +139,7 @@ export function scopedTransferFrom(
 
   if (scope.kind === 'workout') {
     const workout = workouts.completedWorkouts.find((item) => item.id === scope.id);
-    if (!workout) throw new Error('That workout is no longer available.');
+    if (!workout) throw new Error(currentTranslate()('dataTransfer.workoutGone'));
     const usedCustom = withCustom(exerciseIdsOf(workout.exercises));
     const usedTypes = customTypesFor([workout.type], settings.workoutTypes);
     return {
@@ -157,7 +159,7 @@ export function scopedTransferFrom(
   }
 
   const exercise = customExercises.find((item) => item.id === scope.id);
-  if (!exercise) throw new Error('That custom exercise is no longer available.');
+  if (!exercise) throw new Error(currentTranslate()('dataTransfer.exerciseGone'));
   return {
     ...base,
     settings: scopedSettings([]),

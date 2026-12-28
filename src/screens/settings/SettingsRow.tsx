@@ -1,3 +1,4 @@
+import { useT } from '../../state/LanguageContext';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React from 'react';
 import {
@@ -183,6 +184,7 @@ export function SettingsSection({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const [infoOpen, setInfoOpen] = React.useState(false);
+  const t = useT();
   return (
     <View style={[styles.section, style]}>
       {title ? (
@@ -194,7 +196,7 @@ export function SettingsSection({
           {info ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`About ${title}`}
+              accessibilityLabel={t('common.aboutNamed', { name: title })}
               hitSlop={8}
               onPress={() => { lightHaptic(); setInfoOpen(true); }}
               style={({ pressed }) => [styles.sectionInfoButton, pressed && pressedFeedback]}
@@ -213,10 +215,10 @@ export function SettingsSection({
       {info ? (
         <ForgeConfirmationDialog
           visible={infoOpen}
-          title={title ?? 'Details'}
+          title={title ?? t('common.details')}
           message={typeof info === 'string' ? info : undefined}
-          cancelLabel="Done"
-          confirmLabel="Done"
+          cancelLabel={t('common.done')}
+          confirmLabel={t('common.done')}
           confirmTone="neutral"
           showCancel={false}
           onCancel={() => setInfoOpen(false)}

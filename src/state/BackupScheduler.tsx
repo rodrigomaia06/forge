@@ -13,6 +13,8 @@ import {
 import { runWhenIdle } from '../utils/idle';
 import { useActiveWorkout } from './WorkoutContext';
 import { useSettings } from './SettingsContext';
+import { currentTranslate } from '../i18n/translate';
+import { useT } from './LanguageContext';
 
 /** Leave launch work (fonts, first render, catalogue) alone before checking backups. */
 const LAUNCH_DELAY_MS = 8000;
@@ -25,30 +27,31 @@ type Warning = {
 };
 
 function warningCopy(state: BackupState, autoBackupEnabled: boolean): Warning {
+  const t = currentTranslate();
   if (state.lastError)
     return {
-      title: 'Backup did not finish',
-      message: 'Forge could not save its last automatic backup on this phone. Back up now to keep a current copy of your training.',
+      title: t('dataTransfer.reminderFailedTitle'),
+      message: t('dataTransfer.reminderFailedMessage'),
     };
   if (state.folderUnavailable)
     return {
-      title: 'Backup folder unavailable',
-      message: 'Forge could not reach your backup folder, so the last backup was saved inside the app, where deleting Forge would remove it. Choose the folder again in Backup & Export.',
+      title: t('dataTransfer.reminderFolderTitle'),
+      message: t('dataTransfer.reminderFolderMessage'),
     };
   if (state.cloud === 'no-space')
     return {
-      title: 'iCloud is full',
-      message: 'Your backups are saved on this phone, but not in iCloud. Free up iCloud storage, or turn off iCloud copy for now.',
+      title: t('dataTransfer.reminderFullTitle'),
+      message: t('dataTransfer.reminderFullMessage'),
       iCloudFull: true,
     };
   if (state.cloud === 'error')
     return {
-      title: 'iCloud copy failed',
-      message: 'Your last backup is saved on this phone, but Forge could not copy it to iCloud.',
+      title: t('dataTransfer.reminderCloudTitle'),
+      message: t('dataTransfer.reminderCloudMessage'),
     };
   return {
-    title: autoBackupEnabled ? 'Back up your training' : 'Automatic backup is off',
-    message: 'Forge has not backed up your data in two weeks. Back up now, or turn on automatic weekly backups in Backup & Export.',
+    title: autoBackupEnabled ? t('dataTransfer.reminderDueTitle') : t('dataTransfer.reminderOffTitle'),
+    message: t('dataTransfer.reminderDueMessage'),
   };
 }
 
@@ -58,12 +61,15 @@ function warningCopy(state: BackupState, autoBackupEnabled: boolean): Warning {
  * Work waits for an idle moment so it never competes with input.
  */
 export function BackupScheduler() {
+  const t = useT();
   const { ready, preferences, updatePreferences } = useSettings();
   const activeWorkout = useActiveWorkout();
   const inWorkout = React.useRef(false);
   inWorkout.current = Boolean(activeWorkout);
   const enabled = preferences.autoBackupEnabled;
-  const [warning, setWarning] = React.useState<Warning | null>(null);
+  // The reason is kept, not the text, so the reminder follows a language change.
+  const [due, setDue] = React.useState<BackupState | null>(null);
+  const warning = due ? warningCopy(due, enabled) : null;
   const [busy, setBusy] = React.useState(false);
   const [failed, setFailed] = React.useState<string | undefined>();
   const checking = React.useRef(false);
@@ -78,7 +84,7 @@ export function BackupScheduler() {
       if (inWorkout.current || !shouldWarnAboutBackup(state, enabled, new Date())) return;
       await recordBackupWarningShown();
       setFailed(undefined);
-      setWarning(warningCopy(state, enabled));
+      setDue(state);
     } catch {
       /* Backup bookkeeping must never break the app. */
     } finally {
@@ -108,8 +114,8 @@ export function BackupScheduler() {
     setBusy(true);
     void updatePreferences({ iCloudBackupEnabled: false })
       .then(() => clearCloudStatus())
-      .then(() => setWarning(null))
-      .catch(() => setFailed('Could not change the setting. Try again in Backup & Export.'))
+      .then(() => setDue(null))
+      .catch(() => setFailed(t('dataTransfer.reminderSettingFailed')))
       .finally(() => setBusy(false));
   };
 
@@ -117,8 +123,8 @@ export function BackupScheduler() {
     setBusy(true);
     setFailed(undefined);
     void createSnapshot('manual')
-      .then(() => setWarning(null))
-      .catch((error: unknown) => setFailed(error instanceof Error ? error.message : 'Backup failed.'))
+      .then(() => setDue(null))
+      .catch((error: unknown) => setFailed(error instanceof Error ? error.message : currentTranslate()('dataTransfer.backupFailedSentence')))
       .finally(() => setBusy(false));
   };
 
@@ -129,10 +135,10 @@ export function BackupScheduler() {
       error={failed}
       title={warning?.title ?? ''}
       message={warning?.message ?? ''}
-      cancelLabel={warning?.iCloudFull ? 'Done' : 'Not now'}
-      confirmLabel={warning?.iCloudFull ? 'Turn off iCloud' : 'Back up now'}
+      cancelLabel={warning?.iCloudFull ? t('common.done') : t('dataTransfer.notNow')}
+      confirmLabel={warning?.iCloudFull ? t('dataTransfer.turnOffICloud') : t('dataTransfer.backUpNow')}
       confirmTone={warning?.iCloudFull ? 'neutral' : 'success'}
-      onCancel={() => setWarning(null)}
+      onCancel={() => setDue(null)}
       onConfirm={warning?.iCloudFull ? turnOffICloud : backUpNow}
       testID="backup-reminder"
     />

@@ -1,8 +1,10 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { currentTranslate } from '../i18n/translate';
 
 type ForgeRestTimerLiveActivityModule = {
-  syncAsync(startAt: number, endAt: number, keepRunning: boolean): Promise<void>;
+  /** `texts` is what the native surface shows; without it both platforms show their English text. */
+  syncAsync(startAt: number, endAt: number, keepRunning: boolean, texts: Record<string, string>): Promise<void>;
   stopAsync(): Promise<void>;
 };
 
@@ -39,5 +41,11 @@ export async function syncRestTimerLiveActivity({
     await module.stopAsync();
     return;
   }
-  await module.syncAsync(endAt - duration * 1000, endAt, keepRunning);
+  const t = currentTranslate();
+  await module.syncAsync(endAt - duration * 1000, endAt, keepRunning, {
+    label: t('notifications.liveLabel'),
+    resting: t('notifications.liveResting'),
+    channel: t('notifications.liveChannel'),
+    channelDescription: t('notifications.liveChannelDescription'),
+  });
 }

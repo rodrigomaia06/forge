@@ -1,3 +1,4 @@
+import { searchable } from '../../utils/searchable';
 import { scaleUI } from '../../theme/scale';
 import { useIsFocused } from '@react-navigation/native';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
@@ -56,6 +57,9 @@ import { forgeSheetHeader } from '../../components/ui/ForgeBottomSheet';
 import { catalogTaxonomies, taxonomyLabel, type ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useSettings } from '../../state/SettingsContext';
+import { useExerciseText, useLanguage, useT } from '../../state/LanguageContext';
+import { taxonomyText } from '../../i18n/taxonomy';
+import type { Language } from '../../i18n/languages';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useForgeReducedMotion } from '../../theme/motion';
@@ -69,7 +73,7 @@ import {
   filterCatalog,
   groupCatalogByMovement,
 } from '../../domain/exercises/catalogSelectors';
-import { formatCatalogVariation } from '../../domain/exercises/exercisePresentation';
+import { resolveTypedName } from '../../domain/exercises/typedNames';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseBrowser'>;
@@ -96,12 +100,20 @@ function customVariationFacets(value: string): import('../../types').ExerciseVar
   return Object.keys(facets).length ? facets : undefined;
 }
 
+/** Choices sorted by their English value follow the shown label once it is translated. */
+function sortByLabel(values: string[], label: (value: string) => string, language: Language): string[] {
+  return language === 'en' ? values : [...values].sort((a, b) => label(a).localeCompare(label(b), language));
+}
+
 const EMPTY_ITEMS: ExerciseCatalogItem[] = [];
 // Limit the first picker render so its shell can open before longer lists fill in.
 const FORM_OPTION_INITIAL_RENDER = 40;
 export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
+  const t = useT();
+  const exerciseText = useExerciseText();
+  const { interfaceLanguage } = useLanguage();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useForgeReducedMotion();
   const { height: viewportHeight } = useWindowDimensions();
@@ -151,9 +163,15 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   }, []);
   const projectionSource = bodyReady ? source : EMPTY_ITEMS;
   const forgeCatalogSource = bodyReady ? catalog.exercises : EMPTY_ITEMS;
+  const typeText = (value: string) => taxonomyText(t, 'workoutTypes', value);
+  const categoryText = (value: string) => taxonomyText(t, 'categories', value);
+  // Accessories is the form's starting muscle and is not in the muscle taxonomy.
+  const muscleText = (value: string) =>
+    value === 'Accessories' ? t('exercises.accessories') : taxonomyText(t, 'muscles', value);
+  const fixedType = preferences.workoutTypes.find((item) => item.id === fixedTypeId);
   const title = customOnly
-    ? 'Custom exercises'
-    : (preferences.workoutTypes.find((item) => item.id === fixedTypeId)?.name ?? 'All exercises');
+    ? t('exercises.customTitle')
+    : fixedType ? typeText(fixedType.name) : t('exercises.allTitle');
   const visibleTypes = preferences.workoutTypes.filter((item) => !item.hidden);
   const active = catalogFilterCount(filters);
   const filtered = useMemo(
@@ -164,8 +182,9 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
         equipment: filters.equipment,
         exerciseCategories: filters.exerciseCategories,
         includeGroupInSearch: true,
+        language: exerciseText.language,
       }).filter((item) => !fixedTypeId || item.workoutTypeIds.includes(fixedTypeId)),
-    [projectionSource, fixedTypeId, filters, deferredQuery],
+    [projectionSource, fixedTypeId, filters, deferredQuery, exerciseText],
   );
   const groups = useMemo(() => groupCatalogByMovement(filtered), [filtered]);
   const { equipment } = catalogFacets(projectionSource);
@@ -180,25 +199,31 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       });
     const typeFacet: CatalogFilterFacet = {
       key: 'types',
-      title: 'Workout type',
+      title: t('exercises.workoutType'),
       icon: 'layers',
-      options: visibleTypes.map((item) => ({ value: item.id, label: item.name })),
+      options: visibleTypes.map((item) => ({ value: item.id, label: typeText(item.name) })),
       readOnly: Boolean(fixedTypeId),
     };
+    const equipmentChoices = (values: string[]) =>
+      sortByLabel(values, exerciseText.equipment, exerciseText.language)
+        .map((value) => ({ value, label: exerciseText.equipment(value) }));
+    const categoryChoices = (items: ExerciseCatalogItem[]) =>
+      sortByLabel([...new Set(items.map((item) => item.category))].sort(), categoryText, interfaceLanguage)
+        .map((value) => ({ value, label: categoryText(value) }));
     const common: CatalogFilterFacet[] = [
       {
-        key: 'equipment', title: 'Equipment', icon: 'fitness-outline',
-        options: equipment.map((value) => ({ value, label: value })),
-        optionsFor: (draft) => catalogFacets(scoped(draft, false)).equipment.map((value) => ({ value, label: value })),
+        key: 'equipment', title: t('exercises.equipment'), icon: 'fitness-outline',
+        options: equipmentChoices(equipment),
+        optionsFor: (draft) => equipmentChoices(catalogFacets(scoped(draft, false)).equipment),
       },
       {
-        key: 'exerciseCategories', title: 'Category', icon: 'activity',
-        options: [...new Set(projectionSource.map((item) => item.category))].sort().map((value) => ({ value, label: value })),
-        optionsFor: (draft) => [...new Set(scoped(draft, true).map((item) => item.category))].sort().map((value) => ({ value, label: value })),
+        key: 'exerciseCategories', title: t('exercises.category'), icon: 'activity',
+        options: categoryChoices(projectionSource),
+        optionsFor: (draft) => categoryChoices(scoped(draft, true)),
       },
     ];
     return [typeFacet, ...common];
-  }, [equipment, fixedTypeId, projectionSource, visibleTypes]);
+  }, [equipment, fixedTypeId, projectionSource, visibleTypes, t, exerciseText, interfaceLanguage]);
   const editableFilterFacets = useMemo(
     () => filterFacets.filter((facet) => !facet.readOnly),
     [filterFacets],
@@ -213,8 +238,11 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const equipmentOptions = useMemo(
     // Bodyweight is a first-class default for a new custom exercise even
     // though the imported catalogue expresses it as no equipment.
-    () => Array.from(new Set(['Bodyweight', ...forgeEquipmentOptions, ...customEquipmentOptions])),
-    [customEquipmentOptions, forgeEquipmentOptions],
+    () => Array.from(new Set([
+      'Bodyweight',
+      ...sortByLabel([...new Set([...forgeEquipmentOptions, ...customEquipmentOptions])], exerciseText.equipment, exerciseText.language),
+    ])),
+    [customEquipmentOptions, forgeEquipmentOptions, exerciseText],
   );
   const forgeCategoryOptions = useMemo(
     () => Array.from(new Set(catalog.exercises.map((item) => item.group))),
@@ -225,9 +253,17 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
     [catalog.customExercises],
   );
   const categoryOptions = useMemo(
-    () => Array.from(new Set([...forgeCategoryOptions, ...customCategoryOptions])).sort(),
-    [customCategoryOptions, forgeCategoryOptions],
+    () => sortByLabel(
+      Array.from(new Set([...forgeCategoryOptions, ...customCategoryOptions])).sort(),
+      exerciseText.group,
+      exerciseText.language,
+    ),
+    [customCategoryOptions, forgeCategoryOptions, exerciseText],
   );
+  const storedGroup = (typed: string) =>
+    resolveTypedName(typed, categoryOptions, forgeCategoryOptions, exerciseText.language, exerciseText.group);
+  // A picked group is already the stored name; only typed text needs resolving.
+  const resolvedGroup = categorySource ? group : storedGroup(group);
   const taxonomyCategoryOptions = useMemo(
     () =>
       catalogTaxonomies.categories.flatMap((value) =>
@@ -245,6 +281,9 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       ),
     );
   }, [catalog.customExercises, catalog.exercises, formParent]);
+  // The form's choices match what is typed in either the shown language or English.
+  const matches = (value: string, label: string, query: string) =>
+    searchable(value).includes(query) || searchable(label).includes(query);
   const selectableEquipment = formParent ? formEquipment : equipmentOptions;
   const equipmentValue = equipmentValues[0] ?? 'Bodyweight';
   const usesCustomEquipment = equipmentValues.some((value) => !selectableEquipment.includes(value));
@@ -257,29 +296,29 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       ? 'forge'
       : 'custom';
   const categoryMatches = useMemo(() => {
-    const query = group.trim().toLocaleLowerCase();
+    const query = searchable(group.trim());
     return query
       ? categoryOptions
-          .filter((item) => item.toLocaleLowerCase().includes(query))
+          .filter((item) => matches(item, exerciseText.group(item), query))
           .slice(0, 5)
-          .map((item) => ({ label: item, source: sourceForCategory(item) }))
+          .map((item) => ({ value: item, source: sourceForCategory(item) }))
       : [];
-  }, [categoryOptions, forgeCategoryOptions, group]);
+  }, [categoryOptions, exerciseText, forgeCategoryOptions, group]);
   const isExistingCategory = categoryOptions.some(
-    (item) => item.toLocaleLowerCase() === group.trim().toLocaleLowerCase(),
+    (item) => item.toLocaleLowerCase() === resolvedGroup.trim().toLocaleLowerCase(),
   );
   const filteredCategoryOptions = useMemo(() => {
-    const normalized = deferredSelectorQuery.trim().toLocaleLowerCase();
+    const normalized = searchable(deferredSelectorQuery.trim());
     return normalized
-      ? taxonomyCategoryOptions.filter((item) => item.toLocaleLowerCase().includes(normalized))
+      ? taxonomyCategoryOptions.filter((item) => matches(item, categoryText(item), normalized))
       : taxonomyCategoryOptions;
-  }, [deferredSelectorQuery, taxonomyCategoryOptions]);
+  }, [deferredSelectorQuery, taxonomyCategoryOptions, t]);
   const filteredEquipmentOptions = useMemo(() => {
-    const normalized = deferredSelectorQuery.trim().toLocaleLowerCase();
+    const normalized = searchable(deferredSelectorQuery.trim());
     return normalized
-      ? selectableEquipment.filter((item) => item.toLocaleLowerCase().includes(normalized))
+      ? selectableEquipment.filter((item) => matches(item, exerciseText.equipment(item), normalized))
       : selectableEquipment;
-  }, [selectableEquipment, deferredSelectorQuery]);
+  }, [selectableEquipment, deferredSelectorQuery, exerciseText]);
   const isCustom = useCallback(
     (item: ExerciseCatalogItem) => catalog.customExercises.some((custom) => custom.id === item.id),
     [catalog.customExercises],
@@ -378,18 +417,21 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const save = (): boolean => {
     if (!name.trim() || savingVariation.current) return false;
     savingVariation.current = true;
-    const parent = catalog.exercises.find((item) => item.group === group);
+    const parent = catalog.exercises.find((item) => item.group === resolvedGroup);
+    const builtInEquipment = ['Bodyweight', ...forgeEquipmentOptions];
+    const equipmentIds = [...new Set(equipmentValues.map((value) =>
+      resolveTypedName(value, equipmentOptions, builtInEquipment, exerciseText.language, exerciseText.equipment)))];
     const exercise = {
       // Editing keeps every field the form does not show (trackingType, searchTerms, family, mechanics...).
       ...editing,
       id: editing?.id ?? `custom-${Date.now()}`,
       name: name.trim(),
-      group: group.trim() || name.trim(),
+      group: resolvedGroup.trim() || storedGroup(name).trim(),
       variation: name.trim(),
       variationFacets: customVariationFacets(name),
-      equipment: equipmentValues.join(' & ') || parent?.equipment || 'Bodyweight',
-      equipmentIds: equipmentValues.length ? equipmentValues : ['Bodyweight'],
-      primaryEquipment: equipmentValues[0] ?? 'Bodyweight',
+      equipment: equipmentIds.join(' & ') || parent?.equipment || 'Bodyweight',
+      equipmentIds: equipmentIds.length ? equipmentIds : ['Bodyweight'],
+      primaryEquipment: equipmentIds[0] ?? 'Bodyweight',
       category: exerciseCategory,
       aliases: editing?.aliases ?? [],
       workoutTypeIds,
@@ -403,7 +445,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       // A variation with the same group + name/facets + equipment already exists;
       // keep the form open and tell the user instead of silently closing.
       savingVariation.current = false;
-      setSaveError('An exercise with these details already exists.');
+      setSaveError(t('exercises.duplicate'));
       return false;
     }
     setSaveError(null);
@@ -480,10 +522,10 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
           title={title}
           navigation={navigation}
           elevated={headerElevated}
-          backAccessibilityLabel="Back to Exercises"
+          backAccessibilityLabel={t('exercises.backToExercises')}
           rightAction={
             <HeaderAction
-              accessibilityLabel="Create custom exercise"
+              accessibilityLabel={t('exercises.createCustom')}
               icon="add"
               iconOnly
               onPress={() => openCreate(null)}
@@ -510,14 +552,14 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
             <ForgeSearchField
               value={query}
               onChangeText={setQuery}
-              accessibilityLabel="Search exercises"
-              placeholder="Search exercises"
+              accessibilityLabel={t('exercises.searchExercises')}
+              placeholder={t('exercises.searchExercises')}
               style={styles.searchFlex}
             />
             {!customOnly && (
               <Button
-                accessibilityLabel={`Filters${active ? `, ${active} active` : ''}`}
-                label={active ? `Filters (${active})` : 'Filters'}
+                accessibilityLabel={active ? t('exercises.filtersActive', { count: active }) : t('common.filters')}
+                label={active ? t('exercises.filtersCount', { count: active }) : t('common.filters')}
                 icon="filter"
                 variant="secondary"
                 tone="neutral"
@@ -547,10 +589,10 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
             </View>
           ) : !groups.length ? (
             <View style={styles.empty}>
-              <Text style={styles.movementName}>No exercises found</Text>
-              <Text style={styles.meta}>{query && active ? 'Try clearing the search or filters.' : query ? 'Try clearing the search.' : 'Try clearing filters or creating a custom exercise.'}</Text>
+              <Text style={styles.movementName}>{t('exercises.noneFound')}</Text>
+              <Text style={styles.meta}>{query && active ? t('exercises.clearSearchOrFilters') : query ? t('exercises.clearSearchHint') : t('exercises.clearFiltersOrCreate')}</Text>
               {(query || active > 0) && (
-                  <Button label={active ? 'Clear filters' : 'Clear search'} variant="ghost" onPress={() => (active ? setFilters(emptyCatalogFilters()) : setQuery(''))} />
+                  <Button label={active ? t('exercises.clearFilters') : t('exercises.clearSearch')} variant="ghost" onPress={() => (active ? setFilters(emptyCatalogFilters()) : setQuery(''))} />
                 )}
             </View>
           ) : null}
@@ -576,7 +618,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
             transitionFormView('details');
             return true;
           }}
-          accessibilityLabel="Close custom exercise form"
+          accessibilityLabel={t('exercises.closeForm')}
           surfaceTestID="custom-exercise-form-surface"
           keyboardAvoiding
         >
@@ -591,25 +633,25 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
               <ForgeSheetHeader
                 title={formView === 'details'
                   ? editing
-                    ? 'Edit variation'
+                    ? t('exercises.editVariation')
                     : formParent
-                      ? 'Add variation'
-                      : 'New exercise'
+                      ? t('exercises.addVariation')
+                      : t('exercises.newExercise')
                     : formView === 'category'
-                    ? 'Category'
+                    ? t('exercises.category')
                     : formView === 'family'
-                      ? 'Exercise group'
+                      ? t('exercises.exerciseGroup')
                         : formView === 'equipment'
-                          ? 'Equipment'
+                          ? t('exercises.equipment')
                           : formView === 'customEquipment'
-                            ? 'Custom equipment'
+                            ? t('exercises.customEquipment')
                         : formView === 'workoutTypes'
-                          ? 'Workout types'
+                          ? t('exercises.workoutTypes')
                           : formView === 'primaryMuscle'
-                            ? 'Primary muscle'
-                            : 'Secondary muscles'}
+                            ? t('exercises.primaryMuscle')
+                            : t('exercises.secondaryMuscles')}
                 onClose={close}
-                closeAccessibilityLabel="Close custom exercise form"
+                closeAccessibilityLabel={t('exercises.closeForm')}
                 // On the main form the close sits on the left and Save (the
                 // success check) on the right, matching the app's edit forms;
                 // sub-views keep Back on the left and close on the right.
@@ -617,13 +659,13 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                 titleNumberOfLines={2}
                 leading={formView !== 'details' ? (
                   <ForgeBackButton
-                    accessibilityLabel="Back to exercise form"
+                    accessibilityLabel={t('exercises.backToForm')}
                     onPress={() => transitionFormView('details')}
                   />
                 ) : undefined}
                 trailing={formView === 'details' ? (
                   <HeaderAction
-                    accessibilityLabel="Save variation"
+                    accessibilityLabel={t('exercises.saveVariation')}
                     icon="check"
                     iconOnly
                     variant="outline"
@@ -645,14 +687,14 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                   >
                     <ForgeCard variant="nested" style={styles.formNameCard}>
                       <View style={styles.fieldHeader}>
-                        <Text style={styles.fieldLabel}>Name</Text>
-                        <Text style={styles.fieldRequired}>Required</Text>
+                        <Text style={styles.fieldLabel}>{t('common.name')}</Text>
+                        <Text style={styles.fieldRequired}>{t('exercises.required')}</Text>
                       </View>
                       <TextInput
-                        accessibilityLabel="Exercise name"
+                        accessibilityLabel={t('exercises.exerciseName')}
                         value={name}
                         onChangeText={(value) => { setName(value); if (saveError) setSaveError(null); }}
-                        placeholder={formParent ? 'Variation name' : 'Exercise name'}
+                        placeholder={formParent ? t('exercises.variationName') : t('exercises.exerciseName')}
                         placeholderTextColor={theme.muted}
                         style={styles.formNameInput}
                       />
@@ -663,9 +705,11 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                     <View style={styles.formEssentialsGrid}>
                       <FormLinkCard
                         icon="fitness-outline"
-                        label="Equipment"
-                        value={equipmentValues.length > 1 ? `${equipmentValues.length} selected` : equipmentValue || 'Custom'}
-                        accessibilityLabel="Equipment"
+                        label={t('exercises.equipment')}
+                        value={equipmentValues.length > 1
+                          ? t('exercises.selected', { count: equipmentValues.length })
+                          : equipmentValue ? exerciseText.equipment(equipmentValue) : t('exercises.customValue')}
+                        accessibilityLabel={t('exercises.equipment')}
                         onPress={() => {
                           setEquipmentDraft(equipmentValues);
                           transitionFormView('equipment');
@@ -674,9 +718,9 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                       {!formParent ? (
                         <FormLinkCard
                           icon="activity"
-                          label="Category"
-                          value={exerciseCategory}
-                          accessibilityLabel="Exercise category"
+                          label={t('exercises.category')}
+                          value={categoryText(exerciseCategory)}
+                          accessibilityLabel={t('exercises.exerciseCategory')}
                           onPress={() => {
                             if (!showOptionalDetails) setShowOptionalDetails(true);
                             transitionFormView('category');
@@ -687,15 +731,15 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                     <ForgeCard variant="nested" style={styles.formOptionalCard}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel="Optional details"
+                        accessibilityLabel={t('exercises.optionalDetails')}
                         onPress={toggleOptionalDetails}
                         style={({ pressed }) => [styles.optionalTrigger, pressed && pressedFeedback]}
                       >
                         <Icon name="note" size={20} color={theme.textSecondary} />
                         <View style={styles.optionalCopy}>
-                          <Text style={styles.optionalTitle}>Optional details</Text>
+                          <Text style={styles.optionalTitle}>{t('exercises.optionalDetails')}</Text>
                           {!showOptionalDetails ? (
-                            <Text style={styles.optionalSubtitle}>Group, workout types, and muscles</Text>
+                            <Text style={styles.optionalSubtitle}>{t('exercises.optionalSummary')}</Text>
                           ) : null}
                         </View>
                         <Icon name={showOptionalDetails ? 'chevron-down' : 'chevron-forward'} size={20} color={theme.textSecondary} />
@@ -705,8 +749,8 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                           {!formParent ? (
                             <>
                               <SettingsRow
-                                title="Exercise group"
-                                trailing={<Text style={styles.formValue}>{group || 'None'}</Text>}
+                                title={t('exercises.exerciseGroup')}
+                                trailing={<Text style={styles.formValue}>{resolvedGroup ? exerciseText.group(resolvedGroup) : t('common.none')}</Text>}
                                 disclosure
                                 showDivider
                                 onPress={() => transitionFormView('family')}
@@ -714,31 +758,31 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                             </>
                           ) : null}
                           <SettingsRow
-                            title="Workout types"
-                            trailing={<Text style={styles.formValue}>{workoutTypeIds.length ? `${workoutTypeIds.length} selected` : 'None'}</Text>}
+                            title={t('exercises.workoutTypes')}
+                            trailing={<Text style={styles.formValue}>{workoutTypeIds.length ? t('exercises.selected', { count: workoutTypeIds.length }) : t('common.none')}</Text>}
                             disclosure
                             showDivider
                             onPress={() => transitionFormView('workoutTypes')}
                           />
                           <SettingsRow
-                            title="Primary muscle"
-                            trailing={<Text style={styles.formValue}>{primaryMuscle}</Text>}
+                            title={t('exercises.primaryMuscle')}
+                            trailing={<Text style={styles.formValue}>{muscleText(primaryMuscle)}</Text>}
                             disclosure
                             showDivider
                             onPress={() => transitionFormView('primaryMuscle')}
                           />
                           <SettingsRow
-                            title="Secondary muscles"
-                            trailing={<Text style={styles.formValue}>{secondaryMuscles.length ? `${secondaryMuscles.length} selected` : 'None'}</Text>}
+                            title={t('exercises.secondaryMuscles')}
+                            trailing={<Text style={styles.formValue}>{secondaryMuscles.length ? t('exercises.selected', { count: secondaryMuscles.length }) : t('common.none')}</Text>}
                             disclosure
                             showDivider
                             onPress={() => transitionFormView('secondaryMuscles')}
                           />
                           <SettingsRow
-                            title="Unilateral"
-                            subtitle="Trained one side at a time"
+                            title={t('exercises.unilateral')}
+                            subtitle={t('exercises.unilateralHint')}
                             accessibilityRole="switch"
-                            accessibilityLabel="Unilateral"
+                            accessibilityLabel={t('exercises.unilateral')}
                             accessibilityState={{ checked: unilateral }}
                             haptic="none"
                             onPress={() => { selectionHaptic(); setUnilateral((current) => !current); }}
@@ -765,22 +809,23 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                   {formView === 'family' ? (
                     <>
                       <ForgeSearchField
-                        value={group}
+                        value={categorySource ? exerciseText.group(group) : group}
                         onChangeText={(value) => { setGroup(value); setCategorySource(null); }}
-                        accessibilityLabel="Search exercise groups"
-                        placeholder="Search or add an exercise group"
+                        accessibilityLabel={t('exercises.searchGroups')}
+                        placeholder={t('exercises.searchOrAddGroup')}
                       />
                       <ExerciseFormOptionList
-                        options={categoryMatches.length ? categoryMatches : categoryOptions.map((label) => ({ label, source: sourceForCategory(label) }))}
-                        selected={group}
-                        accessibilityPrefix="Use exercise group"
+                        options={categoryMatches.length ? categoryMatches : categoryOptions.map((value) => ({ value, source: sourceForCategory(value) }))}
+                        selected={resolvedGroup}
+                        labelFor={exerciseText.group}
+                        accessibilityLabelFor={(name) => t('exercises.useGroup', { name })}
                         onSelect={(value, source) => { setGroup(value); setCategorySource(source); transitionFormView('details'); }}
                         sourceIcon
                         footer={group.trim() && !isExistingCategory ? (
                           <FormChoiceRow
-                            label={`Add “${group.trim()}” as an exercise group`}
+                            label={t('exercises.addGroupLabel', { name: group.trim() })}
                             icon="add"
-                            accessibilityLabel={`Add ${group.trim()} as a custom exercise group`}
+                            accessibilityLabel={t('exercises.addGroup', { name: group.trim() })}
                             onPress={() => { setCategorySource('custom'); transitionFormView('details'); }}
                           />
                         ) : null}
@@ -792,13 +837,14 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                       <ForgeSearchField
                         value={selectorQuery}
                         onChangeText={setSelectorQuery}
-                        accessibilityLabel="Search categories"
-                        placeholder="Search categories"
+                        accessibilityLabel={t('exercises.searchCategories')}
+                        placeholder={t('exercises.searchCategories')}
                       />
                       <ExerciseFormOptionList
-                        options={filteredCategoryOptions.map((label) => ({ label, source: 'forge' as const }))}
+                        options={filteredCategoryOptions.map((value) => ({ value, source: 'forge' as const }))}
                         selected={exerciseCategory}
-                        accessibilityPrefix="Category"
+                        labelFor={categoryText}
+                        accessibilityLabelFor={(name) => t('exercises.categoryOption', { name })}
                         onSelect={(value) => { setExerciseCategory(value); transitionFormView('details'); }}
                       />
                     </>
@@ -808,24 +854,25 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                       <ForgeSearchField
                         value={selectorQuery}
                         onChangeText={setSelectorQuery}
-                        accessibilityLabel="Search equipment"
-                        placeholder="Search equipment"
+                        accessibilityLabel={t('exercises.searchEquipment')}
+                        placeholder={t('exercises.searchEquipment')}
                       />
                       <FormChoiceRow
-                        label={usesCustomEquipment ? `Custom: ${equipmentValue || 'Equipment'}` : 'Custom equipment'}
+                        label={usesCustomEquipment ? t('exercises.customEquipmentValue', { name: equipmentValue || t('exercises.equipment') }) : t('exercises.customEquipment')}
                         icon="add"
                         role="button"
                         selected={usesCustomEquipment && equipmentDraft.length === 1}
-                        accessibilityLabel={usesCustomEquipment ? 'Edit custom equipment' : 'Add custom equipment'}
+                        accessibilityLabel={usesCustomEquipment ? t('exercises.editCustomEquipment') : t('exercises.addCustomEquipment')}
                         onPress={() => {
                           setEquipmentValues(equipmentDraft);
                           transitionFormView('customEquipment');
                         }}
                       />
                       <ExerciseFormOptionList
-                        options={filteredEquipmentOptions.map((label) => ({ label, source: sourceForEquipment(label) }))}
+                        options={filteredEquipmentOptions.map((value) => ({ value, source: sourceForEquipment(value) }))}
                         selectedValues={equipmentDraft}
-                        accessibilityPrefix="Equipment"
+                        labelFor={exerciseText.equipment}
+                        accessibilityLabelFor={(name) => t('exercises.equipmentOption', { name })}
                         multiple
                         onSelect={(value) => toggleEquipmentDraft(value)}
                         sourceIcon
@@ -834,33 +881,33 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                   ) : null}
                   {formView === 'customEquipment' ? (
                     <ForgeCard variant="nested" style={styles.customEquipmentCard}>
-                      <Text style={styles.customEquipmentLabel}>Equipment name</Text>
+                      <Text style={styles.customEquipmentLabel}>{t('exercises.equipmentName')}</Text>
                       <TextInput
-                        accessibilityLabel="Custom equipment"
+                        accessibilityLabel={t('exercises.customEquipment')}
                         value={usesCustomEquipment ? equipmentValue : ''}
                         onChangeText={(value) => {
                           const next = value.trim() ? [value] : [];
                           setEquipmentValues(next);
                           setEquipmentDraft(next);
                         }}
-                        placeholder="For example, Sandbag"
+                        placeholder={t('exercises.equipmentExample')}
                         placeholderTextColor={theme.muted}
                         style={styles.input}
                       />
                     </ForgeCard>
                   ) : null}
                   {formView === 'workoutTypes' ? (
-                    <View accessibilityLabel="Workout type choices">
+                    <View accessibilityLabel={t('exercises.workoutTypeChoices')}>
                       <ForgeCard variant="nested" size="compact" style={styles.formChoiceList}>
                         {visibleTypes.map((type, index) => (
                           <FormChoiceRow
                             key={type.id}
-                            label={type.name}
+                            label={typeText(type.name)}
                             icon={workoutTypeIcon(type)}
                             selected={workoutTypeIds.includes(type.id)}
                             role="checkbox"
                             showDivider={index < visibleTypes.length - 1}
-                            accessibilityLabel={`Workout type ${type.name}`}
+                            accessibilityLabel={t('exercises.workoutTypeOption', { name: typeText(type.name) })}
                             onPress={() => toggleSection(type.id)}
                           />
                         ))}
@@ -869,23 +916,24 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                   ) : null}
                   {formView === 'primaryMuscle' ? (
                     <ExerciseFormOptionList
-                      options={muscles.map((label) => ({ label, source: 'forge' as const }))}
+                      options={sortByLabel(muscles, muscleText, interfaceLanguage).map((value) => ({ value, source: 'forge' as const }))}
                       selected={primaryMuscle}
-                      accessibilityPrefix="Primary"
+                      labelFor={muscleText}
+                      accessibilityLabelFor={(name) => t('exercises.primaryOption', { name })}
                       onSelect={(value) => { setPrimaryMuscle(value); setSecondaryMuscles((current) => current.filter((item) => item !== value)); transitionFormView('details'); }}
                     />
                   ) : null}
                   {formView === 'secondaryMuscles' ? (
-                    <View accessibilityLabel="Secondary muscle choices">
+                    <View accessibilityLabel={t('exercises.secondaryChoices')}>
                       <ForgeCard variant="nested" size="compact" style={styles.formChoiceList}>
-                        {muscles.filter((muscle) => muscle !== primaryMuscle).map((muscle, index, choices) => (
+                        {sortByLabel(muscles, muscleText, interfaceLanguage).filter((muscle) => muscle !== primaryMuscle).map((muscle, index, choices) => (
                           <FormChoiceRow
                             key={muscle}
-                            label={muscle}
+                            label={muscleText(muscle)}
                             selected={secondaryMuscles.includes(muscle)}
                             role="checkbox"
                             showDivider={index < choices.length - 1}
-                            accessibilityLabel={`Secondary ${muscle}`}
+                            accessibilityLabel={t('exercises.secondaryOption', { name: muscleText(muscle) })}
                             onPress={() => toggleSecondary(muscle)}
                           />
                         ))}
@@ -895,8 +943,8 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                 </ForgeSheetScrollView>
                 {formView === 'equipment' ? (
                   <ForgeFloatingCta
-                    label={`Apply${equipmentDraft.length ? ` (${equipmentDraft.length})` : ''}`}
-                    accessibilityLabel="Apply equipment"
+                    label={equipmentDraft.length ? t('exercises.applyCount', { count: equipmentDraft.length }) : t('common.apply')}
+                    accessibilityLabel={t('exercises.applyEquipment')}
                     disabled={!equipmentDraft.length}
                     tone="success"
                     onPress={() => {
@@ -913,10 +961,10 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       </View>
       <ForgeConfirmationDialog
         visible={pendingDelete !== null}
-        title="Delete exercise?"
-        message={`${pendingDelete?.name ?? ''}\n\nExisting workouts and routines keep their recorded exercise.`}
-        cancelLabel="Cancel"
-        confirmLabel="Delete exercise"
+        title={t('exercises.deleteTitle')}
+        message={t('exercises.deleteMessage', { name: pendingDelete ? exerciseText.catalogName(pendingDelete) : '' })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('exercises.deleteExercise')}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           errorHaptic();
@@ -1012,16 +1060,19 @@ function ExerciseFormOptionList({
   options,
   selected,
   selectedValues,
-  accessibilityPrefix,
+  labelFor,
+  accessibilityLabelFor,
   onSelect,
   sourceIcon = false,
   footer,
   multiple = false,
 }: {
-  options: { label: string; source: CatalogSource }[];
+  /** `value` is the stored English value; only its label is translated. */
+  options: { value: string; source: CatalogSource }[];
   selected?: string;
   selectedValues?: readonly string[];
-  accessibilityPrefix: string;
+  labelFor: (value: string) => string;
+  accessibilityLabelFor: (label: string) => string;
   onSelect: (value: string, source: CatalogSource) => void;
   sourceIcon?: boolean;
   footer?: React.ReactNode;
@@ -1043,14 +1094,14 @@ function ExerciseFormOptionList({
       <ForgeCard variant="nested" size="compact" style={styles.formChoiceList}>
         {shown.map((option, index) => (
           <FormChoiceRow
-            key={option.label}
-            label={option.label}
+            key={option.value}
+            label={labelFor(option.value)}
             icon={sourceIcon ? (option.source === 'forge' ? 'verified' : 'note') : undefined}
-            selected={selectedValues ? selectedValues.includes(option.label) : selected === option.label}
+            selected={selectedValues ? selectedValues.includes(option.value) : selected === option.value}
             role={multiple ? 'checkbox' : 'radio'}
             showDivider={index < shown.length - 1 || Boolean(footer)}
-            accessibilityLabel={`${accessibilityPrefix} ${option.label}`}
-            onPress={() => onSelect(option.label, option.source)}
+            accessibilityLabel={accessibilityLabelFor(labelFor(option.value))}
+            onPress={() => onSelect(option.value, option.source)}
           />
         ))}
         {footer}
@@ -1083,6 +1134,9 @@ const Movement = React.memo(function Movement({
 }) {
   const styles = useThemedStyles(createStyles);
   const theme = useForgeTheme();
+  const t = useT();
+  const exerciseText = useExerciseText();
+  const groupLabel = exerciseText.group(group);
   const equipment = Object.entries(
     items.reduce<Record<string, ExerciseCatalogItem[]>>((result, item) => {
       (result[item.equipment] ??= []).push(item);
@@ -1094,10 +1148,9 @@ const Movement = React.memo(function Movement({
     // When a search narrowed this group to a single variation, lead the subtitle
     // with the matched variation (e.g. "Leaning") so the row says which one it is,
     // rather than only the group name + equipment/category.
-    const matchedVariation = searching ? formatCatalogVariation(item.name, item.variation) : null;
-    const singleSubtitle = matchedVariation
-      ? `${matchedVariation} · ${item.equipment} · ${item.category}`
-      : `${item.equipment} · ${item.category}`;
+    const matchedVariation = searching ? exerciseText.variationDetail(item) : null;
+    const facts = `${exerciseText.equipment(item.equipment)} · ${taxonomyText(t, 'categories', item.category)}`;
+    const singleSubtitle = matchedVariation ? `${matchedVariation} · ${facts}` : facts;
     return (
       <SettingsSection>
         {isCustom(item) ? (
@@ -1105,7 +1158,7 @@ const Movement = React.memo(function Movement({
           // as one unit, using the shared delete reveal so it matches routines.
           <SwipeToDeleteRow
             onDelete={() => onRemove(item)}
-            deleteAccessibilityLabel={`Delete ${group}`}
+            deleteAccessibilityLabel={t('exercises.deleteNamed', { name: groupLabel })}
             contentBackgroundColor={theme.surface}
             borderRadius={24}
             deleteWidth={64}
@@ -1116,13 +1169,13 @@ const Movement = React.memo(function Movement({
                 distinct control on top of the tint. */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Open ${group}`}
+              accessibilityLabel={t('exercises.openNamed', { name: groupLabel })}
               unstable_pressDelay={80}
               onPress={() => { lightHaptic(); onOpen(item); }}
               style={({ pressed }) => pressed && { backgroundColor: theme.pressed }}
             >
               <SettingsRow
-                title={group}
+                title={groupLabel}
                 subtitle={singleSubtitle}
                 trailing={
                   <View style={styles.variationIcons}>
@@ -1135,8 +1188,8 @@ const Movement = React.memo(function Movement({
                 disclosure
               />
               <Button
-                accessibilityLabel={`Add variation to ${group}`}
-                label="Add variation"
+                accessibilityLabel={t('exercises.addVariationTo', { name: groupLabel })}
+                label={t('exercises.addVariation')}
                 icon="add"
                 iconSize={16}
                 variant="outline"
@@ -1149,9 +1202,9 @@ const Movement = React.memo(function Movement({
         ) : (
           <>
             <SettingsRow
-              title={group}
+              title={groupLabel}
               subtitle={singleSubtitle}
-              accessibilityLabel={`Open ${group}`}
+              accessibilityLabel={t('exercises.openNamed', { name: groupLabel })}
               onPress={() => onOpen(item)}
               trailing={item.laterality === 'unilateral' ? (
                   <UnilateralBadge size={18} color={theme.textSecondary} />
@@ -1159,8 +1212,8 @@ const Movement = React.memo(function Movement({
               disclosure
             />
             <Button
-              accessibilityLabel={`Add variation to ${group}`}
-              label="Add variation"
+              accessibilityLabel={t('exercises.addVariationTo', { name: groupLabel })}
+              label={t('exercises.addVariation')}
               icon="add"
               iconSize={16}
               variant="outline"
@@ -1176,9 +1229,9 @@ const Movement = React.memo(function Movement({
   return (
     <SettingsSection>
       <SettingsRow
-        title={group}
-        subtitle={`${items.length} ${items.length === 1 ? 'variation' : 'variations'}`}
-        accessibilityLabel={`${group} & ${items.length} variations`}
+        title={groupLabel}
+        subtitle={t('exercises.variationCount', { count: items.length })}
+        accessibilityLabel={t('exercises.groupVariations', { name: groupLabel, count: items.length })}
         accessibilityState={{ expanded }}
         onPress={() => onToggle(group)}
         haptic="none"
@@ -1194,13 +1247,13 @@ const Movement = React.memo(function Movement({
         <View testID={`exercise-variations-${group}`} style={styles.variations}>
           {equipment.map(([label, variants]) => (
             <View key={label} style={styles.equipmentGroup}>
-              <Text style={styles.equipmentTitle}>{label}</Text>
+              <Text style={styles.equipmentTitle}>{exerciseText.equipment(label)}</Text>
               {variants.map((item) => {
-                const label = formatCatalogVariation(item.name, item.variation) || item.name;
+                const label = exerciseText.variationDetail(item) || exerciseText.catalogName(item);
                 const variation = (onPress: () => void) => (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Open ${label}`}
+                    accessibilityLabel={t('exercises.openNamed', { name: label })}
                     onPress={onPress}
                     style={({ pressed }) => [
                       styles.variation,
@@ -1223,7 +1276,7 @@ const Movement = React.memo(function Movement({
                   <SwipeToDeleteRow
                     key={item.id}
                     onDelete={() => onRemove(item)}
-                    deleteAccessibilityLabel={`Delete ${label}`}
+                    deleteAccessibilityLabel={t('exercises.deleteNamed', { name: label })}
                     contentBackgroundColor={theme.surface}
                     deleteWidth={64}
                     deleteIconSize={20}
@@ -1243,8 +1296,8 @@ const Movement = React.memo(function Movement({
           ))}
           <Button
             onPress={() => onAdd(group)}
-            accessibilityLabel={`Add variation to ${group}`}
-            label="Add variation"
+            accessibilityLabel={t('exercises.addVariationTo', { name: groupLabel })}
+            label={t('exercises.addVariation')}
             icon="add"
             iconSize={16}
             variant="outline"

@@ -23,20 +23,24 @@ import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
+import { currentTranslate } from '../../i18n/translate';
+import { useExerciseText, useT } from '../../state/LanguageContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ImportSelection'>;
 
-const CATEGORY_META: { key: ImportSelectionKey; title: string; icon: IconName }[] = [
-  { key: 'workouts', title: 'Workouts', icon: 'history' },
-  { key: 'plans', title: 'Plans', icon: 'layers' },
-  { key: 'routines', title: 'Routines', icon: 'book' },
-  { key: 'exercises', title: 'Custom exercises', icon: 'fitness' },
-  { key: 'workoutTypes', title: 'Workout types', icon: 'tag' },
-  { key: 'measurements', title: 'Measurements', icon: 'measure' },
-];
+const CATEGORY_META = [
+  { key: 'workouts', title: 'common.workouts', icon: 'history' },
+  { key: 'plans', title: 'common.plans', icon: 'layers' },
+  { key: 'routines', title: 'common.routines', icon: 'book' },
+  { key: 'exercises', title: 'dataTransfer.categoryExercises', icon: 'fitness' },
+  { key: 'workoutTypes', title: 'dataTransfer.workoutTypesTitle', icon: 'tag' },
+  { key: 'measurements', title: 'dataTransfer.categoryMeasurements', icon: 'measure' },
+] as const satisfies readonly { key: ImportSelectionKey; title: string; icon: IconName }[];
 
 export function ImportSelectionScreen({ navigation }: Props) {
   const theme = useForgeTheme();
+  const t = useT();
+  const exerciseText = useExerciseText();
   const styles = useThemedStyles(createStyles);
   const { bottom: bottomInset } = useSafeAreaInsets();
   const clearance = useForgeFloatingCtaClearance();
@@ -46,7 +50,17 @@ export function ImportSelectionScreen({ navigation }: Props) {
   const { reload: reloadExercises, customExercises } = useExerciseCatalog();
 
   const [transfer] = useState<ForgeDataTransfer | null>(() => takePendingImport());
-  const items = useMemo(() => (transfer ? transferItems(transfer) : null), [transfer]);
+  const items = useMemo(() => {
+    if (!transfer) return null;
+    const next = transferItems(transfer);
+    // Custom exercise names and groups follow the exercise language, which the data layer does not read.
+    next.exercises = transfer.customExercises.map((exercise, index) => ({
+      ...next.exercises[index],
+      label: exercise.name ? exerciseText.catalogName(exercise) : next.exercises[index].label,
+      sublabel: exerciseText.group(exercise.group),
+    }));
+    return next;
+  }, [transfer, t, exerciseText]);
   const categories = useMemo(
     () => (items ? CATEGORY_META.filter((meta) => items[meta.key].length > 0) : []),
     [items],
@@ -111,7 +125,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
       try {
         result = await mergeDataTransfer(filterTransferToSelection(transfer, selection));
       } catch (error) {
-        setFailure({ title: 'Import failed', message: localDataErrorMessage(error) });
+        setFailure({ title: t('dataTransfer.importFailed'), message: localDataErrorMessage(error) });
         setBusy(false);
         return;
       }
@@ -120,7 +134,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
         setSummary(result);
       } catch {
         // The merge already succeeded; only the refresh failed.
-        setFailure({ title: 'Import complete', message: 'Your data was imported, but this screen could not refresh. Reopen it to see the changes.' });
+        setFailure({ title: t('dataTransfer.importComplete'), message: t('dataTransfer.refreshFailed') });
       } finally {
         setBusy(false);
       }
@@ -130,7 +144,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen}>
-        <SettingsDetailHeader title="Import" navigation={navigation} elevated={headerElevated} />
+        <SettingsDetailHeader title={t('dataTransfer.importTitle')} navigation={navigation} elevated={headerElevated} />
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={[styles.content, { paddingBottom: clearance + bottomInset }]}
@@ -138,15 +152,16 @@ export function ImportSelectionScreen({ navigation }: Props) {
           onScroll={(event) => setHeaderElevated(event.nativeEvent.contentOffset.y > 1)}
           scrollEventThrottle={16}
         >
-          <Text style={[styles.intro, { color: theme.textSecondary }]}>Choose exactly what to add. Records already on this device are kept.</Text>
+          <Text style={[styles.intro, { color: theme.textSecondary }]}>{t('dataTransfer.selectionIntro')}</Text>
           {categories.length === 0 ? (
             <View style={styles.empty}>
               <Icon name="database-import" size={30} color={theme.textSecondary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>This file carries no importable records.</Text>
+              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>{t('dataTransfer.noImportable')}</Text>
             </View>
           ) : null}
           {categories.map((meta) => {
             const all = items[meta.key];
+            const title = t(meta.title);
             const selected = selection[meta.key];
             const allOn = all.every((item) => selected.has(item.id));
             const someOn = !allOn && all.some((item) => selected.has(item.id));
@@ -157,7 +172,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: allOn }}
-                    accessibilityLabel={`${allOn ? 'Deselect all' : 'Select all'} ${meta.title}`}
+                    accessibilityLabel={t(allOn ? 'dataTransfer.deselectAllIn' : 'dataTransfer.selectAllIn', { title })}
                     onPress={() => toggleAll(meta.key)}
                     hitSlop={10}
                     pressFeedbackStyle={centeredPressFeedback(scaleUI(30), scaleUI(15))}
@@ -166,14 +181,14 @@ export function ImportSelectionScreen({ navigation }: Props) {
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${meta.title}, ${selected.size} of ${all.length} selected`}
+                    accessibilityLabel={t('dataTransfer.sectionSelected', { title, selected: selected.size, total: all.length })}
                     onPress={() => toggleExpanded(meta.key)}
                     style={({ pressed }) => [styles.categoryExpand, pressed && pressedFeedback]}
                   >
                     <Icon name={meta.icon} size={20} color={theme.textSecondary} />
                     <View style={styles.categoryCopy}>
-                      <Text style={styles.categoryTitle}>{meta.title}</Text>
-                      <Text style={styles.categorySub}>{selected.size} of {all.length} selected</Text>
+                      <Text style={styles.categoryTitle}>{title}</Text>
+                      <Text style={styles.categorySub}>{t('dataTransfer.selectedOf', { selected: selected.size, total: all.length })}</Text>
                     </View>
                     <Icon name={isExpanded ? 'chevron-down' : 'chevron-forward'} size={18} color={theme.textSecondary} />
                   </Pressable>
@@ -194,7 +209,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
                         <ForgeEntityName style={styles.itemLabel} presentation="full">{item.label}</ForgeEntityName>
                         {item.sublabel ? <ForgeEntityName style={styles.itemSub} presentation="full">{item.sublabel}</ForgeEntityName> : null}
                       </View>
-                      {onDevice[meta.key].has(item.id) ? <Text style={[styles.onDeviceTag, { color: theme.textSecondary }]}>On device</Text> : null}
+                      {onDevice[meta.key].has(item.id) ? <Text style={[styles.onDeviceTag, { color: theme.textSecondary }]}>{t('dataTransfer.onDevice')}</Text> : null}
                     </Pressable>
                   );
                 }) : null}
@@ -203,8 +218,8 @@ export function ImportSelectionScreen({ navigation }: Props) {
           })}
         </ScrollView>
         <ForgeFloatingCta
-          label={busy ? 'Importing…' : `Import ${totalSelected} item${totalSelected === 1 ? '' : 's'}`}
-          accessibilityLabel={`Import ${totalSelected} item${totalSelected === 1 ? '' : 's'}`}
+          label={busy ? t('dataTransfer.importing') : t('dataTransfer.importItems', { count: totalSelected })}
+          accessibilityLabel={t('dataTransfer.importItems', { count: totalSelected })}
           disabled={!totalSelected || busy}
           tone="success"
           icon="check"
@@ -214,8 +229,8 @@ export function ImportSelectionScreen({ navigation }: Props) {
           visible={Boolean(failure)}
           title={failure?.title ?? ''}
           message={failure?.message ?? ''}
-          cancelLabel="Done"
-          confirmLabel="Done"
+          cancelLabel={t('common.done')}
+          confirmLabel={t('common.done')}
           confirmTone="neutral"
           showCancel={false}
           onCancel={() => setFailure(null)}
@@ -224,10 +239,10 @@ export function ImportSelectionScreen({ navigation }: Props) {
         />
         <ForgeConfirmationDialog
           visible={Boolean(summary)}
-          title="Import complete"
+          title={t('dataTransfer.importComplete')}
           message={summary ? importSummaryMessage(summary) : ''}
-          cancelLabel="Done"
-          confirmLabel="Done"
+          cancelLabel={t('common.done')}
+          confirmLabel={t('common.done')}
           confirmTone="success"
           showCancel={false}
           onCancel={() => { setSummary(null); navigation.goBack(); }}
@@ -240,15 +255,17 @@ export function ImportSelectionScreen({ navigation }: Props) {
 }
 
 function importSummaryMessage(result: DataTransferMergeResult): string {
-  const labels: Record<string, string> = {
-    workouts: 'workouts', plans: 'plans and routines', exercises: 'custom exercises', workoutTypes: 'workout types', measurements: 'measurements',
-  };
-  const added = Object.entries(result.categories)
+  const t = currentTranslate();
+  const labels = {
+    workouts: 'workoutsPhrase', plans: 'plansAndRoutinesPhrase', exercises: 'customExercisesPhrase', workoutTypes: 'workoutTypesPhrase', measurements: 'measurementsPhrase',
+  } as const;
+  const added = (Object.entries(result.categories) as Array<[keyof typeof labels, number]>)
     .filter(([, n]) => n > 0)
-    .map(([key, n]) => `${n} ${labels[key] ?? key}`);
-  const base = added.length ? `Added ${added.join(', ')}. Existing matching records stayed on device.` : 'Everything selected was already on this device.';
+    .map(([key, count]) => t(`dataTransfer.${labels[key]}`, { count }));
+  const base = added.length ? t('dataTransfer.selectionAdded', { items: added.join(', ') }) : t('dataTransfer.allAlreadyOnDevice');
   if (result.renamed.length) {
-    return `${base}\n\nRenamed to avoid duplicates: ${result.renamed.map(({ from, to }) => `“${from}” → “${to}”`).join(', ')}.`;
+    const names = result.renamed.map(({ from, to }) => `“${from}” → “${to}”`).join(', ');
+    return `${base}\n\n${t('dataTransfer.renamed', { names })}`;
   }
   return base;
 }

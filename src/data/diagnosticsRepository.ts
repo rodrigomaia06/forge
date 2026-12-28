@@ -1,5 +1,6 @@
 import { appStateKeys, loadAppState, saveAppState, updateAppState } from './appStateRepository';
 import { Share } from 'react-native';
+import { currentTranslate } from '../i18n/translate';
 
 const KEY = appStateKeys.diagnostics;
 const LIMIT = 80;
@@ -106,7 +107,7 @@ export async function exportDiagnostics(): Promise<void> {
     ...(detail ? { detail } : {}),
   }));
   await Share.share({
-    title: 'Forge diagnostics',
+    title: currentTranslate()('dataTransfer.diagnosticsShareTitle'),
     message: JSON.stringify({ format: 'forge-diagnostics', entries: exportEntries }, null, 2),
   });
 }

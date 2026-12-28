@@ -1,6 +1,8 @@
 import React from 'react';
 import { ForgeConfirmationDialog } from '../components/ui';
 import { shareScopedItem, type ShareScope } from '../data/scopedTransfer';
+import { currentTranslate } from '../i18n/translate';
+import { useT } from '../state/LanguageContext';
 
 /**
  * Fire-and-forget share of a single item via the OS share sheet. Shows a Forge
@@ -8,21 +10,22 @@ import { shareScopedItem, type ShareScope } from '../data/scopedTransfer';
  * share sheet resolves normally and shows nothing. Render `notice` once in the screen.
  */
 export function useShareItem(): { share: (scope: ShareScope) => void; notice: React.ReactElement } {
+  const t = useT();
   const [failure, setFailure] = React.useState<string | null>(null);
   const share = React.useCallback((scope: ShareScope) => {
     void shareScopedItem(scope).catch((error) => {
       const message = error instanceof Error ? error.message : '';
-      setFailure(message || 'Sharing is not available on this device.');
+      setFailure(message || currentTranslate()('dataTransfer.sharingUnavailableFallback'));
     });
   }, []);
   const close = () => setFailure(null);
   const notice = (
     <ForgeConfirmationDialog
       visible={failure !== null}
-      title="Could not share"
+      title={t('dataTransfer.couldNotShare')}
       message={failure ?? ''}
-      cancelLabel="Done"
-      confirmLabel="Done"
+      cancelLabel={t('common.done')}
+      confirmLabel={t('common.done')}
       confirmTone="neutral"
       showCancel={false}
       onCancel={close}

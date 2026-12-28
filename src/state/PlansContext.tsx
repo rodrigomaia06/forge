@@ -9,6 +9,8 @@ import type {
   WorkoutRoutine,
 } from '../types';
 import { copyRoutineExercises, makeWorkoutId } from './workoutMutations';
+import { currentTranslate } from '../i18n/translate';
+import { useT } from './LanguageContext';
 
 const PlansContext = createContext<PlansContextValue | null>(null);
 const emptyState: PlansState = { plans: [], standaloneRoutines: [] };
@@ -21,6 +23,7 @@ export function PlansProvider({ children }: ChildrenProps) {
   // Mirrors `state` so commit can compute the next state outside a setState updater.
   const stateRef = useRef(emptyState);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const t = useT();
 
   const reload = useCallback(async (): Promise<void> => {
     try {
@@ -60,7 +63,7 @@ export function PlansProvider({ children }: ChildrenProps) {
     [state],
   );
   const createPlan = useCallback(
-    (name = 'New plan'): WorkoutPlan => {
+    (name = currentTranslate()('plans.newPlanName')): WorkoutPlan => {
       const now = Date.now();
       const plan = {
         id: makeWorkoutId('plan'),
@@ -127,7 +130,7 @@ export function PlansProvider({ children }: ChildrenProps) {
       const now = Date.now();
       const routine: WorkoutRoutine = {
         id: makeWorkoutId('routine'),
-        name: options.name || 'New routine',
+        name: options.name || currentTranslate()('plans.newRoutine'),
         type: options.type || 'Strength',
         note: options.note,
         attributes: options.attributes,
@@ -307,7 +310,7 @@ export function PlansProvider({ children }: ChildrenProps) {
       const copy = createRoutine({
         ...source,
         id: undefined,
-        name: `${source.name} - copy`,
+        name: currentTranslate()('plans.copyName', { name: source.name }),
         planId: source.planId,
         exercises: copyRoutineExercises(source.exercises),
       });
@@ -357,10 +360,10 @@ export function PlansProvider({ children }: ChildrenProps) {
       {children}
       <ForgeConfirmationDialog
         visible={saveError}
-        title="Plans not saved"
-        message="Forge could not save your last change, so it was undone. Try again."
-        cancelLabel="Done"
-        confirmLabel="Done"
+        title={t('plans.notSavedTitle')}
+        message={t('plans.notSavedMessage')}
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         confirmTone="neutral"
         showCancel={false}
         onCancel={() => setSaveError(false)}

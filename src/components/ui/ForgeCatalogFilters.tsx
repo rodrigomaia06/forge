@@ -1,3 +1,8 @@
+import { searchable } from '../../utils/searchable';
+import { midSentence } from '../../i18n/translate';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { translator } from '../../i18n/translate';
+import { useT } from '../../state/LanguageContext';
 import { ForgePressable as Pressable } from './ForgePressable';
 import { ForgeSheetScrollView } from './ForgeSheetScrollView';
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
@@ -41,6 +46,20 @@ export function catalogFilterCount(filters: CatalogFilterState): number {
   return filters.types.length + filters.equipment.length + filters.exerciseCategories.length;
 }
 
+/** English name of an option whose label is translated, so English search terms keep working. */
+function englishOptionName(key: CatalogFilterKey, value: string): string {
+  if (key !== 'types') return value;
+  // Workout type values are ids; a custom type's id is not a name.
+  const name = taxonomyText(translator('en'), 'workoutTypes', value);
+  return name === value ? '' : name;
+}
+
+const noMatchingKeys = {
+  types: 'common.noMatchingTypes',
+  equipment: 'common.noMatchingEquipment',
+  exerciseCategories: 'common.noMatchingCategories',
+} as const;
+
 export function ForgeCatalogFilterSheet({
   visible,
   filters,
@@ -48,9 +67,9 @@ export function ForgeCatalogFilterSheet({
   onApply,
   onClose,
   testID,
-  title = 'Filters',
-  closeAccessibilityLabel = 'Cancel exercise filters',
-  backdropAccessibilityLabel = 'Close exercise filters',
+  title,
+  closeAccessibilityLabel,
+  backdropAccessibilityLabel,
 }: {
   visible: boolean;
   filters: CatalogFilterState;
@@ -63,13 +82,14 @@ export function ForgeCatalogFilterSheet({
   closeAccessibilityLabel?: string;
   backdropAccessibilityLabel?: string;
 }) {
+  const t = useT();
   return (
     <ForgeBottomSheet
       testID={testID}
       surfaceTestID={testID ? `${testID}-surface` : undefined}
       visible={visible}
       onClose={onClose}
-      accessibilityLabel={backdropAccessibilityLabel}
+      accessibilityLabel={backdropAccessibilityLabel ?? t('common.closeExerciseFilters')}
       initialOffset={620}
       closeDistance={620}
       dismissThreshold={220}
@@ -98,8 +118,8 @@ export function ForgeCatalogFilterContent({
   onBack,
   fill = false,
   headerWithDragHandle = false,
-  title = 'Filters',
-  closeAccessibilityLabel = 'Cancel exercise filters',
+  title,
+  closeAccessibilityLabel,
 }: {
   filters: CatalogFilterState;
   facets: CatalogFilterFacet[];
@@ -122,6 +142,7 @@ export function ForgeCatalogFilterContent({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { height: viewportHeight } = useWindowDimensions();
   const floatingCtaClearance = useForgeFloatingCtaClearance();
   const [draft, setDraft] = useState<CatalogFilterState>(filters);
@@ -167,15 +188,17 @@ export function ForgeCatalogFilterContent({
     : null;
   const visibleChoices = useMemo(() => {
     if (!activeFacet) return [];
-    const normalizedQuery = deferredChoiceQuery.trim().toLocaleLowerCase();
+    const normalizedQuery = searchable(deferredChoiceQuery.trim());
     return choicesFor(activeFacet, draft).filter((option) =>
-      option.label.toLocaleLowerCase().includes(normalizedQuery),
+      [option.label, englishOptionName(activeFacet.key, option.value)].some((name) =>
+        searchable(name).includes(normalizedQuery),
+      ),
     );
   }, [activeFacet, deferredChoiceQuery, draft]);
   const clearButton = count > 0 ? (
     <Button
-      accessibilityLabel="Clear filters"
-      label="Clear"
+      accessibilityLabel={t('common.clearFilters')}
+      label={t('common.clear')}
       variant="outline"
       tone="destructive"
       onPress={() => setDraft(emptyCatalogFilters())}
@@ -184,18 +207,18 @@ export function ForgeCatalogFilterContent({
   ) : undefined;
   const header = (
     <ForgeSheetHeader
-      title={activeFacet?.title ?? title}
+      title={activeFacet?.title ?? title ?? t('common.filters')}
       // Embedded (onBack): the leading Back button is the dismissal, so there is no
       // close X; Clear moves to the trailing slot. As its own sheet, keep the X.
       onClose={onBack ? undefined : onCancel}
-      closeAccessibilityLabel={closeAccessibilityLabel}
+      closeAccessibilityLabel={closeAccessibilityLabel ?? t('common.cancelExerciseFilters')}
       leading={activeFacet ? (
         <ForgeBackButton
-          accessibilityLabel="Back to filters"
+          accessibilityLabel={t('common.backToFilters')}
           onPress={() => { setChoiceQuery(''); setActiveFacetKey(null); }}
         />
       ) : onBack ? (
-        <ForgeBackButton accessibilityLabel="Back to exercises" onPress={onBack} />
+        <ForgeBackButton accessibilityLabel={t('common.backToExercises')} onPress={onBack} />
       ) : clearButton}
       trailing={onBack && !activeFacet ? clearButton : undefined}
     />
@@ -229,18 +252,18 @@ export function ForgeCatalogFilterContent({
             <ForgeSearchField
               value={choiceQuery}
               onChangeText={setChoiceQuery}
-              accessibilityLabel={`Search ${activeFacet.title} filters`}
-              placeholder={`Search ${activeFacet.title.toLocaleLowerCase()}`}
+              accessibilityLabel={t('common.searchNamedFilters', { name: activeFacet.title })}
+              placeholder={t('common.searchNamed', { name: midSentence(activeFacet.title) })}
               autoFocus
             />
-            <View style={styles.choiceCard} accessibilityLabel={`${activeFacet.title} filter choices`}>
+            <View style={styles.choiceCard} accessibilityLabel={t('common.namedFilterChoices', { name: activeFacet.title })}>
             {visibleChoices.map((option, index, options) => {
               const selected = draft[activeFacet.key].includes(option.value);
               return (
                 <Pressable
                   key={option.value}
                   accessibilityRole="checkbox"
-                  accessibilityLabel={`Filter ${activeFacet.title}: ${option.label}`}
+                  accessibilityLabel={t('common.filterOption', { name: activeFacet.title, option: option.label })}
                   accessibilityState={{ checked: selected }}
                   unstable_pressDelay={80}
                   onPress={() => toggle(activeFacet.key, option.value)}
@@ -257,7 +280,7 @@ export function ForgeCatalogFilterContent({
               );
             })}
             {!visibleChoices.length ? (
-              <Text style={styles.emptyChoices}>No matching {activeFacet.title.toLocaleLowerCase()} options.</Text>
+              <Text style={styles.emptyChoices}>{t(noMatchingKeys[activeFacet.key])}</Text>
             ) : null}
           </View>
           </>
@@ -278,8 +301,8 @@ export function ForgeCatalogFilterContent({
         </ForgeSheetScrollView>
       )}
       <ForgeFloatingCta
-        label={count ? `Apply (${count})` : 'Apply'}
-        accessibilityLabel={count ? `Apply (${count})` : 'Apply filters'}
+        label={count ? t('common.applyCount', { count }) : t('common.apply')}
+        accessibilityLabel={count ? t('common.applyCount', { count }) : t('common.applyFilters')}
         disabled={!hasDraftChanges}
         tone="success"
         onPress={() => onApply(draft)}
@@ -299,20 +322,21 @@ function FilterFacetSummary({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <View style={styles.facetCard}>
         {facets.map((facet, index) => {
           const selected = filters[facet.key];
           const summary = selected.length
             ? selected.length === 1
-              ? facet.options.find((option) => option.value === selected[0])?.label ?? '1 selected'
-              : `${selected.length} selected`
-            : 'Any';
+              ? facet.options.find((option) => option.value === selected[0])?.label ?? t('common.selectedCount', { count: 1 })
+              : t('common.selectedCount', { count: selected.length })
+            : t('common.any');
           return (
             <Pressable
               key={facet.key}
               accessibilityRole="button"
-              accessibilityLabel={`Edit ${facet.title} filter, ${summary}`}
+              accessibilityLabel={t('common.editFilter', { name: facet.title, summary })}
               onPress={() => onOpen(facet.key)}
               style={({ pressed }) => [styles.facetRow, pressed && pressedFeedback]}
             >
@@ -344,6 +368,7 @@ export function ForgeCatalogFilterTokens({
   onClear: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const tokens = useMemo(
     () => facets.flatMap((facet) => filters[facet.key].flatMap((value) => {
       const label = facet.options.find((option) => option.value === value)?.label;
@@ -358,18 +383,18 @@ export function ForgeCatalogFilterTokens({
         horizontal
         style={styles.tokenScroll}
         accessibilityRole="toolbar"
-        accessibilityLabel="Applied exercise filters"
+        accessibilityLabel={t('common.appliedExerciseFilters')}
         contentContainerStyle={styles.tokens}
         showsHorizontalScrollIndicator={false}
       >
         {tokens.map((token) => token.readOnly ? (
-          <View key={`${token.key}-${token.value}`} accessibilityLabel={`Fixed ${token.label} filter`} style={styles.lockedToken}>
+          <View key={`${token.key}-${token.value}`} accessibilityLabel={t('common.fixedFilter', { name: token.label })} style={styles.lockedToken}>
             <Text style={styles.lockedTokenText}>{token.label}</Text>
           </View>
         ) : (
           <Button
             key={`${token.key}-${token.value}`}
-            accessibilityLabel={`Remove ${token.label} filter`}
+            accessibilityLabel={t('common.removeFilter', { name: token.label })}
             label={token.label}
             icon="close"
             iconSize={scaleUI(14)}
@@ -380,8 +405,8 @@ export function ForgeCatalogFilterTokens({
         ))}
       </ScrollView>
       <Button
-        accessibilityLabel="Clear all filters"
-        label="Clear all"
+        accessibilityLabel={t('common.clearAllFilters')}
+        label={t('common.clearAll')}
         variant="secondary"
         onPress={onClear}
         style={styles.clearAll}

@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../utils/dateFormatters';
 import { nearestSessionIndex, sessionChartLayout } from './sessionChartLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -7,6 +8,7 @@ import Animated, { useAnimatedReaction, useSharedValue } from 'react-native-rean
 import { scheduleOnRN } from 'react-native-worklets';
 import { ForgeText as Text, Button } from '../ui';
 import { useForgeTheme } from '../../theme/ThemeProvider';
+import { useT } from '../../state/LanguageContext';
 import { typeScale } from '../../theme/tokens';
 import { ForgeLinePlot } from './ForgeLinePlot';
 import type { ForgeLinePoint } from './ForgeLineChart';
@@ -32,6 +34,7 @@ export function ForgeSessionLineChart({
   showAxes?: boolean;
 }) {
   const theme = useForgeTheme();
+  const t = useT();
   const chartRef = useRef<View>(null);
   const [width, setWidth] = useState(0);
   const [selection, setSelection] = useState(data.length - 1);
@@ -56,7 +59,7 @@ export function ForgeSessionLineChart({
   const axisWidth = showAxes
     ? Math.max(
         40,
-        ...ticks.map((value) => Number(value.toFixed(1)).toLocaleString().length * 7 + 12),
+        ...ticks.map((value) => Number(value.toFixed(1)).toLocaleString(formattingLocale()).length * 7 + 12),
       )
     : 0;
   const layout = useMemo(
@@ -113,7 +116,7 @@ export function ForgeSessionLineChart({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Button
         icon="chevron-back"
-        accessibilityLabel="Previous session point"
+        accessibilityLabel={t('exercises.previousPoint')}
         variant="ghost"
         disabled={selected <= 0}
         onPress={() => selectedOnUI.set(selected - 1)}
@@ -128,7 +131,7 @@ export function ForgeSessionLineChart({
       </View>
       <Button
         icon="chevron-forward"
-        accessibilityLabel="Next session point"
+        accessibilityLabel={t('exercises.nextPoint')}
         variant="ghost"
         disabled={selected >= data.length - 1}
         onPress={() => selectedOnUI.set(selected + 1)}
@@ -148,7 +151,7 @@ export function ForgeSessionLineChart({
           <Animated.View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Select a session point on the chart"
+              accessibilityLabel={t('exercises.selectPoint')}
               onPress={(event) => {
                 if ('detail' in event.nativeEvent && event.nativeEvent.detail === 0) {
                   selectedOnUI.set(0);
@@ -209,7 +212,7 @@ export function ForgeSessionLineChart({
                           fontFamily={typeScale.caption.fontFamily}
                           fontSize={typeScale.caption.fontSize}
                         >
-                          {Number(value.toFixed(1)).toLocaleString()}
+                          {Number(value.toFixed(1)).toLocaleString(formattingLocale())}
                         </SvgText>
                       </React.Fragment>
                     ))
@@ -266,9 +269,9 @@ export function ForgeSessionLineChart({
           style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 }}
         >
           <View style={{ width: 16, height: 1.5, backgroundColor: color, opacity: 0.6 }} />
-          <Text style={[typeScale.caption, { color: theme.textSecondary }]}>Sessions</Text>
+          <Text style={[typeScale.caption, { color: theme.textSecondary }]}>{t('exercises.sessions')}</Text>
           <View style={{ width: 16, height: 2.5, backgroundColor: color, marginLeft: 8 }} />
-          <Text style={[typeScale.caption, { color: theme.textSecondary }]}>Trend</Text>
+          <Text style={[typeScale.caption, { color: theme.textSecondary }]}>{t('exercises.trend')}</Text>
         </View>
       ) : null}
       {data.length > 1 ? (

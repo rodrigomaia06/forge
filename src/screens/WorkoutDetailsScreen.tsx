@@ -20,6 +20,7 @@ import { WorkoutSummaryCard } from '../components/WorkoutSummaryCard';
 import { ReadOnlyExerciseSection } from './activeWorkout/ExerciseSection';
 import { useWorkouts } from '../state/WorkoutContext';
 import { exercisesWithHistoricalPrevious } from '../domain/workouts/nextSessionTargets';
+import { useT } from '../state/LanguageContext';
 import { useSettings } from '../state/SettingsContext';
 import { useShareItem } from '../utils/useShareItem';
 import { useForgeTheme } from '../theme/ThemeProvider';
@@ -33,6 +34,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const { ready, completedWorkouts, deleteCompletedWorkout } = useWorkouts();
   const { preferences } = useSettings();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -49,7 +51,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
     () => (workout ? exercisesWithHistoricalPrevious(workout, completedWorkouts) : []),
     [workout, completedWorkouts],
   );
-  const { headerTitle, contentTitle } = useForgeDetailHeading(workout?.name ?? 'Workout', 'workout-details-name');
+  const { headerTitle, contentTitle } = useForgeDetailHeading(workout?.name ?? t('common.workout'), 'workout-details-name');
   const returnDestination = route.params.returnTo ?? 'History';
   const returnToHistory = (): void => {
     if (navigation.canGoBack()) navigation.goBack();
@@ -59,15 +61,15 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
     return (
       <AppScreen backgroundColor={theme.background}>
         <View style={styles.center}>
-          <Text style={styles.muted}>Loading workout…</Text>
+          <Text style={styles.muted}>{t('history.loading')}</Text>
         </View>
       </AppScreen>
     );
   if (!workout)
     return (
       <MissingRecordScreen
-        title="Workout not found"
-        backLabel="History"
+        title={t('history.notFound')}
+        backLabel={t('common.history')}
         onBack={() => {
           selectionHaptic();
           returnToHistory();
@@ -81,7 +83,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           <ForgeBackButton
             accessibilityLabel={
               route.params.backAccessibilityLabel ??
-              `Back to ${returnDestination === 'ActiveWorkout' ? 'workout' : 'History'}`
+              (returnDestination === 'ActiveWorkout' ? t('history.backToWorkout') : t('history.backToHistory'))
             }
             onPress={() => {
               returnToHistory();
@@ -90,7 +92,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           {headerElevated ? <HeaderEdge /> : null}
           {headerTitle}
           <HeaderAction
-            accessibilityLabel="Workout options"
+            accessibilityLabel={t('history.options')}
             icon="ellipsis-horizontal"
             iconSize={20}
             iconOnly
@@ -128,34 +130,34 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           visible={optionsOpen}
           onClose={() => setOptionsOpen(false)}
           onClosed={onOptionsClosed}
-          accessibilityLabel="Close workout options"
-          title="Workout options"
+          accessibilityLabel={t('history.closeOptions')}
+          title={t('history.options')}
           actions={[
-            { label: 'Share workout', icon: 'share', onPress: () => runAfterClose(() => setShareOpen(true)) },
-            { label: 'Edit workout', icon: 'note', onPress: () => navigation.navigate('HistoryWorkoutEditor', { mode: 'edit', workoutId: workout.id }) },
+            { label: t('history.shareWorkout'), icon: 'share', onPress: () => runAfterClose(() => setShareOpen(true)) },
+            { label: t('history.editWorkout'), icon: 'note', onPress: () => navigation.navigate('HistoryWorkoutEditor', { mode: 'edit', workoutId: workout.id }) },
             // Confirm only after the options sheet has dismissed; iOS drops a
             // Modal presented while another is still closing.
-            { label: 'Delete workout', icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(() => setConfirmDelete(true)) },
+            { label: t('history.deleteWorkout'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(() => setConfirmDelete(true)) },
           ]}
         />
         <ForgeActionSheet
           visible={shareOpen}
           onClose={() => setShareOpen(false)}
           onClosed={onShareClosed}
-          accessibilityLabel="Close share workout"
-          title="Share workout"
+          accessibilityLabel={t('history.closeShare')}
+          title={t('history.shareWorkout')}
           actions={[
             // Image capture cannot work on web, so the entry is not offered there.
-            ...(Platform.OS === 'web' ? [] : [{ label: 'Share as image', icon: 'image' as const, onPress: () => runAfterShareClose(() => navigation.navigate('WorkoutShareImage', { workoutId: workout.id })) }]),
-            { label: 'Share Forge file', icon: 'share', onPress: () => runAfterShareClose(() => shareItem({ kind: 'workout', id: workout.id })) },
+            ...(Platform.OS === 'web' ? [] : [{ label: t('history.shareImage'), icon: 'image' as const, onPress: () => runAfterShareClose(() => navigation.navigate('WorkoutShareImage', { workoutId: workout.id })) }]),
+            { label: t('history.shareFile'), icon: 'share', onPress: () => runAfterShareClose(() => shareItem({ kind: 'workout', id: workout.id })) },
           ]}
         />
         <ForgeConfirmationDialog
           visible={confirmDelete}
-          title="Delete workout?"
-          message={`${workout.name}\n\nThis permanently removes this workout and its sets. This cannot be undone.`}
-          cancelLabel="Cancel"
-          confirmLabel="Delete workout"
+          title={t('history.deleteTitle')}
+          message={`${workout.name}\n\n${t('history.deleteMessage')}`}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={t('history.deleteWorkout')}
           confirmTone="destructive"
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {

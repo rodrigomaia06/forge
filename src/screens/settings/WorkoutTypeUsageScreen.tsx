@@ -3,6 +3,8 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppScreen, ForgeCard, ForgeText, Icon } from '../../components/ui';
+import { taxonomyText } from '../../i18n/taxonomy';
+import { useT } from '../../state/LanguageContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { usePlans } from '../../state/PlansContext';
@@ -21,6 +23,7 @@ type UsageRow = { id: string; name: string; subtitle: string };
 
 export function WorkoutTypeUsageScreen({ navigation, route }: Props) {
   const theme = useForgeTheme();
+  const t = useT();
   const { bottom } = useSafeAreaInsets();
   const { preferences } = useSettings();
   const { completedWorkouts } = useWorkouts();
@@ -36,21 +39,21 @@ export function WorkoutTypeUsageScreen({ navigation, route }: Props) {
       ? usage.workouts.map((workout) => ({
           id: workout.id,
           name: workout.name,
-          subtitle: `${dates.format(workout.completedAt ?? workout.startedAt)} · ${countWorkoutSets(workout)} ${countWorkoutSets(workout) === 1 ? 'set' : 'sets'}`,
+          subtitle: `${dates.format(workout.completedAt ?? workout.startedAt)} · ${t('common.setCount', { count: countWorkoutSets(workout) })}`,
         }))
       : usage.routines.map(({ routine, planName }) => ({
           id: routine.id,
           name: routine.name,
-          subtitle: `${planName ?? 'Standalone routine'} · ${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'}`,
+          subtitle: `${planName ?? t('workoutTypeEditor.standaloneRoutine')} · ${t('common.exerciseCount', { count: routine.exercises.length })}`,
         }));
-  }, [type, completedWorkouts, plans, standaloneRoutines, workouts, dates]);
+  }, [type, completedWorkouts, plans, standaloneRoutines, workouts, dates, t]);
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen}>
         <SettingsDetailHeader
-          title={workouts ? 'Saved workouts' : 'Routines'}
+          title={workouts ? t('workoutTypeEditor.savedWorkouts') : t('common.routines')}
           navigation={navigation}
-          backAccessibilityLabel="Back to workout type"
+          backAccessibilityLabel={t('workoutTypeEditor.backToType')}
           elevated={elevated}
         />
         <FlatList
@@ -64,7 +67,7 @@ export function WorkoutTypeUsageScreen({ navigation, route }: Props) {
           ListHeaderComponent={
             type ? (
               <ForgeText style={[typeScale.sectionTitle, { color: theme.textPrimary }]}>
-                {type.name}
+                {taxonomyText(t, 'workoutTypes', type.name)}
               </ForgeText>
             ) : null
           }
@@ -81,12 +84,14 @@ export function WorkoutTypeUsageScreen({ navigation, route }: Props) {
                     color={type?.color ?? theme.textSecondary}
                   />
                 }
-                accessibilityLabel={`Open ${workouts ? 'workout' : 'routine'} ${item.name}`}
+                accessibilityLabel={workouts
+                  ? t('workoutTypeEditor.openWorkout', { name: item.name })
+                  : t('workoutTypeEditor.openRoutine', { name: item.name })}
                 onPress={() =>
                   workouts
                     ? navigation.navigate('WorkoutDetails', {
                         workoutId: item.id,
-                        backAccessibilityLabel: 'Back to type workouts',
+                        backAccessibilityLabel: t('workoutTypeEditor.backToTypeWorkouts'),
                       })
                     : navigation.navigate('RoutineEditor', { mode: 'view', routineId: item.id })
                 }
@@ -96,8 +101,8 @@ export function WorkoutTypeUsageScreen({ navigation, route }: Props) {
           ListEmptyComponent={
             <ForgeText style={[typeScale.body, { color: theme.textSecondary }]}>
               {type
-                ? `No ${workouts ? 'saved workouts' : 'routines'} use this type.`
-                : 'This workout type is no longer available.'}
+                ? workouts ? t('workoutTypeEditor.noWorkouts') : t('workoutTypeEditor.noRoutines')
+                : t('workoutTypeEditor.unavailable')}
             </ForgeText>
           }
         />

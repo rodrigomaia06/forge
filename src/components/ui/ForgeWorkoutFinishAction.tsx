@@ -1,9 +1,10 @@
 import React from 'react';
+import { useT } from '../../state/LanguageContext';
 import { scaleUI } from '../../theme/scale';
 import { HeaderAction } from './HeaderAction';
 
 export function ForgeWorkoutFinishAction({
-  accessibilityLabel = 'Finish workout',
+  accessibilityLabel,
   onPress,
   disabled,
   loading,
@@ -13,9 +14,10 @@ export function ForgeWorkoutFinishAction({
   disabled?: boolean;
   loading?: boolean;
 }) {
+  const t = useT();
   return (
     <HeaderAction
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? t('common.finishWorkout')}
       icon="check"
       iconSize={24}
       iconOnly

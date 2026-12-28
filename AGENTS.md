@@ -37,6 +37,7 @@ Directory-level only; list contents with the file tools.
   - `data/` — persistence (SQLite repositories with `*.web.ts` mirrors), the exercise
     catalogue and the import/export pipeline.
   - `domain/` — pure logic; no React or storage.
+  - `i18n/` — languages, interface messages per language and exercise translations by catalogue id.
   - `theme/` — tokens, typography, motion, scale and the theme provider.
   - `types/`, `utils/`, `debug/` — shared types, small helpers, development probes.
 - `modules/` — native Expo modules (for example the rest-timer Live Activity), each wired by its config plugin.

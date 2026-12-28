@@ -1,3 +1,4 @@
+import { formattingLocale } from '../../utils/dateFormatters';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,30 +21,35 @@ import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useRestTimer } from '../../state/RestTimerContext';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
+import { currentTranslate } from '../../i18n/translate';
+import { useT } from '../../state/LanguageContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ManageBackups'>;
 
-const TRIGGER_LABEL: Record<Backup['trigger'], string> = {
-  auto: 'Weekly backup',
-  manual: 'Manual backup',
-  'pre-restore': 'Before restore',
-};
+const TRIGGER_KEY = {
+  auto: 'triggerWeekly',
+  manual: 'triggerManual',
+  'pre-restore': 'triggerBeforeRestore',
+} as const satisfies Record<Backup['trigger'], string>;
 
 function snapshotTitle(listing: Backup): string {
-  return new Date(listing.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(listing.createdAt).toLocaleString(formattingLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function snapshotDate(listing: Backup): string {
-  return new Date(listing.createdAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(listing.createdAt).toLocaleString(formattingLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 function snapshotWhere(listing: Backup): string {
-  return listing.file && listing.cloudId ? 'Phone and iCloud' : listing.cloudId ? 'iCloud' : 'This phone';
+  const t = currentTranslate();
+  return listing.file && listing.cloudId ? t('dataTransfer.wherePhoneAndCloud') : listing.cloudId ? 'iCloud' : t('dataTransfer.wherePhone');
 }
 
 /** Counts are known for iCloud backups; phone files are checked when restored. */
 function snapshotCounts(listing: Backup): string {
-  return listing.counts ? ` (${listing.counts.workouts} workouts, ${listing.counts.plans} plans)` : '';
+  if (!listing.counts) return '';
+  const t = currentTranslate();
+  return ` (${t('dataTransfer.workoutsPhrase', { count: listing.counts.workouts })}, ${t('dataTransfer.plansPhrase', { count: listing.counts.plans })})`;
 }
 
 /** One backup, like a file list entry: where it lives, type, date and size of the data, then its actions. */
@@ -64,19 +70,21 @@ function BackupEntry({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createEntryStyles);
-  const label = `${TRIGGER_LABEL[listing.trigger]}, ${snapshotTitle(listing)}`;
+  const t = useT();
+  const trigger = t(`dataTransfer.${TRIGGER_KEY[listing.trigger]}`);
+  const label = `${trigger}, ${snapshotTitle(listing)}`;
   return (
     <View style={styles.entry} testID={`backup-snapshot-${index}`} accessibilityLabel={`${label}, ${snapshotWhere(listing)}`}>
       <View style={styles.tile}>
         <Icon name={listing.file ? 'device-mobile' : 'cloud'} size={20} color={theme.textPrimary} />
       </View>
       <View style={styles.copy}>
-        <Text style={styles.title} numberOfLines={1}>{TRIGGER_LABEL[listing.trigger]}</Text>
+        <Text style={styles.title} numberOfLines={1}>{trigger}</Text>
         <Text style={styles.meta} numberOfLines={1}>{snapshotDate(listing)}</Text>
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Download ${label}`}
+        accessibilityLabel={t('dataTransfer.downloadBackup', { backup: label })}
         disabled={disabled}
         hitSlop={4}
         onPress={() => { lightHaptic(); onDownload(); }}
@@ -87,7 +95,7 @@ function BackupEntry({
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Restore ${label}`}
+        accessibilityLabel={t('dataTransfer.restoreBackup', { backup: label })}
         disabled={disabled}
         hitSlop={4}
         onPress={() => { lightHaptic(); onRestore(); }}
@@ -115,6 +123,7 @@ function createEntryStyles(theme: ForgeTheme) {
 
 export function ManageBackupsScreen({ navigation }: Props) {
   const theme = useForgeTheme();
+  const t = useT();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const [headerElevated, setHeaderElevated] = React.useState(false);
   const [listings, setListings] = React.useState<Backup[] | null>(null);
@@ -141,7 +150,7 @@ export function ManageBackupsScreen({ navigation }: Props) {
     try {
       await work();
     } catch (error) {
-      setNotice({ title: 'Could not complete this action', message: localDataErrorMessage(error) });
+      setNotice({ title: t('dataTransfer.actionFailedTitle'), message: localDataErrorMessage(error) });
     } finally {
       setBusy(false);
     }
@@ -155,8 +164,8 @@ export function ManageBackupsScreen({ navigation }: Props) {
       await reloadAll();
       load();
       setNotice({
-        title: 'Backup restored',
-        message: `Forge restored the backup from ${snapshotTitle(listing)}. Your previous data was saved as a "Before restore" backup.`,
+        title: t('dataTransfer.backupRestoredTitle'),
+        message: t('dataTransfer.restoredMessage', { date: snapshotTitle(listing) }),
         tone: 'success',
       });
     });
@@ -173,7 +182,7 @@ export function ManageBackupsScreen({ navigation }: Props) {
     if (busy) return;
     void pickSqliteBackup()
       .then((inspection) => { if (inspection) setFileRestore(inspection); })
-      .catch((error: unknown) => setNotice({ title: 'Could not open this file', message: localDataErrorMessage(error) }));
+      .catch((error: unknown) => setNotice({ title: t('dataTransfer.couldNotOpenFile'), message: localDataErrorMessage(error) }));
   };
 
   const restoreFile = (inspection: BackupInspection): void => {
@@ -184,8 +193,12 @@ export function ManageBackupsScreen({ navigation }: Props) {
       await reloadAll();
       load();
       setNotice({
-        title: 'Backup restored',
-        message: `Forge restored ${inspection.workoutCount} workouts, ${inspection.planCount} plans and ${inspection.customExerciseCount} custom exercises from this file. Your previous data was saved as a "Before restore" backup.`,
+        title: t('dataTransfer.backupRestoredTitle'),
+        message: t('dataTransfer.restoredFileMessage', {
+          workouts: t('dataTransfer.workoutsPhrase', { count: inspection.workoutCount }),
+          plans: t('dataTransfer.plansPhrase', { count: inspection.planCount }),
+          exercises: t('dataTransfer.customExercisesPhrase', { count: inspection.customExerciseCount }),
+        }),
         tone: 'success',
       });
     });
@@ -194,7 +207,7 @@ export function ManageBackupsScreen({ navigation }: Props) {
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
-        <SettingsDetailHeader title="Manage backups" navigation={navigation} elevated={headerElevated} />
+        <SettingsDetailHeader title={t('dataTransfer.manageBackups')} navigation={navigation} elevated={headerElevated} />
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={[styles.content, { paddingBottom: settingsLayout.contentBottom + bottomInset }]}
@@ -204,8 +217,8 @@ export function ManageBackupsScreen({ navigation }: Props) {
         >
           <SettingsSection>
             <SettingsRow
-              title="Restore from file"
-              subtitle="A downloaded .sqlite backup"
+              title={t('dataTransfer.restoreFromFile')}
+              subtitle={t('dataTransfer.restoreFromFileDetail')}
               icon="database-import"
               disabled={busy}
               onPress={pickFile}
@@ -213,14 +226,14 @@ export function ManageBackupsScreen({ navigation }: Props) {
             />
           </SettingsSection>
           {listings === null ? (
-            <Text style={[styles.note, { color: theme.textSecondary }]}>Loading backups…</Text>
+            <Text style={[styles.note, { color: theme.textSecondary }]}>{t('dataTransfer.loadingBackups')}</Text>
           ) : listings.length === 0 ? (
-            <Text style={[styles.note, { color: theme.textSecondary }]}>No backups yet. Use Back up now in Backup & Export.</Text>
+            <Text style={[styles.note, { color: theme.textSecondary }]}>{t('dataTransfer.noBackups')}</Text>
           ) : (
             <SettingsSection
-              title="Kept backups"
+              title={t('dataTransfer.keptBackups')}
               icon="history"
-              info={['All backups from the last 7 days', 'One a week for 8 weeks', 'One a month for a year', 'Download any as a .sqlite file']}
+              info={[t('dataTransfer.keptAll'), t('dataTransfer.keptWeekly'), t('dataTransfer.keptMonthly'), t('dataTransfer.keptDownload')]}
             >
               {listings.map((listing, index) => (
                 <BackupEntry
@@ -235,15 +248,15 @@ export function ManageBackupsScreen({ navigation }: Props) {
               ))}
             </SettingsSection>
           )}
-          {busy ? <Text style={[styles.note, { color: theme.textSecondary }]}>Working securely with local data…</Text> : null}
+          {busy ? <Text style={[styles.note, { color: theme.textSecondary }]}>{t('dataTransfer.working')}</Text> : null}
         </ScrollView>
       </View>
       <ForgeConfirmationDialog
         visible={Boolean(confirmRestore)}
-        title="Replace all Forge data?"
-        message={confirmRestore ? `Restore the backup from ${snapshotTitle(confirmRestore)}${snapshotCounts(confirmRestore)}. Your current data is saved as a backup first.` : ''}
-        cancelLabel="Keep current data"
-        confirmLabel="Restore"
+        title={t('dataTransfer.replaceAllTitle')}
+        message={confirmRestore ? t('dataTransfer.restoreConfirmMessage', { date: snapshotTitle(confirmRestore), counts: snapshotCounts(confirmRestore) }) : ''}
+        cancelLabel={t('dataTransfer.keepCurrentData')}
+        confirmLabel={t('dataTransfer.restore')}
         confirmTone="destructive"
         onCancel={() => setConfirmRestore(null)}
         onConfirm={() => confirmRestore && restore(confirmRestore)}
@@ -251,10 +264,14 @@ export function ManageBackupsScreen({ navigation }: Props) {
       />
       <ForgeConfirmationDialog
         visible={Boolean(fileRestore)}
-        title="Replace all Forge data?"
-        message={fileRestore ? `This file has ${fileRestore.workoutCount} completed workouts, ${fileRestore.planCount} plans and ${fileRestore.customExerciseCount} custom exercises. Your current data is saved as a backup first.` : ''}
-        cancelLabel="Keep current data"
-        confirmLabel="Restore"
+        title={t('dataTransfer.replaceAllTitle')}
+        message={fileRestore ? t('dataTransfer.fileConfirmMessage', {
+          workouts: t('dataTransfer.completedWorkoutsPhrase', { count: fileRestore.workoutCount }),
+          plans: t('dataTransfer.plansPhrase', { count: fileRestore.planCount }),
+          exercises: t('dataTransfer.customExercisesPhrase', { count: fileRestore.customExerciseCount }),
+        }) : ''}
+        cancelLabel={t('dataTransfer.keepCurrentData')}
+        confirmLabel={t('dataTransfer.restore')}
         confirmTone="destructive"
         onCancel={() => setFileRestore(null)}
         onConfirm={() => fileRestore && restoreFile(fileRestore)}
@@ -264,8 +281,8 @@ export function ManageBackupsScreen({ navigation }: Props) {
         visible={Boolean(notice)}
         title={notice?.title ?? ''}
         message={notice?.message ?? ''}
-        cancelLabel="Done"
-        confirmLabel="Done"
+        cancelLabel={t('common.done')}
+        confirmLabel={t('common.done')}
         confirmTone={notice?.tone ?? 'neutral'}
         showCancel={false}
         onCancel={() => setNotice(null)}

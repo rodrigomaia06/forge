@@ -1,3 +1,6 @@
+import { formattingLocale } from '../utils/dateFormatters';
+import { taxonomyText } from '../i18n/taxonomy';
+import { useExerciseText, useT } from '../state/LanguageContext';
 import { moveListItem, reorderAccessibility } from '../components/ui/forgeReorder';
 import { useForgeDetailHeading } from '../components/ui';
 import { scaleUI } from '../theme/scale';
@@ -82,6 +85,8 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
+  const exerciseText = useExerciseText();
   const reducedMotion = useForgeReducedMotion();
   const activeWorkout = useActiveWorkout();
   const {
@@ -194,14 +199,14 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
     const currentDraft = draftRef.current;
     if (!currentDraft) return;
     if (!currentDraft.name.trim() || !currentDraft.type.trim())
-      return setError('Name and workout type are required.');
+      return setError(t('history.required'));
     if (isCreating && (!startTimeChosen || !endTimeChosen))
-      return setError('Choose a start and end time.');
+      return setError(t('history.chooseTimes'));
     const completedAt = currentDraft.completedAt ?? currentDraft.startedAt;
     if (!isActive && (
       Number.isNaN(new Date(currentDraft.startedAt).getTime()) ||
       Number.isNaN(new Date(completedAt).getTime())
-    )) return setError('Choose a valid date and time.');
+    )) return setError(t('history.invalidDate'));
     const original = isCreating ? null : initialDraftRef.current;
     const futureError = !isActive && (!original || timingEdited(original, currentDraft))
       ? futureTimingError(currentDraft.startedAt, completedAt, Date.now())
@@ -211,7 +216,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       ? currentDraft.durationSeconds
       : resolveEditedDuration(original, currentDraft);
     // An untouched interval keeps the stored duration, so only a new or moved one must be positive.
-    if (!isActive && (!original || timingEdited(original, currentDraft)) && (durationSeconds ?? 0) < 1) return setError('End time must be after the start time.');
+    if (!isActive && (!original || timingEdited(original, currentDraft)) && (durationSeconds ?? 0) < 1) return setError(t('history.endAfterStart'));
     // Saving a past workout commits it to history like finishing one, so it
     // gets the same check for a mistyped value. The live workout's editor
     // defers to the check on Finish.
@@ -238,20 +243,22 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       else await updateCompletedWorkout(saved.id, () => saved);
     } catch {
       savingRef.current = false;
-      return setError('Could not save the workout. Try again.');
+      return setError(t('history.saveFailed'));
     }
     successHaptic();
     leaveEditor(completedAt);
   };
 
-  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(draft?.name.trim() || draft?.type || 'Workout');
+  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(
+    draft?.name.trim() || (draft?.type ? taxonomyText(t, 'workoutTypes', draft.type) : t('common.workout')),
+  );
   // A record that vanishes while this screen closes (finished or deleted) renders nothing, not the missing state.
   if (draft && !isCreating && !source) return null;
   if (!draft) {
     return (
       <MissingRecordScreen
-        title="Workout not found"
-        backLabel="History"
+        title={t('history.notFound')}
+        backLabel={t('common.history')}
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MainTabs', { screen: 'History' }))}
       />
     );
@@ -293,7 +300,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   const timingInvalid = !isActive && startTimeChosen && endTimeChosen && completedAt.getTime() <= startedAt.getTime() && timingChanged;
   const futureError = !isActive && timingChanged ? futureTimingError(startedAt.getTime(), completedAt.getTime(), Date.now()) : null;
   const saveDisabled = !draft.name.trim() || !draft.type.trim() || (isCreating && (!startTimeChosen || !endTimeChosen || timingInvalid || Boolean(futureError)));
-  const validationMessage = error || (futureError ?? (timingInvalid ? 'End time must be after the start time.' : null));
+  const validationMessage = error || (futureError ?? (timingInvalid ? t('history.endAfterStart') : null));
   const availableWorkoutTypes = preferences.workoutTypes.filter(
     (type) => !type.hidden || type.name === draft.type,
   );
@@ -391,7 +398,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         }
         dragHandle={isActive && drag ? (
           <WorkoutExerciseDragHandle
-            name={exercise.name}
+            name={exerciseText.name(exercise)}
             disabled={isDragging}
               reorderActions={reorderAccessibility(
               index,
@@ -415,8 +422,8 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   };
   const addExerciseButton = (
     <Button
-      accessibilityLabel="Add exercise"
-      label="Add exercise"
+      accessibilityLabel={t('history.addExercise')}
+      label={t('history.addExercise')}
       icon="add"
       iconSize={17}
       variant="outline"
@@ -429,9 +436,9 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
     <ForgeCard style={styles.formCard}>
       <View style={styles.identityGroup}>
         <View style={styles.identityField}>
-          <Text style={styles.fieldLabel}>Workout name</Text>
+          <Text style={styles.fieldLabel}>{t('history.workoutName')}</Text>
           <TextInput
-            accessibilityLabel="Workout name"
+            accessibilityLabel={t('history.workoutName')}
             value={draft.name}
             onChangeText={(name) => updateDraft((current) => ({ ...current, name }))}
             // Keep the DOM event path as a Web fallback. React Native Web
@@ -448,10 +455,10 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         </View>
         <View style={styles.identityDivider} />
         <View style={styles.identityField}>
-          <Text style={styles.fieldLabel}>Type</Text>
+          <Text style={styles.fieldLabel}>{t('history.type')}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Choose workout type"
+            accessibilityLabel={t('history.chooseType')}
             onPress={() => {
               lightHaptic();
               setTypeSheetOpen(true);
@@ -459,14 +466,14 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             style={({ pressed }) => [styles.typePickerValue, pressed && pressedFeedbackSubtle]}
           >
             <Icon name={workoutTypeIcon(selectedWorkoutType)} size={20} color={theme.ink} />
-            <Text numberOfLines={1} style={styles.typeText}>{draft.type}</Text>
+            <Text numberOfLines={1} style={styles.typeText}>{taxonomyText(t, 'workoutTypes', draft.type)}</Text>
             <Icon name="chevron-forward" size={18} color={theme.slate} />
           </Pressable>
         </View>
       </View>
       <View style={styles.cardDivider} />
       <Field
-        label="Notes"
+        label={t('common.notes')}
         value={draft.note}
         multiline
         onChangeText={(note) => updateDraft((current) => ({ ...current, note }))}
@@ -475,7 +482,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       <Pressable
         accessibilityRole="switch"
         accessibilityState={{ checked: Boolean(draft.excludeFromTargets) }}
-        accessibilityLabel="Don't count this workout toward next-session targets"
+        accessibilityLabel={t('history.excludeTargets')}
         pressScale={false}
         onPress={() => {
           lightHaptic();
@@ -484,14 +491,14 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         style={({ pressed }) => [styles.targetToggleRow, pressed && pressedFeedbackSubtle]}
       >
         <View style={styles.targetToggleCopy}>
-          <Text style={styles.fieldLabel}>Off-plan session</Text>
-          <Text style={styles.targetToggleHint}>Won't affect future targets.</Text>
+          <Text style={styles.fieldLabel}>{t('history.offPlan')}</Text>
+          <Text style={styles.targetToggleHint}>{t('history.offPlanHint')}</Text>
         </View>
         <ForgeSwitch value={Boolean(draft.excludeFromTargets)} />
       </Pressable>
       <View style={styles.cardDivider} />
       <View style={styles.attributesSection}>
-        <Text style={styles.attributesTitle}>Attributes</Text>
+        <Text style={styles.attributesTitle}>{t('history.attributes')}</Text>
         <ForgeCard variant="nested" size="compact">
           {Object.entries(draft.attributes ?? {}).map(([label, value], index) => (
             <ForgeSwipeableAttributeRow
@@ -512,7 +519,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
           ))}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add attribute"
+            accessibilityLabel={t('history.addAttribute')}
             onPress={() => {
               lightHaptic();
               setAttributeDraft({ label: '', value: '', icon: 'note' });
@@ -520,16 +527,16 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             style={({ pressed }) => [styles.addAttribute, Object.keys(draft.attributes ?? {}).length > 0 && { borderTopWidth: 1, borderTopColor: theme.divider }, pressed && pressedFeedbackSubtle]}
           >
             <Icon name="add" size={20} color={theme.ink} />
-            <Text style={styles.addAttributeText}>Add attribute</Text>
+            <Text style={styles.addAttributeText}>{t('history.addAttribute')}</Text>
           </Pressable>
         </ForgeCard>
       </View>
       {!isActive && <>
         <View style={styles.cardDivider} />
-        <PickerButton label="Date" value={dateInput(startedAt)} onPress={() => openPicker('date')} />
+        <PickerButton label={t('history.date')} value={dateInput(startedAt)} onPress={() => openPicker('date')} />
         <View style={styles.formRow}>
-          <PickerButton label="Start time" required={isCreating} value={startTimeChosen ? timeInput(startedAt) : 'Choose time'} onPress={() => openPicker('start')} />
-          <PickerButton label="End time" required={isCreating} value={endTimeChosen ? timeInput(completedAt) : 'Choose time'} onPress={() => openPicker('end')} />
+          <PickerButton label={t('history.startTime')} required={isCreating} value={startTimeChosen ? timeInput(startedAt) : t('history.chooseTime')} onPress={() => openPicker('start')} />
+          <PickerButton label={t('history.endTime')} required={isCreating} value={endTimeChosen ? timeInput(completedAt) : t('history.chooseTime')} onPress={() => openPicker('end')} />
         </View>
       </>}
       {validationMessage && (
@@ -547,14 +554,14 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <HeaderAction
-            accessibilityLabel="Cancel editing workout"
+            accessibilityLabel={t('history.cancelEditing')}
             icon="close"
             iconOnly
             onPress={discard}
           />
           {recordHeaderTitle}
           <HeaderAction
-            accessibilityLabel="Save workout"
+            accessibilityLabel={t('history.saveWorkout')}
             icon="check"
             iconOnly
             variant="outline"
@@ -591,7 +598,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
               onScrollOffsetChange(offset);
               setHeaderElevated(offset > 1);
             }}
-            ListHeaderComponent={<View style={styles.listHeader}>{contentTitle}{editorForm}<Text style={styles.sectionTitle}>Exercises</Text></View>}
+            ListHeaderComponent={<View style={styles.listHeader}>{contentTitle}{editorForm}<Text style={styles.sectionTitle}>{t('common.exercises')}</Text></View>}
             ListFooterComponent={<View style={styles.exerciseFooter}>{addExerciseButton}</View>}
             onDragBegin={() => {
               // Drag is grabbed synchronously from the handle's long-press; only
@@ -621,7 +628,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             scrollEventThrottle={16}
           >
             {editorForm}
-            <Text style={styles.sectionTitle}>Exercises</Text>
+            <Text style={styles.sectionTitle}>{t('common.exercises')}</Text>
             <View style={styles.exerciseList}>
               {draft.exercises.map((exercise, index) => renderExercise(exercise, index))}
               {addExerciseButton}
@@ -653,7 +660,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       <ForgeBottomSheet
         visible={picker !== null && pickerDraft !== null}
         onClose={closePicker}
-        accessibilityLabel="Close date and time picker"
+        accessibilityLabel={t('history.closePicker')}
         initialOffset={360}
         closeDistance={420}
         surfaceTestID="history-date-time-picker-surface"
@@ -663,10 +670,10 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
           <>
             <ForgeBottomSheetHandle />
             <ForgeSheetHeader
-              title={picker === 'date' ? 'Date' : picker === 'start' ? 'Start time' : 'End time'}
+              title={t(picker === 'date' ? 'history.date' : picker === 'start' ? 'history.startTime' : 'history.endTime')}
               onClose={close}
               closePosition="left"
-              closeAccessibilityLabel="Close date and time picker"
+              closeAccessibilityLabel={t('history.closePicker')}
               // The sheet surface already insets 20; keep the header's own inset at 0
               // so Close and the commit action sit on that same gutter, aligned with
               // the calendar below (see pickerBody).
@@ -676,7 +683,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
                 // uses for sheet Close and the dashboard "Done" — so the two read as a
                 // balanced pair instead of a heavy primary pill.
                 <HeaderAction
-                  accessibilityLabel="Save selected date and time"
+                  accessibilityLabel={t('history.savePicker')}
                   icon="check"
                   iconOnly
                   haptic="light"
@@ -714,7 +721,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       <ForgeBottomSheet
         visible={attributeDraft !== null}
         onClose={() => setAttributeDraft(null)}
-        accessibilityLabel="Close attribute editor"
+        accessibilityLabel={t('history.closeAttribute')}
         initialOffset={420}
         closeDistance={460}
         style={styles.editorSheet}
@@ -764,23 +771,23 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
           }
           discard();
         }}
-        accessibilityLabel="Close historical workout source chooser"
-        title="Add historical workout"
+        accessibilityLabel={t('history.closeSource')}
+        title={t('history.addHistorical')}
         titleNumberOfLines={2}
         emphasis="prominent"
         backdropIntensity="strong"
         waitForContentLayoutBeforeEnter
         actions={[
           {
-            label: 'Blank workout',
-            description: 'Start a fresh historical entry.',
+            label: t('history.blank'),
+            description: t('history.blankHint'),
             icon: 'add',
             onPress: () => { sourceActionTakenRef.current = true; setSourceStep(null); },
           },
           {
-            label: 'From routine or plan',
-            description: 'Copy a routine’s exercises and setup.',
-            accessibilityLabel: 'From routine',
+            label: t('history.fromRoutineOrPlan'),
+            description: t('history.fromRoutineHint'),
+            accessibilityLabel: t('history.fromRoutine'),
             icon: 'layers',
             // Keep this sheet mounted and swap its content to the routine
             // chooser, so it continues from this card rather than dismissing
@@ -808,10 +815,17 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       />
       <ForgeConfirmationDialog
         visible={implausibleValues.length > 0}
-        title="Check these values"
-        message={`${implausibleValues.length === 1 ? 'This value looks' : 'These values look'} unusually high:\n${implausibleValues.map((issue) => describeImplausibleSetValue(issue, preferences.units)).join('\n')}`}
-        cancelLabel="Edit"
-        confirmLabel="Save anyway"
+        title={t('history.checkValues')}
+        message={t('history.unusuallyHigh', {
+          count: implausibleValues.length,
+          values: implausibleValues.map((issue) => {
+            const exercise = draft.exercises.find((item) => item.id === issue.exerciseId);
+            const exerciseName = exercise ? exerciseText.name(exercise) : issue.exerciseName;
+            return describeImplausibleSetValue({ ...issue, exerciseName }, preferences.units);
+          }).join('\n'),
+        })}
+        cancelLabel={t('common.edit')}
+        confirmLabel={t('history.saveAnyway')}
         confirmTone="success"
         onCancel={() => setImplausibleValues([])}
         onConfirm={() => {
@@ -822,10 +836,10 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       />
       <ForgeConfirmationDialog
         visible={discardConfirmationOpen}
-        title="Discard changes?"
-        message="Your edits to this workout will not be saved."
-        cancelLabel="Keep editing"
-        confirmLabel="Discard changes"
+        title={t('history.discardTitle')}
+        message={t('history.discardMessage')}
+        cancelLabel={t('history.keepEditing')}
+        confirmLabel={t('history.discardChanges')}
         onCancel={() => setDiscardConfirmationOpen(false)}
         onConfirm={() => {
           setDiscardConfirmationOpen(false);
@@ -845,7 +859,8 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
 }
 
 function HistoryPickerBackButton({ onPress }: { onPress: () => void }) {
-  return <ForgeBackButton accessibilityLabel="Back to edit workout" onPress={onPress} />;
+  const t = useT();
+  return <ForgeBackButton accessibilityLabel={t('history.backToEdit')} onPress={onPress} />;
 }
 
 function HistoryRoutineSourceContent({
@@ -867,36 +882,37 @@ function HistoryRoutineSourceContent({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const selectedPlan = typeof step === 'object' ? plans.find((plan) => plan.id === step.planId) : undefined;
   return (
     <View>
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
-        title={selectedPlan ? selectedPlan.name : 'Choose routine'}
+        title={selectedPlan ? selectedPlan.name : t('history.chooseRoutine')}
         onClose={closeSheet}
-        closeAccessibilityLabel="Close routine chooser"
+        closeAccessibilityLabel={t('history.closeRoutineChooser')}
         leading={<HistoryPickerBackButton onPress={onBack} />}
       />
       <ForgeSheetScrollView style={styles.sourceScroll} contentContainerStyle={styles.sourceContent} showsVerticalScrollIndicator={false}>
         {selectedPlan ? (
               selectedPlan.routines.length ? (
                 <RoutineChoiceCard routines={selectedPlan.routines} onPress={(routine) => onSelectRoutine(routine, selectedPlan)} />
-              ) : <Text style={styles.emptySourceText}>This plan has no routines yet.</Text>
+              ) : <Text style={styles.emptySourceText}>{t('history.planEmpty')}</Text>
             ) : (
           <>
             {standaloneRoutines.length ? <View style={styles.sourceGroup}>
-                  <Text style={styles.sourceLabel}>Standalone routines</Text>
+                  <Text style={styles.sourceLabel}>{t('history.standalone')}</Text>
                   <RoutineChoiceCard routines={standaloneRoutines} onPress={(routine) => onSelectRoutine(routine)} />
                 </View> : null}
             {plans.length ? (
               <View style={styles.sourceGroup}>
-                <Text style={styles.sourceLabel}>Plans</Text>
+                <Text style={styles.sourceLabel}>{t('common.plans')}</Text>
                 <ForgeCard variant="nested" size="compact">
                   {plans.map((plan, index) => (
                     <Pressable
                         key={plan.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`Choose routine from ${plan.name}`}
+                        accessibilityLabel={t('history.chooseFromPlan', { name: plan.name })}
                         onPress={() => {
                           lightHaptic();
                           // A plan is only a container; the next view requires a concrete routine.
@@ -908,7 +924,7 @@ function HistoryRoutineSourceContent({
                       <View style={styles.sourceRowText}>
                         <Text style={styles.sourceRowLabel}>{plan.name}</Text>
                         <Text style={styles.sourceRowDetail}>
-                          {plan.routines.length === 1 ? '1 routine' : `${plan.routines.length} routines`}
+                          {t('common.routineCount', { count: plan.routines.length })}
                         </Text>
                       </View>
                       <Icon name="chevron-forward" size={20} color={theme.slate} />
@@ -919,8 +935,7 @@ function HistoryRoutineSourceContent({
             ) : null}
             {!standaloneRoutines.length && !plans.length ? (
               <Text style={styles.emptySourceText}>
-                Create a routine first, then use it as an editable historical-workout starting
-                point.
+                {t('history.noRoutines')}
               </Text>
             ) : null}
           </>
@@ -940,16 +955,17 @@ function RoutineChoiceCard({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const { preferences } = useSettings();
+  const t = useT();
   return (
     <ForgeCard variant="nested" size="compact">
       {routines.map((routine, index) => {
         const type = preferences.workoutTypes.find((item) => item.name === routine.type)
           ?? { id: 'retained-routine-type', name: routine.type, color: theme.ink, source: 'custom' as const, hidden: true };
-        return <Pressable key={routine.id} accessibilityRole="button" accessibilityLabel={`Use ${routine.name} routine`} onPress={() => onPress(routine)} style={({ pressed }) => [styles.sourceRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider }, pressed && pressedFeedback]}>
+        return <Pressable key={routine.id} accessibilityRole="button" accessibilityLabel={t('history.useRoutine', { name: routine.name })} onPress={() => onPress(routine)} style={({ pressed }) => [styles.sourceRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider }, pressed && pressedFeedback]}>
           <Icon name={workoutTypeIcon(type)} size={21} color={theme.ink} />
           <View style={styles.sourceRowText}>
             <Text style={styles.sourceRowLabel}>{routine.name}</Text>
-            <Text style={styles.sourceRowDetail}>{routine.type}</Text>
+            <Text style={styles.sourceRowDetail}>{taxonomyText(t, 'workoutTypes', routine.type)}</Text>
           </View>
           <Icon name="chevron-forward" size={20} color={theme.slate} />
         </Pressable>;
@@ -971,12 +987,13 @@ function WorkoutExerciseDragHandle({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Drag to reorder ${name}`}
+      accessibilityLabel={t('history.dragReorder', { name })}
       pressFeedbackStyle={centeredPressFeedback(scaleUI(28), scaleUI(14), scaleUI(40))}
-      accessibilityHint="Hold to drag, or use the Move up and Move down actions"
+      accessibilityHint={t('history.dragHint')}
       {...reorderActions}
       disabled={disabled}
       delayLongPress={180}
@@ -1043,6 +1060,7 @@ function PickerButton({
   required?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   return (
     <View style={[styles.field, styles.halfField]}>
       <Text style={styles.fieldLabel}>
@@ -1051,7 +1069,7 @@ function PickerButton({
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={required ? `Select ${label}, required` : `Select ${label}`}
+        accessibilityLabel={t(required ? 'history.selectFieldRequired' : 'history.selectField', { label })}
         onPress={onPress}
         style={({ pressed }) => [styles.pickerButton, pressed && pressedFeedbackSubtle]}
       >
@@ -1113,7 +1131,7 @@ function dateInput(date: Date): string {
   return date.toLocaleDateString('en-CA');
 }
 function timeInput(date: Date): string {
-  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+  return date.toLocaleTimeString(formattingLocale(), { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 function setTimePart(current: Date, time: Date): Date {
   const next = new Date(current);
