@@ -243,6 +243,8 @@ test.describe('with reduced motion', () => {
     const before = await picture.screenshot({ path: info.outputPath('still.png') });
     release();
     await live(screen);
+    // It shows with the live animation, over a corner of the picture.
+    await screen.getByText('Drag to turn', { exact: true }).evaluate((hint) => (hint.style.visibility = 'hidden'));
     await settle(page);
     const after = await picture.screenshot({ path: info.outputPath('live.png') });
     const { mean } = await compare(page, before, after);
@@ -272,6 +274,8 @@ test('the legend and the play button share a row in every language', async ({ pa
       );
       expect(Math.abs(legend.y + legend.height / 2 - (button.y + button.height / 2)), language).toBeLessThan(1.5);
       expect(button.x, language).toBeGreaterThanOrEqual(legend.x + legend.width);
+      const picture = (await stage.getByTestId('exercise-animation').boundingBox())!;
+      expect(Math.min(legend.y, button.y) - (picture.y + picture.height), language).toBeLessThan(6);
       expect(card.x + card.width - (button.x + button.width), language).toBeCloseTo(16, 0);
       await stage.screenshot({ path: info.outputPath(`${language}-${width}.png`) });
     }
