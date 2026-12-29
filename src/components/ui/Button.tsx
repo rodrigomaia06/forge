@@ -37,6 +37,8 @@ interface ButtonProps {
   /** Delay before the press engages, so a scroll starting on the button from
    * standstill is handed to an enclosing list instead of being swallowed. */
   pressDelay?: number;
+  /** Off where a wrapper paints the shape, which must not end up larger than its tint. */
+  pressScale?: boolean;
 }
 
 export function Button({
@@ -57,6 +59,7 @@ export function Button({
   haptic,
   hitSlop,
   pressDelay,
+  pressScale,
 }: ButtonProps) {
   const contextTheme = useForgeTheme();
   const resolvedTheme = theme ?? contextTheme ?? colors;
@@ -82,6 +85,7 @@ export function Button({
       disabled={disabled || loading}
       hitSlop={hitSlop}
       unstable_pressDelay={pressDelay}
+      pressScale={pressScale}
       onPress={() => {
         const feedback = haptic ?? (isPrimary ? 'medium' : 'light');
         if (feedback === 'light') lightHaptic();

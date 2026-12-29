@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { defaultSettingsPreferences } from '../../../src/data/settingsDefaults';
+import { expectTintOnShape } from '../../fixtures/pressTint';
 
 async function seed(page: Page, appearance: 'light' | 'dark') {
   await page.addInitScript(
@@ -217,9 +218,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await choice.hover();
     await page.mouse.down();
     const tint = choice.getByTestId('forge-press-state-layer');
-    await expect(tint).toHaveCSS('width', '40px');
-    await expect(tint).toHaveCSS('height', '40px');
-    await expect(tint).toHaveCSS('border-radius', '20px');
+    await expect(tint).toHaveCSS('border-radius', '22px');
+    await expectTintOnShape(tint, choice);
     await page.screenshot({ path: info.outputPath('icon-choice-pressed.png') });
     await page.mouse.up();
     await expect(page.getByTestId('workout-type-icon-picker')).toHaveCount(0);
@@ -300,9 +300,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await choice.hover();
     await page.mouse.down();
     const tint = choice.getByTestId('forge-press-state-layer');
-    await expect(tint).toHaveCSS('width', '40px');
-    await expect(tint).toHaveCSS('height', '40px');
-    await expect(tint).toHaveCSS('border-radius', '20px');
+    await expect(tint).toHaveCSS('border-radius', '22px');
+    await expectTintOnShape(tint, choice);
     await page.screenshot({ path: info.outputPath('icon-choice-pressed.png') });
     await page.mouse.up();
     await page.getByRole('button', { name: 'Cancel new workout type' }).click();

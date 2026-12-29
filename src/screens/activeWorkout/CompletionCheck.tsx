@@ -7,6 +7,15 @@ import { useThemedStyles } from '../../theme/useThemedStyles';
 import { forgeMotion, forgeMotionDuration, useForgeReducedMotion } from '../../theme/motion';
 import { scaleUI } from '../../theme/scale';
 
+/** An empty check rests smaller than a ticked one. */
+const UNCHECKED_SCALE = 0.82;
+
+/** Press tint of a control showing a CompletionCheck: exactly the circle it paints. */
+export function completionCheckFeedback(selected: boolean) {
+  const size = scaleUI(30) * (selected ? 1 : UNCHECKED_SCALE);
+  return centeredPressFeedback(size, size / 2);
+}
+
 export function CompletionCheck({
   selected,
   testID,
@@ -58,7 +67,7 @@ export function CompletionCheck({
         {
           transform: [
             {
-              scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }),
+              scale: progress.interpolate({ inputRange: [0, 1], outputRange: [UNCHECKED_SCALE, 1] }),
             },
           ],
         },

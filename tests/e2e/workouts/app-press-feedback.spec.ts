@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expectTintOnShape } from '../../fixtures/pressTint';
 
-async function inspectPress(page: Page, control: Locator, info: TestInfo, name: string, activate = false) {
+async function inspectPress(page: Page, control: Locator, info: TestInfo, name: string, activate = false, shape: Locator = control) {
   await control.scrollIntoViewIfNeeded();
   const bounds = await control.boundingBox();
   if (!bounds) throw new Error('Press target must be visible');
@@ -9,12 +10,7 @@ async function inspectPress(page: Page, control: Locator, info: TestInfo, name: 
   await page.mouse.down();
   const layer = control.getByTestId('forge-press-state-layer');
   await expect(layer).toBeVisible();
-  const tintBounds = await layer.boundingBox();
-  // Rounded painted controls settle into the shared press scale (never below 0.97).
-  expect(tintBounds!.width).toBeGreaterThanOrEqual(bounds.width * 0.97 - 4);
-  expect(tintBounds!.width).toBeLessThanOrEqual(bounds.width + 4);
-  expect(tintBounds!.height).toBeGreaterThanOrEqual(bounds.height * 0.97 - 4);
-  expect(tintBounds!.height).toBeLessThanOrEqual(bounds.height + 4);
+  await expectTintOnShape(layer, shape, name);
   await expect(control).toHaveCSS('opacity', opacity);
   await control.screenshot({ path: info.outputPath(`${name}-pressed.png`) });
   if (!activate) await page.mouse.move(1, 1);
@@ -29,7 +25,9 @@ for (const appearance of ['light', 'dark'] as const) {
     }, appearance);
     await page.goto('/');
     await inspectPress(page, page.getByRole('button', { name: 'Start workout', exact: true }), info, 'primary-button');
-    await inspectPress(page, page.getByRole('tab', { name: 'Settings', exact: true }), info, 'tab');
+    // A tab tints the shape of the selection pill, which only the selected one paints.
+    const pill = page.getByTestId('dashboard-nav-selection-pill');
+    await inspectPress(page, page.getByRole('tab', { name: 'Dashboard', exact: true }), info, 'tab', false, pill);
     await page.getByRole('tab', { name: 'Settings', exact: true }).click();
     await inspectPress(page, page.getByRole('button', { name: 'Workout types', exact: true }), info, 'settings-row');
     await page.getByRole('button', { name: 'Workout types', exact: true }).click();
@@ -40,11 +38,14 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(picker).toBeVisible();
     const close = picker.getByRole('button', { name: 'Close workout type color', exact: true }).last();
     await expect(close.locator('..').locator('[style*="backdrop-filter"]')).toHaveCSS('border-radius', '22px');
-    await inspectPress(page, picker.getByRole('button', { name: 'Close workout type color', exact: true }).last(), info, 'close-circle', true);
+    await inspectPress(page, picker.getByRole('button', { name: 'Close workout type color', exact: true }).last(), info, 'close-circle', true, close.locator('..'));
     await expect(picker).toHaveCount(0);
     await page.getByRole('button', { name: 'Workout type color', exact: true }).click();
     const preset = picker.getByRole('radio', { name: 'Use Red color', exact: true });
-    await inspectPress(page, preset, info, 'colored-swatch', true);
+    // Unselected, a preset paints only its dot; once selected, the ring around it too.
+    await inspectPress(page, preset, info, 'colored-swatch', true, preset.locator(':scope > div').first());
+    await expect(preset).toBeChecked();
+    await inspectPress(page, preset, info, 'selected-swatch', true);
     await inspectPress(page, picker.getByRole('button', { name: 'Apply color #F27D7D', exact: true }), info, 'final-action', true);
   });
 }

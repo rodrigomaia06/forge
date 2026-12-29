@@ -135,6 +135,8 @@ export function ForgeSegmentedSwitch<T extends string | number>({
             <Pressable
               key={String(option.value)}
               accessibilityRole="radio"
+              // The painted pill is a sibling that does not shrink.
+              pressScale={false}
               accessibilityState={{ checked: option.value === value }}
               aria-checked={option.value === value}
               accessibilityLabel={option.accessibilityLabel ?? option.label}
@@ -211,6 +213,7 @@ export function ForgeSegmentedSwitch<T extends string | number>({
               onChange(option.value);
             }}
             style={styles.segment}
+            pressScale={false}
             pressFeedbackStyle={size === 'compact' ? centeredPressFeedback(SIZE, 999, 32) : undefined}
           >
             {option.icon ? (

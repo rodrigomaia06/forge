@@ -1,6 +1,5 @@
 import { ForgeEntityName } from '../../components/ui';
-import { centeredPressFeedback, ForgePressable as Pressable } from '../../components/ui/ForgePressable';
-import { scaleUI } from '../../theme/scale';
+import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +11,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { IconName, RootStackParamList } from '../../types';
-import { CompletionCheck } from '../activeWorkout/CompletionCheck';
+import { CompletionCheck, completionCheckFeedback } from '../activeWorkout/CompletionCheck';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { SettingsSection, settingsLayout } from './SettingsRow';
 import { resolveWorkoutTypeIcon } from './workoutTypeIcon';
@@ -182,7 +181,7 @@ export function ImportConflictScreen({ navigation }: Props) {
                     accessibilityLabel={t(allOn ? 'dataTransfer.deselectAllIn' : 'dataTransfer.selectAllIn', { title: group.title })}
                     onPress={() => toggleGroup(group)}
                     hitSlop={10}
-                    pressFeedbackStyle={centeredPressFeedback(scaleUI(30), scaleUI(15))}
+                    pressFeedbackStyle={completionCheckFeedback(allOn)}
                   >
                     <CompletionCheck selected={allOn} partial={someOn} tone="interactive" />
                   </Pressable>

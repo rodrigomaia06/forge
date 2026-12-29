@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectTintOnShape } from '../../fixtures/pressTint';
 
 for (const appearance of ['light', 'dark'] as const) {
   test(`${appearance} routine name clearly highlights its action surface`, async ({
@@ -37,12 +38,10 @@ for (const appearance of ['light', 'dark'] as const) {
     const layer = surface.getByTestId('forge-press-state-layer');
     await expect(layer).toBeVisible();
     const layerBounds = await layer.boundingBox();
-    const surfaceBounds = await surface.boundingBox();
     const startBounds = await page
       .getByRole('button', { name: 'Start Pull day', exact: true })
       .boundingBox();
-    expect(Math.abs(layerBounds!.width - surfaceBounds!.width)).toBeLessThan(2);
-    expect(Math.abs(layerBounds!.height - surfaceBounds!.height)).toBeLessThan(2);
+    await expectTintOnShape(layer, surface, 'routine-row');
     expect(layerBounds!.x).toBeLessThan(startBounds!.x);
     expect(layerBounds!.x + layerBounds!.width).toBeGreaterThan(
       startBounds!.x + startBounds!.width,

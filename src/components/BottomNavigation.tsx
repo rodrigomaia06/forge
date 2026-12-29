@@ -1,6 +1,6 @@
 import { scheduleOnRN } from 'react-native-worklets';
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -13,12 +13,18 @@ import Animated, {
 
 import { useT } from '../state/LanguageContext';
 import { NavigationItem, selectionHaptic } from './ui';
+import { centeredPressFeedback } from './ui/ForgePressable';
 import { getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import { colors, radii } from '../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
 import { useSettings } from '../state/SettingsContext';
 import { useActiveWorkout } from '../state/WorkoutContext';
-import { dockIndexAtPosition, forgeDockGeometry, getDockSlotGeometry } from './dockGeometry';
+import {
+  dockIndexAtPosition,
+  forgeDockGeometry,
+  getDockSlotGeometry,
+  getDockWidths,
+} from './dockGeometry';
 import type { ForgeTheme, IconName, RootTabParamList } from '../types';
 
 interface BottomNavigationProps {
@@ -80,6 +86,16 @@ export function BottomNavigation({
     ['book', t('common.plans'), 'Plans', false],
     ['menu', t('common.settings'), 'Settings', false],
   ];
+  // Every tab's press tint takes the resting selection pill's shape.
+  const widths = getDockWidths(useWindowDimensions().width);
+  const pill = getDockSlotGeometry(
+    compact ? widths.compact : hasActiveWorkout ? widths.activeWorkout : widths.regular,
+    compact ? forgeDockGeometry.compactSurfaceHeight : forgeDockGeometry.surfaceHeight,
+    canvasWidth,
+    items.length,
+    0,
+  );
+  const pillFeedback = centeredPressFeedback(pill.indicatorWidth, radii.capsule, pill.indicatorHeight);
   const activeRoute = state.routes[state.index]?.name as BottomNavigationScreen;
   const currentActiveIndex = items.findIndex(([, , screen]) => screen === activeRoute);
 
@@ -246,6 +262,7 @@ export function BottomNavigation({
                 theme={theme}
                 iconSize={iconSize}
                 compact={compact}
+                pressFeedbackStyle={pillFeedback}
                 accessibilityLabel={label}
               />
             </DockItemSlot>

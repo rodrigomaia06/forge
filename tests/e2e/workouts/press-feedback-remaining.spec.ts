@@ -18,6 +18,9 @@ interface Held {
   name: string;
   box: Box;
   tint: Box | null;
+  /** The painted shape while held, and its corner radius; a bare control is its own box. */
+  shape: Box;
+  shapeRadius: number;
   radius: number;
   clipped: boolean;
 }
@@ -34,7 +37,34 @@ async function hold(page: Page, control: Locator, name: string): Promise<Held> {
   const layer = control.getByTestId('forge-press-state-layer').first();
   const visible = await layer.isVisible();
   const tint = visible ? await layer.boundingBox() : null;
-  const shape = visible
+  // A frosted wrapper of the same size paints for its button; a small chip paints inside a
+  // larger touch target; anything else is its own shape.
+  const painted = await control.evaluate((node) => {
+    const paints = (element: Element) => {
+      const style = getComputedStyle(element);
+      return (
+        style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+        (parseFloat(style.borderTopWidth) > 0 && style.borderTopColor !== 'rgba(0, 0, 0, 0)')
+      );
+    };
+    const own = node.getBoundingClientRect();
+    const parent = node.parentElement!;
+    const framed =
+      parent.getBoundingClientRect().width <= own.width + 2 &&
+      parent.getBoundingClientRect().height <= own.height + 2 &&
+      !!parent.querySelector('[style*="backdrop-filter"]');
+    const chip =
+      own.width <= 48 && own.height <= 48 && !paints(node)
+        ? Array.from(node.querySelectorAll('div')).find(
+            (child) => child.dataset.testid !== 'forge-press-state-layer' && paints(child),
+          )
+        : undefined;
+    const target = framed ? parent : (chip ?? node);
+    const { x, y, width, height } = target.getBoundingClientRect();
+    const radius = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
+    return { shape: { x, y, width, height }, shapeRadius: Math.min(radius, width / 2, height / 2) };
+  });
+  const state = visible
     ? await layer.evaluate((node) => {
         const radius = parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0;
         // A square tint is acceptable only when a fully rounded ancestor clips it (grouped rows).
@@ -62,39 +92,22 @@ async function hold(page: Page, control: Locator, name: string): Promise<Held> {
   await page.evaluate(() => {
     (window as unknown as { __noClick: boolean }).__noClick = false;
   });
-  return { name, box, tint, ...shape };
+  return { name, box, tint, ...painted, ...state };
 }
 
-/** The tint family a held control must match, judged by its own size and radius. */
+/** A held control's tint must be its painted shape: same rect and corner radius. */
 function expectShape(held: Held) {
-  const { name, box, tint, radius, clipped } = held;
+  const { name, tint, shape, shapeRadius, radius, clipped } = held;
   expect(tint, `${name}: no press tint`).not.toBeNull();
   const t = tint!;
-  // The tint never leaves its control.
-  expect(t.x, name).toBeGreaterThanOrEqual(box.x - 0.5);
-  expect(t.y, name).toBeGreaterThanOrEqual(box.y - 0.5);
-  expect(t.x + t.width, name).toBeLessThanOrEqual(box.x + box.width + 0.5);
-  expect(t.y + t.height, name).toBeLessThanOrEqual(box.y + box.height + 0.5);
-  if (box.width <= 48 && box.height <= 48) {
-    // Round icon controls: a centred circle (40 pt for the 44 pt target, the whole 32 pt info chip)
-    // or an inset chip that keeps its larger target.
-    expect(Math.abs(t.width - t.height), name).toBeLessThanOrEqual(1);
-    expect(t.width, name).toBeLessThanOrEqual(Math.min(box.width, 40) + 0.5);
-    expect(t.width, name).toBeGreaterThanOrEqual(16);
-    // Checkbox chips (24 pt, radius 7) tint their own rounded square; the rest are circles.
-    if (t.width > 24) expect(radius, name).toBeGreaterThanOrEqual(t.width / 2 - 0.5);
-    else expect(radius, name).toBeGreaterThanOrEqual(5);
-    expect(t.x + t.width / 2, name).toBeCloseTo(box.x + box.width / 2, 0);
-  } else if (radius === 0) {
-    // Full-bleed row: covers the whole row and sits inside a rounded clipping card.
-    expect(t.width, name).toBeGreaterThanOrEqual(box.width - 1.5);
-    expect(t.height, name).toBeGreaterThanOrEqual(box.height - 1.5);
+  for (const key of ['x', 'y', 'width', 'height'] as const)
+    expect(Math.abs(t[key] - shape[key]), `${name} ${key}`).toBeLessThanOrEqual(0.5);
+  // A square-cornered tint on a square-cornered row is clipped by the rounded card around it.
+  if (radius === 0 && shapeRadius === 0)
     expect(clipped, `${name}: square tint is not clipped by a rounded card`).toBe(true);
-  } else {
-    // Painted or rounded control: rounded tint that settles inside (press scale, outline ring).
-    expect(t.width, name).toBeGreaterThanOrEqual(box.width * 0.93);
-    expect(t.height, name).toBeGreaterThanOrEqual(box.height * 0.85);
-  }
+  else
+    expect(Math.abs(Math.min(radius, t.width / 2, t.height / 2) - shapeRadius), `${name} radius`)
+      .toBeLessThanOrEqual(0.5);
 }
 
 /** Hold every visible, enabled control of a scope and check its tint. */

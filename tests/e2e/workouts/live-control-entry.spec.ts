@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { exerciseCatalogById } from '../../../src/data/exerciseCatalog';
 import { createExerciseSnapshot } from '../../../src/domain/exercises/exerciseSnapshot';
 import type { Workout } from '../../../src/types';
+import { expectTintOnShape } from '../../fixtures/pressTint';
 
 const bench = [...exerciseCatalogById.values()].find(
   (item) => item.name === 'Barbell Bench Press',
@@ -192,9 +193,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     await page.mouse.down();
     const layer = more.getByTestId('forge-press-state-layer');
-    await expect(layer).toHaveCSS('border-radius', '20px');
-    await expect(layer).toHaveCSS('width', '40px');
-    await expect(layer).toHaveCSS('height', '40px');
+    await expect(layer).toHaveCSS('border-radius', '22px');
+    await expectTintOnShape(layer, more);
     await page.screenshot({ path: info.outputPath('live-more-circle-pressed.png') });
     await page.mouse.up();
     await expect(page.getByRole('button', { name: 'Tracking', exact: true })).toBeVisible();
@@ -205,8 +205,8 @@ for (const appearance of ['light', 'dark'] as const) {
     expect(closeBounds.height).toBe(44);
     await page.mouse.move(closeBounds.x + 22, closeBounds.y + 22);
     await page.mouse.down();
-    await expect(close.getByTestId('forge-press-state-layer')).toHaveCSS('width', '40px');
-    await expect(close.getByTestId('forge-press-state-layer')).toHaveCSS('height', '40px');
+    // The frosted wrapper paints the sheet's close circle.
+    await expectTintOnShape(close.getByTestId('forge-press-state-layer'), close.locator('..'));
     await page.screenshot({ path: info.outputPath('sheet-close-circle-pressed.png') });
     await page.mouse.up();
   });

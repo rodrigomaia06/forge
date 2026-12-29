@@ -156,6 +156,7 @@ export function DashboardWeekCard({
                     onSelectDay?.(day);
                   }}
                   hitSlop={6}
+                  pressFeedbackStyle={styles.weekDotFeedback}
                   style={({ pressed }) => [styles.weekDotAction, pressed && pressedFeedbackSubtle]}
                 >
                   {dot}
@@ -344,6 +345,8 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
   weekCell: { alignItems: 'center', gap: 8, flex: 1 },
   weekDotAction: { borderRadius: 16 },
+  // The press tint of a trained day, which `weekDotFilled` insets.
+  weekDotFeedback: { top: 1.5, right: 1.5, bottom: 1.5, left: 1.5 },
   weekDot: {
     width: 32,
     height: 32,
@@ -356,7 +359,8 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
-  weekDotFilled: { borderColor: 'transparent' },
+  // A trained day is a 29 pt circle of colour in the dot's 32 pt slot.
+  weekDotFilled: { width: 29, height: 29, margin: 1.5, borderWidth: 0 },
   // The segments carry their own circular clip: iOS does not reliably clip
   // absolutely-positioned children to the parent's border radius, which made the
   // filled dots render as squircles.

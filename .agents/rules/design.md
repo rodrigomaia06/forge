@@ -164,9 +164,10 @@ Durable design guardrails, not a complete design specification. Values live in `
   the shared press-state tint layer, following its shape and keeping its colour; content never turns
   translucent, disabled controls show none, and destructive actions keep stronger contrast without
   relying on haptics.
-- Standard 44 pt round controls (three-dot menus, header/sheet actions, circular choices) get the
-  centred 40 pt circular tint; an inset circle or chip keeps its larger touch target with the tint
-  on the visible shape. Joined header segments tint their own segment, bare icon actions use rounded
+- The tint ends where the painted shape ends: same rect and radius, out to the outer edge of a
+  border. A 44 pt round control (three-dot menus, header/sheet actions) is tinted to its edge,
+  with or without a fill of its own; an inset circle or chip keeps its larger touch target with the
+  tint on the visible shape. Joined header segments tint their own segment, bare icon actions use rounded
   local feedback, and painted buttons and full rows match their surface. Drag grips use an inset
   vertical oval around the dots with space to the row, keeping their drag region. Routine-name
   feedback includes the leading type icon and row padding. Chart plots show selection through their
@@ -190,8 +191,9 @@ repeated entry.
   entrance and exit with no nested directional entrance. Gesture-driven sheets and swipes follow the
   finger, then use their shared settle preset.
 - `ForgePressable` settles rounded painted surfaces slightly inward while pressed (never below 0.97)
-  over the tint. Square full-width rows, grouped segments, disabled controls, backdrops and dock
-  tabs (whose feedback is the selection pill and the icon's selected size) do not scale.
+  over the tint. Square full-width rows, grouped segments, disabled controls, backdrops, dock tabs
+  (whose feedback is the selection pill and the icon's selected size) and controls whose shape a
+  wrapper or sibling paints (frosted header and sheet circles, segmented switches) do not scale.
 - Changing numeric readouts (elapsed and rest timers) use `ForgeRollingNumber`: changed digits roll
   in the direction of change with tabular figures. Never roll static values or first display. The
   rest-timer Live Activity mirrors this with SwiftUI's numeric content transition (iOS 17+); its

@@ -49,16 +49,6 @@ export function centeredPressFeedback(size: number, borderRadius: number, height
   };
 }
 
-const circularIconPressFeedback = centeredPressFeedback(40, 20);
-
-function defaultPressFeedback(surface: ViewStyle): ViewStyle | undefined {
-  const width = surface.width ?? surface.minWidth;
-  const height = surface.height ?? surface.minHeight;
-  return width === 44 && height === 44 && typeof surface.borderRadius === 'number' && surface.borderRadius >= 22
-    ? circularIconPressFeedback
-    : undefined;
-}
-
 export function PressStateLayer({
   surface,
   style,
@@ -77,6 +67,8 @@ export function PressStateLayer({
         ? colors.pressed
         : darkTheme.pressed
       : theme.pressed;
+  // Absolute children start inside the border, so reach out to the surface's outer edge.
+  const edge = (width = surface.borderWidth) => (width ? -width : 0);
   return (
     <View
       testID="forge-press-state-layer"
@@ -85,6 +77,10 @@ export function PressStateLayer({
       style={[
         StyleSheet.absoluteFill,
         {
+          top: edge(surface.borderTopWidth),
+          right: edge(surface.borderRightWidth),
+          bottom: edge(surface.borderBottomWidth),
+          left: edge(surface.borderLeftWidth),
           backgroundColor: tint,
           borderRadius: surface.borderRadius,
           borderTopLeftRadius: surface.borderTopLeftRadius,
@@ -121,7 +117,7 @@ type ForgePressableProps = PressableProps & {
    */
   pressScale?: boolean;
   pressFeedback?: 'self' | 'group';
-  /** Only inset visible controls use a smaller layer than their touch target. */
+  /** Only controls whose painted shape is not their own box replace the layer's rect. */
   pressFeedbackStyle?: StyleProp<ViewStyle>;
 };
 
@@ -211,7 +207,7 @@ export const ForgePressable = forwardRef<View, ForgePressableProps>(function For
           !props.disabled &&
           props.accessible !== false &&
           !backdrop ? (
-            <PressStateLayer surface={base} style={pressFeedbackStyle ?? defaultPressFeedback(base)} />
+            <PressStateLayer surface={base} style={pressFeedbackStyle} />
           ) : null}
         </>
       )}

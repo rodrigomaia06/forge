@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectTintOnShape } from '../../fixtures/pressTint';
 
 for (const appearance of ['light', 'dark']) {
   test(`routine visualization has options and joined headers share one surface (${appearance})`, async ({ page }, info) => {
@@ -43,8 +44,7 @@ for (const appearance of ['light', 'dark']) {
     const triggerBounds = (await planTrigger.boundingBox())!;
     await page.mouse.move(triggerBounds.x + 22, triggerBounds.y + 22);
     await page.mouse.down();
-    await expect(planTrigger.getByTestId('forge-press-state-layer')).toHaveCSS('width', '40px');
-    await expect(planTrigger.getByTestId('forge-press-state-layer')).toHaveCSS('height', '40px');
+    await expectTintOnShape(planTrigger.getByTestId('forge-press-state-layer'), planTrigger);
     await page.screenshot({ path: info.outputPath(`plan-options-pressed-${appearance}.png`) });
     await page.mouse.up();
     const planMenu = page.getByTestId('plans-plan-options-sheet');

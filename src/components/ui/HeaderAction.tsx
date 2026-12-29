@@ -105,6 +105,8 @@ export function HeaderAction({
       // On a frosted control render a true ghost: transparent at rest (the frost is the
       // surface) but it keeps its pressed tint (theme.pressed) on top of the blur.
       variant={frosted ? 'ghost' : variant}
+      // The frost wrapper paints the circle and does not shrink, so neither does the tint.
+      pressScale={!frosted}
       onPress={onPress}
       disabled={disabled}
       loading={loading}

@@ -6,6 +6,8 @@ import {
   Platform,
   StyleSheet,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { Icon } from './Icon';
 import { ForgeText as Text } from './ForgeText';
@@ -29,6 +31,8 @@ interface NavigationItemProps {
   theme?: ForgeTheme;
   iconSize?: number;
   compact?: boolean;
+  /** The tint of the selection pill's shape, which is wider than the tab itself. */
+  pressFeedbackStyle?: StyleProp<ViewStyle>;
   /** A compact, live metadata value such as the active rest countdown. */
   badge?: string;
   accessibilityLabel?: string;
@@ -44,6 +48,7 @@ export function NavigationItem({
   theme = colors,
   iconSize = 23,
   compact = false,
+  pressFeedbackStyle,
   badge,
   accessibilityLabel,
 }: NavigationItemProps) {
@@ -72,6 +77,7 @@ export function NavigationItem({
         // The dock's feedback is the moving selection pill and the icon's own selected
         // size; also shrinking the whole tab on press made the icon resample (soft) on iOS.
         pressScale={false}
+        pressFeedbackStyle={pressFeedbackStyle}
         accessibilityRole="tab"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ selected: active }}

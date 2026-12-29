@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { exerciseCatalogById } from '../../../src/data/exerciseCatalog';
 import { createExerciseSnapshot } from '../../../src/domain/exercises/exerciseSnapshot';
+import { expectTintOnShape } from '../../fixtures/pressTint';
 
 const bench = [...exerciseCatalogById.values()].find(
   (item) => item.name === 'Barbell Bench Press',
@@ -39,6 +40,7 @@ async function heldShape(
   width: number,
   height: number,
   radius: number,
+  shape?: Locator,
 ) {
   await control.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
@@ -52,6 +54,7 @@ async function heldShape(
   const layer = control.getByTestId('forge-press-state-layer');
   await expect(layer).toBeVisible();
   await page.screenshot({ path: info.outputPath(`${name}-held.png`) });
+  if (shape) await expectTintOnShape(layer, shape, name);
   const tint = await layer.boundingBox();
   // A rounded painted control may already be settling into the shared press
   // scale (never below 0.97) when the held state is sampled.
@@ -119,15 +122,9 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Cancel editing routine', exact: true }).click();
       await page.getByRole('tab', { name: 'History', exact: true }).click();
       await page.getByRole('button', { name: 'Open Oval check', exact: true }).click();
-      await heldShape(
-        page,
-        page.getByRole('button', { name: 'More options for Barbell Bench Press', exact: true }),
-        info,
-        'history-more',
-        40,
-        40,
-        20,
-      );
+      const more = page.getByRole('button', { name: 'More options for Barbell Bench Press', exact: true });
+      // No fill of its own: the tint is the whole 44 pt circle, like the header's.
+      await heldShape(page, more, info, 'history-more', 44, 44, 22, more);
       await page.getByRole('button', { name: 'Back to History', exact: true }).click();
       await page.getByRole('tab', { name: 'Plans', exact: true }).click();
       await page.getByRole('button', { name: 'Start Oval routine', exact: true }).click();

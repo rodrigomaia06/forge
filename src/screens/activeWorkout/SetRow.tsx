@@ -1,5 +1,5 @@
 import { useSetRowLayout } from './useSetRowLayout';
-import { ForgePressable as Pressable, centeredPressFeedback } from '../../components/ui/ForgePressable';
+import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { ForgeNumericRangeInput, ForgeText as Text, ForgeTextInput as TextInput } from '../../components/ui';
@@ -10,7 +10,7 @@ import { typeScale } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
 import { forgeMotion, forgeMotionDuration, useForgeReducedMotion } from '../../theme/motion';
 import { errorHaptic } from './activeWorkoutFeedback';
-import { CompletionCheck, SplitCompletionCheck } from './CompletionCheck';
+import { CompletionCheck, completionCheckFeedback, SplitCompletionCheck } from './CompletionCheck';
 import type { SetRowProps } from './activeWorkoutTypes';
 import {
   canonicalMeasurementText, displayMeasurementText, previousMeasurementSummary,
@@ -343,7 +343,7 @@ export function SetRow({
               }
               onPress={handleToggle}
               style={styles.checkPressable}
-              pressFeedbackStyle={styles.checkFeedback}
+              pressFeedbackStyle={completionCheckFeedback(set.completed)}
             >
               <CompletionCheck selected={set.completed} />
             </Pressable>
@@ -404,7 +404,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   setCompleted: {},
   // Keep the touch target accessible while the badge grows with text scaling.
   setNumberWrap: { position: 'relative', minWidth: 46, flexShrink: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  checkFeedback: centeredPressFeedback(scaleUI(30), scaleUI(15)),
   previousColumn: { flex: 1 },
   previous: {
     color: dashboardTheme.ink,

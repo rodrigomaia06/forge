@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from '@playwrigh
 import { exerciseCatalogById } from '../../../src/data/exerciseCatalog';
 import { createExerciseSnapshot } from '../../../src/domain/exercises/exerciseSnapshot';
 import type { Workout } from '../../../src/types';
+import { expectTintOnShape } from '../../fixtures/pressTint';
 
 const pistol = exerciseCatalogById.get('pistol-squat')!;
 const bench = [...exerciseCatalogById.values()].find(
@@ -55,11 +56,7 @@ async function seed(
   await page.goto('/');
 }
 
-function expectPressedSize(actual: number, resting: number) {
-  expect(actual).toBeGreaterThanOrEqual(resting * 0.96);
-  expect(actual).toBeLessThanOrEqual(resting + 0.5);
-}
-
+/** Holds a control and checks its tint against the element that paints its shape. */
 async function pressShape(
   page: Page,
   control: Locator,
@@ -67,23 +64,21 @@ async function pressShape(
   name: string,
   size: number,
   radius: number,
+  shape: Locator = control,
 ) {
   await control.scrollIntoViewIfNeeded();
+  // The painted shape itself, so a change to it is noticed here too.
+  const painted = (await shape.boundingBox())!;
+  expect(painted.width).toBeCloseTo(size, 0);
+  expect(painted.height).toBeCloseTo(size, 0);
   const bounds = await control.boundingBox();
   if (!bounds) throw new Error('Expected a visible control');
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.mouse.down();
   const layer = control.getByTestId('forge-press-state-layer');
   await expect(layer).toBeVisible();
-  const tint = await layer.boundingBox();
-  // Rounded pressables settle slightly inward while held (the shared press scale,
-  // never below 0.97), so the tint is up to a few percent under its resting size
-  // but stays centred on the control.
-  expectPressedSize(tint!.width, size);
-  expectPressedSize(tint!.height, size);
-  expect(tint!.x + tint!.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 0);
-  expect(tint!.y + tint!.height / 2).toBeCloseTo(bounds.y + bounds.height / 2, 0);
   await expect(layer).toHaveCSS('border-radius', `${radius}px`);
+  await expectTintOnShape(layer, shape, name);
   await page.screenshot({ path: info.outputPath(`${name}-pressed.png`) });
   await page.mouse.up();
   await expect(layer).toHaveCount(0);
@@ -112,11 +107,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.mouse.down();
     const layer = control.getByTestId('forge-press-state-layer');
     await expect(layer).toHaveCSS('border-radius', '12px');
+    // The tint reaches the outer edge of the field's one-pixel border.
+    await expectTintOnShape(layer, control, 'type');
     const tint = await layer.boundingBox();
-    // The tint fills the button inside its existing one-pixel field border (allowing
-    // for the shared press scale while it is held).
-    expectPressedSize(tint!.height, bounds!.height - 2);
-    expectPressedSize(tint!.width, bounds!.width - 2);
     expect(tint!.y).toBeGreaterThan(labelBounds!.y + labelBounds!.height);
     await page.screenshot({ path: info.outputPath('history-editor-type-pressed.png') });
     await page.mouse.up();
@@ -141,6 +134,7 @@ for (const appearance of ['light', 'dark'] as const) {
       );
       await page.mouse.down();
       await expect(field.getByTestId('forge-press-state-layer')).toHaveCSS('border-radius', '10px');
+      await expectTintOnShape(field.getByTestId('forge-press-state-layer'), field, name);
       await page.screenshot({
         path: info.outputPath(`history-editor-${name.replaceAll(' ', '-')}-pressed.png`),
       });
@@ -159,7 +153,8 @@ for (const appearance of ['light', 'dark'] as const) {
   }, info) => {
     await seed(page, appearance);
     const week = page.getByRole('button', { name: /Open .*'s Strength workout/ });
-    await pressShape(page, week, info, 'dashboard-day', 32, 16);
+    // A trained day paints a 29 pt circle of colour segments in its 32 pt slot.
+    await pressShape(page, week, info, 'dashboard-day', 29, 16, week.locator(':scope > div > div').first());
     await page.getByRole('button', { name: 'Back to Dashboard', exact: true }).click();
     await page.getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Calendar', exact: true }).click();
@@ -172,7 +167,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(disabledDay).toBeDisabled();
     await disabledDay.dispatchEvent('pointerdown');
     await expect(disabledDay.getByTestId('forge-press-state-layer')).toHaveCount(0);
-    await pressShape(page, day, info, 'calendar-day', 36, 18);
+    await pressShape(page, day, info, 'calendar-day', 36, 18, day.locator(':scope > div').first());
     await page.getByRole('button', { name: `Expand ${bench.name}`, exact: true }).click();
     await expect(page.getByTestId('history-set-number-chip-1').first()).toBeVisible();
     await pressShape(
@@ -182,6 +177,7 @@ for (const appearance of ['light', 'dark'] as const) {
       'history-number',
       34,
       9,
+      page.getByTestId('history-set-number-chip-1').first(),
     );
   });
 
@@ -196,25 +192,15 @@ for (const appearance of ['light', 'dark'] as const) {
       'live-number',
       34,
       9,
+      page.getByTestId('live-set-number-chip-1').first(),
     );
     await page.getByRole('button', { name: 'Close Set 1', exact: true }).last().click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await pressShape(
-      page,
-      page.getByRole('checkbox', { name: 'Complete set 1', exact: true }),
-      info,
-      'live-completion',
-      30,
-      15,
-    );
-    await pressShape(
-      page,
-      page.getByTestId('set-split-check-1'),
-      info,
-      'unilateral-completion',
-      30,
-      15,
-    );
+    const check = page.getByRole('checkbox', { name: 'Complete set 1', exact: true });
+    // An empty check rests at 0.82 of the ticked one's 30 pt circle.
+    await pressShape(page, check, info, 'live-completion', 24.6, 12.3, check.locator(':scope > div').first());
+    const split = page.getByTestId('set-split-check-1');
+    await pressShape(page, split, info, 'unilateral-completion', 30, 15, split.locator(':scope > div').first());
     await expect
       .poll(() =>
         page.evaluate(
@@ -260,6 +246,7 @@ for (const appearance of ['light', 'dark'] as const) {
       const layer = control.getByTestId('forge-press-state-layer');
       // The shared segmented switch's segments are full pills, and the tint follows them.
       await expect(layer).toHaveCSS('border-radius', '999px');
+      await expectTintOnShape(layer, control, side);
       await page.screenshot({ path: info.outputPath(`library-${side}-pressed.png`) });
       await page.mouse.up();
       await expect(layer).toHaveCount(0);
@@ -371,19 +358,14 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(offPlan).not.toHaveAttribute('aria-checked', 'true');
   });
 
-  test(`${appearance} lone heatmap Edit view uses the centred circular tint`, async ({
+  test(`${appearance} lone heatmap Edit view tints its whole circle`, async ({
     page,
   }, info) => {
     await seed(page, appearance);
     await page.getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Muscle heatmap', exact: true }).click();
-    await pressShape(
-      page,
-      page.getByRole('button', { name: 'Edit view', exact: true }),
-      info,
-      'heatmap-edit-view',
-      40,
-      20,
-    );
+    const editView = page.getByRole('button', { name: 'Edit view', exact: true });
+    // The frosted wrapper paints the header circle.
+    await pressShape(page, editView, info, 'heatmap-edit-view', 44, 22, editView.locator('..'));
   });
 }

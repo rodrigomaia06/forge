@@ -77,6 +77,8 @@ export function WorkoutTypeCustomColorPicker({
                 picker.current?.setColor(value, reducedMotion ? 0 : 100);
                 setDraft(value);
               }}
+              // Unselected, only the colour dot is painted; selected, the ring around it too.
+              pressFeedbackStyle={selected ? undefined : styles.swatchFeedback}
               style={({ pressed }) => [
                 styles.swatch,
                 { borderColor: selected ? theme.selectionIndicator : 'transparent' },
@@ -134,6 +136,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  swatchFeedback: { top: 4, right: 4, bottom: 4, left: 4 },
   swatchColor: { width: 32, height: 32, borderRadius: 16 },
   picker: { gap: scaleUI(20) },
   preview: { height: scaleUI(44), borderRadius: scaleUI(12) },
