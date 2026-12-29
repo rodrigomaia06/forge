@@ -17,7 +17,7 @@ registerHooks({
       : next(url, context),
 });
 const PLAYER = '../../src/components/exercise3d/player';
-const { unpack } = await import(`${PLAYER}/asset.ts`);
+const { unpack, UNIT } = await import(`${PLAYER}/asset.ts`);
 const { makeJoint, Body, Skin } = await import(`${PLAYER}/skin.ts`);
 
 /** Metres a pose, a hold or the skin may move by packing. */
@@ -28,6 +28,41 @@ const SHARE = 4095;
 
 const triples = (values) => Array.from({ length: values.length / 3 }, (_, i) => values.slice(3 * i, 3 * i + 3));
 const buffer = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length);
+
+/**
+ * Upstream draws cables in the near-black of its grips, and thin ropes in that of its pads. They are about a pixel wide
+ * on a phone, too thin to stand out from a dark card, so they get a middle grey, which reads on a light card too.
+ */
+const CABLE = { from: 0x1f2328, rope: 0x2b2f36, to: 0x8b939a, width: 0.012 };
+
+/** Which triangles belong to cables: thin round tubes at least 30 cm long. `corners` are in units of 0.1 mm. */
+function cables(triangles, corners) {
+  const up = corners.map((_, i) => i);
+  const top = (i) => {
+    while (up[i] !== i) i = up[i] = up[up[i]];
+    return i;
+  };
+  const faces = triples(triangles);
+  for (const [a, b, c] of faces) {
+    up[top(a)] = top(b);
+    up[top(b)] = top(c);
+  }
+  const bodies = new Map();
+  for (const face of faces) {
+    const [a, b, c] = face.map((vertex) => new Vector3(...corners[vertex]).multiplyScalar(UNIT));
+    const body = bodies.get(top(face[0])) ?? { volume: 0, area: 0, facet: 0 };
+    body.volume += a.dot(new Vector3().crossVectors(b, c)) / 6;
+    body.area += new Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)).length() / 2;
+    body.facet = Math.max(body.facet, Math.min(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)));
+    bodies.set(top(face[0]), body);
+  }
+  return faces.map(([a]) => {
+    const { volume, area, facet } = bodies.get(top(a));
+    const radius = (2 * Math.abs(volume)) / area;
+    // The faces of a mat are as thin, but wide.
+    return 2 * radius <= CABLE.width && facet <= CABLE.width / 2 && area / (2 * Math.PI * radius) >= 0.3;
+  });
+}
 
 /** A machine or a weight: each corner once, without normals (see player/equipment.ts). */
 export function equipment({ header, read }) {
@@ -50,9 +85,21 @@ export function equipment({ header, read }) {
     }
     return (triangles.length - before) / 3;
   });
+  const colors = [...header.colors];
+  const grip = colors.indexOf(CABLE.from);
+  if (grip >= 0) {
+    const start = 3 * counts.slice(0, grip).reduce((sum, size) => sum + size, 0);
+    const own = triangles.splice(start, 3 * counts[grip]);
+    const cable = cables(own, corners);
+    const pick = (wanted) => triples(own).filter((_, i) => cable[i] === wanted);
+    const groups = [[pick(false), CABLE.from], [pick(true), CABLE.to]].filter(([faces]) => faces.length);
+    triangles.splice(start, 0, ...groups.flatMap(([faces]) => faces.flat()));
+    counts.splice(grip, 1, ...groups.map(([faces]) => faces.length));
+    colors.splice(grip, 1, ...groups.map(([, color]) => color));
+  }
   const { sections, vertices, near } = mesh(triangles, counts);
   return pack(
-    { counts, colors: header.colors },
+    { counts, colors },
     { ...sections, positions: nearby(vertices.flatMap((vertex) => corners[vertex]), 3, near) },
   );
 }
@@ -162,10 +209,15 @@ export function clip({ header, read }) {
     }));
     sections.rigid = series(poses(places, rigid), 7 * rigid);
   }
+  const parts = header.parts?.map(([shape, width, depth, color, ...ends]) => {
+    const cable = shape === 0 && width <= CABLE.width && [CABLE.from, CABLE.rope].includes(color);
+    return [shape, width, depth, cable ? CABLE.to : color, ...ends];
+  });
   const kept = {};
-  for (const key of ['rig', 'fps', 'prop', 'propJoints', 'stationary', 'pieces', 'rigid', 'parts', 'water']) {
+  for (const key of ['rig', 'fps', 'prop', 'propJoints', 'stationary', 'pieces', 'rigid', 'water']) {
     if (header[key] && header[key].length !== 0) kept[key] = header[key];
   }
+  if (parts?.length) kept.parts = parts;
   if (header.shadows?.length && !header.water) {
     kept.shadows = header.shadows.flatMap(([x, z, radius, opacity]) => {
       if (radius !== 0.16 || opacity !== 0.05) throw new Error('The clip has shadows of another kind');

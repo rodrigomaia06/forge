@@ -14,7 +14,7 @@ I use TypeScript, React Native and Expo, with native integrations for rest timer
 
 - **Record different kinds of training:** weight, reps, duration and distance, with workout types for strength, cardio, mobility and other activities.
 - **Log a session:** exercise notes, set types, effort (RIR), next-session targets, unilateral sets and rest timers. iOS supports a rest-timer Live Activity; Android has native timer notifications.
-- **Prepare your training:** reusable standalone routines, plans and custom exercises, with searchable exercise variations.
+- **Prepare your training:** reusable standalone routines, plans and custom exercises, with searchable exercise variations and 3D animations that show the movement and the muscles it works.
 - **Review progress:** workout history, calendar, per-exercise progress charts, muscle heatmaps and daily measurements. Add the widgets you want to your dashboard.
 - **Move your data:** portable JSON/`.forge` backups and shareable workouts, routines and plans, with selection and conflict review before saving.
 - **Import another tracker:** Hevy, Strong and FitNotes Android/iOS CSV exports, plus Strive SQLite backups on iOS and Android. Strive history and active routines import together; uncertain exercise matches stay reviewable.
@@ -109,7 +109,7 @@ For iOS sideloading, I recommend [iLoader](https://github.com/nab138/iloader). D
 | `src/navigation/`                               | React Navigation stacks, tabs and opened-file routing            |
 | `modules/forge-rest-timer/`, `plugins/`         | Native rest timers and Expo config plugins                       |
 | `tests/`                                        | Automated checks, fixtures and visual baselines                  |
-| `data/catalog/`, `scripts/`                     | Exercise source data and catalogue tooling                       |
+| `data/catalog/`, `scripts/`                     | Exercise source data, catalogue and 3D animation tooling         |
 
 `npm run catalog:audit` checks catalogue variations and classifications.
 

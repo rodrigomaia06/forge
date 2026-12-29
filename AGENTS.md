@@ -43,7 +43,7 @@ Directory-level only; list contents with the file tools.
 - `modules/` — native Expo modules (for example the rest-timer Live Activity), each wired by its config plugin.
 - `plugins/` — app-level Expo config plugins.
 - `tests/` — `unit/`, Playwright `e2e/` and `fixtures/`.
-- `scripts/` — verification guard and catalogue/signing tooling.
+- `scripts/` — verification guard and catalogue, 3D animation and signing tooling.
 - `website/` — the static public website (GitHub Pages).
 - `.github/workflows/` — manually dispatched Android/iOS build workflows.
 - `flake.nix` — the Nix dev shell (loaded by direnv) that local checks and CI take Node from.

@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Library, type Asset, type BodyHeader, type ClipHeader, type MeshHeader, type RigHeader } from './asset'
 import { readSurface } from './equipment'
+import { equipmentMaterial } from './material'
 import { paintMuscles } from './paint'
 import { Body, Skin } from './skin'
 import { ASPECT, tallAt, type View } from './view'
@@ -84,6 +85,7 @@ export class ExercisePlayer {
       this.lights.add(light, light.target)
     }
     this.scene.add(this.lights)
+    this.prepare()
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enablePan = false
     this.controls.enableZoom = false
@@ -99,6 +101,8 @@ export class ExercisePlayer {
     this.controls.addEventListener('change', turned)
     this.size = new ResizeObserver(() => this.resize())
     this.size.observe(canvas)
+    // A paused animation draws no frame by itself.
+    canvas.addEventListener('webglcontextrestored', () => this.wake())
   }
 
   get frame() {
@@ -238,7 +242,25 @@ export class ExercisePlayer {
       texture.anisotropy = 4
       return texture
     })
+    // A failed read may be tried again.
+    this.skin.catch(() => (this.skin = null))
     return this.skin
+  }
+
+  /**
+   * Hands the shaders to the graphics card while the files are still on their way. The materials stay, so that the
+   * programs do too.
+   */
+  private prepare() {
+    const map = new THREE.Texture()
+    map.colorSpace = THREE.SRGBColorSpace
+    // The shader depends on which attributes a shape has.
+    const shape = new THREE.PlaneGeometry()
+    const scene = new THREE.Group()
+    for (const material of [this.skinMaterial(map), equipmentMaterial(0xffffff, { side: THREE.DoubleSide }), shade(new THREE.Texture())]) {
+      scene.add(new THREE.Mesh(shape, material))
+    }
+    this.renderer.compile(scene, this.camera, this.scene)
   }
 
   private skinMaterial(map: THREE.Texture) {
@@ -359,6 +381,8 @@ export class ExercisePlayer {
     this.camera.aspect = clientWidth / clientHeight
     this.camera.updateProjectionMatrix()
     this.step()
+    // A new size empties the canvas, and this frame must not show it empty.
+    if (this.loaded) this.renderer.render(this.scene, this.camera)
     this.wake()
   }
 }
@@ -373,17 +397,17 @@ function equipment(asset: Asset<MeshHeader>) {
   const materials = asset.header.colors.map((color, i) => {
     geometry.addGroup(start, 3 * asset.header.counts[i], i)
     start += 3 * asset.header.counts[i]
-    return new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide })
+    return equipmentMaterial(color, { roughness: 0.6, side: THREE.DoubleSide })
   })
   return new THREE.Mesh(geometry, materials)
 }
 
-/** Benches, bands and machines are made of cylinders, boxes and balls. */
+/** Benches, bands and machines are made of cylinders, boxes and balls. Two-sided, only to share a shader with the rest. */
 function primitive([shape, width, depth, color]: number[]) {
   const geometry =
     shape === 0 ? new THREE.CylinderGeometry(0.5, 0.5, 1, 24) : shape === 1 ? new THREE.BoxGeometry() : new THREE.SphereGeometry(0.5, 24, 16)
   const roughness = STEEL.includes(color) ? 0.35 : 0.72
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness }))
+  const mesh = new THREE.Mesh(geometry, equipmentMaterial(color, { roughness, side: THREE.DoubleSide }))
   mesh.scale.set(width, 1, depth)
   return mesh
 }
@@ -406,6 +430,10 @@ function stretch(mesh: THREE.Mesh, ends: ArrayLike<number>, at: number) {
 function place(mesh: THREE.Mesh, at: ArrayLike<number>, i: number) {
   mesh.position.set(at[i], at[i + 1], at[i + 2])
   mesh.quaternion.set(at[i + 3], at[i + 4], at[i + 5], at[i + 6]).normalize()
+}
+
+function shade(map: THREE.Texture) {
+  return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
 }
 
 /** The surface of a pool: see-through, so the body stays visible above and below it. */
@@ -434,7 +462,7 @@ function floor(spots: number[]) {
   const map = new THREE.CanvasTexture(canvas)
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(2.5, 2.5),
-    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+    shade(map),
   )
   mesh.rotation.x = -Math.PI / 2
   return mesh

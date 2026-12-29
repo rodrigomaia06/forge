@@ -1,1 +1,1200 @@
-{}
+{
+  "ab-wheel-rollout": {
+    "at": 0.35
+  },
+  "alternating-dumbbell-curl": {
+    "angle": 35,
+    "at": 0.25
+  },
+  "ankle-dorsiflexion-mobility": {
+    "at": 0.5
+  },
+  "arnold-press": {
+    "angle": 30
+  },
+  "assisted-dip": {
+    "angle": 105
+  },
+  "assisted-pull-up": {
+    "angle": 132,
+    "at": 0.25
+  },
+  "backward-sled-drag": {
+    "angle": 115
+  },
+  "band-assisted-nordic-curl": {
+    "at": 0.25
+  },
+  "band-assisted-pull-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "band-dislocates": {
+    "at": 0.2
+  },
+  "band-face-pull": {
+    "angle": 145,
+    "at": 0.5
+  },
+  "band-glute-kickback": {
+    "angle": -108,
+    "height": 15,
+    "at": 0.5
+  },
+  "band-lateral-walk": {
+    "angle": 155,
+    "at": 0.13
+  },
+  "band-straight-arm-pulldown": {
+    "at": 0.15
+  },
+  "bar-muscle-up": {
+    "angle": 145,
+    "at": 0.25
+  },
+  "barbell-curl": {
+    "angle": 35,
+    "at": 0.3
+  },
+  "barbell-deadlift": {
+    "angle": 142
+  },
+  "barbell-front-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "barbell-glute-bridge": {
+    "angle": 58,
+    "height": 35,
+    "at": 0.5
+  },
+  "barbell-good-morning": {
+    "angle": 130,
+    "at": 0.5
+  },
+  "barbell-hip-thrust": {
+    "angle": 58,
+    "height": 35,
+    "at": 0.5
+  },
+  "barbell-overhead-press": {
+    "angle": 32,
+    "at": 0.25
+  },
+  "barbell-reverse-curl": {
+    "angle": 38,
+    "at": 0.25
+  },
+  "barbell-reverse-lunge": {
+    "angle": 55,
+    "at": 0.75
+  },
+  "barbell-reverse-wrist-curl": {
+    "angle": 75,
+    "height": 18
+  },
+  "barbell-rollout": {
+    "at": 0.35
+  },
+  "barbell-row": {
+    "at": 0.35
+  },
+  "barbell-shrug": {
+    "angle": 150,
+    "at": 0.5
+  },
+  "barbell-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "barbell-step-up": {
+    "angle": -60,
+    "at": 0.25
+  },
+  "barbell-walking-lunge": {
+    "angle": 55,
+    "at": 0.5
+  },
+  "barbell-wrist-curl": {
+    "angle": 75,
+    "height": 18
+  },
+  "battle-rope-alternating-waves": {
+    "at": 0.25
+  },
+  "bayesian-cable-curl": {
+    "at": 0.3
+  },
+  "belt-squat": {
+    "angle": 45,
+    "at": 0.4
+  },
+  "bicycle-crunch": {
+    "angle": 45,
+    "height": 22
+  },
+  "bird-dog": {
+    "angle": 108,
+    "height": 14,
+    "at": 0.25
+  },
+  "bodyweight-glute-bridge": {
+    "angle": 68,
+    "height": 15,
+    "at": 0.5
+  },
+  "bodyweight-lunge": {
+    "angle": 55,
+    "at": 0.75
+  },
+  "bodyweight-step-up": {
+    "angle": -60,
+    "at": 0.25
+  },
+  "bodyweight-tibialis-raise": {
+    "angle": 70,
+    "at": 0.5
+  },
+  "box-jump": {
+    "at": 0.5
+  },
+  "box-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "broad-jump": {
+    "angle": 70,
+    "at": 0.25
+  },
+  "bulgarian-split-squat-barbell": {
+    "angle": -50,
+    "at": 0.4
+  },
+  "bulgarian-split-squat-dumbbell": {
+    "angle": -50,
+    "at": 0.4
+  },
+  "burpee": {
+    "at": 0.5,
+    "zoom": 0.95,
+    "center": [
+      0,
+      -0.015
+    ]
+  },
+  "cable-crunch": {
+    "at": 0.25
+  },
+  "cable-curl": {
+    "at": 0.3
+  },
+  "cable-face-pull": {
+    "angle": 145,
+    "at": 0.5
+  },
+  "cable-front-raise": {
+    "angle": 55,
+    "at": 0.4
+  },
+  "cable-glute-kickback": {
+    "at": 0.5
+  },
+  "cable-hip-abduction": {
+    "at": 0.5
+  },
+  "cable-kickback": {
+    "at": 0.5
+  },
+  "cable-lateral-raise": {
+    "at": 0.4
+  },
+  "cable-pullover": {
+    "angle": 112,
+    "at": 0.2
+  },
+  "cable-rear-delt-fly": {
+    "at": 0.4
+  },
+  "cable-reverse-curl": {
+    "angle": 42,
+    "at": 0.25
+  },
+  "cable-triceps-pushdown": {
+    "angle": 100
+  },
+  "cable-upright-row": {
+    "at": 0.4
+  },
+  "captains-chair-knee-raise": {
+    "angle": 40,
+    "at": 0.35
+  },
+  "cat-cow": {
+    "angle": 80,
+    "height": 10
+  },
+  "chest-supported-dumbbell-row": {
+    "at": 0.35
+  },
+  "chest-supported-rear-delt-fly": {
+    "at": 0.4
+  },
+  "chin-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "clamshell": {
+    "angle": 140,
+    "height": 35,
+    "at": 0.5
+  },
+  "clean": {
+    "at": 0.38,
+    "angle": 45
+  },
+  "clean-and-jerk": {
+    "at": 0.56,
+    "angle": 62
+  },
+  "clean-pull": {
+    "at": 0.5
+  },
+  "close-grip-lat-pulldown": {
+    "angle": 148,
+    "zoom": 1.05,
+    "at": 0.25,
+    "center": [
+      0,
+      0.015
+    ]
+  },
+  "concentration-curl": {
+    "at": 0.25
+  },
+  "cossack-squat": {
+    "at": 0.25
+  },
+  "cossack-squat-mobility": {
+    "at": 0.25
+  },
+  "cross-body-hammer-curl": {
+    "angle": 25,
+    "at": 0.25
+  },
+  "crunch": {
+    "at": 0.5
+  },
+  "dead-bug": {
+    "angle": 60,
+    "height": 28,
+    "at": 0.25
+  },
+  "dead-hang": {
+    "angle": 30
+  },
+  "decline-barbell-bench-press": {
+    "angle": 65,
+    "height": 14
+  },
+  "decline-dumbbell-bench-press": {
+    "angle": 70,
+    "height": 10
+  },
+  "decline-machine-chest-press": {
+    "angle": 22,
+    "height": 5
+  },
+  "decline-push-up": {
+    "angle": 45,
+    "height": 20
+  },
+  "decline-sit-up": {
+    "at": 0.25,
+    "angle": 75,
+    "height": 18,
+    "zoom": 0.9,
+    "center": [
+      0,
+      0.04
+    ]
+  },
+  "deficit-deadlift": {
+    "angle": 142
+  },
+  "diamond-push-up": {
+    "angle": 32,
+    "height": 18
+  },
+  "donkey-calf-raise": {
+    "angle": 128,
+    "at": 0.5,
+    "zoom": 0.95
+  },
+  "double-kettlebell-front-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "drag-curl": {
+    "angle": 45,
+    "at": 0.4
+  },
+  "dumbbell-bench-press": {
+    "angle": 40
+  },
+  "dumbbell-chest-fly": {
+    "at": 0.25
+  },
+  "dumbbell-curl": {
+    "angle": 35,
+    "at": 0.3
+  },
+  "dumbbell-front-raise": {
+    "angle": 55,
+    "at": 0.4
+  },
+  "dumbbell-front-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "dumbbell-goblet-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "dumbbell-hammer-curl": {
+    "angle": 35,
+    "at": 0.3
+  },
+  "dumbbell-hip-thrust": {
+    "angle": 65,
+    "height": 20,
+    "at": 0.5
+  },
+  "dumbbell-kickback": {
+    "at": 0.5
+  },
+  "dumbbell-lateral-raise": {
+    "at": 0.4,
+    "angle": 18
+  },
+  "dumbbell-pullover": {
+    "at": 0.2
+  },
+  "dumbbell-rear-delt-fly": {
+    "at": 0.4
+  },
+  "dumbbell-reverse-wrist-curl": {
+    "angle": 75,
+    "height": 18
+  },
+  "dumbbell-romanian-deadlift": {
+    "angle": 138,
+    "at": 0.5
+  },
+  "dumbbell-row": {
+    "angle": -115,
+    "height": 15,
+    "at": 0.35
+  },
+  "dumbbell-shoulder-press": {
+    "angle": 32,
+    "at": 0.25
+  },
+  "dumbbell-shrug": {
+    "angle": 150,
+    "at": 0.5
+  },
+  "dumbbell-single-leg-calf-raise": {
+    "angle": 148,
+    "at": 0.5
+  },
+  "dumbbell-standing-calf-raise": {
+    "angle": 126,
+    "at": 0.5
+  },
+  "dumbbell-step-up": {
+    "angle": -60,
+    "at": 0.25
+  },
+  "dumbbell-wrist-curl": {
+    "angle": 75,
+    "height": 18
+  },
+  "ez-bar-curl": {
+    "angle": 25,
+    "at": 0.3
+  },
+  "ez-bar-reverse-curl": {
+    "angle": 38,
+    "at": 0.25
+  },
+  "floor-press-barbell": {
+    "angle": 55,
+    "height": 18
+  },
+  "floor-press-dumbbell": {
+    "angle": 55,
+    "height": 18
+  },
+  "forward-lunge-dumbbell": {
+    "angle": 55,
+    "at": 0.75
+  },
+  "front-foot-elevated-split-squat": {
+    "angle": -50,
+    "at": 0.4
+  },
+  "glute-ham-raise": {
+    "at": 0.25
+  },
+  "handstand-push-up": {
+    "angle": 60,
+    "at": 0.3
+  },
+  "hang-clean": {
+    "at": 0.5,
+    "angle": 45
+  },
+  "hang-power-clean": {
+    "at": 0.5,
+    "angle": 45
+  },
+  "hang-power-snatch": {
+    "at": 0.5,
+    "angle": 140
+  },
+  "hang-snatch": {
+    "at": 0.5,
+    "angle": 140
+  },
+  "hanging-knee-raise": {
+    "angle": 50,
+    "at": 0.35
+  },
+  "hanging-leg-raise": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "hanging-windshield-wiper": {
+    "at": 0.5
+  },
+  "high-plank": {
+    "angle": 70,
+    "height": 18
+  },
+  "hip-abduction-machine": {
+    "at": 0.5
+  },
+  "hip-flexor-stretch": {
+    "angle": -70,
+    "at": 0.25
+  },
+  "hollow-body-hold": {
+    "angle": 55,
+    "height": 18
+  },
+  "horizontal-leg-press": {
+    "at": 0.25
+  },
+  "incline-barbell-bench-press": {
+    "angle": 40
+  },
+  "incline-dumbbell-chest-fly": {
+    "at": 0.25
+  },
+  "incline-dumbbell-curl": {
+    "at": 0.25
+  },
+  "incline-dumbbell-press": {
+    "angle": 40
+  },
+  "incline-machine-chest-press": {
+    "angle": 30
+  },
+  "incline-push-up": {
+    "angle": 45,
+    "height": 20
+  },
+  "incline-smith-machine-press": {
+    "angle": 40
+  },
+  "inverted-row": {
+    "angle": 33,
+    "height": 16,
+    "at": 0.35
+  },
+  "jefferson-curl": {
+    "angle": 115,
+    "at": 0.3
+  },
+  "jumping-jacks": {
+    "at": 0.5
+  },
+  "kettlebell-clean": {
+    "angle": -125
+  },
+  "kettlebell-clean-and-press": {
+    "angle": -125,
+    "at": 0.5
+  },
+  "kettlebell-goblet-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "kettlebell-press": {
+    "at": 0.25
+  },
+  "kettlebell-row": {
+    "angle": -130,
+    "at": 0.35
+  },
+  "kettlebell-snatch": {
+    "angle": -125,
+    "at": 0.5
+  },
+  "kettlebell-swing": {
+    "angle": -125
+  },
+  "kinetic-box-jump-multiple-response": {
+    "angle": 102,
+    "at": 0.5
+  },
+  "kinetic-crossover-reverse-lunge": {
+    "at": 0.75
+  },
+  "kinetic-front-box-jump": {
+    "angle": 102,
+    "at": 0.5
+  },
+  "kinetic-knee-tuck-jump": {
+    "zoom": 1.08,
+    "at": 0.5
+  },
+  "kinetic-lower-back-curl": {
+    "at": 0.5,
+    "angle": 115,
+    "height": 26
+  },
+  "kinetic-muscle-snatch": {
+    "at": 0.5
+  },
+  "kinetic-plyo-push-up": {
+    "angle": 45,
+    "height": 20
+  },
+  "kinetic-power-jerk": {
+    "at": 0.5
+  },
+  "kinetic-romanian-deadlift-from-deficit": {
+    "angle": 138,
+    "at": 0.5,
+    "zoom": 0.94,
+    "center": [
+      0,
+      0.02
+    ]
+  },
+  "kinetic-snatch-deadlift": {
+    "angle": 142
+  },
+  "kinetic-standing-long-jump": {
+    "angle": 70,
+    "at": 0.25
+  },
+  "kinetic-superman": {
+    "angle": 65,
+    "height": 16,
+    "at": 0.5
+  },
+  "kinetic-toe-touchers": {
+    "angle": 95,
+    "height": 38,
+    "at": 0.25
+  },
+  "kinetic-wide-stance-stiff-legs": {
+    "angle": 138,
+    "at": 0.5
+  },
+  "knee-push-up": {
+    "angle": 45,
+    "height": 20
+  },
+  "lat-pulldown": {
+    "angle": 148,
+    "zoom": 1.05,
+    "at": 0.25,
+    "center": [
+      0,
+      0.015
+    ]
+  },
+  "leaning-cable-lateral-raise": {
+    "at": 0.4
+  },
+  "leg-extension": {
+    "at": 0.5
+  },
+  "leg-press": {
+    "angle": 132,
+    "height": 22,
+    "at": 0.25
+  },
+  "leg-press-calf-raise": {
+    "angle": 135,
+    "height": 20,
+    "at": 0.5
+  },
+  "low-bar-back-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "lying-leg-curl": {
+    "angle": -102,
+    "at": 0.25
+  },
+  "lying-leg-raise": {
+    "angle": 60,
+    "height": 16,
+    "at": 0.3
+  },
+  "machine-chest-press": {
+    "angle": 30
+  },
+  "machine-crunch": {
+    "at": 0.3
+  },
+  "machine-glute-kickback": {
+    "angle": -108,
+    "at": 0.5
+  },
+  "machine-hack-squat": {
+    "at": 0.4
+  },
+  "machine-hip-thrust": {
+    "angle": 58,
+    "height": 35,
+    "at": 0.5
+  },
+  "machine-lateral-raise": {
+    "at": 0.4
+  },
+  "machine-pulldown": {
+    "angle": 100,
+    "height": -4,
+    "at": 0.1,
+    "center": [
+      -0.08,
+      -0.01
+    ]
+  },
+  "machine-pullover": {
+    "angle": 75,
+    "at": 0.2
+  },
+  "machine-row": {
+    "at": 0.35
+  },
+  "machine-shoulder-press": {
+    "angle": 30,
+    "at": 0.25
+  },
+  "machine-tibialis-raise": {
+    "at": 0.5
+  },
+  "meadows-row": {
+    "angle": -142,
+    "at": 0.35
+  },
+  "neck-extension": {
+    "at": 0.4
+  },
+  "neck-flexion": {
+    "angle": 75,
+    "height": 12,
+    "at": 0.5
+  },
+  "neck-lateral-flexion": {
+    "at": 0.5
+  },
+  "neutral-grip-lat-pulldown": {
+    "angle": 148,
+    "zoom": 1.05,
+    "at": 0.25,
+    "center": [
+      0,
+      0.015
+    ]
+  },
+  "neutral-grip-pull-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "nordic-hamstring-curl": {
+    "angle": 110,
+    "at": 0.25
+  },
+  "one-arm-push-up": {
+    "angle": -40,
+    "height": 24
+  },
+  "open-book-stretch": {
+    "at": 0.25
+  },
+  "overhead-cable-triceps-extension": {
+    "angle": 65
+  },
+  "parallel-bar-dip": {
+    "angle": 45
+  },
+  "pendlay-row": {
+    "at": 0.35
+  },
+  "pendulum-squat": {
+    "angle": -105,
+    "at": 0.3
+  },
+  "pike-push-up": {
+    "angle": 60,
+    "height": 11,
+    "at": 0.45
+  },
+  "pistol-squat": {
+    "angle": 55,
+    "at": 0.45
+  },
+  "plank": {
+    "angle": 70,
+    "height": 18
+  },
+  "plate-front-raise": {
+    "angle": 55,
+    "at": 0.4
+  },
+  "power-clean": {
+    "at": 0.42,
+    "angle": 45
+  },
+  "power-snatch": {
+    "at": 0.5,
+    "angle": 140
+  },
+  "preacher-curl-barbell": {
+    "angle": 45,
+    "at": 0.2
+  },
+  "preacher-curl-dumbbell": {
+    "at": 0.25
+  },
+  "preacher-curl-ez-bar": {
+    "angle": 45,
+    "at": 0.2
+  },
+  "preacher-curl-machine": {
+    "at": 0.25
+  },
+  "pull-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "push-jerk": {
+    "at": 0.5,
+    "angle": 42
+  },
+  "push-press": {
+    "at": 0.5,
+    "angle": 42
+  },
+  "push-up": {
+    "angle": 45,
+    "height": 20
+  },
+  "rack-pull": {
+    "angle": 140
+  },
+  "reverse-crunch": {
+    "at": 0.5
+  },
+  "reverse-grip-lat-pulldown": {
+    "angle": 148,
+    "zoom": 1.05,
+    "at": 0.25,
+    "center": [
+      0,
+      0.015
+    ]
+  },
+  "reverse-hack-squat": {
+    "angle": 105,
+    "at": 0.5
+  },
+  "reverse-hyperextension": {
+    "angle": 112,
+    "at": 0.4
+  },
+  "reverse-lunge-dumbbell": {
+    "angle": 55,
+    "at": 0.75
+  },
+  "reverse-pec-deck": {
+    "at": 0.4
+  },
+  "romanian-deadlift": {
+    "angle": 138,
+    "at": 0.5
+  },
+  "rope-climb": {
+    "angle": 135,
+    "at": 0.25
+  },
+  "rope-hammer-curl": {
+    "at": 0.3
+  },
+  "rope-triceps-pushdown": {
+    "angle": 100
+  },
+  "rowing-machine": {
+    "angle": 110,
+    "at": 0.25
+  },
+  "sandbag-bear-hug-carry": {
+    "angle": 45
+  },
+  "scapular-pull-up": {
+    "at": 0.5
+  },
+  "scapular-push-up": {
+    "angle": 60,
+    "height": 18,
+    "at": 0.5
+  },
+  "seal-row": {
+    "angle": 118,
+    "height": 22,
+    "at": 0.35
+  },
+  "seated-barbell-overhead-press": {
+    "angle": 8,
+    "at": 0.25
+  },
+  "seated-cable-row": {
+    "at": 0.35
+  },
+  "seated-calf-raise": {
+    "angle": 100,
+    "at": 0.5
+  },
+  "seated-leg-curl": {
+    "at": 0.25
+  },
+  "shadowboxing": {
+    "angle": 55
+  },
+  "single-arm-cable-curl": {
+    "at": 0.3
+  },
+  "single-arm-cable-row": {
+    "angle": -130,
+    "at": 0.35
+  },
+  "single-arm-landmine-press": {
+    "at": 0.3
+  },
+  "single-arm-lat-pulldown": {
+    "angle": -148,
+    "at": 0.25
+  },
+  "single-arm-triceps-pushdown": {
+    "angle": -100
+  },
+  "single-leg-calf-raise": {
+    "angle": 148,
+    "at": 0.5
+  },
+  "single-leg-extension": {
+    "at": 0.5
+  },
+  "single-leg-glute-bridge": {
+    "angle": 72,
+    "height": 15,
+    "at": 0.5
+  },
+  "single-leg-hop": {
+    "at": 0.5
+  },
+  "single-leg-press": {
+    "at": 0.25
+  },
+  "single-leg-romanian-deadlift-dumbbell": {
+    "angle": 125,
+    "at": 0.5
+  },
+  "sissy-squat": {
+    "angle": 70,
+    "at": 0.4
+  },
+  "sit-up": {
+    "at": 0.25
+  },
+  "sled-pull": {
+    "angle": 115
+  },
+  "sliding-leg-curl": {
+    "angle": 68,
+    "height": 18,
+    "at": 0.25
+  },
+  "smith-machine-calf-raise": {
+    "at": 0.5
+  },
+  "smith-machine-good-morning": {
+    "at": 0.5
+  },
+  "smith-machine-hip-thrust": {
+    "angle": 30,
+    "height": 28,
+    "zoom": 1.02,
+    "at": 0.5
+  },
+  "smith-machine-romanian-deadlift": {
+    "at": 0.5
+  },
+  "smith-machine-shoulder-press": {
+    "angle": 14,
+    "at": 0.25
+  },
+  "smith-machine-shrug": {
+    "angle": 180,
+    "at": 0.5
+  },
+  "smith-machine-split-squat": {
+    "angle": -38,
+    "at": 0.4
+  },
+  "smith-machine-squat": {
+    "angle": 45,
+    "at": 0.4
+  },
+  "snatch": {
+    "at": 0.5,
+    "angle": 140
+  },
+  "snatch-grip-deadlift": {
+    "angle": 142
+  },
+  "snatch-pull": {
+    "at": 0.5
+  },
+  "spider-curl": {
+    "at": 0.25
+  },
+  "split-jerk": {
+    "at": 0.38,
+    "angle": 62
+  },
+  "split-squat-dumbbell": {
+    "angle": -50,
+    "at": 0.4
+  },
+  "stability-ball-crunch": {
+    "at": 0.3
+  },
+  "stability-ball-leg-curl": {
+    "angle": 66,
+    "height": 15,
+    "at": 0.5,
+    "zoom": 0.94,
+    "center": [
+      0.02,
+      0
+    ]
+  },
+  "stair-climber": {
+    "angle": -135,
+    "height": 18
+  },
+  "standing-calf-raise-machine": {
+    "angle": 126,
+    "at": 0.5
+  },
+  "standing-dumbbell-shoulder-press": {
+    "angle": 32,
+    "at": 0.25
+  },
+  "standing-single-leg-curl": {
+    "angle": 105,
+    "at": 0.5
+  },
+  "stationary-bike": {
+    "zoom": 0.93,
+    "center": [
+      0,
+      0.03
+    ]
+  },
+  "stiff-legged-deadlift": {
+    "angle": 138,
+    "at": 0.5
+  },
+  "straight-arm-cable-pulldown": {
+    "at": 0.15
+  },
+  "sumo-deadlift": {
+    "angle": 148
+  },
+  "suspension-push-up": {
+    "angle": 25,
+    "height": 18
+  },
+  "suspension-row": {
+    "at": 0.35
+  },
+  "swimming": {
+    "angle": 50,
+    "height": 38,
+    "at": 0.25
+  },
+  "swimming-backstroke": {
+    "angle": 50,
+    "height": 38,
+    "at": 0.25
+  },
+  "swimming-breaststroke": {
+    "angle": 50,
+    "height": 38,
+    "at": 0.5
+  },
+  "swimming-butterfly": {
+    "angle": 50,
+    "height": 38,
+    "at": 0.75,
+    "zoom": 0.94
+  },
+  "swimming-freestyle": {
+    "angle": 50,
+    "height": 38,
+    "at": 0.25
+  },
+  "t-bar-row": {
+    "at": 0.35
+  },
+  "thoracic-rotation": {
+    "at": 0.5
+  },
+  "thruster": {
+    "angle": 45,
+    "at": 0.25
+  },
+  "toes-to-bar": {
+    "angle": 52,
+    "at": 0.22
+  },
+  "trap-bar-deadlift": {
+    "angle": 142
+  },
+  "trap-bar-shrug": {
+    "angle": 150,
+    "at": 0.5
+  },
+  "tuck-jump": {
+    "at": 0.5
+  },
+  "turkish-get-up": {
+    "at": 0.25
+  },
+  "upright-row": {
+    "at": 0.4,
+    "angle": 30
+  },
+  "v-up": {
+    "angle": 52,
+    "height": 18,
+    "at": 0.28
+  },
+  "walking-lunge-dumbbell": {
+    "angle": 55,
+    "at": 0.5
+  },
+  "wall-ball": {
+    "angle": 90,
+    "zoom": 0.76,
+    "center": [
+      0,
+      -0.11
+    ]
+  },
+  "wall-handstand-push-up": {
+    "angle": 90,
+    "at": 0.3
+  },
+  "weighted-chin-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "weighted-dead-hang": {
+    "angle": 30
+  },
+  "weighted-dip": {
+    "angle": 35,
+    "zoom": 0.9
+  },
+  "weighted-handstand-push-up": {
+    "angle": 93,
+    "at": 0.3
+  },
+  "weighted-plank": {
+    "angle": 70,
+    "height": 18
+  },
+  "weighted-pull-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "weighted-push-up": {
+    "angle": 45,
+    "height": 30,
+    "at": 0.45
+  },
+  "weighted-sit-up": {
+    "angle": 70,
+    "at": 0.25
+  },
+  "weighted-wide-pronated-pull-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "wide-grip-lat-pulldown": {
+    "angle": 148,
+    "zoom": 1.05,
+    "at": 0.25,
+    "center": [
+      0,
+      0.015
+    ]
+  },
+  "wide-grip-pull-up": {
+    "angle": 152,
+    "at": 0.25
+  },
+  "wide-grip-seated-cable-row": {
+    "at": 0.35
+  },
+  "wide-push-up": {
+    "angle": 32,
+    "height": 18
+  },
+  "worlds-greatest-stretch": {
+    "at": 0.5,
+    "angle": -70
+  },
+  "z-press": {
+    "angle": 30,
+    "at": 0.25
+  },
+  "zercher-squat": {
+    "angle": 32,
+    "at": 0.4
+  },
+  "zottman-curl": {
+    "angle": 35,
+    "at": 0.3
+  }
+}

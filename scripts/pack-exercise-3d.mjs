@@ -15,6 +15,15 @@
 //     center  [right, up]: moves the picture by this share of its width and height
 //     at      the moment of the loop it opens at, from 0 to 1
 //
+// To add an exercise:
+// 1. Give its catalogue id a clip in scripts/exercise-3d-clips.json. The clips there are, with their names, are in the
+//    checkout's data/catalog.json.
+// 2. Where none fits, write the movement in a file of scripts/exercise-motions, like the ones there, and give it the clip
+//    id `forge-<Forge id>`. The checkout's motions/README.md explains how movements are written; packing builds it.
+// 3. Pack that id, and look at it with scripts/exercise-3d-sheet.mjs: some moments of its loop, light and dark.
+// 4. Where the opening is not good, choose another in scripts/exercise-3d-openings.json and pack the id with --stills.
+// tests/unit/exercise-3d.spec.ts checks the packed files, and that no strength exercise is without an animation.
+//
 // Outputs: assets/exercise3d (the shared body, skin picture, weights and machines, and a clip and still picture per
 // exercise), src/data/exercise3dClips.json and src/data/exercise3d.ts. Only the male body and the correct form are kept,
 // and each exercise colours exactly the muscles its catalogue entry has a skin area for.
