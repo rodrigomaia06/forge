@@ -33,6 +33,12 @@ const FORGE_TO_HL: Record<string, Slug> = {
   obliques: 'obliques',
 };
 
+/** Whether the figure can light this Forge muscle slug. */
+export const isMappedMuscle = (slug: string): boolean => slug in FORGE_TO_HL;
+
+/** Warm "heat" hue for worked muscles, on the figures and the 3D animations. */
+export const HEATMAP_ACCENT = '#E85C42';
+
 const RAMP_STEPS = 5;
 
 function clampByte(n: number): number {

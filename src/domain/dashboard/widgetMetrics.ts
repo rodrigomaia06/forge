@@ -26,7 +26,7 @@ const MUSCLE_TO_GROUP: Record<string, MuscleGroup> = {
   abs: 'Core', obliques: 'Core',
 };
 
-function normaliseMuscle(value: string): string {
+export function normaliseMuscle(value: string): string {
   return value.toLowerCase().replace(/[^a-z]/g, '');
 }
 export function muscleGroupOf(muscle: string | undefined): MuscleGroup | null {

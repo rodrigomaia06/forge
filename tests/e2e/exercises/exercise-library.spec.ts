@@ -312,12 +312,9 @@ test.describe('Exercise library', () => {
     await page.getByRole('button', { name: 'Open Flat' }).first().click();
     const screen = page.getByTestId('exercise-info-screen');
     await expect(screen).toBeVisible();
-    await expect(screen.getByText('Category', { exact: true })).toBeVisible();
-    await expect(screen.getByText('Bench Press', { exact: true })).toBeVisible();
-    await expect(screen.getByText('Primary muscle', { exact: true })).toBeVisible();
-    await expect(screen.getByText('Chest', { exact: true }).first()).toBeVisible();
-    await expect(screen.getByRole('heading', { name: 'Exercise essentials', exact: true })).toBeVisible();
-    await expect(screen.getByRole('heading', { name: 'Muscle profile', exact: true })).toBeVisible();
+    await expect(screen.getByLabel('Equipment: Barbell & Bench', { exact: true })).toBeVisible();
+    await expect(screen.getByLabel('Primary muscle: Chest', { exact: true })).toBeVisible();
+    await expect(screen.getByLabel('Secondary muscles: Triceps, Front Delts', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Change rest time, currently Default' }).click();
     const picker = page.getByTestId('exercise-rest-selection-list');
     await expect(picker).toBeVisible();

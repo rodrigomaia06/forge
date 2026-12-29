@@ -7,8 +7,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { AppScreen, ForgeCard, ForgeText as Text, HeaderAction, HeaderDonePill, selectionHaptic } from '../components/ui';
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
-import { MuscleMap, muscleHeatColors } from '../components/anatomy/MuscleMap';
-import { HEATMAP_ACCENT, MUSCLE_GROUP_COLORS } from './dashboard/DashboardWidgetTiles';
+import { HEATMAP_ACCENT, MuscleMap, muscleHeatColors } from '../components/anatomy/MuscleMap';
+import { MUSCLE_GROUP_COLORS } from './dashboard/DashboardWidgetTiles';
 import { muscleBalance, muscleBalanceByMuscle, muscleBalanceText, muscleGroupText, muscleHeatBySlug, MUSCLES_BY_GROUP } from '../domain/dashboard/widgetMetrics';
 import { useWorkouts } from '../state/WorkoutContext';
 import { useT } from '../state/LanguageContext';

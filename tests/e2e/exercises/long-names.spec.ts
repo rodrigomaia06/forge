@@ -102,17 +102,9 @@ for (const appearance of ['light', 'dark']) {
         ),
       )
       .toBe('right');
-    await page.getByTestId('exercise-info-content').evaluate((root) => {
-      const scroller = [root, ...root.querySelectorAll('*')].find(
-        (node) =>
-          /auto|scroll/.test(getComputedStyle(node).overflowY) &&
-          node.scrollHeight > node.clientHeight + 1,
-      );
-      if (scroller) scroller.scrollTop = scroller.scrollHeight;
-    });
-    await expect(page.getByText('Leading side', { exact: true }).locator('..')).toBeInViewport({
-      ratio: 1,
-    });
+    const leadingSide = page.getByText('Leading side', { exact: true }).locator('..');
+    await leadingSide.scrollIntoViewIfNeeded();
+    await expect(leadingSide).toBeInViewport({ ratio: 1 });
     // The shared side indicator takes 190ms to reach its selected position.
     await page.waitForTimeout(220);
     await page.screenshot({ path: info.outputPath(`long-exercise-settings-${appearance}.png`) });

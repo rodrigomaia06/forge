@@ -1261,11 +1261,7 @@ test.describe('Active workout flow', () => {
     await page.getByRole('button', { name: 'More options for Barbell Bench Press' }).click();
     await expect(page.getByText('Exercise options', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Exercise info' }).click();
-    await expect(page.getByRole('heading', { name: 'Exercise essentials', exact: true })).toBeVisible();
-    await expect(page.getByText('Category', { exact: true })).toBeVisible();
-    await expect(page.getByText('Movement family', { exact: true })).toBeVisible();
-    // The movement family for Barbell Bench Press reads "Bench Press".
-    await expect(page.getByText('Bench Press', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Primary muscle: Chest', { exact: true })).toBeVisible();
     await expect(page.getByTestId('exercise-info-content')).toBeVisible();
     if (testInfo.project.use.isMobile === true) {
       await page.waitForTimeout(260);

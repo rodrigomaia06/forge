@@ -84,7 +84,7 @@ for (const appearance of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Back from exercise info', exact: true }).click();
     await page.getByRole('button', { name: 'More options for Barbell Bench Press', exact: true }).click();
     await page.getByRole('button', { name: 'Exercise info', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Exercise essentials', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Primary muscle: Chest', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back from exercise info', exact: true }).click();
     await page.getByRole('button', { name: 'More options for Barbell Back Squat', exact: true }).click();
     await expect(page.getByRole('button', { name: 'View note', exact: true })).toHaveCount(0);

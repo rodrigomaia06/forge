@@ -9,7 +9,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { ForgeText as Text, Icon, formatDurationValue, pressedFeedback, selectionHaptic } from '../../components/ui';
 import { ForgeLineChart } from '../../components/charts/ForgeLineChart';
-import { MuscleMap, muscleHeatColors } from '../../components/anatomy/MuscleMap';
+import { HEATMAP_ACCENT, MuscleMap, muscleHeatColors } from '../../components/anatomy/MuscleMap';
 import { taxonomyText } from '../../i18n/taxonomy';
 import { useT } from '../../state/LanguageContext';
 import { useSettings } from '../../state/SettingsContext';
@@ -102,9 +102,6 @@ export function DashboardRestStatsTile({ stats, windowDays }: { stats: RestStats
     </View>
   );
 }
-
-/** Warm "heat" hue for the muscle heatmap intensity ramp. */
-export const HEATMAP_ACCENT = '#E85C42';
 
 /** A distinct, on-brand hue per muscle group (from the workout-type palette). */
 export const MUSCLE_GROUP_COLORS: Record<MuscleGroup, string> = {

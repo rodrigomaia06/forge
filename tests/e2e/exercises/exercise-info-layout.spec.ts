@@ -24,26 +24,14 @@ for (const appearance of ['light', 'dark']) {
       await page.getByRole('button', { name: 'Open Layout test', exact: true }).click();
       const screen = page.getByTestId('exercise-info-screen');
       await expect(screen.getByTestId('exercise-info-name')).toHaveText(name);
-      await expect(screen.getByRole('heading', { name: 'Exercise essentials', exact: true })).toBeVisible();
-      await expect(screen.getByRole('heading', { name: 'Muscle profile', exact: true })).toBeVisible();
       await expect(screen.getByText('Form Cue', { exact: true })).toHaveCount(0);
-      const equipmentRow = screen.getByTestId('exercise-fact-equipment');
-      await expect(equipmentRow).toContainText(equipment);
-      for (const row of await screen.getByTestId(/^exercise-fact-/).all()) {
-        const geometry = await row.evaluate(node => {
-          const value = node.lastElementChild!;
-          const label = node.firstElementChild!;
-          const range = document.createRange();
-          range.selectNodeContents(value);
-          const text = range.getBoundingClientRect();
-          const bounds = value.getBoundingClientRect();
-          return {
-            separated: label.getBoundingClientRect().right <= bounds.left,
-            fits: value.scrollWidth <= value.clientWidth && text.height <= bounds.height + 1,
-            overflow: node.scrollWidth > node.clientWidth,
-          };
-        });
-        expect(geometry).toEqual({ separated: true, fits: true, overflow: false });
+      await expect(screen.getByTestId('exercise-fact-equipment')).toHaveText(equipment);
+      const card = (await screen.getByTestId('exercise-stage').boundingBox())!;
+      for (const fact of await screen.getByTestId(/^exercise-fact-/).all()) {
+        expect(await fact.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+        const box = (await fact.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(card.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
       }
       await page.screenshot({ path: info.outputPath(`info-${unilateral ? 'unilateral' : 'ordinary'}-${appearance}.png`) });
       if (unilateral) {

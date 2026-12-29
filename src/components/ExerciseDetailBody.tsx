@@ -7,13 +7,14 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { ExerciseCatalogItem } from '../data/exerciseCatalog';
-import type { ForgeTheme, IconName, WorkoutSide } from '../types';
+import type { ForgeTheme, WorkoutSide } from '../types';
 import type { WorkoutTypePreference } from '../types/settings';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { typeScale } from '../theme/tokens';
 import { scaleUI } from '../theme/scale';
 import { workoutTypeIcon } from '../screens/settings/workoutTypeIcon';
+import { ExerciseStage } from './exercise3d/ExerciseStage';
 import { ForgeCard, ForgeSegmentedSwitch, ForgeText as Text, Icon, lightHaptic, pressedFeedback } from './ui';
 
 /** Human tracking label, e.g. "Weight + reps". Shared with the exercise library. */
@@ -53,28 +54,29 @@ export function ExerciseDetailBody({
   const exerciseText = useExerciseText();
   const muscle = (value: string) =>
     value === 'Accessories' ? t('exercises.accessories') : taxonomyText(t, 'muscles', value);
-  const essentials: DetailFact[] = [
-    { id: 'category', label: t('exercises.category'), value: taxonomyText(t, 'categories', detail.category), icon: 'tag' },
-    { id: 'equipment', label: t('exercises.equipment'), value: exerciseText.equipment(detail.equipment), icon: 'weight' },
-    { id: 'tracking', label: t('exercises.tracking'), value: formatTrackingType(detail.trackingType), icon: 'task-list' },
-    { id: 'movement-family', label: t('exercises.movementFamily'), value: exerciseText.group(detail.group), icon: 'layers' },
-  ];
+  const equipment = { id: 'equipment', label: t('exercises.equipment'), value: exerciseText.equipment(detail.equipment) };
+  const tracking = { id: 'tracking', label: t('exercises.tracking'), value: formatTrackingType(detail.trackingType) };
   const types = detail.workoutTypeIds.map((id) => {
     const type = workoutTypes.find((item) => item.id === id);
     return { id, name: taxonomyText(t, 'workoutTypes', type?.name ?? id), icon: type ? workoutTypeIcon(type) : 'layers' as const };
   });
-  const muscles: DetailFact[] = [
-    { id: 'primary-muscle', label: t('exercises.primaryMuscle'), value: muscle(detail.primaryMuscle), icon: 'goal' },
-    { id: 'secondary-muscles', label: t('exercises.secondaryMuscles'), value: detail.secondaryMuscles.map(muscle).join(', '), icon: 'fitness-outline' },
-  ];
+  const primary = { id: 'primary-muscle', label: t('exercises.primaryMuscle'), value: muscle(detail.primaryMuscle) };
+  const secondary = { id: 'secondary-muscles', label: t('exercises.secondaryMuscles'), value: detail.secondaryMuscles.map(muscle).join(', ') };
   if (presentation === 'screen') {
     return (
       <View style={[styles.detailContent, styles.screenContent, bottomPadding !== undefined && { paddingBottom: bottomPadding }]}>
-        <DetailFactSection title={t('exercises.essentialsTitle')} facts={essentials} />
-        <DetailFactSection title={t('exercises.muscleProfile')} facts={[
-          ...muscles,
-          { id: 'workout-types', label: t('exercises.workoutTypes'), value: types.map(({ name }) => name).join(', '), icon: 'clipboard' },
-        ]} />
+        <ExerciseStage
+          key={detail.id}
+          detail={detail}
+          name={exerciseText.name(detail)}
+          facts={[
+            // The icons of the same facts in the catalogue filters; a barbell would misname no equipment.
+            { ...equipment, icon: detail.equipment === 'Bodyweight' ? 'body' : 'fitness-outline' },
+            { ...tracking, icon: 'task-list' },
+            { id: 'workout-types', label: t('exercises.workoutTypes'), value: types.map(({ name }) => name).join(', '), icon: 'layers' },
+          ]}
+          muscles={{ primary, secondary }}
+        />
         <View style={styles.screenSection}>
           <Text accessibilityRole="header" style={styles.screenSectionLabel}>{t('exercises.settingsTitle')}</Text>
           <ForgeCard testID="exercise-settings-group">
@@ -87,6 +89,12 @@ export function ExerciseDetailBody({
       </View>
     );
   }
+  const essentials = [
+    { id: 'category', label: t('exercises.category'), value: taxonomyText(t, 'categories', detail.category) },
+    equipment,
+    tracking,
+    { id: 'movement-family', label: t('exercises.movementFamily'), value: exerciseText.group(detail.group) },
+  ];
   return (
     <View style={[styles.detailContent, bottomPadding !== undefined && { paddingBottom: bottomPadding }]}>
       <Text style={styles.detailSectionLabel}>{t('exercises.rest')}</Text>
@@ -120,7 +128,7 @@ export function ExerciseDetailBody({
             </View>
           </View>
         ) : null}
-        {muscles.filter(({ value }) => value).map(({ id, label, value }) => (
+        {[primary, secondary].filter(({ value }) => value).map(({ id, label, value }) => (
           <View key={id} style={styles.detailProfileRow}>
             <Text style={styles.detailProfileLabel}>{label}</Text>
             <Text style={styles.detailProfileValue}>{value}</Text>
@@ -129,34 +137,6 @@ export function ExerciseDetailBody({
       </ForgeCard>
 
       {footer}
-    </View>
-  );
-}
-
-type DetailFact = { id: string; label: string; value: string; icon: IconName };
-
-function DetailFactSection({ title, facts }: { title: string; facts: DetailFact[] }) {
-  const theme = useForgeTheme();
-  const styles = useThemedStyles(createStyles);
-  const available = facts.filter(({ value }) => value.trim().length > 0);
-  if (!available.length) return null;
-  return (
-    <View style={styles.screenSection}>
-      <Text accessibilityRole="header" style={styles.screenSectionLabel}>{title}</Text>
-      <ForgeCard>
-        {available.map(({ id, label, value, icon }, index) => (
-          <React.Fragment key={id}>
-            {index > 0 ? <View style={styles.screenDivider} /> : null}
-            <View testID={`exercise-fact-${id}`} style={styles.screenFact}>
-              <View style={styles.screenFactCopy}>
-                <Icon name={icon} size={scaleUI(20)} color={theme.textSecondary} />
-                <Text style={styles.screenFactLabel}>{label}</Text>
-              </View>
-              <Text style={styles.screenFactValue}>{value}</Text>
-            </View>
-          </React.Fragment>
-        ))}
-      </ForgeCard>
     </View>
   );
 }
@@ -265,10 +245,6 @@ const createStyles = (theme: ForgeTheme) =>
     screenContent: { paddingHorizontal: scaleUI(20), paddingTop: scaleUI(16), gap: scaleUI(24) },
     screenSection: { gap: scaleUI(8) },
     screenSectionLabel: { marginLeft: scaleUI(4), ...typeScale.sectionTitle, color: theme.textPrimary },
-    screenFact: { flexDirection: 'row', alignItems: 'center', gap: scaleUI(16), minHeight: Math.max(44, scaleUI(64)), padding: scaleUI(16) },
-    screenFactCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: scaleUI(12) },
-    screenFactLabel: { flex: 1, minWidth: 0, ...typeScale.body, color: theme.textSecondary },
-    screenFactValue: { flexShrink: 1, maxWidth: '53%', textAlign: 'right', ...typeScale.body, color: theme.textPrimary },
     screenDivider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.divider, marginHorizontal: scaleUI(16) },
     screenSetting: { padding: scaleUI(16), gap: scaleUI(12), minHeight: Math.max(44, scaleUI(64)) },
     screenSettingIcon: { width: scaleUI(20), height: scaleUI(24), backgroundColor: 'transparent', borderRadius: 0 },

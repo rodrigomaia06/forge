@@ -19,6 +19,8 @@ export type IconName =
   | 'notes'
   | 'notes-off'
   | 'play'
+  | 'pause'
+  | 'body'
   | 'time'
   | 'time-outline'
   | 'clock'
