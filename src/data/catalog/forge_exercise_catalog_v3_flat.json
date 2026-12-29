@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "schemaVersion": "5.0.0-flat",
   "description": "Forge flattened runtime exercise catalog. Compact strength curation from Forge v3 and the Kinetic Exercises Database source snapshot; do not hand-edit.",
   "generatedFrom": "forge_exercise_catalog_v3.json + data/catalog/source/kinetic-exercises-2026-09-15.json",
@@ -10252,10 +10252,10 @@
         "pull-up-bar"
       ],
       "primaryEquipment": "pull-up-bar",
-      "primaryMuscle": "front-delts",
+      "primaryMuscle": "upper-back",
       "secondaryMuscles": [
-        "rear-delts",
-        "upper-back"
+        "traps",
+        "lats"
       ],
       "workoutTypeIds": [
         "mobility"
@@ -10284,9 +10284,9 @@
         "none"
       ],
       "primaryEquipment": "none",
-      "primaryMuscle": "front-delts",
+      "primaryMuscle": "chest",
       "secondaryMuscles": [
-        "rear-delts",
+        "front-delts",
         "upper-back"
       ],
       "workoutTypeIds": [
@@ -12836,10 +12836,12 @@
         "medicine-ball"
       ],
       "primaryEquipment": "medicine-ball",
-      "primaryMuscle": "full-body",
+      "primaryMuscle": "quads",
       "secondaryMuscles": [
-        "abs",
-        "front-delts"
+        "glutes",
+        "front-delts",
+        "triceps",
+        "abs"
       ],
       "workoutTypeIds": [
         "functional",
@@ -14156,8 +14158,11 @@
         "none"
       ],
       "primaryEquipment": "none",
-      "primaryMuscle": "abs",
-      "secondaryMuscles": [],
+      "primaryMuscle": "lower-back",
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
       "workoutTypeIds": [
         "strength",
         "calisthenics"
@@ -15041,8 +15046,10 @@
         "none"
       ],
       "primaryEquipment": "none",
-      "primaryMuscle": "adductors",
-      "secondaryMuscles": [],
+      "primaryMuscle": "abductors",
+      "secondaryMuscles": [
+        "glutes"
+      ],
       "workoutTypeIds": [
         "mobility"
       ],

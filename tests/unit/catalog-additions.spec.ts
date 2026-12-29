@@ -52,8 +52,8 @@ const added: Array<[string, string]> = [
   ['rope-climb', 'reps-only'],
 ];
 
-test('catalogue v8 adds the reviewed exercises with their tracking types', () => {
-  expect(CATALOG_VERSION).toBe(8);
+test('the catalogue has the reviewed exercises with their tracking types', () => {
+  expect(CATALOG_VERSION).toBe(9);
   expect(added).toHaveLength(40);
   for (const [id, tracking] of added) expect(byId.get(id)?.trackingType, id).toBe(tracking);
   expect(byId.get('bayesian-cable-curl')).toMatchObject({

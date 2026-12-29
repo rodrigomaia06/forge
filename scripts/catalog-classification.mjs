@@ -165,6 +165,8 @@ export const classificationOverrides = {
     movementPattern: 'trunk-extension',
     mechanics: 'isolation',
     bodyRegion: 'upper-body',
+    primaryMuscle: 'lower-back',
+    secondaryMuscles: ['glutes', 'hamstrings'],
   },
   'kinetic-superman': {
     category: 'back',
@@ -255,6 +257,11 @@ export const classificationOverrides = {
     primaryMuscle: 'quads',
     secondaryMuscles: ['abs', 'abductors', 'glutes', 'hamstrings'],
   },
+  'kinetic-side-leg-raises': { primaryMuscle: 'abductors', secondaryMuscles: ['glutes'] },
+  'scapular-pull-up': { primaryMuscle: 'upper-back', secondaryMuscles: ['traps', 'lats'] },
+  // It trains the serratus anterior, which the taxonomy lacks; the chest helps it most.
+  'scapular-push-up': { primaryMuscle: 'chest', secondaryMuscles: ['front-delts', 'upper-back'] },
+  'wall-ball': { primaryMuscle: 'quads', secondaryMuscles: ['glutes', 'front-delts', 'triceps', 'abs'] },
   'kinetic-push-press-behind-the-neck': { primaryMuscle: 'front-delts', secondaryMuscles: ['side-delts', 'calves', 'quads', 'triceps'] },
 };
 

@@ -28,6 +28,20 @@ test('reviewed movement instructions determine categories and measurements', () 
   }
 });
 
+test('the primary muscle is the one the movement trains', () => {
+  for (const [id, primary, secondary] of [
+    ['kinetic-lower-back-curl', 'lower-back', ['glutes', 'hamstrings']],
+    ['kinetic-side-leg-raises', 'abductors', ['glutes']],
+    ['scapular-pull-up', 'upper-back', ['traps', 'lats']],
+    ['scapular-push-up', 'chest', ['front-delts', 'upper-back']],
+    ['wall-ball', 'quads', ['glutes', 'front-delts', 'triceps', 'abs']],
+  ] as const) {
+    const exercise = exerciseCatalog.find((item) => item.id === id);
+    expect(exercise?.primaryMuscle, id).toBe(taxonomyLabel('muscles', primary));
+    expect(exercise?.secondaryMuscles, id).toEqual(secondary.map((muscle) => taxonomyLabel('muscles', muscle)));
+  }
+});
+
 test('canonical corrections retain recorded values and user metadata', () => {
   const sets = [{ id: 's', weight: '8', reps: '12', completed: true }];
   const saved = {

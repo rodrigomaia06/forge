@@ -182,7 +182,7 @@ if (!catalog.taxonomies.trackingTypes.includes('weighted-bodyweight-duration')) 
 if (!catalog.taxonomies.equipment.some((entry) => entry.id === 'sledgehammer')) {
   catalog.taxonomies.equipment.push({ id: 'sledgehammer', label: 'Sledgehammer' });
 }
-catalog.version = 8;
+catalog.version = 9;
 catalog.schemaVersion = '5.0.0-flat';
 catalog.description = 'Forge flattened runtime exercise catalog. Compact strength curation from Forge v3 and the Kinetic Exercises Database source snapshot; do not hand-edit.';
 catalog.generatedFrom = 'forge_exercise_catalog_v3.json + data/catalog/source/kinetic-exercises-2026-09-15.json';

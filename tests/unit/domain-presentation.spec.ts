@@ -631,8 +631,8 @@ test('expands abbreviations/synonyms and tolerates one unknown word in a multi-w
   expect(filterCatalog(items, { query: 'xyzzy qwerty' })).toHaveLength(0);
 });
 
-test('ships the validated v8 compact Strength baseline, unique picker identities, and all built-in workout types', () => {
-  expect(bundledCatalogVersion).toBe(8);
+test('ships the validated v9 compact Strength baseline, unique picker identities, and all built-in workout types', () => {
+  expect(bundledCatalogVersion).toBe(9);
   expect(bundledExercises).toHaveLength(628);
   expect(new Set(bundledExercises.map((exercise) => exercise.id)).size).toBe(628);
   expect(taxonomyLabel('equipment', 'none')).toBe('Bodyweight');

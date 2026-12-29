@@ -29,7 +29,7 @@ test('catalogue upgrade repairs saved cardio tracking and preserves entered sets
   expect(corrected.trackingType).toBe('duration');
   expect(corrected.sets).toBe(sets);
   expect(corrected.exerciseId).toBe(saved.exerciseId);
-  expect(bundledCatalogVersion).toBe(8);
+  expect(bundledCatalogVersion).toBe(9);
   expect(validateCatalog()).toHaveLength(628);
   expect(canonicalizeExercise({ ...saved, exerciseId: 'custom-stairmaster' })).toEqual({
     ...saved,
