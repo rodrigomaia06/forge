@@ -2,12 +2,14 @@
 // picture with it, so that the first live frame falls on the picture.
 import type { Vec3 } from './asset';
 
-/** Width over height of the picture. On a wider card more of the scene shows at its sides. */
+/** Width over height of the picture, unless its view is wider. On a wider card more of the scene shows at its sides. */
 export const ASPECT = 1.2;
 /** The share of the width and of the height that fades into the card at each edge. */
 export const FADE = 0.045;
 /** How strongly a secondary muscle takes the colour of the primary one. */
 export const SECONDARY = 0.5;
+
+export type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export interface View {
   center: Vec3;
@@ -15,8 +17,10 @@ export interface View {
   angle: number;
   /** Degrees above the horizon. */
   height: number;
-  /** Metres the picture is tall. */
+  /** Metres the picture is tall at `ASPECT`. */
   tall: number;
+  /** Width over height of the picture: more than `ASPECT` where nothing is above and below, as with a lying body. */
+  aspect: number;
   /** The frame the loop opens at. */
   at: number;
   /** Metres it must be tall to show the whole body once turned, in equal steps all the way around from `angle`. */

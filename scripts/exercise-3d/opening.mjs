@@ -26,7 +26,7 @@ const player = new ExercisePlayer(document.querySelector('canvas'), {
 });
 player.pause();
 
-const ANYWHERE = { center: [0, 1, 0], angle: 0, height: 10, tall: 2, at: 0, turn: [0] };
+const ANYWHERE = { center: [0, 1, 0], angle: 0, height: 10, tall: 2, aspect: ASPECT, at: 0, turn: [0] };
 
 function show(frame) {
   player.clock = frame;
@@ -106,7 +106,7 @@ function extent(points, center, { from, right, top }, tall) {
   return box;
 }
 
-const tallFor = (across, along) => Math.max(along, across / ASPECT) / (1 - 2 * MARGIN);
+const tallFor = (across, along, aspect = ASPECT) => Math.max((along * aspect) / ASPECT, across / ASPECT) / (1 - 2 * MARGIN);
 
 /** The closest view from an angle that shows all points. It turns around the middle of the body. */
 function fit(points, middle, angle, height) {
@@ -122,11 +122,11 @@ function fit(points, middle, angle, height) {
 }
 
 /** How tall the picture must be to show all points around a fixed centre. */
-function needed(points, center, angle, height) {
+function needed(points, center, angle, height, aspect) {
   let tall = 3;
   for (let pass = 0; pass < 4; pass++) {
     const [left, right, low, high] = extent(points, center, axes(angle, height), tall);
-    tall = tallFor(2 * Math.max(-left, right), 2 * Math.max(-low, high));
+    tall = tallFor(2 * Math.max(-left, right), 2 * Math.max(-low, high), aspect);
   }
   return tall;
 }
@@ -246,19 +246,67 @@ async function open(exercise, strengths, source, wanted = {}) {
     const { right, top } = axes(angle, height);
     center.addScaledVector(right, -wanted.center[0] * closer * ASPECT).addScaledVector(top, -wanted.center[1] * closer);
   }
-  const turn = Array.from({ length: 12 }, (_, i) => round(needed(points, center, angle + 30 * i, height), 2));
-  return {
-    view: {
-      center: center.toArray().map((value) => round(value)),
-      angle: round(angle, 1),
-      height,
-      tall: round(closer),
-      at: Math.floor((wanted.at ?? 0) * player.frames) % player.frames,
-      // As it opens, the picture has the size chosen for it.
-      turn: [round(closer), ...turn.slice(1)],
-    },
-    scores,
+  const view = {
+    center: center.toArray().map((value) => round(value)),
+    angle: round(angle, 1),
+    height,
+    tall: round(closer),
+    aspect: ASPECT,
+    at: Math.floor((wanted.at ?? 0) * player.frames) % player.frames,
+    turn: [round(closer)],
   };
+  const empty = emptyRows(await loop({ ...exercise, view }, strengths));
+  // In whole pixels, so that the still picture has the shape of the live one.
+  const tallest = player.canvas.clientWidth / ASPECT;
+  const lowest = player.canvas.clientWidth / WIDEST;
+  const tight = Math.max(lowest, Math.ceil((tallest * (1 - 2 * empty)) / (1 - 2 * MARGIN)));
+  if (tight < tallest * TRIM) view.aspect = round(player.canvas.clientWidth / Math.round(tight));
+  for (let i = 1; i < 12; i++) view.turn.push(round(needed(points, center, angle + 30 * i, height, view.aspect), 2));
+  return { view, hint: emptyCorner(await loop({ ...exercise, view }, strengths)), scores };
+}
+
+/** The widest picture, and how much lower than usual one must be to be worth another shape. */
+const WIDEST = 1.7;
+const TRIM = 0.95;
+
+/** The opacity of the card's picture, at one pixel per point: at each point the most of some moments of the loop. */
+async function loop(exercise, strengths, count = 8) {
+  let most;
+  for (let m = 0; m < count; m++) {
+    const drawn = m ? snapshot((m * player.frames) / count) : await draw(exercise, strengths, { accent: '#000000' });
+    const [width, height] = [player.canvas.clientWidth, player.canvas.clientHeight];
+    const small = new OffscreenCanvas(width, height).getContext('2d');
+    small.drawImage(drawn, 0, 0, width, height);
+    const { data } = small.getImageData(0, 0, width, height);
+    most ??= { width, height, opacity: new Uint8Array(width * height) };
+    for (let i = 0; i < most.opacity.length; i++) most.opacity[i] = Math.max(most.opacity[i], data[4 * i + 3]);
+  }
+  return most;
+}
+
+/** Less than this is the soft edge of a shadow. */
+const SEEN = 40;
+
+/** The share of the height that is empty both at the top and at the bottom. */
+function emptyRows({ width, height, opacity }) {
+  const filled = (row) => opacity.subarray(row * width, (row + 1) * width).some((value) => value > SEEN);
+  let rows = 0;
+  while (rows < height / 2 && !filled(rows) && !filled(height - 1 - rows)) rows++;
+  return rows / height;
+}
+
+/** The corner where the hint to drag covers least; the first one of equals. Its box fits the longest translation. */
+function emptyCorner({ width, height, opacity }) {
+  const [inset, wide, high] = [12, 160, 18];
+  let best;
+  for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+    const left = corner.endsWith('left') ? inset : width - inset - wide;
+    const top = corner.startsWith('top') ? inset : height - inset - high;
+    let covered = 0;
+    for (let y = top; y < top + high; y++) for (let x = left; x < left + wide; x++) covered += opacity[y * width + x] > SEEN;
+    if (!best || covered < best.covered) best = { corner, covered };
+  }
+  return best.corner;
 }
 
 /** Draws an exercise as it opens, or at another moment of the loop, on a background or on none. */
@@ -267,10 +315,17 @@ async function draw(exercise, strengths, { accent, background = null, at, turn =
   await player.load(exercise, strengths);
   player.scene.background = background && new Color(background);
   if (at !== undefined) show(Math.floor(at * player.frames) % player.frames);
+  player.canvas.style.height = `${Math.round(player.canvas.clientWidth / exercise.view.aspect)}px`;
   player.resize();
   const { target: middle } = player.controls;
   player.camera.position.sub(middle).applyAxisAngle(player.camera.up, radians(turn)).add(middle);
   player.camera.lookAt(middle);
+  return snapshot();
+}
+
+/** The picture as the card shows it now, or at a frame of the loop. */
+function snapshot(frame) {
+  if (frame !== undefined) show(Math.floor(frame));
   player.step();
   player.renderer.render(player.scene, player.camera);
   const { width, height } = player.canvas;

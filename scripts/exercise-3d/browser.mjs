@@ -61,7 +61,7 @@ export async function onPages(items, work, count = 6) {
   try {
     await Promise.all(
       Array.from({ length: Math.min(count, queue.length) }, async () => {
-        const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2 });
+        const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 3 });
         page.on('pageerror', (error) => console.error(String(error)));
         await page.goto(`http://127.0.0.1:${server.address().port}/`);
         await page.waitForFunction(() => 'exercise3d' in window);

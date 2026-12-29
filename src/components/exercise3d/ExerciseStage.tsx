@@ -4,7 +4,7 @@
 // goes on from it when it is ready.
 import { useIsFocused } from '@react-navigation/native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Image, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import { AppState, Image, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { exercise3dClips, exercise3dStills, type Exercise3d } from '../../data/exercise3d';
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
@@ -21,7 +21,7 @@ import type { ForgeTheme, IconName } from '../../types';
 import { HEATMAP_ACCENT, MuscleMap, isMappedMuscle } from '../anatomy/MuscleMap';
 import { ForgeCard, ForgeText as Text, HeaderAction, Icon } from '../ui';
 import ExerciseCanvas from './ExerciseCanvas';
-import { ASPECT, SECONDARY } from './player/view';
+import { SECONDARY, type Corner } from './player/view';
 
 /** A fact of the exercise. Only the value shows; screen readers hear its label too. */
 export type StageFact = { id: string; label: string; value: string };
@@ -201,7 +201,7 @@ function Animation({
         accessible
         accessibilityRole="image"
         accessibilityLabel={t('exercises.animationOf', { name })}
-        style={styles.picture}
+        style={[styles.picture, { aspectRatio: animation.view.aspect }]}
       >
         {still ? (
           // By exercise, because Android shows the last picture until the next one is read.
@@ -234,11 +234,18 @@ function Animation({
           )}
         </View>
       </View>
-      <Text style={[styles.hint, (turned || !ready) && styles.hidden]}>
+      <Text style={[styles.hint, corner(animation.hint), (turned || !ready) && styles.hidden]}>
         {t('exercises.dragToTurn')}
       </Text>
     </View>
   );
+}
+
+function corner(place: Corner): ViewStyle {
+  return {
+    [place.startsWith('top') ? 'top' : 'bottom']: scaleUI(12),
+    [place.endsWith('left') ? 'left' : 'right']: scaleUI(12),
+  };
 }
 
 function Figures({ heat }: { heat: Record<string, number> }) {
@@ -275,15 +282,13 @@ const createStyles = (theme: ForgeTheme) =>
     nextFact: { borderLeftWidth: StyleSheet.hairlineWidth, borderColor: theme.divider },
     factValue: { textAlign: 'center', ...typeScale.supporting, color: theme.textPrimary },
     // The height stops growing on wide screens; the scene goes on at the sides there.
-    picture: { width: '100%', aspectRatio: ASPECT, maxHeight: scaleUI(380) },
+    picture: { width: '100%', maxHeight: scaleUI(380) },
     still: { position: 'absolute', width: '100%', height: '100%' },
     canvas: { flex: 1 },
     hidden: { opacity: 0 },
-    // Over a top corner, which most drawings leave empty, so that the legend stays close to the drawing.
+    // Over the emptiest corner, so that the legend stays close to the drawing.
     hint: {
       position: 'absolute',
-      top: scaleUI(12),
-      left: scaleUI(12),
       paddingHorizontal: scaleUI(4),
       borderRadius: scaleUI(9),
       backgroundColor: theme.surface,

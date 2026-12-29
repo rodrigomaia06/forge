@@ -11,7 +11,8 @@ interface Packed {
   clip: string;
   muscles: string[];
   files: string[];
-  view: { center: number[]; angle: number; height: number; tall: number; at: number; turn: number[] };
+  hint: string;
+  view: { center: number[]; angle: number; height: number; tall: number; at: number; turn: number[]; aspect: number };
 }
 const exercises = Object.entries(json('src/data/exercise3dClips.json') as Record<string, Packed>);
 const map = json('scripts/exercise-3d-clips.json') as Record<string, string>;
@@ -37,7 +38,7 @@ test('every mapped exercise is packed, colours the muscles its legend names, and
   expect(exercises.map(([id]) => id)).toEqual(Object.keys(map).sort());
   const bundled = readFileSync(resolve('src/data/exercise3d.ts'), 'utf8');
   const zones = Object.keys(header('body').zones);
-  for (const [id, { clip, muscles, files, view }] of exercises) {
+  for (const [id, { clip, muscles, files, view, hint }] of exercises) {
     expect(clip, id).toBe(map[id]);
     expect(muscles, `${id} colours the muscles its legend names`).toEqual(
       catalogue.get(id)?.muscles.filter((muscle) => !NO_AREA.includes(muscle)),
@@ -48,6 +49,9 @@ test('every mapped exercise is packed, colours the muscles its legend names, and
     expect(new Set(files), id).toEqual(new Set(needs.filter(Boolean)));
     expect(view.at, id).toBeLessThan(frames);
     expect([...view.center, view.angle, view.height, view.tall, ...view.turn].every(Number.isFinite), id).toBe(true);
+    expect(view.aspect, id).toBeGreaterThanOrEqual(1.2);
+    expect(view.aspect, id).toBeLessThanOrEqual(1.7);
+    expect(hint, id).toMatch(/^(top|bottom)-(left|right)$/);
     for (const name of [`clip-${clip}.bin`, `still-${id}.webp`, ...files.map((file) => `${file}.bin`)]) {
       expect(bundled, id).toContain(`require('../../${FOLDER}/${name}')`);
       expect(existsSync(resolve(FOLDER, name)), name).toBe(true);

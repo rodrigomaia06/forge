@@ -59,6 +59,8 @@ export class ExercisePlayer {
   private loaded: Loaded | null = null
   private request = 0
   private raf = 0
+  /** Whether the scene has changed since it was drawn. */
+  private stale = false
   private last = 0
   private clock = 0
   private running = true
@@ -75,7 +77,7 @@ export class ExercisePlayer {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     // Asking for shader errors makes the page wait for the graphics card.
     this.renderer.debug.checkShaderErrors = false
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
+    this.renderer.setPixelRatio(Math.min(3, devicePixelRatio))
     this.setColors(options.accent, options.background)
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c3cf, 1.5))
     for (const [strength, ...at] of [[2.1, -2.5, 5, 3.5], [0.9, 2, 2, -3], [0.5, 1, 0, 2]]) {
@@ -323,7 +325,9 @@ export class ExercisePlayer {
     rigid.forEach((part, i) => place(part, skin.places, 7 * i))
   }
 
+  /** Draws the scene anew on the next frame of the screen. */
   private wake() {
+    this.stale = true
     this.raf ||= requestAnimationFrame((time) => this.tick(time))
   }
 
@@ -335,11 +339,18 @@ export class ExercisePlayer {
     if (this.loaded && this.running) {
       const before = this.frame
       this.clock = (this.clock + dt * this.fps) % this.frames
-      if (before !== this.frame) this.draw()
+      if (before !== this.frame) {
+        this.draw()
+        this.stale = true
+      }
     }
-    this.step()
-    this.renderer.render(this.scene, this.camera)
-    if (this.loaded && this.running) this.wake()
+    // The screen shows two or four frames for each one of a clip, so the ones in between cost nothing.
+    if (this.stale) {
+      this.stale = false
+      this.step()
+      this.renderer.render(this.scene, this.camera)
+    }
+    if (this.loaded && this.running) this.raf ||= requestAnimationFrame((next) => this.tick(next))
     else this.last = 0
   }
 
@@ -370,7 +381,7 @@ export class ExercisePlayer {
     if (!this.exercise) return
     const { target } = this.controls
     const tall = tallAt(this.exercise.view, this.turned())
-    const distance = (tall * Math.max(1, ASPECT / this.camera.aspect)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
+    const distance = ((tall * ASPECT) / Math.min(this.exercise.view.aspect, this.camera.aspect)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
     this.camera.position.sub(target).setLength(distance).add(target)
   }
 

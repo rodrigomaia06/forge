@@ -156,6 +156,7 @@
     "at": 0.5
   },
   "box-jump": {
+    "angle": 102,
     "at": 0.5
   },
   "box-squat": {

@@ -150,8 +150,9 @@ test('the animation pauses, turns with a sideways drag, and leaves vertical drag
   await expect(canvas).toHaveCSS('touch-action', 'pan-y');
 });
 
-test('a turned body stays whole in the card', async ({ page }, info) => {
-  const screen = await openExercise(page, squat, 'dark');
+// The card of the rollout is lower, because its body lies.
+for (const exercise of [squat, animated[4]]) test(`a turned body stays whole in the card: ${exercise.name}`, async ({ page }, info) => {
+  const screen = await openExercise(page, exercise, 'dark');
   const canvas = screen.getByTestId('exercise-stage').locator('canvas');
   await live(screen);
   await screen.getByRole('button', { name: 'Pause animation' }).click();
@@ -163,7 +164,7 @@ test('a turned body stays whole in the card', async ({ page }, info) => {
     await page.mouse.up();
     await settle(page);
     const shot = await canvas.screenshot({ path: info.outputPath(`turned-${turn}.png`) });
-    // The barbell and the body leave the sides and the top of the picture empty.
+    // The body and what it holds leave the sides and the top of the picture empty.
     const [red, green, blue] = await pixels(page, shot, 0.03);
     expect(Math.max(red, green, blue), `turn ${turn}`).toBeLessThan(8);
   }
