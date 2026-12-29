@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ForgeSegmentedSwitch } from '../ui';
 import { ForgeSheetScrollView } from '../ui/ForgeSheetScrollView';
@@ -104,9 +105,11 @@ export function ExerciseInfoTabs({
   );
   const visible = progressInRange(points, range === 'all' ? 'all' : Number(range));
   const page = presentation === 'screen';
+  const focused = useIsFocused();
   const [prepared, setPrepared] = useState(false);
   useEffect(() => {
-    if (!page) return;
+    // A page made ready behind the exercise list (see ExerciseBrowserScreen) does this once it opens.
+    if (!page || !focused) return;
     const timer = setTimeout(() => {
       cancelIdle = runWhenIdle(() => setPrepared(true));
     }, 250);
@@ -115,7 +118,10 @@ export function ExerciseInfoTabs({
       clearTimeout(timer);
       cancelIdle?.();
     };
-  }, [page, exercise.id]);
+  }, [page, focused, exercise.id]);
+  // Info stays mounted once seen, so that its 3D animation does not start again each time.
+  const infoSeen = useRef(false);
+  if (tab === 'info') infoSeen.current = true;
   const ContentScroll = page ? ScrollView : ForgeSheetScrollView;
   return (
     <>
@@ -133,7 +139,18 @@ export function ExerciseInfoTabs({
         />
       </View>
       <View style={page ? styles.body : styles.sheetBody}>
-        {tab === 'info' ? (
+        {page && infoSeen.current ? (
+          <View
+            pointerEvents={tab === 'info' ? 'auto' : 'none'}
+            accessibilityElementsHidden={tab !== 'info'}
+            importantForAccessibility={tab === 'info' ? 'auto' : 'no-hide-descendants'}
+            aria-hidden={tab !== 'info'}
+            style={tab === 'info' ? styles.scroll : styles.prepared}
+          >
+            {info}
+          </View>
+        ) : null}
+        {tab === 'info' && !page ? (
           info
         ) : tab === 'history' ? (
           <ExerciseHistory

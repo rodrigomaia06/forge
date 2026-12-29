@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,9 +62,12 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
     : (catalogueDetail(exercise) ?? custom);
   const unilateral = isUnilateralExercise(exercise) || detail?.laterality === 'unilateral';
   const { headerTitle, contentTitle } = useForgeDetailHeading(displayName, 'exercise-info-name', styles.name);
-  const [tab, setTab] = useState<ExerciseInfoTab>(route.params.initialTab ?? 'info');
+  // A page made ready early gets its real parameters when it opens, so they are not a first state.
+  const [chosenTab, setTab] = useState<ExerciseInfoTab | null>(null);
+  const tab = chosenTab ?? route.params.initialTab ?? 'info';
   const [review, setReview] = useState<ExerciseInfoReview>({});
   const [elevated, setElevated] = useState(false);
+  const infoScroll = useRef<ScrollView>(null);
   const [restPicker, setRestPicker] = useState<'sets' | 'sides' | null>(null);
   const [restError, setRestError] = useState(false);
   const [options, setOptions] = useState(false);
@@ -91,16 +94,20 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
   };
   const info = (
     <ScrollView
+      ref={infoScroll}
       testID="exercise-info-content"
       style={styles.scroll}
       contentContainerStyle={{ paddingBottom: insets.bottom + scaleUI(32) }}
-      onScroll={(event) => setElevated(event.nativeEvent.contentOffset.y > 0)}
+      onScroll={(event) => {
+        if (tab === 'info') setElevated(event.nativeEvent.contentOffset.y > 0);
+      }}
       scrollEventThrottle={16}
     >
-      {contentTitle ? <View style={{ paddingHorizontal: scaleUI(20) }}>{contentTitle}</View> : null}
+      {contentTitle && tab === 'info' ? <View style={{ paddingHorizontal: scaleUI(20) }}>{contentTitle}</View> : null}
       {detail ? (
         <ExerciseDetailBody
           presentation="screen"
+          active={tab === 'info'}
           detail={detail}
           workoutTypes={preferences.workoutTypes}
           restLabel={restReadout(t, rest)}
@@ -179,6 +186,8 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
         onTabChange={(next) => {
           setTab(next);
           setElevated(false);
+          // The Info tab stays mounted behind the others, and opens at its top like them.
+          infoScroll.current?.scrollTo({ y: 0, animated: false });
         }}
         review={review}
         onReviewChange={setReview}

@@ -2,15 +2,17 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 type Exercise = { name: string; row: string; group?: string };
 
-/** Some catalogue exercises with a packed animation, by the label of their library row and its group. */
+/** One exercise of each kind, by the label of its library row and its group: on a machine, on a cable, with dumbbells,
+ * on the floor, and a movement of Forge's own (scripts/exercise-motions). */
 const animated: Exercise[] = [
-  { name: 'Barbell Bench Press', group: 'Bench Press', row: 'Flat' },
-  { name: 'Barbell Back Squat', group: 'Back Squat', row: 'High Bar' },
   { name: 'Lat Pulldown', group: 'Lat Pulldown', row: 'Lat Pulldown' },
-  { name: 'Leg Press', group: 'Leg Press', row: '45 Degree' },
+  { name: 'Pallof Press', group: 'Anti-Rotation Press', row: 'Cable' },
   { name: 'Dumbbell Lateral Raise', row: 'Lateral Raise' },
+  { name: 'Push-Up', group: 'Push-Up', row: 'Push-Up' },
+  { name: 'Ab Wheel Rollout', group: 'Ab Wheel Rollout', row: 'Kneeling' },
 ];
-const [, squat, pulldown] = animated;
+const [pulldown] = animated;
+const squat: Exercise = { name: 'Barbell Back Squat', group: 'Back Squat', row: 'High Bar' };
 
 async function openExercise(page: Page, { name, group, row }: Exercise, appearance = 'light') {
   await page.addInitScript((value) => {
@@ -21,9 +23,15 @@ async function openExercise(page: Page, { name, group, row }: Exercise, appearan
   await page.getByRole('button', { name: 'Exercises', exact: true }).click();
   await page.getByRole('button', { name: /^All exercises, \d+ exercises$/ }).click();
   await expect(page.getByTestId('exercise-browser-loading')).toHaveCount(0);
-  await page.getByLabel('Search exercises', { exact: true }).fill(name);
-  if (group) await page.getByRole('button', { name: new RegExp(`^${group} & \\d+ variations$`) }).click();
-  await page.getByRole('button', { name: `Open ${row}`, exact: true }).first().click();
+  const card = page.getByRole('button', { name: new RegExp(`^${group} & \\d+ variations$`) });
+  const target = page.getByRole('button', { name: `Open ${row}`, exact: true }).first();
+  // On a busy computer the field can lose a text typed while the list is still drawn.
+  await expect(async () => {
+    await page.getByLabel('Search exercises', { exact: true }).fill(name);
+    await expect(group ? card : target).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  if (group) await card.click();
+  await target.click();
   return page.getByTestId('exercise-info-screen');
 }
 
@@ -51,6 +59,35 @@ const pixels = (page: Page, shot: Buffer, inset: number) =>
     [shot.toString('base64'), inset] as const,
   );
 
+/**
+ * How two pictures of the same size differ: the mean over all colours, out of 255, and the share of the pixels that
+ * changed clearly. `drawn` is the share of the second one that is not the colour of the card.
+ */
+const compare = (page: Page, one: Buffer, two: Buffer) =>
+  page.evaluate(
+    async (shots) => {
+      const [before, after] = await Promise.all(
+        shots.map(async (shot) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+          const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      const card = before.slice(4 * 40, 4 * 40 + 3);
+      let [sum, changed, drawn] = [0, 0, 0];
+      for (let i = 0; i < after.length; i += 4) {
+        const apart = [0, 1, 2].map((c) => Math.abs(after[i + c] - before[i + c]));
+        sum += apart[0] + apart[1] + apart[2];
+        if (Math.max(...apart) > 24) changed += 1;
+        if (card.some((value, c) => Math.abs(after[i + c] - value) > 24)) drawn += 1;
+      }
+      const count = after.length / 4;
+      return { mean: sum / (3 * count), changed: changed / count, drawn: drawn / count };
+    },
+    [one.toString('base64'), two.toString('base64')],
+  );
+
 /** Waits until the live animation has taken the place of the still picture. */
 const live = (stage: Locator) =>
   expect(stage.getByTestId('exercise-canvas')).toHaveCSS('opacity', '1', { timeout: 15000 });
@@ -58,13 +95,21 @@ const live = (stage: Locator) =>
 for (const appearance of ['light', 'dark']) {
   for (const exercise of animated) {
     test(`${exercise.name} moves in 3D at the top of its info page (${appearance})`, async ({ page }, info) => {
+      test.slow(); // Pictures of a moving 3D canvas take seconds on a busy computer without a graphics card.
       const screen = await openExercise(page, exercise, appearance);
       const stage = screen.getByTestId('exercise-stage');
       await live(stage);
       await expect(stage.getByRole('button', { name: 'Pause animation' })).toBeVisible();
       await expect(screen.getByTestId('exercise-muscle-figures')).toHaveCount(0);
-      await settle(page);
+      const canvas = stage.locator('canvas');
+      const start = await canvas.screenshot();
       await page.screenshot({ path: info.outputPath(`${appearance}-${exercise.name}.png`) });
+      // The body and its equipment fill a part of the card, and later in the loop other pixels do.
+      await expect(async () => {
+        const { changed, drawn } = await compare(page, start, await canvas.screenshot());
+        expect(drawn).toBeGreaterThan(0.05);
+        expect(changed).toBeGreaterThan(0.01);
+      }).toPass();
     });
   }
 }
@@ -125,10 +170,45 @@ test('a turned body stays whole in the card', async ({ page }, info) => {
 });
 
 test('an exercise without an animation shows its muscles on the figures', async ({ page }, info) => {
-  const screen = await openExercise(page, { name: 'Ab Wheel Rollout', group: 'Ab Wheel Rollout', row: 'Kneeling' });
+  const screen = await openExercise(page, { name: 'Stomach Vacuum', row: 'Stomach Vacuum' });
   await expect(screen.getByTestId('exercise-muscle-figures')).toBeVisible();
   await expect(screen.getByTestId('exercise-animation')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('figures.png') });
+});
+
+test('the animation stays as it is, and draws nothing, while another tab shows', async ({ page }) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { draws: number };
+    counter.draws = 0;
+    for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      const methods = prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+      for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+        const draw = methods[name];
+        if (!draw) continue;
+        methods[name] = function (...args) {
+          counter.draws += 1;
+          return draw.apply(this, args);
+        };
+      }
+    }
+  });
+  const draws = () => page.evaluate(() => (window as unknown as { draws: number }).draws);
+  const screen = await openExercise(page, squat);
+  const canvas = screen.getByTestId('exercise-stage').locator('canvas');
+  await live(screen);
+  await canvas.evaluate((node) => node.setAttribute('data-first', ''));
+  await screen.getByRole('radio', { name: 'Progress' }).click();
+  await expect(screen.getByRole('button', { name: 'Pause animation' })).toHaveCount(0);
+  await settle(page);
+  const paused = await draws();
+  expect(paused).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  expect(await draws()).toBe(paused);
+  await screen.getByRole('radio', { name: 'Info' }).click();
+  await expect(screen.getByRole('button', { name: 'Pause animation' })).toBeVisible();
+  await expect(screen.getByTestId('exercise-canvas')).toHaveCSS('opacity', '1');
+  await expect(canvas).toHaveAttribute('data-first', '');
+  await expect.poll(draws).toBeGreaterThan(paused);
 });
 
 test('the figures replace an animation that cannot be drawn', async ({ page }) => {
@@ -165,19 +245,9 @@ test.describe('with reduced motion', () => {
     await live(screen);
     await settle(page);
     const after = await picture.screenshot({ path: info.outputPath('live.png') });
-    const difference = await page.evaluate(async (shots) => {
-      const [one, two] = await Promise.all(
-        shots.map(async (shot) => {
-          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
-          const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
-          context.drawImage(image, 0, 0);
-          return context.getImageData(0, 0, image.width, image.height).data;
-        }),
-      );
-      return one.reduce((sum, value, i) => sum + Math.abs(value - two[i]), 0) / one.length;
-    }, [before.toString('base64'), after.toString('base64')]);
+    const { mean } = await compare(page, before, after);
     // Out of 255, over all pixels. A shift of two pixels already gives more than this.
-    expect(difference).toBeLessThan(1.5);
+    expect(mean).toBeLessThan(1.5);
   });
 });
 

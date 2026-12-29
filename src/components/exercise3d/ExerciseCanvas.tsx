@@ -9,6 +9,7 @@ import { ExercisePlayer, type Exercise } from './player';
 import { FADE } from './player/view';
 
 export default function ExerciseCanvas({
+  id,
   exercise,
   strengths,
   accent,
@@ -19,6 +20,8 @@ export default function ExerciseCanvas({
   onTurn,
   onFail,
 }: {
+  /** The exercise. When it changes, the player stays, with its shaders and the files both use. */
+  id: string;
   exercise: Exercise;
   /** How strongly to colour each muscle of the exercise, from 0 to 1. */
   strengths: number[];
@@ -27,10 +30,10 @@ export default function ExerciseCanvas({
   playing: boolean;
   readFiles: () => Promise<Exercise3dData>;
   /** The opening frame is on the screen. */
-  onReady: () => Promise<void>;
+  onReady: (id: string) => Promise<void>;
   /** The first time a drag turns the body. */
   onTurn: () => Promise<void>;
-  onFail: (reason: string) => Promise<void>;
+  onFail: (id: string, reason: string) => Promise<void>;
   dom?: DOMProps;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -39,31 +42,31 @@ export default function ExerciseCanvas({
   callbacks.current = { readFiles, onReady, onTurn, onFail };
   const wantsToPlay = useRef(playing);
   wantsToPlay.current = playing;
+  const files = useRef<Promise<Exercise3dData>>(null);
 
   useEffect(() => {
     let current = true;
     const fail = (error: unknown) => {
-      if (current) void callbacks.current.onFail(String(error));
+      if (current) void callbacks.current.onFail(id, String(error));
     };
     try {
-      const files = callbacks.current.readFiles();
-      const next = new ExercisePlayer(canvas.current!, {
+      files.current = callbacks.current.readFiles();
+      player.current ??= new ExercisePlayer(canvas.current!, {
         accent,
         background,
         onTurn: () => void callbacks.current.onTurn(),
         read: async (name) => {
-          const file = (await files)[name];
+          const file = (await files.current!)[name];
           if (file === undefined) throw new Error(`The exercise came without "${name}"`);
           return bytesOf(file);
         },
       });
-      player.current = next;
-      if (!wantsToPlay.current) next.pause();
-      next
+      if (!wantsToPlay.current) player.current.pause();
+      player.current
         .load(exercise, strengths)
         .then((shown) => shown && painted())
         .then((shown) => {
-          if (shown && current) void callbacks.current.onReady();
+          if (shown && current) void callbacks.current.onReady(id);
         })
         .catch(fail);
     } catch (error) {
@@ -72,11 +75,16 @@ export default function ExerciseCanvas({
     }
     return () => {
       current = false;
+    };
+    // The colours have their own effect; the other props belong to the exercise.
+  }, [id]);
+  useEffect(
+    () => () => {
       player.current?.dispose();
       player.current = null;
-    };
-    // The colours have their own effect; the other props belong to the clip.
-  }, [exercise.clip]);
+    },
+    [],
+  );
 
   useEffect(() => player.current?.setColors(accent, background), [accent, background]);
   useEffect(() => {

@@ -33,8 +33,11 @@ export function ExerciseDetailBody({
   settingsFooter,
   bottomPadding,
   presentation = 'sheet',
+  active,
 }: {
   presentation?: 'sheet' | 'screen';
+  /** False while another tab of the page covers this one, which stops the animation. */
+  active?: boolean;
   detail: ExerciseCatalogItem;
   workoutTypes: readonly WorkoutTypePreference[];
   restLabel: string;
@@ -66,7 +69,7 @@ export function ExerciseDetailBody({
     return (
       <View style={[styles.detailContent, styles.screenContent, bottomPadding !== undefined && { paddingBottom: bottomPadding }]}>
         <ExerciseStage
-          key={detail.id}
+          active={active}
           detail={detail}
           name={exerciseText.name(detail)}
           facts={[

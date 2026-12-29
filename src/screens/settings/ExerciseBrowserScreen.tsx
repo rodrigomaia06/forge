@@ -1,6 +1,6 @@
 import { searchable } from '../../utils/searchable';
 import { scaleUI } from '../../theme/scale';
-import { useIsFocused } from '@react-navigation/native';
+import { CommonActions, useIsFocused, type StackNavigationState } from '@react-navigation/native';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,6 +68,8 @@ import { typeScale } from '../../theme/tokens';
 import type { IconName, RootStackParamList } from '../../types';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { workoutTypeIcon } from './workoutTypeIcon';
+import { exercise3dClips } from '../../data/exercise3d';
+import { runWhenIdle } from '../../utils/idle';
 import {
   catalogFacets,
   filterCatalog,
@@ -106,6 +108,20 @@ function sortByLabel(values: string[], label: (value: string) => string, languag
 }
 
 const EMPTY_ITEMS: ExerciseCatalogItem[] = [];
+
+function infoParams(item: ExerciseCatalogItem): RootStackParamList['ExerciseInfo'] {
+  return {
+    exercise: {
+      id: item.id,
+      exerciseId: item.id,
+      name: item.name,
+      trackingType: item.trackingType,
+      exerciseSnapshot: createExerciseSnapshot(item),
+      sets: [],
+    },
+    fromLibrary: true,
+  };
+}
 // Limit the first picker render so its shell can open before longer lists fill in.
 const FORM_OPTION_INITIAL_RENDER = 40;
 export function ExerciseBrowserScreen({ navigation, route }: Props) {
@@ -358,17 +374,32 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   }, []);
   const handleOpenExercise = useCallback((item: ExerciseCatalogItem) => {
     Keyboard.dismiss();
-    navigation.push('ExerciseInfo', {
-      exercise: {
-        id: item.id,
-        exerciseId: item.id,
-        name: item.name,
-        trackingType: item.trackingType,
-        exerciseSnapshot: createExerciseSnapshot(item),
-        sets: [],
-      },
-      fromLibrary: true,
-    });
+    navigation.push('ExerciseInfo', infoParams(item));
+  }, [navigation]);
+  // The web view of the 3D animation takes the longest to start. One page waits behind the list with it running, and
+  // `push` opens that page with the exercise the user chose. Its own exercise has the body most animations use, which
+  // the web view then has too. Custom exercises have no animation.
+  const waiting = useMemo(
+    () => catalog.exercises.find(({ id }) => exercise3dClips[id]?.files.includes('body-grip-male')),
+    [catalog.exercises],
+  );
+  useEffect(() => {
+    if (Platform.OS === 'web' || customOnly || !isFocused || !bodyReady || !waiting) return undefined;
+    // After the list has settled.
+    let cancel = () => {};
+    const timer = setTimeout(() => {
+      cancel = runWhenIdle(() => navigation.preload('ExerciseInfo', infoParams(waiting)));
+    }, 600);
+    return () => {
+      clearTimeout(timer);
+      cancel();
+    };
+  }, [bodyReady, customOnly, isFocused, navigation, waiting]);
+  // A page nobody opened goes with the list, and its web view with it.
+  useEffect(() => () => {
+    const state = navigation.getState() as StackNavigationState<RootStackParamList>;
+    const without = { ...state, preloadedRoutes: [] };
+    if (state.preloadedRoutes.length) navigation.dispatch(CommonActions.reset(without));
   }, [navigation]);
   const handleRemoveExercise = useCallback(
     // Swipe-delete is immediate (design.md); an exercise logged in workouts asks first.

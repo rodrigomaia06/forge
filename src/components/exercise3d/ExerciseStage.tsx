@@ -3,8 +3,8 @@
 // cannot be drawn) the front and back figures. A still picture of the opening frame shows at once, and the animation
 // goes on from it when it is ready.
 import { useIsFocused } from '@react-navigation/native';
-import React, { useState } from 'react';
-import { Image, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Image, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { exercise3dClips, exercise3dStills, type Exercise3d } from '../../data/exercise3d';
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
@@ -28,15 +28,20 @@ export type StageFact = { id: string; label: string; value: string };
 /** The accent in the step of `muscleHeatColors` that the figures give a secondary muscle. */
 const FIGURE_SECONDARY = 0.72;
 const DOT = scaleUI(10);
+/** A lost web view starts again this often on a page. After the next loss the figures take its place. */
+const MOST_RESTARTS = 3;
 
 export function ExerciseStage({
   detail,
   name,
   facts,
   muscles,
+  active = true,
 }: {
   detail: ExerciseCatalogItem;
   name: string;
+  /** False while another tab covers the card: it stays as it is, but still. */
+  active?: boolean;
   facts: (StageFact & { icon: IconName })[];
   muscles: { primary: StageFact; secondary: StageFact };
 }) {
@@ -44,14 +49,36 @@ export function ExerciseStage({
   const styles = useThemedStyles(createStyles);
   const t = useT();
   const reducedMotion = useForgeReducedMotion();
-  const [playing, setPlaying] = useState(!reducedMotion);
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const focused = useIsFocused();
+  const [chosen, setPlaying] = useState<boolean | null>(null);
+  const playing = chosen ?? !reducedMotion;
+  // Of which exercise, because the page may be made ready before the user chooses one (see ExerciseBrowserScreen).
+  const [result, setResult] = useState<{ id: string; state: 'ready' | 'failed' } | null>(null);
+  const state = result?.id === detail.id ? result.state : 'loading';
+  // The canvas in use, by number. `lost` when it is gone: the system can end a web view to free memory, and what fails
+  // on a page that is not shown yet may work once it is.
+  const [canvas, setCanvas] = useState({ number: 0, lost: false });
+  const lose = () => {
+    setResult(null);
+    setCanvas(({ number }) => ({ number, lost: true }));
+  };
+  useEffect(() => {
+    if (!canvas.lost || !focused) return undefined;
+    const start = () => setCanvas(({ number }) => ({ number: number + 1, lost: false }));
+    if (AppState.currentState !== 'background') {
+      start();
+      return undefined;
+    }
+    const subscription = AppState.addEventListener('change', (next) => next === 'active' && start());
+    return () => subscription.remove();
+  }, [canvas.lost, focused]);
   const heat: Record<string, number> = {};
   for (const muscle of detail.secondaryMuscles) heat[normaliseMuscle(muscle)] = SECONDARY;
   heat[normaliseMuscle(detail.primaryMuscle)] = 1;
   const shown = facts.filter(({ value }) => value.trim());
   const shares = columnShares(shown.map(({ value }) => value));
-  const animation = state === 'failed' ? undefined : exercise3dClips[detail.id];
+  const animation =
+    state === 'failed' || canvas.number > MOST_RESTARTS ? undefined : exercise3dClips[detail.id];
   return (
     <ForgeCard testID="exercise-stage" style={styles.stage}>
       {animation ? (
@@ -60,10 +87,13 @@ export function ExerciseStage({
           heat={heat}
           id={detail.id}
           name={name}
-          playing={playing}
+          canvas={canvas}
+          // It waits on the frame of the still picture until it has taken its place.
+          playing={playing && focused && active && state === 'ready'}
           ready={state === 'ready'}
-          onReady={() => setState('ready')}
-          onFail={() => setState('failed')}
+          onReady={(id) => setResult({ id, state: 'ready' })}
+          onFail={(id) => (focused ? setResult({ id, state: 'failed' }) : lose())}
+          onLost={lose}
         />
       ) : (
         <Figures heat={heat} />
@@ -148,32 +178,35 @@ function Animation({
   heat,
   id,
   name,
+  canvas,
   playing,
   ready,
   onReady,
   onFail,
+  onLost,
 }: {
   animation: Exercise3d;
   heat: Record<string, number>;
   id: string;
   name: string;
+  canvas: { number: number; lost: boolean };
   playing: boolean;
   ready: boolean;
-  onReady: () => void;
-  onFail: () => void;
+  onReady: (id: string) => void;
+  onFail: (id: string) => void;
+  onLost: () => void;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const t = useT();
-  const focused = useIsFocused();
   const [turned, setTurned] = useState(false);
   // Reading starts here, before the web view of the canvas is up.
-  const [files] = useState(() => {
+  const files = useMemo(() => {
     const read = readExercise3d(animation);
     // The canvas reports a failure when it asks for them.
     read.catch(() => undefined);
     return read;
-  });
+  }, [animation, canvas.number]);
   const still = exercise3dStills[id];
   return (
     <View testID="exercise-animation">
@@ -184,25 +217,34 @@ function Animation({
         style={styles.picture}
       >
         {still ? (
-          <Image source={still()} resizeMode="contain" fadeDuration={0} style={styles.still} />
+          // By exercise, because Android shows the last picture until the next one is read.
+          <Image key={id} source={still()} resizeMode="contain" fadeDuration={0} style={styles.still} />
         ) : null}
         <View testID="exercise-canvas" style={[styles.canvas, !ready && styles.hidden]}>
-          <ExerciseCanvas
-            exercise={{ clip: animation.clip, muscles: animation.muscles, view: animation.view }}
-            strengths={animation.muscles.map((muscle) => heat[muscle] ?? 0)}
-            accent={HEATMAP_ACCENT}
-            background={theme.surface}
-            // It waits on the frame of the still picture until it has taken its place.
-            playing={playing && focused && ready}
-            readFiles={() => files}
-            onReady={async () => onReady()}
-            onTurn={async () => setTurned(true)}
-            onFail={async (reason) => {
-              console.warn(`Exercise animation: ${reason}`);
-              onFail();
-            }}
-            dom={{ scrollEnabled: false, style: styles.canvas }}
-          />
+          {canvas.lost ? null : (
+            <ExerciseCanvas
+              key={canvas.number}
+              id={id}
+              exercise={{ clip: animation.clip, muscles: animation.muscles, view: animation.view }}
+              strengths={animation.muscles.map((muscle) => heat[muscle] ?? 0)}
+              accent={HEATMAP_ACCENT}
+              background={theme.surface}
+              playing={playing}
+              readFiles={() => files}
+              onReady={async (shown) => onReady(shown)}
+              onTurn={async () => setTurned(true)}
+              onFail={async (failed, reason) => {
+                console.warn(`Exercise animation: ${reason}`);
+                onFail(failed);
+              }}
+              dom={{
+                scrollEnabled: false,
+                style: styles.canvas,
+                onContentProcessDidTerminate: onLost,
+                onRenderProcessGone: onLost,
+              }}
+            />
+          )}
         </View>
       </View>
       <Text style={[styles.hint, (turned || !ready) && styles.hidden]}>

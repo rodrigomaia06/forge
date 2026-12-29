@@ -61,6 +61,10 @@ invariant in `.agents/rules/design.md`; this ADR is the mechanism and rationale.
    builds without all four embedded weights retain runtime loading and its
    loading screen; embedding must not break those environments.
 
+8. **On iOS and Android the exercise list keeps one hidden exercise page prepared**
+   (`navigation.preload`), so its 3D web view already runs when an exercise opens;
+   a stack reset drops the page when the list closes (`ExerciseBrowserScreen`).
+
 ## Consequences
 
 - A set-entry keystroke re-renders only the edited exercise section (and its
