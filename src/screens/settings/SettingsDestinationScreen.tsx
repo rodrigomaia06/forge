@@ -890,6 +890,8 @@ const FORGE_LINKS = {
   license: 'https://github.com/rodrigomaia06/Forge/blob/main/LICENSE',
   tabler: 'https://tabler.io/icons',
   manrope: 'https://fonts.google.com/specimen/Manrope',
+  exercises3d: 'https://github.com/cihataykas/talktofit-3d-exercises/blob/main/LICENSE',
+  gym3d: 'https://github.com/devteamdrew/gym3d/blob/main/LICENSE',
 } as const;
 
 function About() {
@@ -976,7 +978,21 @@ function About() {
           title={t('dataTransfer.manrope')}
           subtitle="SIL Open Font License 1.1"
           icon="typography"
+          divider
           onPress={() => openExternal(FORGE_LINKS.manrope)}
+        />
+        <Action
+          title="TalktoFit 3D Exercises"
+          subtitle="MIT License"
+          icon="fitness-outline"
+          divider
+          onPress={() => openExternal(FORGE_LINKS.exercises3d)}
+        />
+        <Action
+          title="gym3d"
+          subtitle="MIT License"
+          icon="weight"
+          onPress={() => openExternal(FORGE_LINKS.gym3d)}
         />
       </SettingsSection>
       <ForgeConfirmationDialog
