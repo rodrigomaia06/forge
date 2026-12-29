@@ -252,9 +252,9 @@ async function openExercise(app: FitApp, id: string) {
   await open.or(single).first().click();
   await wait(app, 'exercise-info-screen');
 }
-/** The 3D player is ready once it shows its hint. */
+/** The 3D player is ready once its canvas shows over the still picture. */
 const animationReady = (app: FitApp) =>
-  app.page.getByText(app.t('exercises.dragToTurn'), { exact: true }).waitFor({ timeout: 20_000 });
+  expect(app.page.getByTestId('exercise-canvas')).toHaveCSS('opacity', '1', { timeout: 20_000 });
 function info(name: string, id: string, after: Steps = async () => {}, options?: OpenOptions) {
   exercises(`info-${name}`, async (app) => {
     await openExercise(app, id);

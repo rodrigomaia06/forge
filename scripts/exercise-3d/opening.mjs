@@ -17,7 +17,6 @@ const radians = (degrees) => (degrees * Math.PI) / 180;
 const player = new ExercisePlayer(document.querySelector('canvas'), {
   accent: '#000000',
   background: '#000000',
-  onTurn: () => {},
   read: async (name) => {
     const response = await fetch(`/assets/${name}`);
     if (!response.ok) throw new Error(`${response.status} for "${name}"`);
@@ -262,7 +261,7 @@ async function open(exercise, strengths, source, wanted = {}) {
   const tight = Math.max(lowest, Math.ceil((tallest * (1 - 2 * empty)) / (1 - 2 * MARGIN)));
   if (tight < tallest * TRIM) view.aspect = round(player.canvas.clientWidth / Math.round(tight));
   for (let i = 1; i < 12; i++) view.turn.push(round(needed(points, center, angle + 30 * i, height, view.aspect), 2));
-  return { view, hint: emptyCorner(await loop({ ...exercise, view }, strengths)), scores };
+  return { view, scores };
 }
 
 /** The widest picture, and how much lower than usual one must be to be worth another shape. */
@@ -293,20 +292,6 @@ function emptyRows({ width, height, opacity }) {
   let rows = 0;
   while (rows < height / 2 && !filled(rows) && !filled(height - 1 - rows)) rows++;
   return rows / height;
-}
-
-/** The corner where the hint to drag covers least; the first one of equals. Its box fits the longest translation. */
-function emptyCorner({ width, height, opacity }) {
-  const [inset, wide, high] = [12, 160, 18];
-  let best;
-  for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
-    const left = corner.endsWith('left') ? inset : width - inset - wide;
-    const top = corner.startsWith('top') ? inset : height - inset - high;
-    let covered = 0;
-    for (let y = top; y < top + high; y++) for (let x = left; x < left + wide; x++) covered += opacity[y * width + x] > SEEN;
-    if (!best || covered < best.covered) best = { corner, covered };
-  }
-  return best.corner;
 }
 
 /** Draws an exercise as it opens, or at another moment of the loop, on a background or on none. */

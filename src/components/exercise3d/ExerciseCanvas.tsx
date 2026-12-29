@@ -17,7 +17,6 @@ export default function ExerciseCanvas({
   playing,
   readFiles,
   onReady,
-  onTurn,
   onFail,
 }: {
   /** The exercise. When it changes, the player stays, with its shaders and the files both use. */
@@ -31,15 +30,13 @@ export default function ExerciseCanvas({
   readFiles: () => Promise<Exercise3dData>;
   /** The opening frame is on the screen. */
   onReady: (id: string) => Promise<void>;
-  /** The first time a drag turns the body. */
-  onTurn: () => Promise<void>;
   onFail: (id: string, reason: string) => Promise<void>;
   dom?: DOMProps;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<ExercisePlayer | null>(null);
-  const callbacks = useRef({ readFiles, onReady, onTurn, onFail });
-  callbacks.current = { readFiles, onReady, onTurn, onFail };
+  const callbacks = useRef({ readFiles, onReady, onFail });
+  callbacks.current = { readFiles, onReady, onFail };
   const wantsToPlay = useRef(playing);
   wantsToPlay.current = playing;
   const files = useRef<Promise<Exercise3dData>>(null);
@@ -54,7 +51,6 @@ export default function ExerciseCanvas({
       player.current ??= new ExercisePlayer(canvas.current!, {
         accent,
         background,
-        onTurn: () => void callbacks.current.onTurn(),
         read: async (name) => {
           const file = (await files.current!)[name];
           if (file === undefined) throw new Error(`The exercise came without "${name}"`);

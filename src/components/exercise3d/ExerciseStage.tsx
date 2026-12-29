@@ -4,7 +4,7 @@
 // goes on from it when it is ready.
 import { useIsFocused } from '@react-navigation/native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Image, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { AppState, Image, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { exercise3dClips, exercise3dStills, type Exercise3d } from '../../data/exercise3d';
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
@@ -21,7 +21,7 @@ import type { ForgeTheme, IconName } from '../../types';
 import { HEATMAP_ACCENT, MuscleMap, isMappedMuscle } from '../anatomy/MuscleMap';
 import { ForgeCard, ForgeText as Text, HeaderAction, Icon } from '../ui';
 import ExerciseCanvas from './ExerciseCanvas';
-import { SECONDARY, type Corner } from './player/view';
+import { SECONDARY } from './player/view';
 
 /** A fact of the exercise. Only the value shows; screen readers hear its label too. */
 export type StageFact = { id: string; label: string; value: string };
@@ -186,7 +186,6 @@ function Animation({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const t = useT();
-  const [turned, setTurned] = useState(false);
   // Reading starts here, before the web view of the canvas is up.
   const files = useMemo(() => {
     const read = readExercise3d(animation);
@@ -219,7 +218,6 @@ function Animation({
               playing={playing}
               readFiles={() => files}
               onReady={async (shown) => onReady(shown)}
-              onTurn={async () => setTurned(true)}
               onFail={async (failed, reason) => {
                 console.warn(`Exercise animation: ${reason}`);
                 onFail(failed);
@@ -234,18 +232,8 @@ function Animation({
           )}
         </View>
       </View>
-      <Text style={[styles.hint, corner(animation.hint), (turned || !ready) && styles.hidden]}>
-        {t('exercises.dragToTurn')}
-      </Text>
     </View>
   );
-}
-
-function corner(place: Corner): ViewStyle {
-  return {
-    [place.startsWith('top') ? 'top' : 'bottom']: scaleUI(12),
-    [place.endsWith('left') ? 'left' : 'right']: scaleUI(12),
-  };
 }
 
 function Figures({ heat }: { heat: Record<string, number> }) {
@@ -286,16 +274,6 @@ const createStyles = (theme: ForgeTheme) =>
     still: { position: 'absolute', width: '100%', height: '100%' },
     canvas: { flex: 1 },
     hidden: { opacity: 0 },
-    // Over the emptiest corner, so that the legend stays close to the drawing.
-    hint: {
-      position: 'absolute',
-      paddingHorizontal: scaleUI(4),
-      borderRadius: scaleUI(9),
-      backgroundColor: theme.surface,
-      pointerEvents: 'none',
-      ...typeScale.label,
-      color: theme.textSecondary,
-    },
     figures: { flexDirection: 'row', paddingTop: scaleUI(16) },
     figure: { flex: 1 },
     legend: {

@@ -45,7 +45,6 @@ export const exercises: Messages['exercises'] = {
   animationOf: '{name}, animação 3D',
   playAnimation: 'Reproduzir animação',
   pauseAnimation: 'Pausar animação',
-  dragToTurn: 'Arrasta para rodar',
   tabInfo: 'Info',
   tabProgress: 'Progresso',
   information: 'Informação do exercício',

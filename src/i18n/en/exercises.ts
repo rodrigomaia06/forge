@@ -43,7 +43,6 @@ export const exercises = {
   animationOf: '{name}, 3D animation',
   playAnimation: 'Play animation',
   pauseAnimation: 'Pause animation',
-  dragToTurn: 'Drag to turn',
   tabInfo: 'Info',
   tabProgress: 'Progress',
   information: 'Exercise information',

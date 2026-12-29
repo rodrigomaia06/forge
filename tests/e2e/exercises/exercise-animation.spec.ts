@@ -131,8 +131,6 @@ test('the animation pauses, turns with a sideways drag, and leaves vertical drag
   await settle(page);
   expect((await canvas.screenshot()).equals(paused)).toBe(true);
 
-  const hint = stage.getByText('Drag to turn', { exact: true });
-  await expect(hint).toHaveCSS('opacity', '1');
   const box = (await canvas.boundingBox())!;
   const drag = async (dx: number, dy: number) => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -143,10 +141,8 @@ test('the animation pauses, turns with a sideways drag, and leaves vertical drag
   };
   await drag(0, 60);
   expect((await canvas.screenshot()).equals(paused)).toBe(true);
-  await expect(hint).toHaveCSS('opacity', '1');
   await drag(90, 0);
   expect((await canvas.screenshot()).equals(paused)).toBe(false);
-  await expect(hint).toHaveCSS('opacity', '0');
   await expect(canvas).toHaveCSS('touch-action', 'pan-y');
 });
 
@@ -244,8 +240,6 @@ test.describe('with reduced motion', () => {
     const before = await picture.screenshot({ path: info.outputPath('still.png') });
     release();
     await live(screen);
-    // It shows with the live animation, over a corner of the picture.
-    await screen.getByText('Drag to turn', { exact: true }).evaluate((hint) => (hint.style.visibility = 'hidden'));
     await settle(page);
     const after = await picture.screenshot({ path: info.outputPath('live.png') });
     const { mean } = await compare(page, before, after);

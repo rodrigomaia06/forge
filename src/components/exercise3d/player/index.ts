@@ -17,8 +17,6 @@ export interface Exercise {
 }
 
 export interface PlayerOptions {
-  /** The first time a drag turns the body. */
-  onTurn: () => void
   /** Reads a packed file by its name. */
   read: (name: string) => Promise<ArrayBuffer>
   /** Colour of the working muscles. */
@@ -94,13 +92,6 @@ export class ExercisePlayer {
     // Dragging sideways turns the body; dragging up or down scrolls the page around it.
     canvas.style.touchAction = 'pan-y'
     this.controls.addEventListener('change', () => this.wake())
-    const turned = () => {
-      // The controls also report a change on the first touch, before anything turns.
-      if (Math.abs(Math.sin(this.turned() / 2)) < 0.005) return
-      this.controls.removeEventListener('change', turned)
-      options.onTurn()
-    }
-    this.controls.addEventListener('change', turned)
     this.size = new ResizeObserver(() => this.resize())
     this.size.observe(canvas)
     // A paused animation draws no frame by itself.

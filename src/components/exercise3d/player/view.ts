@@ -9,8 +9,6 @@ export const FADE = 0.045;
 /** How strongly a secondary muscle takes the colour of the primary one. */
 export const SECONDARY = 0.5;
 
-export type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-
 export interface View {
   center: Vec3;
   /** Degrees around the body: 0 is in front, 90 at its left side, 180 behind. */
