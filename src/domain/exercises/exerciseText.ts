@@ -56,11 +56,14 @@ const equipmentIds = new Map(
   ),
 );
 
-/** "Barbell and bench": later items start lower-case, except German nouns, names and acronyms. */
+/** "Barbell and weight plate": later items are lower-case, except German nouns, names and acronyms. */
 function joinList(language: Language, items: string[]): string {
   if (items.length < 2) return items[0] ?? '';
-  const rest = items.slice(1).map((item) =>
-    language === 'de' || /^(Smith|T-|.\p{Lu})/u.test(item) ? item : item.charAt(0).toLocaleLowerCase(language) + item.slice(1));
+  const rest = items.slice(1).map((item) => {
+    if (language === 'de' || /^(Smith|T-|.\p{Lu})/u.test(item)) return item;
+    // English labels capitalise every word, the other languages only the first.
+    return language === 'en' ? item.toLowerCase() : item.charAt(0).toLocaleLowerCase(language) + item.slice(1);
+  });
   const all = [items[0], ...rest];
   return translator(language)('common.listAnd', { first: all.slice(0, -1).join(', '), last: all[all.length - 1] });
 }

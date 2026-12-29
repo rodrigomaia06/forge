@@ -10,6 +10,7 @@ import { exercise3dClips, exercise3dStills, type Exercise3d } from '../../data/e
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import { readExercise3d } from '../../data/readExercise3d';
 import { normaliseMuscle } from '../../domain/dashboard/widgetMetrics';
+import { columnShares } from '../../domain/exercises/columnShares';
 import { useT } from '../../state/LanguageContext';
 import { useForgeReducedMotion } from '../../theme/motion';
 import { scaleUI } from '../../theme/scale';
@@ -143,27 +144,6 @@ export function ExerciseStage({
       </View>
     </ForgeCard>
   );
-}
-
-/** About how many characters the columns hold together on one line, on the narrowest supported phone. */
-const LINE = 38;
-
-/**
- * Columns are equal until a text needs more room. Each gets at least the room of its longest word, so
- * text wraps between words and never inside one; then, shortest first, every value that the line still
- * holds stays whole.
- */
-function columnShares(values: string[]): number[] {
-  const share = (length: number) => Math.max(8, length);
-  const shares = values.map((value) => share(Math.max(...value.split(/\s+/).map((word) => word.length))));
-  let spare = LINE - shares.reduce((sum, size) => sum + size, 0);
-  const extra = values.map((value, index) => [share(value.length) - shares[index], index]).sort((a, b) => a[0] - b[0]);
-  for (const [size, index] of extra) {
-    if (size > spare) break;
-    shares[index] += size;
-    spare -= size;
-  }
-  return shares;
 }
 
 function Fact({
