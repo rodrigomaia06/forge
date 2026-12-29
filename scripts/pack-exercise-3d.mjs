@@ -1,162 +1,172 @@
 // Packs the 3D exercise animations Forge ships, from a checkout of
-// https://github.com/cihataykas/talktofit-3d-exercises (MIT):
-//   node scripts/pack-exercise-3d.mjs <path to the checkout>
-// To add or swap an exercise, edit CLIPS (Forge catalogue id -> clip id) and run it again.
-// Each clip colours exactly the muscles the Forge catalogue gives its exercise, whatever upstream chose.
-// It keeps only the male body and the correct form, drops the "common mistake" forms, and joins
-// each header and payload into one TTF1 file. It writes assets/exercise3d/*.bin and
-// src/data/exercise3d.ts.
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+// https://github.com/cihataykas/talktofit-3d-exercises (MIT) and Forge's own movements in scripts/exercise-motions:
+//   node scripts/pack-exercise-3d.mjs <checkout>                 everything (minutes)
+//   node scripts/pack-exercise-3d.mjs <checkout> <id> <id>       only these Forge exercises
+//   node scripts/pack-exercise-3d.mjs <checkout> [ids] --stills  only their openings and still pictures
+// It needs Playwright's Chromium, and uv when a movement of Forge's own has changed. The same input gives the same files.
+//
+// Inputs, both keyed by Forge catalogue id:
+// - scripts/exercise-3d-clips.json: the clip of each exercise.
+// - scripts/exercise-3d-openings.json: how an exercise opens, where the automatic choice (scripts/exercise-3d/opening.mjs)
+//   is not the best. All fields are optional:
+//     angle   degrees around the body: 0 in front, 90 at its left side, 180 (or -180) behind, -90 at its right side
+//     height  degrees the camera is above the horizon
+//     zoom    how much larger than the whole body, what it holds and what it moves just fitting: 1.2 is a fifth larger
+//     center  [right, up]: moves the picture by this share of its width and height
+//     at      the moment of the loop it opens at, from 0 to 1
+//
+// Outputs: assets/exercise3d (the shared body, skin picture, weights and machines, and a clip and still picture per
+// exercise), src/data/exercise3dClips.json and src/data/exercise3d.ts. Only the male body and the correct form are kept,
+// and each exercise colours exactly the muscles its catalogue entry has a skin area for.
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const CLIPS = {
-  'barbell-bench-press': 'barbell-bench-press',
-  'barbell-squat': 'barbell-squat',
-  'lat-pulldown': 'lat-pulldown',
-  'leg-press': 'machine-leg-press',
-  'dumbbell-lateral-raise': 'dumbbell-lateral-raise',
-};
+import { onPages, root } from './exercise-3d/browser.mjs';
+import * as convert from './exercise-3d/convert.mjs';
+import { Source } from './exercise-3d/source.mjs';
 
-const checkout = process.argv[2];
-if (!checkout) throw new Error('Usage: node scripts/pack-exercise-3d.mjs <path to talktofit-3d-exercises>');
-const source = join(resolve(checkout), 'data');
-const root = resolve(import.meta.dirname, '..');
+/** The still pictures: this share of the player's own pixels on a phone, and the quality of the WebP. */
+const STILL = { scale: 1, quality: 0.6 };
+const SKIN = { size: 1024, quality: 0.8 };
+
+const [checkout, ...rest] = process.argv.slice(2);
+if (!checkout || checkout.startsWith('--')) {
+  throw new Error('Usage: node scripts/pack-exercise-3d.mjs <path to talktofit-3d-exercises> [Forge ids] [--stills]');
+}
+const onlyStills = rest.includes('--stills');
+const chosen = rest.filter((argument) => !argument.startsWith('--'));
+
+const json = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 const assets = join(root, 'assets/exercise3d');
-const revision = execFileSync('git', ['-C', resolve(checkout), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const clipOf = json('scripts/exercise-3d-clips.json');
+const openings = json('scripts/exercise-3d-openings.json');
+const catalogue = new Map(json('src/data/catalog/forge_exercise_catalog_v3_flat.json').exercises.map((item) => [item.id, item]));
+const INDEX = 'src/data/exercise3dClips.json';
+const index = existsSync(join(root, INDEX)) ? json(INDEX) : {};
+const accent = readFileSync(join(root, 'src/components/anatomy/MuscleMap.tsx'), 'utf8').match(/HEATMAP_ACCENT = '(#\w+)'/)[1];
+const { SECONDARY } = await import('../src/components/exercise3d/player/view.ts');
 
-const forge = JSON.parse(readFileSync(join(root, 'src/data/catalog/forge_exercise_catalog_v3_flat.json'), 'utf8'));
-const known = new Map(forge.exercises.map((exercise) => [exercise.id, exercise]));
-const upstream = new Map(JSON.parse(readFileSync(join(source, 'catalog.json'), 'utf8')).map((item) => [item.id, item]));
-
-/** "TTF1", the payload offset (a multiple of 16), the JSON header, the payload. */
-function pack(header, sections) {
-  const layout = {};
-  const parts = [];
-  let size = 0;
-  for (const [key, bytes] of sections) {
-    const padding = (4 - (size % 4)) % 4;
-    parts.push(Buffer.alloc(padding), bytes);
-    size += padding;
-    layout[key] = [size, bytes.length];
-    size += bytes.length;
-  }
-  const json = Buffer.from(JSON.stringify({ ...header, layout }));
-  const start = Math.ceil((8 + json.length) / 16) * 16;
-  const head = Buffer.alloc(start, ' ');
-  head.write('TTF1', 0, 'latin1');
-  head.writeUInt32LE(start, 4);
-  json.copy(head, 8);
-  return Buffer.concat([head, ...parts]);
+const ids = chosen.length ? chosen : Object.keys(clipOf);
+for (const id of [...ids, ...Object.keys(openings)]) {
+  if (!clipOf[id]) throw new Error(`"${id}" is not in scripts/exercise-3d-clips.json`);
+  if (!catalogue.has(id)) throw new Error(`"${id}" is not in the Forge catalogue`);
+}
+for (const [id, opening] of Object.entries(openings)) {
+  const unknown = Object.keys(opening).filter((key) => !['angle', 'height', 'zoom', 'center', 'at'].includes(key));
+  if (unknown.length) throw new Error(`"${id}" has an unknown opening field: ${unknown}`);
 }
 
-const slices = (layout, bytes, start = 0) =>
-  Object.entries(layout).map(([key, [offset, length]]) => [
-    key,
-    bytes.subarray(start + offset, start + offset + length),
-  ]);
+const source = new Source(resolve(checkout));
+source.build([...new Set(ids.map((id) => clipOf[id]))]);
+mkdirSync(assets, { recursive: true });
+const write = (name, bytes) => writeFileSync(join(assets, name), bytes);
+const started = Date.now();
+const log = (text) => console.log(`${((Date.now() - started) / 1000).toFixed(0).padStart(4)}s  ${text}`);
 
 const slug = (muscle) => muscle.toLowerCase().replace(/[^a-z]/g, '');
-/** Forge muscles that upstream names otherwise. */
-const UPSTREAM_NAMES = { abs: 'core' };
+const zones = source.zones();
+zones.abs = zones.core;
+delete zones.core;
 
-function readClip(id) {
-  const bytes = readFileSync(join(source, 'clips', `${id}-male.bin`));
-  const start = bytes.readUInt32LE(4);
-  return { bytes, start, json: JSON.parse(bytes.toString('utf8', 8, start)) };
+const files = new Map();
+if (!onlyStills) {
+  const { file, vertices } = convert.body(source.pair('rigs', 'body-grip-male'), zones);
+  write('body.bin', file);
+  const shared = new convert.Body(await convert.read(file));
+  const rigs = {};
+  let worst = 0;
+  for (const clip of new Set(ids.map((id) => clipOf[id]))) {
+    const original = source.clip(clip);
+    const { rig, prop, stationary, pieces = [], rigid = [] } = original.header;
+    if (!rigs[rig]) {
+      const packed = convert.rig(rig, source.pair('rigs', rig), vertices, shared);
+      write(`${rig}.bin`, packed);
+      rigs[rig] = await convert.read(packed);
+    }
+    const machines = [...new Set([prop, stationary, ...pieces.map(([name]) => name), ...rigid].filter(Boolean))];
+    for (const name of machines) {
+      if (!files.has(name)) write(`${name}.bin`, convert.equipment(source.pair('equipment', name)));
+      files.set(name, true);
+    }
+    const packed = convert.clip(original);
+    try {
+      worst = Math.max(worst, await convert.check(original, packed, { body: shared, rigs }));
+    } catch (error) {
+      throw new Error(`${clip}: ${error.message}`, { cause: error });
+    }
+    write(`clip-${clip}.bin`, packed);
+    files.set(clip, [rig, ...machines]);
+  }
+  log(`${ids.length} exercises packed; no pose moved by more than ${(1000 * worst).toFixed(2)} mm`);
 }
 
-/**
- * The triangles of each muscle on a body. A clip only lists its own muscles, so they come from every clip of
- * that body; where two muscles meet, a clip gives the triangles to one of them, so the largest zone is the whole one.
- */
-const zones = new Map();
-for (const { id, muscles } of upstream.values()) {
-  if (!existsSync(join(source, 'clips', `${id}-male.bin`))) continue;
-  const { bytes, start, json } = readClip(id);
-  const [offset] = json.layout.faces;
-  let at = start + offset;
-  json.counts.slice(1).forEach((size, i) => {
-    const length = (size / 3) * 2;
-    const triangles = Array.from({ length: size / 3 }, (_, face) => bytes.readUInt16LE(at + 2 * face));
-    const key = `${json.rig} ${slug(muscles[i].name)}`;
-    if (!(zones.get(key)?.length >= triangles.length)) zones.set(key, triangles);
-    at += length;
-  });
+if (!onlyStills && !chosen.length) {
+  write('skin-source.jpg', readFileSync(source.path('skins', 'male.jpg')));
+  const [skin] = await onPages([SKIN], (page, { size, quality }) =>
+    page.evaluate(([...options]) => window.exercise3d.shrink(...options), ['/assets/skin-source.jpg', size, quality]),
+  );
+  rmSync(join(assets, 'skin-source.jpg'));
+  write('skin.webp', Buffer.from(skin, 'base64'));
 }
 
-function packClip(id, muscles) {
-  const { bytes, start, json } = readClip(id);
-  const { layout, rigHash, guides, timings, offsets, overheadSwitch, ...header } = json;
-  // A shared triangle takes the colour of the first muscle in the list, which starts with the primary one.
-  const taken = new Set();
-  const faces = muscles.map((muscle) => {
-    const zone = zones.get(`${header.rig} ${UPSTREAM_NAMES[muscle] ?? muscle}`);
-    if (!zone) throw new Error(`"${id}" cannot colour "${muscle}"`);
-    const own = zone.filter((face) => !taken.has(face));
-    own.forEach((face) => taken.add(face));
-    return own;
-  });
-  const sizes = faces.map((zone) => zone.length * 3);
-  const total = header.counts.reduce((sum, size) => sum + size);
-  header.counts = [total - sizes.reduce((sum, size) => sum + size), ...sizes];
-  const good = header.paths.good;
-  const keep = new Set(['depth', 'faces', good, `${good}Bar`, `${good}Parts`, `${good}Rigid`]);
-  const kept = Object.fromEntries(Object.entries(layout).filter(([key]) => keep.has(key)));
-  const sections = slices(kept, bytes, start).map(([key, part]) => [key, key === 'faces' ? Buffer.from(new Uint16Array(faces.flat()).buffer) : part]);
-  return { header, file: pack({ ...header, paths: { good } }, sections) };
-}
+let done = 0;
+await onPages(ids, async (page, id) => {
+  const { primaryMuscle, secondaryMuscles = [] } = catalogue.get(id);
+  const muscles = [primaryMuscle, ...secondaryMuscles].map(slug).filter((muscle) => zones[muscle]);
+  const strengths = muscles.map((muscle) => (muscle === slug(primaryMuscle) ? 1 : SECONDARY));
+  const exercise = { clip: clipOf[id], muscles };
+  const [view, still] = await page.evaluate(
+    async ([exercise, strengths, from, wanted, options]) => {
+      const { view } = await window.exercise3d.open(exercise, strengths, from, wanted);
+      return [view, await window.exercise3d.still({ ...exercise, view }, strengths, options)];
+    },
+    [exercise, strengths, source.clip(clipOf[id]).header.camera.from, openings[id], { ...STILL, accent }],
+  );
+  write(`still-${id}.webp`, Buffer.from(still, 'base64'));
+  index[id] = { ...exercise, files: files.get(clipOf[id]) ?? index[id]?.files, view };
+  if (++done % 25 === 0) log(`${done} of ${ids.length} still pictures`);
+});
 
-function packPair(folder, name) {
-  const { layout, ...header } = JSON.parse(readFileSync(join(source, folder, `${name}.json`), 'utf8'));
-  return pack(header, slices(layout, readFileSync(join(source, folder, `${name}.bin`))));
-}
+for (const id of Object.keys(index)) if (!clipOf[id]) delete index[id];
+const entries = Object.entries(index).sort(([a], [b]) => (a < b ? -1 : 1));
+writeFileSync(join(root, INDEX), `{\n${entries.map(([id, entry]) => `  "${id}": ${JSON.stringify(entry)}`).join(',\n')}\n}\n`);
+const used = new Set([
+  'body.bin',
+  'skin.webp',
+  ...entries.flatMap(([id, { clip, files }]) => [`still-${id}.webp`, `clip-${clip}.bin`, ...files.map((name) => `${name}.bin`)]),
+]);
+for (const name of readdirSync(assets)) if (/\.(bin|jpg|webp)$/.test(name) && !used.has(name)) rmSync(join(assets, name));
+for (const name of used) if (!existsSync(join(assets, name))) throw new Error(`${name} is missing: pack everything once`);
 
-mkdirSync(assets, { recursive: true });
-for (const file of readdirSync(assets)) if (/\.(bin|jpg)$/.test(file)) rmSync(join(assets, file));
-
-const files = new Set();
-const save = (name, bytes) => {
-  if (files.has(name)) return;
-  files.add(name);
-  writeFileSync(join(assets, name), bytes);
-};
-const clips = [];
-for (const [forgeId, clipId] of Object.entries(CLIPS)) {
-  if (!known.has(forgeId)) throw new Error(`"${forgeId}" is not in the Forge catalogue`);
-  const { primaryMuscle, secondaryMuscles = [] } = known.get(forgeId);
-  const muscles = [primaryMuscle, ...secondaryMuscles].map(slug);
-  const { header, file } = packClip(clipId, muscles);
-  save(`clip-${clipId}.bin`, file);
-  save(`${header.rig}.bin`, packPair('rigs', header.rig));
-  const equipment = [
-    header.prop,
-    header.stationary,
-    ...(header.pieces ?? []).map(([name]) => name),
-    ...(header.rigid ?? []),
-  ].filter(Boolean);
-  for (const name of equipment) save(`${name}.bin`, packPair('equipment', name));
-  clips.push([forgeId, clipId, muscles]);
-}
-copyFileSync(join(source, 'skins/male.jpg'), join(assets, 'skin-male.jpg'));
-files.add('skin-male.jpg');
-
+const table = (names, key) => names.map((name) => `  '${key(name)}': () => require('../../assets/exercise3d/${name}'),`).join('\n');
+const sorted = [...used].sort();
 writeFileSync(
   join(root, 'src/data/exercise3d.ts'),
-  `// Generated by scripts/pack-exercise-3d.mjs from talktofit-3d-exercises ${revision}.
-// Do not edit: change CLIPS in the script and run it again.
+  `// Generated by scripts/pack-exercise-3d.mjs from talktofit-3d-exercises ${source.revision}. Do not edit.
+import type { View } from '../components/exercise3d/player/view';
+import clips from './exercise3dClips.json';
 
-/** The 3D animation of a catalogue exercise: its clip, and the muscles it colours, in the order of the clip. */
-export type Exercise3d = { clip: string; muscles: readonly string[] };
+/** The 3D animation of a catalogue exercise. */
+export interface Exercise3d {
+  clip: string;
+  /** The muscles it colours, by their catalogue id without dashes, the primary one first. */
+  muscles: readonly string[];
+  /** The body, weights and machines it needs beside the clip and the files all exercises share. */
+  files: readonly string[];
+  view: View;
+}
 
-export const exercise3dClips: Readonly<Record<string, Exercise3d | undefined>> = {
-${clips.map(([id, clip, muscles]) => `  '${id}': { clip: '${clip}', muscles: [${muscles.map((muscle) => `'${muscle}'`).join(', ')}] },`).join('\n')}
+export const exercise3dClips = clips as unknown as Readonly<Record<string, Exercise3d | undefined>>;
+
+/** The packed files as bundled assets. They are functions so that starting the app does not register them all. */
+export const exercise3dFiles: Readonly<Record<string, (() => number) | undefined>> = {
+${table(sorted.filter((name) => !name.startsWith('still-')), (name) => name)}
 };
 
-/** Every packed file as a bundled asset, by the name the player asks for. */
-export const exercise3dFiles: Readonly<Record<string, number | undefined>> = {
-${[...files].sort().map((name) => `  '${name}': require('../../assets/exercise3d/${name}'),`).join('\n')}
+/** The picture of each exercise as its animation opens, by exercise id. */
+export const exercise3dStills: Readonly<Record<string, (() => number) | undefined>> = {
+${table(sorted.filter((name) => name.startsWith('still-')), (name) => name.slice(6, -5))}
 };
 `,
 );
-console.log(`${clips.length} exercises, ${files.size} files`);
+log(`${ids.length} of ${entries.length} exercises, ${used.size} files`);

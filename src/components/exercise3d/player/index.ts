@@ -1,9 +1,19 @@
-// From talktofit-3d-exercises (MIT, see LICENSE here), commit 61230a8; only the correct form plays, the packed files are the app's own, and the view fits whole machines.
+// From talktofit-3d-exercises (MIT, see LICENSE here), commit 61230a8; only the correct form plays, the packed files are the app's own, and
+// each exercise opens at the view the packing script chose for it.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Library, type Asset, type Framing, type Header } from './asset'
+import { Library, type Asset, type BodyHeader, type ClipHeader, type MeshHeader, type RigHeader } from './asset'
+import { readSurface } from './equipment'
 import { paintMuscles } from './paint'
-import { Skin } from './skin'
+import { Body, Skin } from './skin'
+import { ASPECT, tallAt, type View } from './view'
+
+/** An exercise as the app knows it: a clip, the muscles it colours, and how it opens. */
+export interface Exercise {
+  clip: string
+  muscles: readonly string[]
+  view: View
+}
 
 export interface PlayerOptions {
   /** The first time a drag turns the body. */
@@ -17,13 +27,6 @@ export interface PlayerOptions {
 
 const FOV = 6
 const STEEL = [0xd4dcde, 0xbac1c2]
-
-interface View {
-  target: THREE.Vector3
-  /** From the target to the camera, one unit long. */
-  from: THREE.Vector3
-  distance: number
-}
 
 interface Loaded {
   skin: Skin
@@ -39,6 +42,8 @@ export class ExercisePlayer {
   readonly library: Library
   private readonly renderer: THREE.WebGLRenderer
   private readonly scene = new THREE.Scene()
+  /** They stay with the machine as the body turns, but start from where the exercise opens. */
+  private readonly lights = new THREE.Group()
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200)
   private readonly controls: OrbitControls
   private readonly size: ResizeObserver
@@ -56,25 +61,29 @@ export class ExercisePlayer {
   private last = 0
   private clock = 0
   private running = true
-  private framing: Framing | null = null
+  private exercise: Exercise | null = null
+  private strengths: readonly number[] = []
   /** The angle around the body that the clip opens at. */
   private front = 0
-  private opacity: number[] = []
 
   constructor(
     readonly canvas: HTMLCanvasElement,
-    private readonly options: PlayerOptions,
+    options: PlayerOptions,
   ) {
     this.library = new Library(options.read)
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+    // Asking for shader errors makes the page wait for the graphics card.
+    this.renderer.debug.checkShaderErrors = false
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     this.setColors(options.accent, options.background)
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c3cf, 1.5))
     for (const [strength, ...at] of [[2.1, -2.5, 5, 3.5], [0.9, 2, 2, -3], [0.5, 1, 0, 2]]) {
       const light = new THREE.DirectionalLight(0xffffff, strength)
       light.position.set(at[0], at[1], at[2])
-      this.scene.add(light)
+      // The target must turn with its light.
+      this.lights.add(light, light.target)
     }
+    this.scene.add(this.lights)
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enablePan = false
     this.controls.enableZoom = false
@@ -83,7 +92,7 @@ export class ExercisePlayer {
     this.controls.addEventListener('change', () => this.wake())
     const turned = () => {
       // The controls also report a change on the first touch, before anything turns.
-      if (Math.abs(this.controls.getAzimuthalAngle() - this.front) < 0.01) return
+      if (Math.abs(Math.sin(this.turned() / 2)) < 0.005) return
       this.controls.removeEventListener('change', turned)
       options.onTurn()
     }
@@ -104,30 +113,38 @@ export class ExercisePlayer {
     return this.loaded?.skin.clip.header.fps ?? 30
   }
 
-  /** `opacity` is the strength of each muscle of the clip, from 0 to 1. */
-  async load(id: string, opacity: number[] = []) {
+  /**
+   * Shows the frame an exercise opens at; `play` goes on from there. `strengths` says how strongly each of its muscles
+   * is coloured, from 0 to 1.
+   */
+  async load(exercise: Exercise, strengths: readonly number[]) {
     const request = ++this.request
-    const clip = await this.library.clip(id)
+    const bodyFile = this.library.get<BodyHeader>('body')
+    const picture = this.texture()
+    const clip = await this.library.get<ClipHeader>(`clip-${exercise.clip}`)
     const { rig, prop, stationary, pieces = [], rigid = [] } = clip.header
-    const [bones, moving, fixed, texture, ...machine] = await Promise.all([
-      this.library.rig(rig),
-      prop ? this.library.equipment(prop) : null,
-      stationary ? this.library.equipment(stationary) : null,
-      this.texture(),
-      ...[...pieces.map(([name]) => name), ...rigid].map((name) => this.library.equipment(name)),
+    const mesh = (name: string) => this.library.get<MeshHeader>(name)
+    const [triangles, bones, texture, moving, fixed, ...machine] = await Promise.all([
+      bodyFile,
+      this.library.get<RigHeader>(rig),
+      picture,
+      prop ? mesh(prop) : null,
+      stationary ? mesh(stationary) : null,
+      ...[...pieces.map(([name]) => name), ...rigid].map(mesh),
     ])
     if (request !== this.request) return false
-    const skin = new Skin(clip, bones)
+    const skin = new Skin(clip, new Body(triangles), bones)
     this.clear()
 
     const group = new THREE.Group()
     const body = new THREE.BufferGeometry()
-    const count = skin.weld.length
+    const { weld, uv } = skin.body
+    const count = weld.length
     for (const [name, size] of [['position', 3], ['normal', 3], ['paint', 1]] as const) {
       body.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * size), size))
     }
-    body.setAttribute('uv', new THREE.BufferAttribute(bones.array('uv', Uint16Array), 2, true))
-    body.setIndex(new THREE.BufferAttribute(skin.indices, 1))
+    body.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(uv, (value) => value / 4096), 2))
+    body.setIndex(new THREE.BufferAttribute(skin.body.triangles, 1))
     const figure = new THREE.Mesh(body, this.skinMaterial(texture))
     figure.frustumCulled = false
     group.add(figure)
@@ -158,13 +175,14 @@ export class ExercisePlayer {
     this.scene.add(group)
     this.loaded = { skin, group, body, props, parts, rigid: turning }
 
-    this.clock = 0
+    this.clock = exercise.view.at
     this.last = 0
-    this.opacity = opacity.map((o) => 0.8 * o)
-    this.framing = whole(clip.header.camera, group)
-    this.look(this.view(this.framing))
+    this.exercise = exercise
+    this.strengths = strengths
+    this.look()
     this.draw()
     this.repaint()
+    this.renderer.render(this.scene, this.camera)
     this.wake()
     return true
   }
@@ -211,11 +229,10 @@ export class ExercisePlayer {
   }
 
   private texture() {
-    this.skin ??= this.library.read('skin-male.jpg').then(async (bytes) => {
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }))
-      const texture = await new THREE.TextureLoader().loadAsync(url).finally(() => URL.revokeObjectURL(url))
+    this.skin ??= this.library.read('skin.webp').then(async (bytes) => {
+      const texture = new THREE.Texture(await createImageBitmap(new Blob([bytes], { type: 'image/webp' })))
       texture.colorSpace = THREE.SRGBColorSpace
-      // The rigs count v from the top of the picture.
+      // The body counts v from the top of the picture.
       texture.flipY = false
       texture.needsUpdate = true
       texture.anisotropy = 4
@@ -247,16 +264,16 @@ export class ExercisePlayer {
   }
 
   private repaint() {
-    if (!this.loaded) return
+    if (!this.loaded || !this.exercise) return
     const { skin, body } = this.loaded
-    const weights = paintMuscles(skin, this.opacity)
+    const weights = paintMuscles(skin, this.exercise.muscles, this.strengths)
     const { tint, bias, gain, most } = this.paint
     tint.value.copy(this.accent)
     most.value = 0.8
     bias.value = 0
     gain.value = 1
     const paint = body.getAttribute('paint') as THREE.BufferAttribute
-    skin.weld.forEach((id, i) => paint.setX(i, weights[id]))
+    skin.body.weld.forEach((id, i) => paint.setX(i, weights[id]))
     paint.needsUpdate = true
   }
 
@@ -266,8 +283,9 @@ export class ExercisePlayer {
     skin.pose(this.frame)
     const position = body.getAttribute('position').array as Float32Array
     const normal = body.getAttribute('normal').array as Float32Array
-    for (let i = 0; i < skin.weld.length; i++) {
-      const k = 3 * skin.weld[i]
+    const { weld } = skin.body
+    for (let i = 0; i < weld.length; i++) {
+      const k = 3 * weld[i]
       for (let c = 0; c < 3; c++) {
         position[3 * i + c] = skin.points[k + c]
         normal[3 * i + c] = skin.normals[k + c]
@@ -297,27 +315,41 @@ export class ExercisePlayer {
       this.clock = (this.clock + dt * this.fps) % this.frames
       if (before !== this.frame) this.draw()
     }
+    this.step()
     this.renderer.render(this.scene, this.camera)
     if (this.loaded && this.running) this.wake()
     else this.last = 0
   }
 
-  private view({ center, from, height, width }: Framing): View {
-    const tall = Math.max(height, width / this.camera.aspect)
-    return {
-      target: new THREE.Vector3(...center),
-      from: new THREE.Vector3(...from).normalize(),
-      distance: tall / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))),
-    }
+  /** Puts the camera where the exercise opens. */
+  private look() {
+    if (!this.exercise) return
+    const { center, angle, height } = this.exercise.view
+    this.front = THREE.MathUtils.degToRad(angle)
+    this.lights.rotation.y = this.front
+    // A turntable: the camera keeps its height, so an up or down drag never tilts the body.
+    const polar = THREE.MathUtils.degToRad(90 - height)
+    this.controls.minPolarAngle = this.controls.maxPolarAngle = polar
+    this.controls.target.set(...center)
+    this.camera.position.setFromSphericalCoords(1, polar, this.front).add(this.controls.target)
+    this.camera.lookAt(this.controls.target)
+    this.step()
   }
 
-  private look({ target, from, distance }: View) {
-    // A turntable: the camera keeps the clip's height, so an up or down drag never tilts the body.
-    this.controls.minPolarAngle = this.controls.maxPolarAngle = from.angleTo(this.camera.up)
-    this.controls.target.copy(target)
-    this.camera.position.copy(target).addScaledVector(from, distance)
-    this.camera.lookAt(target)
-    this.front = Math.atan2(from.x, from.z)
+  /** Radians around the body from where the exercise opened. */
+  private turned() {
+    const { position } = this.camera
+    const { target } = this.controls
+    return Math.atan2(position.x - target.x, position.z - target.z) - this.front
+  }
+
+  /** Steps back as far as the whole body needs at the angle it is turned to. */
+  private step() {
+    if (!this.exercise) return
+    const { target } = this.controls
+    const tall = tallAt(this.exercise.view, this.turned())
+    const distance = (tall * Math.max(1, ASPECT / this.camera.aspect)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
+    this.camera.position.sub(target).setLength(distance).add(target)
   }
 
   private resize() {
@@ -326,48 +358,21 @@ export class ExercisePlayer {
     this.renderer.setSize(clientWidth, clientHeight, false)
     this.camera.aspect = clientWidth / clientHeight
     this.camera.updateProjectionMatrix()
-    if (this.framing) this.look(this.view(this.framing))
+    this.step()
     this.wake()
   }
 }
 
-/** Widens a clip's framing, made for wide screens, until its machines fit on a phone too. */
-function whole(framing: Framing, group: THREE.Group): Framing {
-  const from = new THREE.Vector3(...framing.from).normalize()
-  const right = new THREE.Vector3(0, 1, 0).cross(from).normalize()
-  const top = new THREE.Vector3().crossVectors(from, right)
-  const center = new THREE.Vector3(...framing.center)
-  const x = [-framing.width / 2, framing.width / 2]
-  const y = [-framing.height / 2, framing.height / 2]
-  const point = new THREE.Vector3()
-  group.updateMatrixWorld(true)
-  // The first mesh is the body, which the framing already covers. Shadows and water may be cut.
-  for (const object of group.children.slice(1)) {
-    if (!(object instanceof THREE.Mesh) || [object.material].flat()[0].transparent) continue
-    const points = object.geometry.getAttribute('position')
-    for (let i = 0; i < points.count; i++) {
-      point.fromBufferAttribute(points, i).applyMatrix4(object.matrixWorld).sub(center)
-      const [across, along] = [point.dot(right), point.dot(top)]
-      x[0] = Math.min(x[0], across)
-      x[1] = Math.max(x[1], across)
-      y[0] = Math.min(y[0], along)
-      y[1] = Math.max(y[1], along)
-    }
-  }
-  center.addScaledVector(right, (x[0] + x[1]) / 2).addScaledVector(top, (y[0] + y[1]) / 2)
-  const margin = 1.06
-  return { ...framing, center: center.toArray(), width: margin * (x[1] - x[0]), height: margin * (y[1] - y[0]) }
-}
-
-function equipment(asset: Asset<Header>) {
+function equipment(asset: Asset<MeshHeader>) {
+  const { positions, normals, indices } = readSurface(asset)
   const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.BufferAttribute(asset.floats('positions'), 3))
-  geometry.setAttribute('normal', new THREE.BufferAttribute(asset.floats('normals'), 3))
-  geometry.setIndex(new THREE.BufferAttribute(asset.array('indices', Uint16Array), 1))
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3))
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1))
   let start = 0
   const materials = asset.header.colors.map((color, i) => {
-    geometry.addGroup(start, asset.header.counts[i], i)
-    start += asset.header.counts[i]
+    geometry.addGroup(start, 3 * asset.header.counts[i], i)
+    start += 3 * asset.header.counts[i]
     return new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide })
   })
   return new THREE.Mesh(geometry, materials)
@@ -413,14 +418,15 @@ function surface(height: number) {
   return mesh
 }
 
-function floor(spots: [number, number, number, number][]) {
+/** Soft spots of shadow, 16 cm wide, on a floor of 2.5 m. */
+function floor(spots: number[]) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 512
   const ctx = canvas.getContext('2d')!
-  for (const [x, z, radius, opacity] of spots) {
-    const [cx, cy, r] = [(x + 1.25) * 204.8, (z + 1.25) * 204.8, radius * 204.8]
+  for (let i = 0; i < spots.length; i += 2) {
+    const [cx, cy, r] = [(0.12 * spots[i] + 1.25) * 204.8, (0.12 * spots[i + 1] + 1.25) * 204.8, 0.16 * 204.8]
     const fade = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
-    fade.addColorStop(0, `rgba(0, 0, 0, ${opacity})`)
+    fade.addColorStop(0, 'rgba(0, 0, 0, 0.05)')
     fade.addColorStop(1, 'rgba(0, 0, 0, 0)')
     ctx.fillStyle = fade
     ctx.fillRect(0, 0, 512, 512)

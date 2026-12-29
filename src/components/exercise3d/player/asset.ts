@@ -1,120 +1,207 @@
-// From talktofit-3d-exercises (MIT, see LICENSE here), commit 61230a8; files come from a `read` function instead of a web address.
-/** Reads the files described in docs/FORMAT.md. */
+// Reads the files scripts/exercise-3d/encode.mjs packs. The header fields are those of
+// talktofit-3d-exercises (MIT, see LICENSE here), commit 61230a8; the packing is Forge's own.
+//
+// A file is one zlib stream: the length of a JSON header as uint32, the header, then its sections. Numbers are small
+// integers split into byte planes, because runs of like bytes compress best.
 
-export type Vec3 = [number, number, number]
+export type Vec3 = [number, number, number];
 
-export interface Framing {
-  center: Vec3
-  from: Vec3
-  height: number
-  width: number
-  radius?: number
+/** One packed unit of length is a tenth of a millimetre. */
+export const UNIT = 1e-4;
+
+interface Header {
+  layout: Record<string, [offset: number, bytes: number]>;
 }
 
-export interface Header {
-  layout: Record<string, [offset: number, bytes: number]>
-  counts: number[]
-  colors: number[]
+export interface MeshHeader extends Header {
+  /** Triangles per colour. */
+  counts: number[];
+  colors: number[];
 }
 
-export interface ClipHeader extends Header {
-  rig: string
-  rigHash: string
-  fps: number
-  steps: number[][]
-  paths: Record<string, string>
-  offsets?: string[]
-  timings?: Record<string, string>
-  overheadSwitch?: string
-  prop?: string
-  propJoints?: string[]
-  stationary?: string
-  /** Machines that stand still: name, position, and turn as a quaternion. */
-  pieces?: [string, number, number, number, number, number, number, number][]
-  /** Machine parts that move as they are. Their places are in the section `<path>Rigid`. */
-  rigid?: string[]
-  parts?: number[][]
-  /** Height of a water surface. */
-  water?: number
-  shadows?: [number, number, number, number][]
-  bounds?: [Vec3, Vec3]
-  camera: Framing
-  guides?: Record<string, Framing>
+export interface BodyHeader extends Header {
+  counts: number[];
+  /** The number of triangles of each muscle, in the order of the section `zones`. */
+  zones: Record<string, number>;
 }
 
 export interface RigHeader extends Header {
-  joints: string[]
+  joints: string[];
 }
 
-type Numbers = Float32Array | Uint16Array | Uint8Array
-type Maker<T extends Numbers> = {
-  new (buffer: ArrayBuffer, offset: number, length: number): T
-  BYTES_PER_ELEMENT: number
+export interface ClipHeader extends Header {
+  rig: string;
+  fps: number;
+  frames: number;
+  prop?: string;
+  propJoints?: string[];
+  stationary?: string;
+  /** Machines that stand still: name, position, and turn as a quaternion. */
+  pieces?: [string, number, number, number, number, number, number, number][];
+  /** Machine parts that move as they are. */
+  rigid?: string[];
+  parts?: number[][];
+  /** Height of a water surface. */
+  water?: number;
+  /** Spots of the shadow on the floor: x and z, one after the other, in steps of 12 cm. */
+  shadows?: number[];
 }
 
 export class Asset<H extends Header = Header> {
-  constructor(
-    readonly header: H,
-    private readonly bytes: ArrayBuffer,
-    private readonly start = 0,
-  ) {}
+  readonly header: H;
+  private readonly bytes: Uint8Array;
+  private readonly start: number;
+
+  constructor(bytes: Uint8Array) {
+    const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
+    this.header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + length)));
+    this.bytes = bytes;
+    this.start = 4 + length;
+  }
 
   has(key: string) {
-    return key in this.header.layout
+    return key in this.header.layout;
   }
 
-  array<T extends Numbers>(key: string, Type: Maker<T>): T {
-    const span = this.header.layout[key]
-    if (!span) throw new Error(`Missing section "${key}"`)
-    const [offset, size] = span
-    const from = this.start + offset
-    if (offset < 0 || from + size > this.bytes.byteLength || size % Type.BYTES_PER_ELEMENT) {
-      throw new Error(`Damaged section "${key}"`)
+  section(key: string) {
+    const span = this.header.layout[key];
+    if (!span) throw new Error(`Missing section "${key}"`);
+    const from = this.start + span[0];
+    if (from + span[1] > this.bytes.length) throw new Error(`Damaged section "${key}"`);
+    return this.bytes.subarray(from, from + span[1]);
+  }
+
+  /** Signed integers of `stride` numbers per item. */
+  integers(key: string, stride: number) {
+    const bytes = this.section(key);
+    const count = bytes.length / (3 * stride);
+    const out = new Int32Array(count * stride);
+    for (let c = 0; c < stride; c++) {
+      const low = 3 * c * count;
+      for (let i = 0; i < count; i++) {
+        const value = bytes[low + i] | (bytes[low + count + i] << 8) | (bytes[low + 2 * count + i] << 16);
+        out[i * stride + c] = (value >>> 1) ^ -(value & 1);
+      }
     }
-    return new Type(this.bytes, from, size / Type.BYTES_PER_ELEMENT)
+    return out;
   }
 
-  floats(key: string) {
-    return this.array(key, Float32Array)
+  /** Integers kept as the change of their change from one item to the next. */
+  series(key: string, stride: number) {
+    const out = this.integers(key, stride);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = stride; i < out.length; i++) out[i] += out[i - stride];
+    }
+    return out;
   }
 }
 
-/** A clip is one file: "TTF1", the payload offset, a JSON header, the payload. */
-export function readClip(bytes: ArrayBuffer): Asset<ClipHeader> {
-  const view = new DataView(bytes)
-  if (bytes.byteLength < 16 || view.getUint32(0) !== 0x54544631) throw new Error('Not a TTF1 clip')
-  const start = view.getUint32(4, true)
-  if (start < 16 || start % 16 || start >= bytes.byteLength) throw new Error('Damaged TTF1 clip')
-  const header = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 8, start - 8))) as ClipHeader
-  return new Asset(header, bytes, start)
+/** Unpacks a file with the browser's own zlib (iOS 16.4, Chrome 80). */
+export async function unpack<H extends Header>(bytes: ArrayBuffer): Promise<Asset<H>> {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Asset<H>(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
 
-/** Loads clips, and keeps the rigs and equipment that many clips share. Every file is a TTF1 file. */
+export interface Mesh {
+  /** Vertices are numbered in the order the triangles first use them. */
+  triangles: Uint16Array;
+  /** For each vertex, the corners a, b and o of a triangle before it: it lies near a + b - o. Minus one is the origin. */
+  near: Int32Array;
+}
+
+/**
+ * The triangles of a mesh. Most share an edge with one just before them, so a byte names that edge (of the last 15) and
+ * the third corner: 0 is a new vertex, 1 to 14 one just used, 15 one in the section `far`. An edge of 15 starts afresh,
+ * with three corners in `far`. There 0 is a new vertex, and n the n-th before it.
+ */
+export function readMesh(asset: Asset, counts: number[]): Mesh {
+  const codes = asset.section('codes');
+  const far = asset.integers('far', 1);
+  const triangles = new Uint16Array(3 * codes.length);
+  const near: number[] = [];
+  const edges = new Int32Array(45);
+  const used = new Int32Array(14);
+  let next = 0;
+  let from = 0;
+  const push = (a: number, b: number, o: number) => {
+    edges.copyWithin(3, 0, 42);
+    edges[0] = a;
+    edges[1] = b;
+    edges[2] = o;
+  };
+  const use = (vertex: number) => {
+    used.copyWithin(1, 0, 13);
+    used[0] = vertex;
+    return vertex;
+  };
+  let t = 0;
+  for (const count of counts) {
+    for (const end = t + count; t < end; t++) {
+      const code = codes[t];
+      let a: number, b: number, c: number;
+      if (code === 240) {
+        const corner = () => {
+          const back = far[from++];
+          if (back) return use(next - back);
+          near.push(next - 1, next - 1, next - 1);
+          return use(next++);
+        };
+        a = corner();
+        b = corner();
+        c = corner();
+        push(b, a, c);
+      } else {
+        const edge = 3 * (code >> 4);
+        const low = code & 15;
+        a = edges[edge];
+        b = edges[edge + 1];
+        if (low === 0) {
+          near.push(a, b, edges[edge + 2]);
+          c = use(next++);
+        } else c = low < 15 ? used[low - 1] : use(next - far[from++]);
+      }
+      push(a, c, b);
+      push(c, b, a);
+      triangles[3 * t] = a;
+      triangles[3 * t + 1] = b;
+      triangles[3 * t + 2] = c;
+    }
+  }
+  return { triangles, near: Int32Array.from(near) };
+}
+
+/** Integers that belong to the vertices of a mesh, each kept as the distance from where its neighbours point. */
+export function nearby(asset: Asset, key: string, stride: number, near: Int32Array) {
+  const out = asset.integers(key, stride);
+  for (let i = 0; i < out.length / stride; i++) {
+    const a = near[3 * i];
+    if (a < 0) continue;
+    const b = near[3 * i + 1];
+    const o = near[3 * i + 2];
+    for (let c = 0; c < stride; c++) {
+      out[i * stride + c] += out[a * stride + c] + out[b * stride + c] - out[o * stride + c];
+    }
+  }
+  return out;
+}
+
+/** Reads the packed files of an exercise, and keeps what many share. */
 export class Library {
-  private readonly shared = new Map<string, Promise<Asset<ClipHeader>>>()
+  private readonly files: Map<string, Promise<Asset>> = new Map();
+  readonly read: (name: string) => Promise<ArrayBuffer>;
 
-  constructor(readonly read: (name: string) => Promise<ArrayBuffer>) {}
-
-  async clip(id: string) {
-    return readClip(await this.read(`clip-${id}.bin`))
+  constructor(read: (name: string) => Promise<ArrayBuffer>) {
+    this.read = read;
   }
 
-  rig(name: string) {
-    return this.pair(name) as unknown as Promise<Asset<RigHeader>>
-  }
-
-  equipment(name: string): Promise<Asset> {
-    return this.pair(name)
-  }
-
-  private pair(name: string) {
-    let asset = this.shared.get(name)
+  get<H extends Header>(name: string): Promise<Asset<H>> {
+    let asset = this.files.get(name);
     if (!asset) {
-      asset = this.read(`${name}.bin`).then(readClip)
+      asset = this.read(`${name}.bin`).then((bytes) => unpack(bytes));
       // A failed read may be tried again.
-      asset.catch(() => this.shared.delete(name))
-      this.shared.set(name, asset)
+      asset.catch(() => this.files.delete(name));
+      this.files.set(name, asset);
     }
-    return asset
+    return asset as Promise<Asset<H>>;
   }
 }

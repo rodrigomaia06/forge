@@ -4,27 +4,29 @@
 import { useEffect, useRef } from 'react';
 import type { DOMProps } from 'expo/dom';
 
-import { ExercisePlayer } from './player';
+import type { Exercise3dData } from '../../data/readExercise3d';
+import { ExercisePlayer, type Exercise } from './player';
+import { FADE } from './player/view';
 
 export default function ExerciseCanvas({
-  clip,
+  exercise,
   strengths,
   accent,
   background,
   playing,
-  readFile,
+  readFiles,
   onReady,
   onTurn,
   onFail,
 }: {
-  clip: string;
-  /** How strongly to colour each muscle of the clip, from 0 to 1. */
+  exercise: Exercise;
+  /** How strongly to colour each muscle of the exercise, from 0 to 1. */
   strengths: number[];
   accent: string;
   background: string;
   playing: boolean;
-  /** The bytes of a packed file, or its base64 text when they cross the web-view bridge. */
-  readFile: (name: string) => Promise<ArrayBuffer | string>;
+  readFiles: () => Promise<Exercise3dData>;
+  /** The opening frame is on the screen. */
   onReady: () => Promise<void>;
   /** The first time a drag turns the body. */
   onTurn: () => Promise<void>;
@@ -33,8 +35,8 @@ export default function ExerciseCanvas({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<ExercisePlayer | null>(null);
-  const callbacks = useRef({ readFile, onReady, onTurn, onFail });
-  callbacks.current = { readFile, onReady, onTurn, onFail };
+  const callbacks = useRef({ readFiles, onReady, onTurn, onFail });
+  callbacks.current = { readFiles, onReady, onTurn, onFail };
   const wantsToPlay = useRef(playing);
   wantsToPlay.current = playing;
 
@@ -44,17 +46,26 @@ export default function ExerciseCanvas({
       if (current) void callbacks.current.onFail(String(error));
     };
     try {
+      const files = callbacks.current.readFiles();
       const next = new ExercisePlayer(canvas.current!, {
         accent,
         background,
         onTurn: () => void callbacks.current.onTurn(),
-        read: async (name) => bytesOf(await callbacks.current.readFile(name)),
+        read: async (name) => {
+          const file = (await files)[name];
+          if (file === undefined) throw new Error(`The exercise came without "${name}"`);
+          return bytesOf(file);
+        },
       });
       player.current = next;
       if (!wantsToPlay.current) next.pause();
-      next.load(clip, strengths).then((shown) => {
-        if (shown && current) void callbacks.current.onReady();
-      }, fail);
+      next
+        .load(exercise, strengths)
+        .then((shown) => shown && painted())
+        .then((shown) => {
+          if (shown && current) void callbacks.current.onReady();
+        })
+        .catch(fail);
     } catch (error) {
       // No WebGL.
       fail(error);
@@ -64,8 +75,8 @@ export default function ExerciseCanvas({
       player.current?.dispose();
       player.current = null;
     };
-    // The colours have their own effect; `strengths` belongs to the clip.
-  }, [clip]);
+    // The colours have their own effect; the other props belong to the clip.
+  }, [exercise.clip]);
 
   useEffect(() => player.current?.setColors(accent, background), [accent, background]);
   useEffect(() => {
@@ -73,11 +84,30 @@ export default function ExerciseCanvas({
     else player.current?.pause();
   }, [playing]);
 
+  // The edges fade into the card, where a machine may be cut. The still pictures have the same fade.
+  const fade = (direction: string) =>
+    `linear-gradient(${direction}, ${background}, transparent ${100 * FADE}%, transparent ${100 - 100 * FADE}%, ${background})`;
   return (
     <div style={{ position: 'absolute', inset: 0, background, overflow: 'hidden' }}>
       <canvas ref={canvas} aria-hidden style={{ display: 'block', width: '100%', height: '100%' }} />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background: `${fade('to right')}, ${fade('to bottom')}`,
+        }}
+      />
     </div>
   );
+}
+
+/** Waits until the frame just drawn is on the screen. A page that is not shown draws no frames, so not for long. */
+function painted() {
+  return new Promise<true>((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => done(true)));
+    setTimeout(() => done(true), 100);
+  });
 }
 
 function bytesOf(file: ArrayBuffer | string): ArrayBuffer {

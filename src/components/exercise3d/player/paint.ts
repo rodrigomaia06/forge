@@ -1,27 +1,27 @@
-// From talktofit-3d-exercises (MIT, see LICENSE here), commit 61230a8; the marks of the "common mistake" forms are left out.
+// From talktofit-3d-exercises (MIT, see LICENSE here), commit 61230a8; the marks of the "common mistake" forms are left
+// out, and the muscles come from the app.
 import type { Skin } from './skin'
 
 /**
  * How strongly each vertex of the seamless skin takes the muscle colour, from 0 to 1.
- * `opacity` has one number per muscle of the clip. `selected` is 0 for all muscles.
+ * `strengths` has one number per muscle. Where two muscles meet, the first one has the skin.
  */
-export function paintMuscles(skin: Skin, opacity: number[], selected = 0) {
+export function paintMuscles(skin: Skin, muscles: readonly string[], strengths: readonly number[]) {
   const { triangles } = skin
   const count = skin.points.length / 3
   const weights = new Float32Array(count)
   const share = new Float32Array(count)
-  let start = 0
-  skin.clip.header.counts.forEach((size, group) => {
-    const visible = group > 0 && (selected === 0 || selected === group)
-    const t = Math.min(1, Math.max(0, (visible ? (opacity[group - 1] ?? 0) : 0) / 0.8))
+  const levels = new Float32Array(triangles.length / 3)
+  for (let m = muscles.length - 1; m >= 0; m--) {
+    const t = Math.min(1, Math.max(0, strengths[m] ?? 0))
     // The shader fades with smoothstep. This is its inverse.
-    const level = t === 0 ? 0 : 0.5 - Math.sin(Math.asin(1 - 2 * t) / 3)
-    for (let i = start; i < start + size; i++) {
-      weights[triangles[i]] += level
-      share[triangles[i]]++
-    }
-    start += size
-  })
+    const level = 0.5 - Math.sin(Math.asin(1 - 2 * t) / 3)
+    for (const face of skin.body.zone(muscles[m])) levels[face] = level
+  }
+  for (let i = 0; i < triangles.length; i++) {
+    weights[triangles[i]] += levels[Math.floor(i / 3)]
+    share[triangles[i]]++
+  }
   for (let i = 0; i < count; i++) {
     share[i] = 1 / Math.max(1, share[i])
     weights[i] *= share[i]

@@ -1,13 +1,14 @@
 // The card that opens an exercise's info page: what it looks like, the worked muscles as the legend of the
 // drawing, and its facts in a row of columns. It draws the 3D animation where Forge ships one, otherwise (or when that
-// cannot be drawn) the front and back figures.
+// cannot be drawn) the front and back figures. A still picture of the opening frame shows at once, and the animation
+// goes on from it when it is ready.
 import { useIsFocused } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import { Image, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
-import { exercise3dClips, type Exercise3d } from '../../data/exercise3d';
+import { exercise3dClips, exercise3dStills, type Exercise3d } from '../../data/exercise3d';
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
-import { readExercise3dFile } from '../../data/readExercise3dFile';
+import { readExercise3d } from '../../data/readExercise3d';
 import { normaliseMuscle } from '../../domain/dashboard/widgetMetrics';
 import { useT } from '../../state/LanguageContext';
 import { useForgeReducedMotion } from '../../theme/motion';
@@ -19,12 +20,11 @@ import type { ForgeTheme, IconName } from '../../types';
 import { HEATMAP_ACCENT, MuscleMap, isMappedMuscle } from '../anatomy/MuscleMap';
 import { ForgeCard, ForgeText as Text, HeaderAction, Icon } from '../ui';
 import ExerciseCanvas from './ExerciseCanvas';
+import { ASPECT, SECONDARY } from './player/view';
 
 /** A fact of the exercise. Only the value shows; screen readers hear its label too. */
 export type StageFact = { id: string; label: string; value: string };
 
-/** How much a secondary muscle takes the accent on the 3D body, and its heat on the figures. */
-const SECONDARY = 0.5;
 /** The accent in the step of `muscleHeatColors` that the figures give a secondary muscle. */
 const FIGURE_SECONDARY = 0.72;
 const DOT = scaleUI(10);
@@ -42,6 +42,7 @@ export function ExerciseStage({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
+  const t = useT();
   const reducedMotion = useForgeReducedMotion();
   const [playing, setPlaying] = useState(!reducedMotion);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -57,36 +58,46 @@ export function ExerciseStage({
         <Animation
           animation={animation}
           heat={heat}
+          id={detail.id}
           name={name}
           playing={playing}
           ready={state === 'ready'}
           onReady={() => setState('ready')}
           onFail={() => setState('failed')}
-          onToggle={() => setPlaying(!playing)}
         />
       ) : (
         <Figures heat={heat} />
       )}
       <View style={styles.legend}>
-        <View style={styles.muscle}>
-          <View
-            style={[styles.dot, { marginTop: (typeScale.sectionTitle.lineHeight - DOT) / 2 }]}
-          />
-          <Fact fact={muscles.primary} style={styles.primary} />
-        </View>
-        {muscles.secondary.value ? (
+        <View testID="exercise-legend" style={styles.muscles}>
           <View style={styles.muscle}>
             <View
-              style={[
-                styles.dot,
-                {
-                  marginTop: (typeScale.body.lineHeight - DOT) / 2,
-                  opacity: animation ? SECONDARY : FIGURE_SECONDARY,
-                },
-              ]}
+              style={[styles.dot, { marginTop: (typeScale.sectionTitle.lineHeight - DOT) / 2 }]}
             />
-            <Fact fact={muscles.secondary} style={styles.secondary} />
+            <Fact fact={muscles.primary} style={styles.primary} />
           </View>
+          {muscles.secondary.value ? (
+            <View style={styles.muscle}>
+              <View
+                style={[
+                  styles.dot,
+                  {
+                    marginTop: (typeScale.body.lineHeight - DOT) / 2,
+                    opacity: animation ? SECONDARY : FIGURE_SECONDARY,
+                  },
+                ]}
+              />
+              <Fact fact={muscles.secondary} style={styles.secondary} />
+            </View>
+          ) : null}
+        </View>
+        {animation ? (
+          <HeaderAction
+            icon={playing ? 'pause' : 'play'}
+            iconOnly
+            accessibilityLabel={t(playing ? 'exercises.pauseAnimation' : 'exercises.playAnimation')}
+            onPress={() => setPlaying(!playing)}
+          />
         ) : null}
       </View>
       <View style={styles.facts}>
@@ -135,66 +146,68 @@ function Fact({
 function Animation({
   animation,
   heat,
+  id,
   name,
   playing,
   ready,
   onReady,
   onFail,
-  onToggle,
 }: {
   animation: Exercise3d;
   heat: Record<string, number>;
+  id: string;
   name: string;
   playing: boolean;
   ready: boolean;
   onReady: () => void;
   onFail: () => void;
-  onToggle: () => void;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const t = useT();
   const focused = useIsFocused();
   const [turned, setTurned] = useState(false);
+  // Reading starts here, before the web view of the canvas is up.
+  const [files] = useState(() => {
+    const read = readExercise3d(animation);
+    // The canvas reports a failure when it asks for them.
+    read.catch(() => undefined);
+    return read;
+  });
+  const still = exercise3dStills[id];
   return (
-    <View testID="exercise-animation" style={styles.animation}>
+    <View testID="exercise-animation">
       <View
         accessible
         accessibilityRole="image"
         accessibilityLabel={t('exercises.animationOf', { name })}
-        style={[styles.canvas, !ready && styles.hidden]}
+        style={styles.picture}
       >
-        <ExerciseCanvas
-          clip={animation.clip}
-          strengths={animation.muscles.map((muscle) => heat[muscle] ?? 0)}
-          accent={HEATMAP_ACCENT}
-          background={theme.surface}
-          playing={playing && focused}
-          readFile={readExercise3dFile}
-          onReady={async () => onReady()}
-          onTurn={async () => setTurned(true)}
-          onFail={async (reason) => {
-            console.warn(`Exercise animation: ${reason}`);
-            onFail();
-          }}
-          dom={{ scrollEnabled: false, style: styles.canvas }}
-        />
+        {still ? (
+          <Image source={still()} resizeMode="contain" fadeDuration={0} style={styles.still} />
+        ) : null}
+        <View testID="exercise-canvas" style={[styles.canvas, !ready && styles.hidden]}>
+          <ExerciseCanvas
+            exercise={{ clip: animation.clip, muscles: animation.muscles, view: animation.view }}
+            strengths={animation.muscles.map((muscle) => heat[muscle] ?? 0)}
+            accent={HEATMAP_ACCENT}
+            background={theme.surface}
+            // It waits on the frame of the still picture until it has taken its place.
+            playing={playing && focused && ready}
+            readFiles={() => files}
+            onReady={async () => onReady()}
+            onTurn={async () => setTurned(true)}
+            onFail={async (reason) => {
+              console.warn(`Exercise animation: ${reason}`);
+              onFail();
+            }}
+            dom={{ scrollEnabled: false, style: styles.canvas }}
+          />
+        </View>
       </View>
-      {ready ? (
-        <>
-          <Text style={[styles.hint, turned && styles.hidden]}>{t('exercises.dragToTurn')}</Text>
-          <View style={styles.control}>
-            <HeaderAction
-              icon={playing ? 'pause' : 'play'}
-              iconOnly
-              accessibilityLabel={t(
-                playing ? 'exercises.pauseAnimation' : 'exercises.playAnimation',
-              )}
-              onPress={onToggle}
-            />
-          </View>
-        </>
-      ) : null}
+      <Text style={[styles.hint, (turned || !ready) && styles.hidden]}>
+        {t('exercises.dragToTurn')}
+      </Text>
     </View>
   );
 }
@@ -232,14 +245,22 @@ const createStyles = (theme: ForgeTheme) =>
     },
     nextFact: { borderLeftWidth: StyleSheet.hairlineWidth, borderColor: theme.divider },
     factValue: { textAlign: 'center', ...typeScale.supporting, color: theme.textPrimary },
-    animation: { height: scaleUI(300), marginTop: scaleUI(8) },
+    // The height stops growing on wide screens; the scene goes on at the sides there.
+    picture: { width: '100%', aspectRatio: ASPECT, maxHeight: scaleUI(380) },
+    still: { position: 'absolute', width: '100%', height: '100%' },
     canvas: { flex: 1 },
     hidden: { opacity: 0 },
     hint: { textAlign: 'center', ...typeScale.label, color: theme.textSecondary },
     figures: { flexDirection: 'row', paddingTop: scaleUI(16) },
     figure: { flex: 1 },
-    control: { position: 'absolute', right: scaleUI(12), bottom: 0 },
-    legend: { gap: scaleUI(4), padding: scaleUI(16) },
+    legend: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: scaleUI(12),
+      padding: scaleUI(16),
+      paddingTop: scaleUI(12),
+    },
+    muscles: { flex: 1, gap: scaleUI(4) },
     muscle: { flexDirection: 'row', gap: scaleUI(10) },
     dot: { width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: HEATMAP_ACCENT },
     primary: { flex: 1, ...typeScale.sectionTitle, color: theme.textPrimary },

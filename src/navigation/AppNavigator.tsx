@@ -99,7 +99,12 @@ export function AppNavigator() {
         }}
       >
         <Stack.Screen name="MainTabs" component={RecoverableMainTabs} options={{ gestureEnabled: false }} />
-        <Stack.Screen name="ExerciseInfo" component={ExerciseInfoScreen} options={{ gestureEnabled: true }} />
+        {/* A sideways drag turns the 3D body. From iOS 26 it would go back from anywhere on the page, unless only the edge may. */}
+        <Stack.Screen
+          name="ExerciseInfo"
+          component={ExerciseInfoScreen}
+          options={{ gestureEnabled: true, fullScreenGestureEnabled: false }}
+        />
         <Stack.Screen name="WorkoutDetails" component={WorkoutDetailsScreen} options={{ gestureEnabled: true }} />
         <Stack.Screen name="WorkoutShareImage" component={WorkoutShareImageScreen} options={{ gestureEnabled: true }} />
         <Stack.Screen

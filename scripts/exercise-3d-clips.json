@@ -1,0 +1,7 @@
+{
+  "barbell-bench-press": "barbell-bench-press",
+  "barbell-squat": "barbell-squat",
+  "dumbbell-lateral-raise": "dumbbell-lateral-raise",
+  "lat-pulldown": "lat-pulldown",
+  "leg-press": "machine-leg-press"
+}

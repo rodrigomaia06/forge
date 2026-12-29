@@ -1,0 +1,7 @@
+{
+  "barbell-bench-press": {"clip":"barbell-bench-press","muscles":["chest","triceps","frontdelts"],"files":["body-grip-male","bar-heavy","gym-olympic-flat-bench"],"view":{"center":[0.136,0.64,-0.083],"angle":40,"height":13.8,"tall":1.844,"at":0,"turn":[1.844,1.92,1.89,1.77,2.29,2.27,1.81,1.79,1.81,1.93,2.33,2.22]}},
+  "barbell-squat": {"clip":"barbell-squat","muscles":["quads","glutes","hamstrings","abs"],"files":["body-grip-male","bar-heavy"],"view":{"center":[0.046,0.88,-0.043],"angle":27,"height":10.1,"tall":2.012,"at":0,"turn":[2.012,2.03,2.05,2.06,2.07,2.14,2.05,2.04,2.07,2.07,2.04,2.14]}},
+  "dumbbell-lateral-raise": {"clip":"dumbbell-lateral-raise","muscles":["sidedelts","traps"],"files":["body-grip-male","dumbbell"],"view":{"center":[-0.014,0.896,-0.03],"angle":27,"height":10.1,"tall":2.023,"at":0,"turn":[2.023,2.05,2.06,2.05,2.05,2.02,2.04,2.03,2.04,2.04,2.02,2.02]}},
+  "lat-pulldown": {"clip":"lat-pulldown","muscles":["lats","biceps","upperback"],"files":["body-grip-male","set-8b38d9c629a6","gym-lat-pulldown","gym-lat-pulldown-1","gym-lat-pulldown-2"],"view":{"center":[-0.015,0.998,-0.285],"angle":171.3,"height":8.9,"tall":2.107,"at":0,"turn":[2.107,2.13,2.2,2.29,2.37,2.4,2.38,2.4,2.4,2.35,2.26,2.18]}},
+  "leg-press": {"clip":"machine-leg-press","muscles":["quads","glutes","hamstrings"],"files":["body-grip-male","set-141a082f98d3","gym-leg-press-45","gym-leg-press-45-1"],"view":{"center":[0.023,0.957,0.055],"angle":100.7,"height":11.7,"tall":1.651,"at":0,"turn":[1.651,1.62,1.41,1.41,1.52,1.61,1.63,1.61,1.25,1.1,1.51,1.59]}}
+}
