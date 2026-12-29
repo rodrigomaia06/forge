@@ -25,7 +25,7 @@ const empty: WorkoutSet = { id: 'set', weight: '', reps: '', completed: false };
 
 test('measurement edits preserve canonical quantities and distinguish blank, zero and invalid text', () => {
   expect(Number(canonicalMeasurementText('220,462262', 'weight', 'imperial'))).toBeCloseTo(100, 5);
-  expect(displayMeasurementText('100', 'weight', 'imperial')).toBe('220.462');
+  expect(displayMeasurementText('100', 'weight', 'imperial')).toBe('220.5');
   expect(displayMeasurementText('100', 'weight', 'metric')).toBe('100');
   expect(rangeEntryValues('1–2', 'distance', 'imperial')).toEqual([1.609344, 3.218688]);
   expect(formatRangeEntry('distance', 1.609344, 3.218688, 'imperial')).toBe('1–2');
@@ -83,7 +83,7 @@ test('short distances are entered in metres or yards and stored exactly in km', 
   // Imperial: 40 yd is 0.036576 km (1 yd = 0.9144 m) and shows back as 40.
   expect(canonicalMeasurementText('40', 'distance', 'imperial', true)).toBe('0.036576');
   expect(displayMeasurementText('0.036576', 'distance', 'imperial', true)).toBe('40');
-  expect(displayMeasurementText('0.04', 'distance', 'imperial', true)).toBe('43.745');
+  expect(displayMeasurementText('0.04', 'distance', 'imperial', true)).toBe('43.7');
   expect(displayMeasurementUnit('distance', 'imperial', true)).toBe('yd');
   expect(trackingFieldLabel('weight-distance', 'distance', 'imperial', true)).toBe('yd');
   // Round trips never show noise such as 39.999.
@@ -110,10 +110,10 @@ test('short distance applies to weight-distance and listed short cardio only', (
   expect(usesShortDistance({ exerciseId: 'bench', trackingType: 'weight-reps' })).toBe(false);
 });
 
-test('read-only imperial text rounds converted values; entry text keeps them exact', () => {
+test('converted imperial text rounds; an entry field keeps a typed value', () => {
   // 32 kg is 70.5479 lb.
   expect(displayMeasurementText('32', 'weight', 'imperial', false, true)).toBe('70.5');
-  expect(displayMeasurementText('32', 'weight', 'imperial')).toBe('70.548');
+  expect(displayMeasurementText('32', 'weight', 'imperial')).toBe('70.5');
   // An entered 70.25 lb is stored as kg and must show 70.25 again in its input.
   const stored = canonicalMeasurementText('70.25', 'weight', 'imperial');
   expect(displayMeasurementText(stored, 'weight', 'imperial')).toBe('70.25');
@@ -123,7 +123,7 @@ test('read-only imperial text rounds converted values; entry text keeps them exa
   expect(displayMeasurementText('0', 'weight', 'imperial', false, true)).toBe('0');
   expect(displayMeasurementText('32', 'weight', 'metric', false, true)).toBe('32');
   expect(displayMeasurementText('5', 'distance', 'imperial', false, true)).toBe('3.11');
-  expect(displayMeasurementText('5', 'distance', 'imperial')).toBe('3.107');
+  expect(displayMeasurementText('5', 'distance', 'imperial')).toBe('3.11');
   expect(displayMeasurementText('0.04', 'distance', 'imperial', true, true)).toBe('43.7');
   const set = {
     id: 's',
@@ -136,13 +136,13 @@ test('read-only imperial text rounds converted values; entry text keeps them exa
     ],
   };
   expect(measurementDisplay(set, 'weight', 'imperial', false, true)).toBe('70.5');
-  expect(measurementDisplay(set, 'weight', 'imperial')).toBe('70.548');
+  expect(measurementDisplay(set, 'weight', 'imperial')).toBe('70.5');
   expect(previousMeasurementSummary(set, 'imperial')).toBe('70.5 × 5');
   expect(formatRangeEntry('weight', 32, 40, 'imperial', false, true)).toBe('70.5–88.2');
 });
 
-test('routine interval text rounds read-only for placeholders but stays exact as an input value', () => {
+test('routine interval text rounds converted values for placeholders and input values', () => {
   const set = { id: 's', weight: '', reps: '', completed: false, measurements: [{ id: 'w', kind: 'weight' as const, unit: 'kg' as const, value: 32 }] };
-  expect(recordedIntervalText(set, 'weight', 'imperial')).toBe('70.548');
+  expect(recordedIntervalText(set, 'weight', 'imperial')).toBe('70.5');
   expect(recordedIntervalText(set, 'weight', 'imperial', false, true)).toBe('70.5');
 });

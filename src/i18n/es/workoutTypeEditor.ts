@@ -1,7 +1,7 @@
 import type { Messages } from '../messages';
 
 export const workoutTypeEditor: Messages['workoutTypeEditor'] = {
-  title: 'Tipos de entrenamiento',
+  title: 'Tipos',
   add: 'Añadir tipo de entrenamiento',
   included: 'Incluidos',
   custom: 'Personalizados',
@@ -9,8 +9,7 @@ export const workoutTypeEditor: Messages['workoutTypeEditor'] = {
   hiddenBadge: 'Oculto',
   hideTitle: '¿Ocultar tipo de entrenamiento?',
   deleteTitle: '¿Eliminar tipo de entrenamiento?',
-  hideListMessage: 'Dejará de aparecer al elegir el tipo de un entrenamiento nuevo. Los entrenamientos existentes conservan el tipo guardado.',
-  hideMessage: 'Los entrenamientos, rutinas y planes anteriores conservan el tipo guardado.',
+  hideMessage: 'Dejará de aparecer al elegir el tipo de un entrenamiento nuevo. Los entrenamientos, rutinas y planes anteriores conservan el tipo guardado.',
   cannotUndo: 'No se puede deshacer.',
   hideType: 'Ocultar tipo',
   unhideType: 'Mostrar tipo',
@@ -22,7 +21,7 @@ export const workoutTypeEditor: Messages['workoutTypeEditor'] = {
   builtInSource: 'Incluido en Forge',
   customSource: 'Creado por ti',
   newTypeName: 'Nuevo tipo',
-  newTitle: 'Nuevo tipo de entrenamiento',
+  newTitle: 'Nuevo tipo',
   backToTypes: 'Volver a los tipos de entrenamiento',
   cancelNew: 'Cancelar el nuevo tipo de entrenamiento',
   save: 'Guardar tipo de entrenamiento',

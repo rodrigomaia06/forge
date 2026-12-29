@@ -27,7 +27,7 @@ export function useDayWorkoutOpener(
       onClose={() => setPickDay(null)}
       accessibilityLabel={t('history.closeDayWorkouts')}
       title={t('history.dayWorkouts')}
-      actions={(pickDay ?? []).map((w) => ({
+      actions={[...(pickDay ?? [])].sort((a, b) => workoutDayTime(a) - workoutDayTime(b)).map((w) => ({
         label: `${timeFormat.format(new Date(workoutDayTime(w)))} · ${w.name}`,
         icon: 'calendar',
         onPress: () => open(w.id),

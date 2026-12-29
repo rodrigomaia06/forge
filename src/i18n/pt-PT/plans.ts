@@ -2,6 +2,7 @@ import type { Messages } from '../messages';
 
 export const plans: Messages['plans'] = {
   editPlans: 'Editar planos',
+  backToPlans: 'Voltar a Planos',
   doneEditingPlans: 'Concluir a edição dos planos',
   createMenu: 'Criar treino, rotina ou plano',
   closeCreateMenu: 'Fechar o menu de criação',
@@ -22,10 +23,10 @@ export const plans: Messages['plans'] = {
   editPlan: 'Editar plano',
   closeEditPlan: 'Fechar a edição do plano',
   deleteRoutineTitle: 'Eliminar rotina?',
-  deleteRoutineMessage: '{name}\n\nEsta rotina vai ser removida. Não é possível anular.',
+  deleteRoutineMessage: '{name}\n\nEsta rotina vai ser eliminada. Não é possível anular.',
   deleteRoutine: 'Eliminar rotina',
   deletePlanTitle: 'Eliminar plano?',
-  deletePlanMessage: '{name}\n\nEste plano vai ser removido. As rotinas são mantidas e passam para Rotinas.',
+  deletePlanMessage: '{name}\n\nEste plano vai ser eliminado. As rotinas são mantidas e passam para Rotinas.',
   deletePlan: 'Eliminar plano',
   backToRoutineOptions: 'Voltar às opções da rotina',
   moveNamed: 'Mover {name} para {destination}',

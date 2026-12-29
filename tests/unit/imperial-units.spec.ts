@@ -8,7 +8,7 @@ test('L3 plausibility warning uses imperial units', () => {
     exerciseId: 'bench-press', exerciseName: 'Bench Press', setNumber: 2,
     kind: 'weight', value: 544.311, reason: 'limit',
   };
-  expect(describeImplausibleSetValue(issue, 'imperial')).toBe('Bench Press, set 2: 1,200 lb');
+  expect(describeImplausibleSetValue(issue, 'imperial')).toBe('Bench Press, set\u00a02: 1,200\u00a0lb');
 });
 
 test('L4 warm-up ramp for 225 lb uses whole 5 lb steps', () => {

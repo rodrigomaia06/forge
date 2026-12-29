@@ -1,5 +1,4 @@
 import { searchable } from '../../utils/searchable';
-import { midSentence } from '../../i18n/translate';
 import { taxonomyText } from '../../i18n/taxonomy';
 import { translator } from '../../i18n/translate';
 import { useT } from '../../state/LanguageContext';
@@ -53,6 +52,12 @@ function englishOptionName(key: CatalogFilterKey, value: string): string {
   const name = taxonomyText(translator('en'), 'workoutTypes', value);
   return name === value ? '' : name;
 }
+
+const searchKeys = {
+  types: 'common.searchTypes',
+  equipment: 'common.searchEquipment',
+  exerciseCategories: 'common.searchCategory',
+} as const;
 
 const noMatchingKeys = {
   types: 'common.noMatchingTypes',
@@ -253,7 +258,7 @@ export function ForgeCatalogFilterContent({
               value={choiceQuery}
               onChangeText={setChoiceQuery}
               accessibilityLabel={t('common.searchNamedFilters', { name: activeFacet.title })}
-              placeholder={t('common.searchNamed', { name: midSentence(activeFacet.title) })}
+              placeholder={t(searchKeys[activeFacet.key])}
               autoFocus
             />
             <View style={styles.choiceCard} accessibilityLabel={t('common.namedFilterChoices', { name: activeFacet.title })}>
@@ -431,13 +436,13 @@ const createStyles = (theme: ReturnType<typeof useForgeTheme>) => StyleSheet.cre
   // container when text scaling or future facets exceed that compact sheet.
   rootSummary: { paddingHorizontal: scaleUI(20), paddingTop: scaleUI(8) },
   facetCard: { overflow: 'hidden', borderRadius: scaleUI(20), backgroundColor: theme.surface },
-  facetRow: { minHeight: Math.max(44, scaleUI(68)), paddingHorizontal: scaleUI(14), flexDirection: 'row', alignItems: 'center', gap: scaleUI(12) },
+  facetRow: { minHeight: Math.max(44, scaleUI(68)), paddingVertical: scaleUI(8), paddingHorizontal: scaleUI(14), flexDirection: 'row', alignItems: 'center', gap: scaleUI(12) },
   facetIcon: { width: scaleUI(38), height: scaleUI(38), borderRadius: scaleUI(12), alignItems: 'center', justifyContent: 'center' },
   facetCopy: { flex: 1, minWidth: 0 },
   facetTitle: { ...typeScale.cardTitle, color: theme.textPrimary },
   facetSummary: { ...typeScale.supporting, color: theme.textSecondary, marginTop: 1 },
   choiceCard: { overflow: 'hidden', borderRadius: scaleUI(20), backgroundColor: theme.surface },
-  choice: { minHeight: Math.max(44, scaleUI(56)), paddingHorizontal: scaleUI(16), flexDirection: 'row', alignItems: 'center', gap: scaleUI(12) },
+  choice: { minHeight: Math.max(44, scaleUI(56)), paddingVertical: scaleUI(8), paddingHorizontal: scaleUI(16), flexDirection: 'row', alignItems: 'center', gap: scaleUI(12) },
   // Inset highlight for a selected row: uniform rounded rectangle, position-independent.
   choiceSelected: { position: 'absolute', top: scaleUI(4), bottom: scaleUI(4), left: scaleUI(8), right: scaleUI(8), borderRadius: scaleUI(14) },
   choiceText: { flex: 1, ...typeScale.cardTitle, color: theme.textPrimary },

@@ -6,6 +6,7 @@ import {
   TextInput as NativeTextInput,
   type TextInputProps,
   type TextProps,
+  type TextStyle,
 } from 'react-native';
 
 import { maxFontSizeMultiplier } from '../../theme/tokens';
@@ -17,12 +18,17 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 // metrics the layouts are tuned for.
 const androidText = StyleSheet.create({ base: { includeFontPadding: false } });
 
+// Centred text on several lines never leaves one word alone on the last: each platform has its own switch.
+const prettyWeb = Platform.OS === 'web' ? ({ textWrapStyle: 'pretty' } as unknown as TextStyle) : null;
+
 /** Shared text primitives follow the complete system text-size preference. */
 export function ForgeText({ maxFontSizeMultiplier: _max, style, ...props }: TextProps) {
+  const centred = StyleSheet.flatten(style)?.textAlign === 'center';
   return (
     <NativeText
+      {...(centred ? { textBreakStrategy: 'balanced', lineBreakStrategyIOS: 'push-out' } : null)}
       {...props}
-      style={[androidText.base, style]}
+      style={[androidText.base, centred && prettyWeb, style]}
       allowFontScaling
       maxFontSizeMultiplier={maxFontSizeMultiplier}
     />

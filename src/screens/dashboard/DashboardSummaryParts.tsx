@@ -1,4 +1,5 @@
-import { formattingLocale } from '../../utils/dateFormatters';
+import { useSettings } from '../../state/SettingsContext';
+import { dateFormatter, formattingLocale } from '../../utils/dateFormatters';
 import { workoutDayTime } from '../../domain/workouts/calendarDate';
 import { ForgeEntityName } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
@@ -16,7 +17,8 @@ import { formatCompactDuration, getWorkoutTypePresentation } from '../../domain/
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
-import { formatTrainingTime, formatVolume } from './dashboardSummary';
+import { formatTrainingTime } from './dashboardSummary';
+import { formatPercent, formatVolume } from '../../utils/numberFormat';
 import { useTileChrome, tileBodyPressFeedback, tileHeaderRightInset } from './tileChrome';
 import { dashboardTileTitle } from '../../state/dashboardLayout';
 import { taxonomyText } from '../../i18n/taxonomy';
@@ -239,11 +241,7 @@ export function DashboardLastWorkoutTile({
     ? getWorkoutTypePresentation(lastWorkout.type, workoutTypes, theme, 0.14)
     : null;
   const lastDate = lastWorkout
-    ? new Date(workoutDayTime(lastWorkout)).toLocaleDateString(formattingLocale(), {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-      })
+    ? dateFormatter({ weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(workoutDayTime(lastWorkout)))
     : null;
   const pressFeedback = tileBodyPressFeedback(useTileChrome());
   return (
@@ -289,6 +287,7 @@ export function DashboardVolumeTile({
   lastWeekKg: number;
   deltaPct: number | null;
 }) {
+  const { preferences: { units } } = useSettings();
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const t = useT();
@@ -305,10 +304,10 @@ export function DashboardVolumeTile({
       <View style={styles.wideCopy}>
         <Text style={styles.tileLabel}>{dashboardTileTitle(t, 'volume')}</Text>
         {started ? (
-          <Text style={styles.wideValue} numberOfLines={1}>{formatVolume(thisWeekKg)}</Text>
+          <Text style={styles.wideValue} numberOfLines={1}>{formatVolume(thisWeekKg, units)}</Text>
         ) : lastWeekKg > 0 ? (
           <Text style={styles.tileDetail} numberOfLines={1}>
-            {t('dashboard.nothingLastWeek', { volume: formatVolume(lastWeekKg) })}
+            {t('dashboard.nothingLastWeek', { volume: formatVolume(lastWeekKg, units) })}
           </Text>
         ) : (
           <Text style={styles.tileEmpty}>{t('dashboard.noTrainingYet')}</Text>
@@ -317,7 +316,7 @@ export function DashboardVolumeTile({
       {started && deltaPct !== null ? (
         <View style={styles.deltaRow}>
           <Icon name={deltaUp ? 'arrow-up' : 'arrow-down'} size={14} color={theme.slate} />
-          <Text style={styles.tileDetail}>{Math.abs(deltaPct)}%</Text>
+          <Text style={styles.tileDetail}>{formatPercent(Math.abs(deltaPct))}</Text>
         </View>
       ) : null}
     </View>

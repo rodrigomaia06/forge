@@ -2,12 +2,12 @@ import { expect, test } from '@playwright/test';
 import {
   computeWorkoutVolume,
   formatTrainingTime,
-  formatVolume,
   lastCompletedWorkout,
   trainingTimeThisWeek,
   weekStrip,
   weekVolume,
 } from '../../src/screens/dashboard/dashboardSummary';
+import { formatVolume } from '../../src/utils/numberFormat';
 import { formatCompactDuration, formatMinutesLabel } from '../../src/domain/workouts/presentation';
 import type { Workout, WorkoutSet } from '../../src/types';
 
@@ -137,13 +137,13 @@ test('lastCompletedWorkout picks the most recent finished session', () => {
 test('formatting helpers render Forge-style values', () => {
   expect(formatTrainingTime(0)).toBe('0m');
   expect(formatTrainingTime(1500)).toBe('25m');
-  expect(formatTrainingTime(4 * 3600 + 32 * 60)).toBe('4h 32m');
+  expect(formatTrainingTime(4 * 3600 + 32 * 60)).toBe('4h\u00a032m');
   // One hour-scale format everywhere: the dashboard total matches the workout duration.
-  expect(formatTrainingTime(3900)).toBe('1h 05m');
+  expect(formatTrainingTime(3900)).toBe('1h\u00a005m');
   expect(formatTrainingTime(3900)).toBe(formatCompactDuration(3900));
-  expect([0, 45, 59, 60, 61, 125, 1500].map(formatMinutesLabel)).toEqual(['0m', '45m', '59m', '1h 00m', '1h 01m', '2h 05m', '25h 00m']);
+  expect([0, 45, 59, 60, 61, 125, 1500].map(formatMinutesLabel)).toEqual(['0m', '45m', '59m', '1h\u00a000m', '1h\u00a001m', '2h\u00a005m', '25h\u00a000m']);
   // 59.6 min rounds up to the hour before formatting.
-  expect(formatTrainingTime(59.6 * 60)).toBe('1h 00m');
+  expect(formatTrainingTime(59.6 * 60)).toBe('1h\u00a000m');
   // Grouping follows the device locale rather than a forced en-US.
-  expect(formatVolume(12450)).toBe(`${(12450).toLocaleString()} kg`);
+  expect(formatVolume(12450)).toBe(`${(12450).toLocaleString()}\u00a0kg`);
 });

@@ -57,7 +57,7 @@ for (const appearance of ['light', 'dark']) {
     await expect(routineMenu.getByText('Header routine', { exact: true })).toHaveCount(0);
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath(`routine-options-${appearance}.png`) });
-    await page.getByRole('button', { name: 'Visualize', exact: true }).click();
+    await page.getByRole('button', { name: 'View', exact: true }).click();
     const options = page.getByRole('button', { name: 'Routine options', exact: true });
     await expect(options).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit routine', exact: true })).toHaveCount(0);
@@ -80,7 +80,7 @@ for (const appearance of ['light', 'dark']) {
     await expect(page.getByText('Pause at the chest', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back to exercise options', exact: true }).click();
     await page.getByRole('button', { name: 'Previous sessions', exact: true }).click();
-    await expect(page.getByText('No completed sessions for this exercise yet.', { exact: true })).toBeVisible();
+    await expect(page.getByText('No completed workouts with this exercise yet.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back from exercise info', exact: true }).click();
     await page.getByRole('button', { name: 'More options for Barbell Bench Press', exact: true }).click();
     await page.getByRole('button', { name: 'Exercise info', exact: true }).click();

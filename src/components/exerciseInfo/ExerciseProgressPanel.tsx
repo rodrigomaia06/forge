@@ -1,4 +1,5 @@
-import { formattingLocale } from '../../utils/dateFormatters';
+import { formatDay, formattingLocale } from '../../utils/dateFormatters';
+import { formatPercent } from '../../utils/numberFormat';
 import { EmptyState, HistoryArt } from '../EmptyState';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,6 +21,7 @@ import {
   formatProgressValue,
   progressAxisScale,
 } from '../../domain/exercises/progressPresentation';
+import { formatDuration } from '../../domain/exercises/tracking';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useT } from '../../state/LanguageContext';
 import { scaleUI } from '../../theme/scale';
@@ -28,7 +30,7 @@ import type { TrackingType, UnitsPreference } from '../../types';
 
 const ranges = ['7', '30', '90', 'all'];
 const dateLabel = (date: number) =>
-  new Date(date).toLocaleDateString(formattingLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
+  formatDay(new Date(date));
 const signed = (value: number, formatted: string) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatted}`;
 
@@ -166,6 +168,7 @@ export function ExerciseProgressPanel({
               selectedIndex={selectedIndex}
               onSelectionChange={setIndex}
               formatValue={(value) => format(value / chartScale)}
+              formatTick={/duration|pace/.test(metric) ? (value) => formatDuration(Math.round(value)) : undefined}
               data={included.map((point) => ({
                 value: point.value * chartScale,
                 date: point.date,
@@ -243,7 +246,7 @@ export function ExerciseProgressPanel({
             {change
               ? change.percent === undefined
                 ? t('exercises.firstToLast')
-                : signed(change.percent, `${Number(Math.abs(change.percent).toFixed(1))}%`)
+                : signed(change.percent, formatPercent(Math.abs(change.percent)))
               : t('exercises.needsSessions')}
           </Text>
         </ForgeCard>

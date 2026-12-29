@@ -517,7 +517,7 @@ test.describe('History screen', () => {
     expect(commentBox.y).toBeGreaterThanOrEqual(chipBox.y);
     expect(commentBox.y + commentBox.height).toBeLessThanOrEqual(chipBox.y + chipBox.height);
     await expect(firstSet.getByLabel('Set 1 has a comment')).toBeVisible();
-    await expect(firstSet.getByLabel('Set 1 has a next session target')).toBeVisible();
+    await expect(firstSet.getByLabel('Set 1 has a next workout target')).toBeVisible();
     await expect(firstSet.getByLabel('Set 1 RIR 2')).toBeVisible();
     if (testInfo.project.use.isMobile === true) {
       await page.screenshot({ path: testInfo.outputPath('commented-history-exercise-iphone.png') });
@@ -531,11 +531,11 @@ test.describe('History screen', () => {
     await expect(sheet.getByText('Set 1', { exact: true })).toBeVisible();
     await expect(sheet.getByText('History note', { exact: true })).toBeVisible();
     await expect(sheet.getByText('No type recorded', { exact: true })).toBeVisible();
-    await expect(sheet.getByText('Set kind', { exact: true })).toBeVisible();
-    await expect(sheet.getByText('Session note & effort', { exact: true })).toBeVisible();
-    await expect(sheet.getByText('Next session target', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Set type', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Workout note & effort', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Next workout target', { exact: true })).toBeVisible();
     await expect(sheet.getByRole('radio')).toHaveCount(0);
-    await expect(sheet.getByRole('button', { name: 'Change set kind' })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Change set type' })).toHaveCount(0);
     await expect(sheet.getByRole('button', { name: 'Delete Set 1' })).toHaveCount(0);
     await expect(page.getByLabel('Comment for set 1')).toHaveCount(0);
     if (testInfo.project.use.isMobile === true) {
@@ -552,7 +552,7 @@ test.describe('History screen', () => {
     // Muay Thai itself is excluded. Four older Exercise 1 sessions leave
     // three detailed cards and a fully reachable Show more control.
     await expect(page.getByRole('radio', { name: 'History', checked: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Show 1 more sessions' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show 1 more session' })).toBeVisible();
     const priorSetButtons = page.getByRole('button', { name: 'Open details for set 1' });
     await expect(priorSetButtons).toHaveCount(3);
     if (testInfo.project.use.isMobile === true) {
@@ -569,8 +569,8 @@ test.describe('History screen', () => {
     await priorSetButtons.nth(1).click();
     await expect(page.getByTestId('set-details-sheet')).toBeVisible();
     await page.getByRole('button', { name: 'Close Set 1 details' }).click();
-    await page.getByRole('button', { name: 'Show 1 more sessions' }).click();
-    await expect(page.getByRole('button', { name: 'Show 1 more sessions' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show 1 more session' }).click();
+    await expect(page.getByRole('button', { name: 'Show 1 more session' })).toHaveCount(0);
   });
 
   test('closes Previous sessions for a workout drill-in and restores it on Back', async ({ page }) => {

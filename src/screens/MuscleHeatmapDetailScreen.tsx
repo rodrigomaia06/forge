@@ -5,7 +5,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { AppScreen, ForgeCard, ForgeText as Text, HeaderAction, HeaderDonePill, selectionHaptic } from '../components/ui';
+import { AppScreen, ForgeCard, ForgeText as Text, HeaderAction, selectionHaptic } from '../components/ui';
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { HEATMAP_ACCENT, MuscleMap, muscleHeatColors } from '../components/anatomy/MuscleMap';
 import { MUSCLE_GROUP_COLORS } from './dashboard/DashboardWidgetTiles';
@@ -17,6 +17,7 @@ import { TREND_DAY_OPTIONS, trendDayLabel } from '../domain/trends';
 import { useForgeReducedMotion } from '../theme/motion';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
+import { useLabelColumn } from './dashboard/useLabelColumn';
 import { typeScale } from '../theme/tokens';
 import type { ForgeTheme, MuscleHeatmapView, RootStackParamList } from '../types';
 
@@ -63,6 +64,8 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
 
   const maxSets = Math.max(1, ...ranking.map((r) => r.sets));
   const anyData = Object.values(heat).some((v) => v > 0);
+  const rankName = (r: (typeof ranking)[number]) => breakdown === 'muscle' ? muscleBalanceText(t, r.label) : muscleGroupText(t, r.group);
+  const rankLabels = useLabelColumn(ranking.map(rankName), styles.rankLabel, 74);
 
 
 
@@ -75,21 +78,15 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
           backAccessibilityLabel={route.params?.from === 'Dashboard' ? t('dashboard.back') : undefined}
           elevated={elevated}
           rightAction={
-            editing ? (
-              <View style={styles.doneSlot}>
-                <HeaderDonePill accessibilityLabel={t('dashboard.doneEditing')} onPress={() => toggleEditing(false)} />
-              </View>
-            ) : (
-              // A lone action is a standard frosted circle, so its tint is the
-              // centred circle rather than a joined segment filling the pill.
-              <HeaderAction
-                accessibilityLabel={t('dashboard.editView')}
-                icon="note"
-                iconSize={20}
-                iconOnly
-                onPress={() => toggleEditing(true)}
-              />
-            )
+            // A lone action is a standard frosted circle, so its tint is the
+            // centred circle rather than a joined segment filling the pill.
+            <HeaderAction
+              accessibilityLabel={editing ? t('dashboard.doneEditing') : t('dashboard.editView')}
+              icon={editing ? 'check' : 'note'}
+              iconSize={20}
+              iconOnly
+              onPress={() => toggleEditing(!editing)}
+            />
           }
         />
         <ScrollView
@@ -164,10 +161,11 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
                 </Animated.View>
               ) : null}
             </View>
+            {rankLabels.probe}
             {ranking.length ? ranking.map((r, i) => (
               <View key={`${r.label}-${i}`} style={styles.rankRow}>
                 <View style={[styles.rankDot, { backgroundColor: MUSCLE_GROUP_COLORS[r.group] }]} />
-                <ForgeEntityName style={styles.rankLabel} presentation="full">{breakdown === 'muscle' ? muscleBalanceText(t, r.label) : muscleGroupText(t, r.group)}</ForgeEntityName>
+                <ForgeEntityName style={[styles.rankLabel, { width: rankLabels.width }]} presentation="full">{rankName(r)}</ForgeEntityName>
                 <View style={[styles.rankTrack, { backgroundColor: theme.surfaceMuted }]}>
                   <View style={[styles.rankFill, { width: `${Math.round((r.sets / maxSets) * 100)}%`, backgroundColor: MUSCLE_GROUP_COLORS[r.group] }]} />
                 </View>
@@ -188,7 +186,6 @@ const createStyles = (theme: ForgeTheme) => {
   screen: { flex: 1 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
-  doneSlot: { width: 90, height: 44 },
   figuresCard: { padding: 16, gap: 12 },
   figures: { flexDirection: 'row', gap: 8 },
   figureCol: { flex: 1, alignItems: 'center', gap: 4 },
@@ -202,7 +199,7 @@ const createStyles = (theme: ForgeTheme) => {
   rankTitle: { color: theme.ink, ...typeScale.controlLabel },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rankDot: { width: 10, height: 10, borderRadius: 5 },
-  rankLabel: { width: 74, color: theme.slate, ...typeScale.caption },
+  rankLabel: { maxWidth: '45%', color: theme.slate, ...typeScale.caption },
   rankTrack: { flex: 1, height: 10, borderRadius: 999, overflow: 'hidden' },
   rankFill: { height: '100%', borderRadius: 999 },
   rankValue: { width: 26, textAlign: 'right', color: theme.ink, fontVariant: ['tabular-nums'], ...typeScale.caption },

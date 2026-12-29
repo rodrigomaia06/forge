@@ -244,8 +244,9 @@ repeated entry.
   time"); a sheet backdrop is labelled "Close <name>", never "Dismiss". One noun and verb per
   concept (a measure is what you track, a measurement is one recorded value, the verb is Record).
   Hour-scale durations are `1h 05m` / `45m` through `formatMinutesLabel`; a rest or picker time is
-  `MM:SS` through `formatDurationValue`. Dates, times and number grouping use the device locale
-  (`undefined`), never a forced `en-GB` or `en-US`; only the `en-CA` YYYY-MM-DD form input is fixed.
+  `MM:SS` through `formatDurationValue`. Dates, times and numbers use `formattingLocale()` (the
+  interface language with the phone's region), never a forced `en-GB` or `en-US`; only the `en-CA`
+  YYYY-MM-DD form input is fixed. Shown and typed numbers go through `src/utils/numberFormat.ts`.
   Unit symbols are lowercase (`kg`, `lb`, `km`, `mi`, `m`, `yd`). Every touch target is at least
   44 pt, using `minHeight` or `hitSlop` that does not overlap a neighbour. Single-line fields show
   the `done` return key by default (`ForgeTextInput`), and `next` when another field follows.

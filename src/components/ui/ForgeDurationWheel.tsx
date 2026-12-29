@@ -73,7 +73,7 @@ export function ForgeRestDurationSheet({
       {(close) => (
         <View testID={`${testID}-surface`} style={[sheetStyles.sheet, { paddingBottom: Math.max(insets.bottom, 24) }]}>
           <ForgeBottomSheetHandle />
-          <ForgeSheetHeader title={title} titleInset={50} onClose={close} closeAccessibilityLabel={closeLabel} />
+          <ForgeSheetHeader title={title} onClose={close} closeAccessibilityLabel={closeLabel} />
           <ForgeDurationWheel selectedDuration={selectedDuration} onSelect={onSelect} />
         </View>
       )}

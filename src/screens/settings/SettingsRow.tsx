@@ -217,8 +217,8 @@ export function SettingsSection({
           visible={infoOpen}
           title={title ?? t('common.details')}
           message={typeof info === 'string' ? info : undefined}
-          cancelLabel={t('common.done')}
-          confirmLabel={t('common.done')}
+          cancelLabel={t('common.ok')}
+          confirmLabel={t('common.ok')}
           confirmTone="neutral"
           showCancel={false}
           onCancel={() => setInfoOpen(false)}
@@ -244,6 +244,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
   StyleSheet.create({
     row: {
       minHeight: 56,
+      paddingVertical: 8,
       paddingHorizontal: 18,
       flexDirection: 'row',
       alignItems: 'center',

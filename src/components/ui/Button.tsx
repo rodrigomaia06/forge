@@ -146,6 +146,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: scaleUI(7),
     paddingHorizontal: scaleUI(14),
+    // A label on two lines grows the button instead of filling it edge to edge.
+    paddingVertical: scaleUI(8),
     borderRadius: radii.control,
   },
   primary: { minWidth: scaleUI(92) },

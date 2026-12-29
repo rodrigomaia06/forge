@@ -51,7 +51,6 @@ interface ForgeActionSheetProps {
   onClosed?: () => void;
   accessibilityLabel: string;
   title: string;
-  titleNumberOfLines?: number;
   /** Gives a contextual choice enough visual hierarchy to stand apart from the backdrop. */
   emphasis?: 'default' | 'prominent';
   appearance?: 'default' | 'compact';
@@ -89,7 +88,6 @@ export function ForgeActionSheet({
   onClosed,
   accessibilityLabel,
   title,
-  titleNumberOfLines,
   emphasis = 'default',
   appearance = 'default',
   description,
@@ -146,7 +144,6 @@ export function ForgeActionSheet({
             <ForgeBottomSheetHandle />
             <ForgeSheetHeader
               title={title}
-              titleNumberOfLines={titleNumberOfLines}
               onClose={close}
               closePosition={headerDestructiveAction ? 'left' : 'right'}
               trailing={
@@ -308,7 +305,8 @@ function ActionRow({
         </View>
         <View style={tile ? styles.tileCopy : styles.actionCopy}>
           <Text style={[styles.actionLabel, tile && styles.tileLabel, smallLabel && styles.tileLabelSmall, { color: action.disabled ? theme.textDisabled : color }]}>
-            {action.label}
+            {/* A narrow tile must not break "Warm-up" at its hyphen. */}
+            {tile ? action.label.replace(/-/g, '\u2011') : action.label}
           </Text>
           {action.description ? (
             <Text style={[styles.actionDescription, { color: action.disabled ? theme.textDisabled : theme.textSecondary }]}>
@@ -337,7 +335,7 @@ const styles = StyleSheet.create({
   section: { gap: scaleUI(8) },
   tiles: { flexDirection: 'row', alignItems: 'stretch', gap: scaleUI(8) },
   tileCard: { flex: 1, minWidth: 0 },
-  tileAction: { minHeight: scaleUI(88), flexGrow: 1, paddingHorizontal: scaleUI(6), paddingVertical: scaleUI(12), flexDirection: 'column', justifyContent: 'center', gap: scaleUI(8) },
+  tileAction: { minHeight: scaleUI(88), flexGrow: 1, paddingHorizontal: scaleUI(2), paddingTop: scaleUI(19), paddingBottom: scaleUI(12), flexDirection: 'column', justifyContent: 'flex-start', gap: scaleUI(8) },
   tileCopy: { alignSelf: 'stretch' },
   tileLabel: { textAlign: 'center' },
   tileLabelSmall: { ...typeScale.label },
@@ -376,6 +374,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     minHeight: Math.max(44, scaleUI(62)),
+      paddingVertical: scaleUI(10),
     paddingHorizontal: scaleUI(12),
     flexDirection: 'row',
     alignItems: 'center',

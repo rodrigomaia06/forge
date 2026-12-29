@@ -14,8 +14,9 @@ export function useShareItem(): { share: (scope: ShareScope) => void; notice: Re
   const [failure, setFailure] = React.useState<string | null>(null);
   const share = React.useCallback((scope: ShareScope) => {
     void shareScopedItem(scope).catch((error) => {
-      const message = error instanceof Error ? error.message : '';
-      setFailure(message || currentTranslate()('dataTransfer.sharingUnavailableFallback'));
+      // Only the app's own message is shown; anything else is a raw error text.
+      const unavailable = currentTranslate()('dataTransfer.sharingUnavailable');
+      setFailure(error instanceof Error && error.message === unavailable ? unavailable : currentTranslate()('share.failedMessage'));
     });
   }, []);
   const close = () => setFailure(null);
@@ -24,8 +25,8 @@ export function useShareItem(): { share: (scope: ShareScope) => void; notice: Re
       visible={failure !== null}
       title={t('dataTransfer.couldNotShare')}
       message={failure ?? ''}
-      cancelLabel={t('common.done')}
-      confirmLabel={t('common.done')}
+      cancelLabel={t('common.ok')}
+      confirmLabel={t('common.ok')}
       confirmTone="neutral"
       showCancel={false}
       onCancel={close}

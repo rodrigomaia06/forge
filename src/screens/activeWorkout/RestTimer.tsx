@@ -155,7 +155,7 @@ function ActiveRestTimer({
           <>
             <Button
               accessibilityLabel={t('live.extendRest', { count: 10 })}
-              label="+10s"
+              label={`+${t('live.secondsShort', { count: 10 })}`}
               variant="outline"
               haptic="none"
               onPress={() => onAdjust(10)}
@@ -163,7 +163,7 @@ function ActiveRestTimer({
             />
             <Button
               accessibilityLabel={t('live.extendRest', { count: 30 })}
-              label="+30s"
+              label={`+${t('live.secondsShort', { count: 30 })}`}
               variant="outline"
               haptic="none"
               onPress={() => onAdjust(30)}
@@ -174,7 +174,7 @@ function ActiveRestTimer({
           <>
             <Button
               accessibilityLabel={t('live.decreaseRest', { count: 10 })}
-              label="−10s"
+              label={`−${t('live.secondsShort', { count: 10 })}`}
               variant="outline"
               haptic="none"
               onPress={() => onAdjust(-10)}
@@ -182,7 +182,7 @@ function ActiveRestTimer({
             />
             <Button
               accessibilityLabel={t('live.increaseRest', { count: 10 })}
-              label="+10s"
+              label={`+${t('live.secondsShort', { count: 10 })}`}
               variant="outline"
               haptic="none"
               onPress={() => onAdjust(10)}

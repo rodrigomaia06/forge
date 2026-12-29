@@ -1,5 +1,5 @@
 import { currentTranslate } from '../../i18n/translate';
-import { formattingLocale } from '../../utils/dateFormatters';
+import { formatNumber, withUnit } from '../../utils/numberFormat';
 import { displayMeasurementText, displayMeasurementUnit, effectiveTracking, formatDuration, measurementsFor, trackingFields } from '../exercises/tracking';
 import type { SetMeasurementKind, UnitsPreference, Workout, WorkoutExercise, WorkoutSet } from '../../types';
 
@@ -101,11 +101,9 @@ export function implausibleSetValues(
 /** Values are stored in kg and km; the warning shows them in the user's unit. */
 function formatValue(kind: CheckedKind, value: number, units: UnitsPreference): string {
   if (kind === 'duration') return formatDuration(value);
-  if (kind === 'reps') return currentTranslate()('live.repsValue', { value: Number(value.toFixed(2)).toLocaleString(formattingLocale()) });
-  const number = Number(
-    displayMeasurementText(String(value), kind, units, false, true),
-  ).toLocaleString(formattingLocale(), { maximumFractionDigits: 2 });
-  return `${number} ${displayMeasurementUnit(kind, units)}`;
+  if (kind === 'reps') return currentTranslate()('live.repsValue', { value: formatNumber(value, 2) });
+  const number = Number(displayMeasurementText(String(value), kind, units, false, true));
+  return withUnit(formatNumber(number, 2), displayMeasurementUnit(kind, units));
 }
 
 /** One readable line per flagged value, e.g. "Bench Press, set 2: 1,000 kg". */

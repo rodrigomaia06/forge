@@ -2,6 +2,7 @@ import type { Messages } from '../messages';
 
 export const plans: Messages['plans'] = {
   editPlans: 'Modifica programmi',
+  backToPlans: 'Torna ai programmi',
   doneEditingPlans: 'Termina la modifica dei programmi',
   createMenu: 'Crea allenamento, scheda o programma',
   closeCreateMenu: 'Chiudi il menu di creazione',
@@ -17,7 +18,7 @@ export const plans: Messages['plans'] = {
   visualize: 'Visualizza',
   routineOptions: 'Opzioni della scheda',
   closeRoutineOptions: 'Chiudi le opzioni della scheda',
-  planOptions: 'Opzioni del programma',
+  planOptions: 'Opzioni programma',
   closePlanOptions: 'Chiudi le opzioni del programma',
   editPlan: 'Modifica programma',
   closeEditPlan: 'Chiudi la modifica del programma',

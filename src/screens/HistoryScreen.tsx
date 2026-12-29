@@ -1,5 +1,5 @@
 import { searchable } from '../utils/searchable';
-import { formattingLocale } from '../utils/dateFormatters';
+import { formatDay, formattingLocale, monthHeading } from '../utils/dateFormatters';
 import { taxonomyText } from '../i18n/taxonomy';
 import { currentTranslate } from '../i18n/translate';
 import { useT } from '../state/LanguageContext';
@@ -532,7 +532,7 @@ function HistoryDateRangeControls({ filters, onSetMode, onPreviousMonth, onNextM
     </View>
     {filters.dateMode === 'month' ? <View testID="history-filter-month" style={[styles.historyMonthCard, { backgroundColor: theme.surface }]}>
       <HeaderAction accessibilityLabel={t('history.previousMonth')} icon="chevron-back" iconOnly variant="ghost" onPress={onPreviousMonth} style={{ backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surfaceElevated }} />
-      <View style={styles.historyMonthCopy}><Text style={styles.historyFilterTitle}>{new Date(filters.month).toLocaleDateString(formattingLocale(), { month: 'long', year: 'numeric' })}</Text><Text style={styles.historyFilterSummaryText}>{historyDateSummary(filters)}</Text></View>
+      <View style={styles.historyMonthCopy}><Text style={styles.historyFilterTitle}>{monthHeading(new Date(filters.month))}</Text></View>
       <HeaderAction accessibilityLabel={t('history.nextMonth')} icon="chevron-forward" iconOnly variant="ghost" onPress={onNextMonth} style={{ backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surfaceElevated }} />
     </View> : null}
     {filters.dateMode === 'dates' ? <View style={[styles.historyFilterCard, { backgroundColor: theme.surface }]}>
@@ -717,12 +717,12 @@ function sameHistoryFilters(left: HistoryFilterState, right: HistoryFilterState)
 }
 
 function formatHistoryDate(value: number): string {
-  return new Date(value).toLocaleDateString(formattingLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
+  return formatDay(new Date(value));
 }
 
 function historyDateSummary(filters: HistoryFilterState): string {
   if (filters.dateMode === 'all') return currentTranslate()('history.allDates');
-  if (filters.dateMode === 'month') return new Date(filters.month).toLocaleDateString(formattingLocale(), { month: 'short', year: 'numeric' });
+  if (filters.dateMode === 'month') return monthHeading(new Date(filters.month), 'short');
   return currentTranslate()('history.dateSpan', { from: formatHistoryDate(filters.from), to: formatHistoryDate(filters.to) });
 }
 

@@ -117,9 +117,9 @@ for (const appearance of ['light', 'dark']) {
     const record = page.getByTestId('exercise-progress-record');
     const change = page.getByTestId('exercise-progress-change');
     await expect(record).toContainText('100 kg');
-    await expect(change).toContainText('+400 kg · reps');
+    await expect(change).toContainText('+400 kg');
     await expect(change).toContainText('+50%');
-    await expect(page.getByTestId('exercise-progress-card')).toContainText('1200 kg · reps');
+    await expect(page.getByTestId('exercise-progress-card')).toContainText('1,200 kg');
     await expect(page.getByText('Selected session', { exact: true })).toHaveCount(0);
     await page.waitForTimeout(220);
     await page.screenshot({ path: info.outputPath(`progress-${appearance}.png`) });
@@ -127,7 +127,7 @@ for (const appearance of ['light', 'dark']) {
     await page.screenshot({ path: info.outputPath(`progress-statistics-${appearance}.png`) });
     const stats = [await record.innerText(), await change.innerText()];
     await page.getByRole('button', { name: 'Previous session point', exact: true }).click();
-    await expect(page.getByTestId('exercise-progress-selection')).toContainText('1000 kg · reps');
+    await expect(page.getByTestId('exercise-progress-selection')).toContainText('1,000 kg');
     expect([await record.innerText(), await change.innerText()]).toEqual(stats);
     await page.getByRole('button', { name: 'Progress metric', exact: true }).click();
     await page.getByRole('radio', { name: 'Weight', exact: true }).click();
@@ -203,5 +203,5 @@ test('repetition-only exercises show a period record instead of 1RM', async ({ p
 test('1RM and variation convert to imperial units', async ({ page }) => {
   await openProgress(page, 'light', 'weight-reps', 'imperial');
   await expect(page.getByTestId('exercise-progress-record')).toContainText('220.5 lb');
-  await expect(page.getByTestId('exercise-progress-change')).toContainText('+881.8 lb · reps');
+  await expect(page.getByTestId('exercise-progress-change')).toContainText('+882 lb');
 });

@@ -357,7 +357,7 @@ export function CsvImportScreen({ navigation }: Props) {
               {
                 value: 'replace',
                 label: t('dataTransfer.replace'),
-                description: routine ? t('dataTransfer.replaceRoutineDetail') : t('dataTransfer.replaceSessionDetail'),
+                description: t(routine ? 'dataTransfer.replaceRoutineDetail' : 'dataTransfer.replaceSessionDetail', { source: draft?.source === 'strive' ? 'Strive' : 'CSV' }),
               },
             ]
           : []),
@@ -574,7 +574,8 @@ export function CsvImportScreen({ navigation }: Props) {
           key: `changes-${workout.id}`,
           inset: true,
           icon: 'info',
-          title: t(expanded ? 'dataTransfer.hideChanges' : 'dataTransfer.viewChanges', { name: workout.name }),
+          title: t(expanded ? 'dataTransfer.hideChangesShort' : 'dataTransfer.viewChangesShort'),
+          accessibilityLabel: t(expanded ? 'dataTransfer.hideChanges' : 'dataTransfer.viewChanges', { name: workout.name }),
           onPress: () =>
             setExpandedChanges((previous) => {
               const next = new Set(previous);
@@ -1041,7 +1042,7 @@ export function CsvImportScreen({ navigation }: Props) {
           }
           cancelLabel={t('dataTransfer.backToReview')}
           confirmLabel={
-            mappingsOnly ? t('dataTransfer.saveMatches') : hasRoutines ? t('dataTransfer.importSelected') : t('dataTransfer.importWorkouts')
+            mappingsOnly ? t('dataTransfer.saveMatches') : hasRoutines ? t('dataTransfer.importSelected') : t('dataTransfer.importWorkoutsAction')
           }
           confirmTone="success"
           onCancel={() => setConfirm(false)}

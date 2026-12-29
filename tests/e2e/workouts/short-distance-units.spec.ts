@@ -255,11 +255,16 @@ test('imperial History rounds converted weights to one decimal and Progress plot
   // The opened workout (c) is excluded from its own history, so the latest point is b: 30 kg = 66.1 lb.
   await expect(page.getByTestId('exercise-progress-selection')).toContainText('66.1 lb');
   // The axis has no unit label, so its ticks must be lb too: 30 kg tops out near 66, never 30.
-  const ticks = await page
-    .locator('svg text')
-    .evaluateAll((nodes) => nodes.map((node) => Number((node.textContent ?? '').replace(/,/g, ''))))
-    .then((values) => values.filter(Number.isFinite));
-  expect(Math.max(...ticks)).toBeGreaterThan(60);
+  // The chart draws a moment after the value above it.
+  await expect
+    .poll(() =>
+      page
+        .locator('svg text')
+        .evaluateAll((nodes) =>
+          Math.max(...nodes.map((node) => Number((node.textContent ?? '').replace(/,/g, ''))).filter(Number.isFinite)),
+        ),
+    )
+    .toBeGreaterThan(60);
   await page.waitForTimeout(350);
   await page.screenshot({ path: testInfo.outputPath('progress-lb.png') });
 });

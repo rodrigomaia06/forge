@@ -71,7 +71,7 @@ import { workoutTypeIcon } from './workoutTypeIcon';
 import { exercise3dClips } from '../../data/exercise3d';
 import { runWhenIdle } from '../../utils/idle';
 import {
-  catalogFacets,
+  catalogFacets, onePerLabel,
   filterCatalog,
   groupCatalogByMovement,
 } from '../../domain/exercises/catalogSelectors';
@@ -205,7 +205,8 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const groups = useMemo(() => groupCatalogByMovement(filtered), [filtered]);
   const { equipment } = catalogFacets(projectionSource);
   const { equipment: forgeEquipment } = catalogFacets(forgeCatalogSource);
-  const { categories: muscles } = catalogFacets(forgeCatalogSource);
+  const { categories: muscleValues } = catalogFacets(forgeCatalogSource);
+  const muscles = onePerLabel(muscleValues, muscleText, [primaryMuscle, ...secondaryMuscles]);
   const filterFacets = useMemo<CatalogFilterFacet[]>(() => {
     const scoped = (draft: CatalogFilterState, includeEquipment: boolean) =>
       filterCatalog(projectionSource, {
@@ -551,6 +552,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       <View style={styles.screen}>
         <SettingsDetailHeader
           title={title}
+          userName={fixedType?.source === 'custom'}
           navigation={navigation}
           elevated={headerElevated}
           backAccessibilityLabel={t('exercises.backToExercises')}
@@ -621,7 +623,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
           ) : !groups.length ? (
             <View style={styles.empty}>
               <Text style={styles.movementName}>{t('exercises.noneFound')}</Text>
-              <Text style={styles.meta}>{query && active ? t('exercises.clearSearchOrFilters') : query ? t('exercises.clearSearchHint') : t('exercises.clearFiltersOrCreate')}</Text>
+              <Text style={[styles.meta, styles.emptyHint]}>{query && active ? t('exercises.clearSearchOrFilters') : query ? t('exercises.clearSearchHint') : t('exercises.clearFiltersOrCreate')}</Text>
               {(query || active > 0) && (
                   <Button label={active ? t('exercises.clearFilters') : t('exercises.clearSearch')} variant="ghost" onPress={() => (active ? setFilters(emptyCatalogFilters()) : setQuery(''))} />
                 )}
@@ -687,7 +689,6 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                 // success check) on the right, matching the app's edit forms;
                 // sub-views keep Back on the left and close on the right.
                 closePosition={formView === 'details' ? 'left' : 'right'}
-                titleNumberOfLines={2}
                 leading={formView !== 'details' ? (
                   <ForgeBackButton
                     accessibilityLabel={t('exercises.backToForm')}
@@ -1423,7 +1424,8 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       borderWidth: 1,
       borderStyle: 'dashed',
     },
-    empty: { paddingTop: 60, alignItems: 'center' },
+    empty: { paddingTop: 60, paddingHorizontal: 28, alignItems: 'center' },
+    emptyHint: { textAlign: 'center' },
     formSheet: { alignSelf: 'stretch', flexShrink: 1 },
     restTimeDefaultAction: {
       minWidth: 112,
@@ -1454,22 +1456,22 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     },
     formEssentialsGrid: { flexDirection: 'row', gap: 12 },
     formLinkCard: { flex: 1, minWidth: 0, overflow: 'hidden', borderRadius: 18 },
-    formLinkCardPressable: { minHeight: 112, padding: 14, justifyContent: 'space-between', gap: 4 },
-    formLinkTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    formLinkCardPressable: { minHeight: 112, flexGrow: 1, padding: 14, gap: 4 },
+    formLinkTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
     formLinkLabel: { ...typeScale.cardTitle, color: theme.textPrimary, marginTop: 2 },
     formLinkValue: { ...typeScale.supporting, color: theme.textSecondary, paddingRight: 16 },
     formOptionalCard: { overflow: 'hidden', borderRadius: 18 },
-    optionalTrigger: { minHeight: 68, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    optionalTrigger: { minHeight: 68, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
     optionalCopy: { flex: 1, minWidth: 0 },
     optionalTitle: { ...typeScale.cardTitle, color: theme.textPrimary },
     optionalSubtitle: { ...typeScale.supporting, color: theme.textSecondary, marginTop: 1 },
     optionalRows: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
     formValue: { ...typeScale.supporting, color: theme.textSecondary, textAlign: 'right', maxWidth: 130 },
     formChoiceList: { overflow: 'hidden' },
-    formChoice: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    formChoice: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
     formChoiceDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
     formChoiceText: { flex: 1, ...typeScale.cardTitle, color: theme.textPrimary },
-    optionRow: { minHeight: 56, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
+    optionRow: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
     optionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
     optionLabel: { ...typeScale.controlLabel },
     optionsList: { marginHorizontal: 20, marginTop: 4 },

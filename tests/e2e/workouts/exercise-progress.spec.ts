@@ -172,7 +172,7 @@ for (const appearance of ['light', 'dark']) {
       'Volume',
     );
     const plot = page.getByRole('button', {
-      name: 'Select a session point on the chart',
+      name: 'Select a workout on the chart',
       exact: true,
     });
     const before = await page.getByTestId('exercise-progress-selection').innerText();
@@ -379,7 +379,7 @@ for (const appearance of ['light', 'dark']) {
       path: testInfo.outputPath(`exercise-progress-empty-${appearance}.png`),
     });
     await page.getByRole('radio', { name: 'History', exact: true }).click();
-    await expect(page.getByText('No completed sessions for this exercise yet.')).toBeVisible();
+    await expect(page.getByText('No completed workouts with this exercise yet.')).toBeVisible();
     await expect(page.getByTestId('exercise-history-empty')).toHaveCSS('justify-content', 'center');
     await expect(page.getByTestId('exercise-history-empty').locator('svg')).toHaveCount(1);
     await page.waitForTimeout(300);
@@ -394,7 +394,7 @@ for (const appearance of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Open Flat', exact: true }).first().click();
     await expect(page.getByTestId('exercise-info-name')).toHaveText('Barbell Bench Press');
     await page.getByRole('radio', { name: 'Progress', exact: true }).click();
-    await expect(page.getByTestId('exercise-progress-selection')).toContainText('2400 kg · reps');
+    await expect(page.getByTestId('exercise-progress-selection')).toContainText('2,400 kg');
     await expect(page.getByText('The trend appears after 3 included sessions.')).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath(`exercise-progress-sparse-${appearance}.png`),
@@ -463,7 +463,7 @@ for (const appearance of ['light', 'dark']) {
     const beforeOffset = await body.evaluate((node) => node.scrollTop);
     const beforeSelection = await page.getByTestId('exercise-progress-selection').innerText();
     const plot = page.getByRole('button', {
-      name: 'Select a session point on the chart',
+      name: 'Select a workout on the chart',
       exact: true,
     });
     const bounds = (await plot.boundingBox())!;

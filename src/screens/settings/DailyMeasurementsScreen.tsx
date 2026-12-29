@@ -47,7 +47,8 @@ import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { TREND_DAY_OPTIONS, trendDayLabel, trendWindow, type TrendDays } from '../../domain/trends';
 import type { DailyMeasurementDefinition, DailyMeasurementEntry, IconName, RootStackParamList } from '../../types';
-import { dateFormatter, formattingLocale } from '../../utils/dateFormatters';
+import { dateFormatter, formatDay, monthHeading } from '../../utils/dateFormatters';
+import { formatNumber, inputText, withUnit } from '../../utils/numberFormat';
 import { EmptyState, MeasurementsArt } from '../../components/EmptyState';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { settingsLayout } from './SettingsRow';
@@ -82,20 +83,22 @@ function displayDate(key: string): string {
 
 function displayHistoryDate(key: string): string {
   const [year, month, day] = key.split('-').map(Number);
-  return dateFormatter({ month: 'short', day: 'numeric', year: 'numeric' })
-    .format(new Date(year, month - 1, day));
+  return formatDay(new Date(year, month - 1, day));
 }
 
 function historyMonthLabel(key: string): string {
   const [year, month] = key.split('-').map(Number);
-  return dateFormatter({ month: 'long', year: 'numeric' })
-    .format(new Date(year, month - 1, 1));
+  return monthHeading(new Date(year, month - 1, 1));
 }
 
 function formatValue(value: number, unit: string): string {
   const rounded = Math.round(value * 10) / 10;
-  return `${rounded.toLocaleString(formattingLocale(), { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`;
+  const number = formatNumber(rounded, 1);
+  return unit ? withUnit(number, unit) : number;
 }
+
+/** In a third of the card the unit may go under its number rather than break inside itself. */
+const unitMayWrap = (value: string) => value.replace(/\u00a0(?=\D*$)/, ' ');
 
 export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
@@ -225,7 +228,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       (entry) => entry.definitionId === selected.id && entry.date === dateKey,
     );
     const value = existing?.value;
-    const shown = value === undefined ? '' : String(value);
+    const shown = value === undefined ? '' : inputText(String(value));
     setRecordDateKey(dateKey);
     setRecordValue(shown);
     recordInitial.current = shown;
@@ -460,17 +463,17 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                     {summaryStats.weekAverage ? (
                       <View style={styles.metricStat}>
                         <Text style={styles.metricStatKey}>{t('measurements.weekAverage')}</Text>
-                        <Text style={styles.metricStatVal}>{summaryStats.weekAverage}</Text>
+                        <Text style={styles.metricStatVal}>{unitMayWrap(summaryStats.weekAverage)}</Text>
                       </View>
                     ) : null}
                     <View style={styles.metricStat}>
                       <Text style={styles.metricStatKey}>{t('measurements.rangeChange', { days: range })}</Text>
-                      <Text style={styles.metricStatVal}>{trendDelta}</Text>
+                      <Text style={styles.metricStatVal}>{unitMayWrap(trendDelta)}</Text>
                     </View>
                     {summaryStats.weeklyRate ? (
                       <View style={styles.metricStat}>
                         <Text style={styles.metricStatKey}>{t('measurements.rate')}</Text>
-                        <Text style={styles.metricStatVal}>{summaryStats.weeklyRate}</Text>
+                        <Text style={styles.metricStatVal}>{unitMayWrap(summaryStats.weeklyRate)}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -530,7 +533,8 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                   </View>
                 </View>
                 <Button
-                  label={t('measurements.recordNamed', { name: midSentence(selected.name) })}
+                  label={t('measurements.recordValue')}
+                  accessibilityLabel={t('measurements.recordNamed', { name: midSentence(selected.name) })}
                   icon="add"
                   variant="outline"
                   onPress={openRecord}
@@ -600,7 +604,7 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
                 <TextInput
                   autoFocus
                   accessibilityLabel={selected ? t('measurements.valueOf', { name: selected.name }) : t('measurements.value')}
-                  value={recordValue}
+                  value={inputText(recordValue)}
                   onChangeText={setRecordValue}
                   keyboardType="decimal-pad"
                   placeholder="0"
@@ -818,14 +822,16 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
   summaryRow: { gap: 12 },
   metricCard: { padding: 16, gap: 12 },
   metricCardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 8 },
-  metricCardIdentity: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
+  // Content-sized, so the latest value drops to its own line before the name has to break.
+  metricCardIdentity: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, minWidth: 0 },
   metricCardLatest: { alignItems: 'flex-end', flexShrink: 0, marginLeft: 'auto' },
   // Name and latest value share one row, so the name uses the header scale rather than a small card title.
-  metricCardName: { ...typeScale.headerTitle, color: theme.textPrimary, flex: 1, minWidth: 0 },
+  metricCardName: { ...typeScale.headerTitle, color: theme.textPrimary, flexShrink: 1, minWidth: 0 },
   metricCardValue: { ...typeScale.metricLarge, color: theme.textPrimary, fontVariant: ['tabular-nums'] },
   metricCardDivider: { height: 1, backgroundColor: theme.divider },
-  metricStatList: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 12 },
-  metricStat: { flexGrow: 1, flexBasis: 92, minWidth: 0, gap: 2 },
+  metricStatList: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 },
+  // Equal columns, their values level when one label takes two lines.
+    metricStat: { flexGrow: 1, flexBasis: 0, minWidth: 80, justifyContent: 'space-between', gap: 2 },
   metricStatKey: { ...typeScale.label, color: theme.textSecondary },
   metricStatVal: { ...typeScale.controlLabel, fontWeight: '700', color: theme.textPrimary, fontVariant: ['tabular-nums'] },
   metricCardStatLabel: { ...typeScale.label, color: theme.textSecondary },

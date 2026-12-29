@@ -61,7 +61,9 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
     ? (custom ?? catalogueDetail(exercise))
     : (catalogueDetail(exercise) ?? custom);
   const unilateral = isUnilateralExercise(exercise) || detail?.laterality === 'unilateral';
-  const { headerTitle, contentTitle } = useForgeDetailHeading(displayName, 'exercise-info-name', styles.name);
+  const { headerTitle, contentTitle } = useForgeDetailHeading(
+    displayName, 'exercise-info-name', styles.name, fromLibrary && custom ? 0 : 44 + scaleUI(12),
+  );
   // A page made ready early gets its real parameters when it opens, so they are not a first state.
   const [chosenTab, setTab] = useState<ExerciseInfoTab | null>(null);
   const tab = chosenTab ?? route.params.initialTab ?? 'info';
@@ -167,9 +169,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
               accessibilityLabel={t('exercises.options')}
               onPress={() => setOptions(true)}
             />
-          ) : (
-            <View style={styles.actionSpace} />
-          )}
+          ) : null}
         </View>
         {elevated ? <HeaderEdge /> : null}
       </View>
@@ -298,7 +298,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: scaleUI(12),
   },
-  actionSpace: { width: 44 },
   name: { ...typeScale.headerTitle, minWidth: 0, paddingVertical: scaleUI(8) },
   restSheet: { minHeight: scaleUI(480), flexShrink: 1 },
   scroll: { flex: 1 },

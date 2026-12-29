@@ -36,8 +36,8 @@ for (const appearance of ['light', 'dark'] as const) {
       await expect(page.getByRole('alert')).toBeVisible();
       await capture(page, info, `corrupt-${collection}-${appearance}`);
       expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(raw);
-      await page.getByRole('button', { name: 'Open Backup & Export' }).click();
-      await expect(page.getByTestId('settings-detail-title')).toHaveText('Backup & Export');
+      await page.getByRole('button', { name: 'Open Backup & export' }).click();
+      await expect(page.getByTestId('settings-detail-title')).toHaveText('Backup & export');
       await page.getByRole('button', { name: 'Back to Settings' }).click();
       await page.evaluate(({ key, collection }) => {
         localStorage.setItem(key, collection === 'plans' || collection === 'invalid-plan' ? '{"plans":[],"standaloneRoutines":[]}' : collection === 'active' ? 'null' : '[]');

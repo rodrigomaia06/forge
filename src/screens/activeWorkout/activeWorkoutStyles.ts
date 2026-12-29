@@ -59,9 +59,14 @@ export const createActiveWorkoutStyles = (theme: ForgeTheme) => {
         ? dashboardTheme.surface
         : dashboardTheme.surfaceElevated,
     },
+    // Half the strip, and more only when a long "Elapsed" label needs it.
     elapsedInfo: {
-      flex: 1,
-      minWidth: 0,
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 'auto',
+      // Just under half: the 1 pt divider comes out of both halves.
+      minWidth: '49.9%',
+      paddingHorizontal: 8,
       height: 44,
       flexDirection: 'row',
       alignItems: 'center',
@@ -317,6 +322,7 @@ export const createActiveWorkoutStyles = (theme: ForgeTheme) => {
     restTimeDisplay: { alignItems: 'center', gap: 2 },
     restTimeValue: {
       color: dashboardTheme.ink,
+      fontFamily: typeScale.metricLarge.fontFamily,
       fontSize: 64,
       lineHeight: 70,
       fontWeight: '700',

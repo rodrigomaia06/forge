@@ -34,7 +34,7 @@ test('a 5 000-set import stays responsive from review to saved result', async ({
   });
   await page.goto('/');
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Backup & Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
   await page.getByRole('button', { name: 'Import from another app', exact: true }).click();
   // Measure only after navigation settles so page load is not counted.
   await page.evaluate(() => ((window as unknown as { __maxFrameGap: number }).__maxFrameGap = 0));

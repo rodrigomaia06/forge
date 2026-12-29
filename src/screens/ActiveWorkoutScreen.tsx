@@ -117,6 +117,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     workoutName,
     'live-workout-header-title',
     hasLongWord(workoutName) ? [styles.headerTitle, typeScale.sectionTitle, { fontSize: 16 }] : styles.headerTitle,
+    // The leading controls are wider than Finish; see the two header sides below.
+    18,
   );
 
 
@@ -455,7 +457,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
             </HeaderActionGroup>
           </View>
           {recordHeaderTitle}
-          <View style={{ width: 90, alignItems: 'flex-end' }}>
+          <View style={{ minWidth: 72, alignItems: 'flex-end' }}>
             <ForgeWorkoutFinishAction onPress={() => void handleFinish()} loading={finishingDirect} />
           </View>
         </View>
@@ -466,7 +468,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         ) : null}
         {activeSaveError ? (
           <View style={{ paddingHorizontal: 12 }}>
-            <Text accessibilityRole="alert" style={{ color: theme.textDestructive }}>
+            <Text accessibilityRole="alert" style={{ ...styles.muted, color: theme.textDestructive }}>
               {t('live.changesNotSaved')}
             </Text>
             <Button label={t('live.retrySaving')} variant="ghost" onPress={() => void retryActiveSave()} />

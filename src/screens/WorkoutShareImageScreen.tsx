@@ -6,16 +6,16 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppScreen,
   Button,
-  ForgeBackButton,
   ForgeConfirmationDialog,
   ForgeSegmentedSwitch,
   ForgeText as Text,
-  HeaderEdge,
+  MissingRecordScreen,
   selectionHaptic,
 } from '../components/ui';
 import { useT } from '../state/LanguageContext';
 import { useSettings } from '../state/SettingsContext';
 import { useWorkouts } from '../state/WorkoutContext';
+import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { scaleUI } from '../theme/scale';
@@ -62,20 +62,27 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
   }, []);
 
   const header = (
-    <View style={styles.header}>
-      <ForgeBackButton accessibilityLabel={t('share.back')} onPress={() => navigation.goBack()} />
-      {headerElevated ? <HeaderEdge /> : null}
-      <Text style={styles.title}>{t('share.title')}</Text>
-      <View style={styles.headerSpacer} />
-    </View>
+    <SettingsDetailHeader title={t('share.title')} navigation={navigation} backAccessibilityLabel={t('share.back')} elevated={headerElevated} />
   );
+
+  if (ready && !workout)
+    return (
+      <MissingRecordScreen
+        title={t('share.notFound')}
+        backLabel={t('history.backToHistory')}
+        onBack={() => {
+          selectionHaptic();
+          navigation.navigate('MainTabs', { screen: 'History' });
+        }}
+      />
+    );
 
   if (!ready || !workout)
     return (
       <AppScreen edges={['top']} backgroundColor={theme.background}>
         {header}
         <View style={styles.center}>
-          <Text style={styles.muted}>{ready ? t('share.notFound') : t('share.loading')}</Text>
+          <Text style={styles.muted}>{t('share.loading')}</Text>
         </View>
       </AppScreen>
     );
@@ -127,7 +134,7 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
               selectionHaptic();
               setSharing(true);
               shareWorkoutImage(cardRef)
-                .catch((error) => setShareFailure((error instanceof Error && error.message) || t('share.failed')))
+                .catch(() => setShareFailure(t('share.failedMessage')))
                 .finally(() => setSharing(false));
             }}
           />
@@ -137,8 +144,8 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
         visible={shareFailure !== null}
         title={t('share.couldNotShare')}
         message={shareFailure ?? ''}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
+        cancelLabel={t('common.ok')}
+        confirmLabel={t('common.ok')}
         confirmTone="neutral"
         showCancel={false}
         onCancel={() => setShareFailure(null)}
@@ -151,20 +158,6 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
 
 const createStyles = (theme: ForgeTheme) =>
   StyleSheet.create({
-    header: {
-      position: 'relative',
-      zIndex: 2,
-      minHeight: 70,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: scaleUI(20),
-      paddingVertical: scaleUI(12),
-      gap: scaleUI(12),
-      backgroundColor: theme.background,
-    },
-    title: { flex: 1, color: theme.textPrimary, ...typeScale.headerTitle, textAlign: 'center' },
-    headerSpacer: { width: 44, height: 44 },
     scroll: { flex: 1 },
     content: { padding: PAGE_PADDING, gap: 16 },
     // Scales from the top-left corner so the scaled card fills its measured box.

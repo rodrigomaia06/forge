@@ -14,7 +14,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { ForgeTheme, UnitsPreference, Workout, WorkoutTypePreference } from '../../types';
-import { formatVolume } from '../dashboard/dashboardSummary';
+import { formatVolume } from '../../utils/numberFormat';
 import {
   SHARE_MAX_EXERCISES,
   shareExercises,
@@ -96,29 +96,34 @@ export const WorkoutShareCard = forwardRef<
 
       {shown.length ? (
         <View style={styles.list} testID="workout-share-exercises">
-          {shown.map((exercise, index) => (
-            <View key={exercise.key} style={styles.exercise} testID="workout-share-exercise">
-              <ForgeEntityName style={styles.exerciseName}>{exerciseText.name(workout.exercises[index])}</ForgeEntityName>
-              <Text style={styles.exerciseMeta}>
-                {exercise.bestSet
-                  ? t('share.best', { sets: t('common.setCount', { count: exercise.setCount }), best: exercise.bestSet })
-                  : t('common.setCount', { count: exercise.setCount })}
-              </Text>
-              {level === 'detailed' ? (
-                <View style={styles.sets} testID="workout-share-sets">
-                  {exercise.sets.map((set) => (
-                    <View key={set.key} style={styles.setChip}>
-                      <Text style={styles.setLabel}>{set.label}</Text>
-                      <Text style={styles.setValues}>{set.values}</Text>
-                    </View>
-                  ))}
-                  {exercise.hiddenSets > 0 ? (
-                    <Text style={styles.more}>{t('share.moreSets', { count: exercise.hiddenSets })}</Text>
-                  ) : null}
-                </View>
-              ) : null}
-            </View>
-          ))}
+          {shown.map((exercise, index) => {
+            // The detailed card lists warm-ups too, so there the count says which sets it counts.
+            const listsMore = level === 'detailed' && exercise.sets.length + exercise.hiddenSets > exercise.setCount;
+            const counted = t(listsMore ? 'share.workingSetCount' : 'common.setCount', { count: exercise.setCount });
+            return (
+              <View key={exercise.key} style={styles.exercise} testID="workout-share-exercise">
+                <ForgeEntityName style={styles.exerciseName}>{exerciseText.name(workout.exercises[index])}</ForgeEntityName>
+                <Text style={styles.exerciseMeta}>
+                  {exercise.bestSet
+                    ? t('share.best', { sets: counted, best: exercise.bestSet })
+                    : counted}
+                </Text>
+                {level === 'detailed' ? (
+                  <View style={styles.sets} testID="workout-share-sets">
+                    {exercise.sets.map((set) => (
+                      <View key={set.key} style={styles.setChip}>
+                        <Text style={styles.setLabel}>{set.label}</Text>
+                        <Text style={styles.setValues}>{set.values}</Text>
+                      </View>
+                    ))}
+                    {exercise.hiddenSets > 0 ? (
+                      <Text style={styles.more}>{t('share.moreSets', { count: exercise.hiddenSets })}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
           {hiddenExercises > 0 ? (
             <Text style={styles.more}>{t('share.moreExercises', { count: hiddenExercises })}</Text>
           ) : null}

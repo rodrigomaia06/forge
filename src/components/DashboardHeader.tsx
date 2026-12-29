@@ -4,7 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ForgeText as Text, HeaderAction, HeaderEditActions } from './ui';
 import type { Translate } from '../i18n/translate';
 import { useT } from '../state/LanguageContext';
-import { PreviousValueText } from '../screens/activeWorkout/PreviousValueText';
+import { OneLineText } from './OneLineText';
 import { spacing, typeScale } from '../theme/tokens';
 import type { ForgeTheme } from '../types';
 
@@ -41,9 +41,9 @@ export function DashboardHeader({
     >
       <View testID={`dashboard-header-${variant}`} style={styles.copy}>
         {/* One line on every phone: a long greeting steps its size down instead of wrapping. */}
-        <PreviousValueText testID="dashboard-header-title" textStyle={[typeScale.screenTitle, { color: theme.ink }]}>
+        <OneLineText testID="dashboard-header-title" textStyle={[typeScale.screenTitle, { color: theme.ink }]}>
           {content.title}
-        </PreviousValueText>
+        </OneLineText>
         {content.subtitle && (
           <Text style={[styles.subtitle, { color: theme.slate }]}>{content.subtitle}</Text>
         )}

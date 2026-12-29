@@ -27,6 +27,7 @@ import { ForgeBackButton, HeaderAction } from './HeaderAction';
 import { Icon } from './Icon';
 import { errorHaptic, lightHaptic, mediumHaptic, selectionHaptic } from './haptics';
 import { pressedFeedback } from './pressFeedback';
+import { WrappingTextInput } from '../WrappingTextInput';
 
 export interface ForgeAttributeDraft {
   original?: string;
@@ -90,10 +91,10 @@ export function ForgeAttributeEditorSheet({
           </ForgeCard>
           <View style={styles.attributeFields}>
             <ForgeCard variant="nested" style={styles.fieldCard}>
-              <ForgeTextInput accessibilityLabel={t('common.attributeLabel')} returnKeyType="next" onSubmitEditing={() => valueInputRef.current?.focus()} value={draft.label} onChangeText={(label) => setDraft((current) => ({ ...current, label }))} placeholder={t('common.attributeNamePlaceholder')} placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
+              <WrappingTextInput containerStyle={styles.inputBox} accessibilityLabel={t('common.attributeLabel')} returnKeyType="next" onSubmitEditing={() => valueInputRef.current?.focus()} value={draft.label} onChangeText={(label) => setDraft((current) => ({ ...current, label }))} placeholder={t('common.attributeNamePlaceholder')} placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
             </ForgeCard>
             <ForgeCard variant="nested" style={styles.fieldCard}>
-              <ForgeTextInput ref={valueInputRef} accessibilityLabel={t('common.attributeValue')} value={draft.value} onChangeText={(nextValue) => setDraft((current) => ({ ...current, value: nextValue }))} placeholder={t('common.valueOptional')} placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
+              <WrappingTextInput ref={valueInputRef} containerStyle={styles.inputBox} accessibilityLabel={t('common.attributeValue')} value={draft.value} onChangeText={(nextValue) => setDraft((current) => ({ ...current, value: nextValue }))} placeholder={t('common.valueOptional')} placeholderTextColor={theme.textDisabled} style={[styles.input, { color: theme.textPrimary }]} />
             </ForgeCard>
           </View>
         </View>
@@ -230,7 +231,7 @@ export function ForgeAttributeRow({
         showDivider && { borderTopWidth: 1, borderTopColor: theme.divider },
       ]}
     >
-      <Icon name={icon} size={18} color={theme.slate} />
+      <Icon name={icon} size={18} color={theme.slate} style={styles.attributeReadIcon} />
       <ForgeText style={[styles.attributeReadLabel, { color: theme.slate }]}>{label}</ForgeText>
       {value ? (
         <ForgeText style={[styles.attributeReadValue, { color: theme.textPrimary }]}>{value}</ForgeText>
@@ -357,14 +358,15 @@ const styles = StyleSheet.create({
   iconFieldChangeLabel: { flexShrink: 1, ...typeScale.label },
   attributeFields: { flex: 1, minWidth: 0, gap: 12 },
   fieldCard: { minHeight: 52, paddingHorizontal: 14, justifyContent: 'center' },
-  input: { flex: 1, minHeight: 52, paddingVertical: 0, textAlignVertical: 'center', ...typeScale.body },
+  inputBox: { alignSelf: 'stretch' },
+  input: { minHeight: 52, paddingVertical: 14, ...typeScale.body },
   inlineSaveButton: { width: '100%', minHeight: 46, borderRadius: 16 },
   row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowCompact: { minHeight: 48, paddingVertical: 4 },
   directAttributeMeta: { maxWidth: '48%', minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
   directAttributeLabel: { flexShrink: 1, ...typeScale.label },
   directAttributeValue: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
-  typeChoice: { minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  typeChoice: { minHeight: 52, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   rowLabel: { flexBasis: '28%', flexShrink: 1, ...typeScale.label },
   rowValue: { flex: 1, flexShrink: 1, ...typeScale.supporting, textAlign: 'right' },
   swipeAttributeRow: { position: 'relative', overflow: 'hidden' },
@@ -373,14 +375,15 @@ const styles = StyleSheet.create({
   attributeDeleteButton: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   typeSheet: { flexShrink: 1, paddingHorizontal: 16 },
   typeSheetContent: { paddingTop: 4, paddingBottom: 8 },
-  typeSheetRow: { minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  typeSheetRow: { minHeight: 52, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   typeSheetDot: { width: 12, height: 12, borderRadius: 6 },
   typeSheetLabel: { flex: 1, minWidth: 0, ...typeScale.body },
   attributeReadRow: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   attributeReadRowCompact: { minHeight: 44 },
   attributeReadRowFlush: { paddingHorizontal: 0 },
+  attributeReadIcon: { flexShrink: 0 },
   attributeReadLabel: { flexShrink: 1, ...typeScale.body },
-  attributeReadValue: { flex: 1, minWidth: 0, textAlign: 'right', ...typeScale.body },
+  attributeReadValue: { flex: 1, minWidth: '40%', textAlign: 'right', ...typeScale.body },
   iconChoices: { padding: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   iconChoice: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, position: 'relative' },
 });

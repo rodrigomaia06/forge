@@ -149,14 +149,21 @@ export function ExerciseStage({
 const LINE = 38;
 
 /**
- * Columns are equal until a text needs more room. When every value can stay on one line, each gets the
- * room of its text; otherwise of its longest word, so text wraps between words and never inside one.
+ * Columns are equal until a text needs more room. Each gets at least the room of its longest word, so
+ * text wraps between words and never inside one; then, shortest first, every value that the line still
+ * holds stays whole.
  */
 function columnShares(values: string[]): number[] {
   const share = (length: number) => Math.max(8, length);
-  const whole = values.map((value) => share(value.length));
-  if (whole.reduce((sum, size) => sum + size, 0) <= LINE) return whole;
-  return values.map((value) => share(Math.max(...value.split(/\s+/).map((word) => word.length))));
+  const shares = values.map((value) => share(Math.max(...value.split(/\s+/).map((word) => word.length))));
+  let spare = LINE - shares.reduce((sum, size) => sum + size, 0);
+  const extra = values.map((value, index) => [share(value.length) - shares[index], index]).sort((a, b) => a[0] - b[0]);
+  for (const [size, index] of extra) {
+    if (size > spare) break;
+    shares[index] += size;
+    spare -= size;
+  }
+  return shares;
 }
 
 function Fact({

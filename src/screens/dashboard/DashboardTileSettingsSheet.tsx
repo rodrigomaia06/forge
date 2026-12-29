@@ -23,7 +23,7 @@ import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { ForgeSegmentedSwitch, Icon } from '../../components/ui';
 import { MUSCLES_BY_GROUP, muscleGroupText, muscleText } from '../../domain/dashboard/widgetMetrics';
-import { TREND_DAY_OPTIONS, trendDayLabel } from '../../domain/trends';
+import { TREND_DAY_OPTIONS } from '../../domain/trends';
 import { MUSCLE_GROUP_COLORS } from './DashboardWidgetTiles';
 import type { DailyMeasurementDefinition, ForgeTheme, WorkoutTypePreference } from '../../types';
 import {
@@ -185,7 +185,7 @@ export function DashboardTileSettingsSheet({
             {kind === 'muscle-heatmap' && dayOptions ? (
               <GroupCard title={t('dashboard.display')}>
                 <Text style={styles.subLabel}>{t('dashboard.trendWindow')}</Text>
-                <Segmented accessibilityLabel={t('dashboard.trendWindow')} options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={trendDayLabel} onSelect={(v) => patch({ windowDays: v })} />
+                <Segmented accessibilityLabel={t('dashboard.trendWindow')} options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={(v) => t('common.dayCount', { count: v })} onSelect={(v) => patch({ windowDays: v })} />
                 <Text style={styles.subLabel}>{t('dashboard.bodyModel')}</Text>
                 <ForgeSegmentedSwitch
                   showLabels
@@ -197,7 +197,7 @@ export function DashboardTileSettingsSheet({
               </GroupCard>
             ) : dayOptions ? (
               <GroupCard title={t('dashboard.trendWindow')}>
-                <Segmented accessibilityLabel={t('dashboard.trendWindow')} options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={trendDayLabel} onSelect={(v) => patch({ windowDays: v })} />
+                <Segmented accessibilityLabel={t('dashboard.trendWindow')} options={dayOptions} value={settings.windowDays ?? dayOptions[0]} format={(v) => t('common.dayCount', { count: v })} onSelect={(v) => patch({ windowDays: v })} />
               </GroupCard>
             ) : null}
             {weekOptions ? (
@@ -361,7 +361,7 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   stepperLabel: { flex: 1, color: theme.ink, ...typeScale.label },
   stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, overflow: 'hidden' },
   stepBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  stepGlyph: { fontSize: 20, fontWeight: '700', lineHeight: 22 },
+  stepGlyph: { fontFamily: typeScale.cardTitle.fontFamily, fontSize: 20, fontWeight: '700', lineHeight: 22 },
   stepValue: { minWidth: 26, textAlign: 'center', color: theme.ink, fontVariant: ['tabular-nums'], ...typeScale.controlLabel },
   metricDot: { width: 10, height: 10, borderRadius: 5 },
   metricName: { flex: 1, color: theme.ink, ...typeScale.label },

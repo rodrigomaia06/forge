@@ -1,4 +1,5 @@
 import { reorderAccessibility } from '../components/ui/forgeReorder';
+import { WrappingTextInput } from '../components/WrappingTextInput';
 import { ForgeSheetScrollView } from '../components/ui/ForgeSheetScrollView';
 import { ForgeEntityName } from '../components/ui';
 import {
@@ -710,7 +711,7 @@ function PlanEditSheet({
           />
         </ForgeCard>
         <ForgeCard variant="nested" style={styles.editFieldCard}>
-          <ForgeTextInput
+          <WrappingTextInput
             ref={descriptionRef}
             accessibilityLabel={t('plans.planDescription')}
             value={description}
@@ -1097,7 +1098,8 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     planHeadRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
     // The description sits just after the name as a secondary label — close to
     // the title, not pushed against the options button.
-    planDescription: { flexShrink: 1, minWidth: 0, ...typeScale.supporting, color: theme.slate },
+    // It gives way first, so the name does not break inside a word.
+    planDescription: { flexShrink: 1000, minWidth: 60, ...typeScale.supporting, color: theme.slate },
     // A full-width rule under the plan header, matched to the 1px separators
     // used between the rows of an expanded routine set table.
     planHeaderDivider: { height: 1, backgroundColor: theme.divider },
@@ -1110,7 +1112,7 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     // owns and the section label above it, so the plan reads as their parent.
     planName: { flexShrink: 1, ...typeScale.sectionTitle, color: theme.ink },
     moveList: { marginHorizontal: 20, marginTop: 4, overflow: 'hidden' },
-    moveRow: { minHeight: 56, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    moveRow: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
     moveIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceMuted },
     moveLabel: { flex: 1, minWidth: 0, ...typeScale.controlLabel, color: theme.ink },
     routineRow: {

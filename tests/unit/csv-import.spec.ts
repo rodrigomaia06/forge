@@ -102,8 +102,8 @@ test('changed-session review exposes measurements, notes and removed sets', () =
     { label: 'Session note', before: 'Session note', after: 'Changed note' },
     {
       label: 'Bench Press, set 1',
-      before: '50 kg · 8 reps · 8 RPE · Warm Up',
-      after: '55 kg · 8 reps · 8 RPE · Warm Up',
+      before: '50\u00a0kg · 8 reps · 8 RPE · Warm-up',
+      after: '55\u00a0kg · 8 reps · 8 RPE · Warm-up',
     },
   ]);
   after.exercises[0].sets = [];

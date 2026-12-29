@@ -2,6 +2,7 @@ import type { Messages } from '../messages';
 
 export const plans: Messages['plans'] = {
   editPlans: 'Modifier les programmes',
+  backToPlans: 'Retour aux programmes',
   doneEditingPlans: 'Terminer la modification des programmes',
   createMenu: 'Créer une séance, une routine ou un programme',
   closeCreateMenu: 'Fermer le menu de création',
@@ -46,7 +47,7 @@ export const plans: Messages['plans'] = {
   emptySubtitle: 'Utilise le bouton d’ajout ci-dessus pour créer une routine ou un programme.',
   notSavedTitle: 'Programmes non enregistrés',
   notSavedMessage: 'Forge n’a pas pu enregistrer ta dernière modification, elle a donc été annulée. Réessaie.',
-  editRoutine: 'Modifier la routine',
+  editRoutine: 'Modifier',
   routineNotFound: 'Routine introuvable',
   discardTitle: 'Abandonner les modifications ?',
   discardMessage: 'Tes modifications de cette routine ne seront pas enregistrées.',
@@ -74,7 +75,7 @@ export const plans: Messages['plans'] = {
   updateRoutine: 'Mettre à jour la routine',
   saveAsNewRoutine: 'Enregistrer comme nouvelle routine',
   dontSaveChanges: 'Ne pas enregistrer les modifications',
-  keepEditing: 'Continuer la modification',
+  keepEditing: 'Continuer à modifier',
   closeAttributeEditor: 'Fermer l’éditeur d’attribut',
   dragToReorder: 'Glisser pour déplacer {name}',
   dragHint: 'Maintiens pour glisser, ou utilise les actions Monter et Descendre',

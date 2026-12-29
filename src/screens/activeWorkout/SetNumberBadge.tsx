@@ -1,3 +1,4 @@
+import { localNumbers } from '../../utils/numberFormat';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ForgeText as Text } from '../../components/ui';
@@ -31,7 +32,7 @@ export function SetNumberBadge({
   const t = useT();
   const tag = setTagPresentation(set.tag);
   const { width, height } = useSetNumberBadgeLayout();
-  const rir = setRirText(set);
+  const rir = localNumbers(setRirText(set));
   return (
     <View
       testID={testID}

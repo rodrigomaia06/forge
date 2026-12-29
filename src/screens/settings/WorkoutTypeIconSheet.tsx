@@ -96,6 +96,8 @@ export function WorkoutTypeIconSheet({
                   </Pressable>
                 );
               })}
+              {/* Keep a short last row left-aligned while full rows spread across the sheet. */}
+              {Array.from({ length: 12 }, (_, index) => <View key={`filler-${index}`} style={styles.filler} />)}
             </View>
           </ForgeSheetScrollView>
         </>
@@ -106,8 +108,10 @@ export function WorkoutTypeIconSheet({
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: spacing.screen, paddingBottom: scaleUI(32), gap: scaleUI(16) },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: scaleUI(12) },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: scaleUI(12) },
+  filler: { width: 44 },
   choice: {
+    marginBottom: scaleUI(12),
     width: 44,
     height: 44,
     borderRadius: 22,

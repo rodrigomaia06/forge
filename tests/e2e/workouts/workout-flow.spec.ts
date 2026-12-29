@@ -29,7 +29,7 @@ test('completes a unilateral exercise one side at a time', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
 
   // The unilateral exercise is marked, and its check completes in two steps.
-  await expect(page.getByLabel('Unilateral, complete one side at a time').first()).toBeVisible();
+  await expect(page.getByLabel('Unilateral, complete one side at a time', { exact: true })).toBeVisible();
   const control = page.getByTestId('set-split-check-1');
   // Sides are named; the default leading side is the left.
   await expect(control).toHaveAccessibleName('Complete left side of set 1');
@@ -87,6 +87,8 @@ async function catalogueScrollMetrics(page: Page): Promise<{ scrollTop: number; 
 
 async function scrollCatalogueUp(page: Page): Promise<void> {
   const catalogue = page.getByTestId('add-exercise-catalogue');
+  // It scrolls once its rows are mounted.
+  await expect(catalogue.getByRole('checkbox').first()).toBeVisible();
   const before = await catalogueScrollMetrics(page);
   const after = await catalogue.evaluate((element) => {
     const nodes: HTMLElement[] = [element as HTMLElement, ...Array.from(element.querySelectorAll<HTMLElement>('*'))];
@@ -268,7 +270,8 @@ test.describe('Active workout flow', () => {
     await selectStandardBarbellBenchPress(page);
     await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
 
-    await expect(page.getByText('Barbell Bench Press', { exact: true })).toBeVisible();
+    // The closing picker shows the name too, for a moment.
+    await expect(page.getByText('Barbell Bench Press', { exact: true })).toHaveCount(1);
     // Metadata drops equipment already named in the title ("Barbell"), leaving the variation.
     await expect(page.getByText('Flat', { exact: true })).toBeVisible();
     await expect(page.getByLabel(/^kg for set/)).toHaveCount(3);
@@ -318,8 +321,11 @@ test.describe('Active workout flow', () => {
     ]);
     if (!closeBox || !editBox || !titleBox || !doneBox) throw new Error('Expected the Live Workout header controls to be measurable');
     expect(editBox.x - (closeBox.x + closeBox.width)).toBeLessThanOrEqual(7);
-    expect(titleBox.x).toBeGreaterThanOrEqual(editBox.x + editBox.width);
-    expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(doneBox.x);
+    // A title over three lines between the controls takes the full width under them instead.
+    if (titleBox.y < doneBox.y + doneBox.height) {
+      expect(titleBox.x).toBeGreaterThanOrEqual(editBox.x + editBox.width);
+      expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(doneBox.x);
+    } else expect(titleBox.width).toBeGreaterThan(editBox.width + doneBox.width);
     expect(doneBox.width).toBeCloseTo(72, 0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('live-workout-long-title-header.png') });
@@ -508,6 +514,8 @@ test.describe('Active workout flow', () => {
     await page.getByRole('button', { name: 'Add exercise' }).click();
     await page.getByRole('button', { name: 'Filters' }).click();
     const title = page.getByText('Filters', { exact: true });
+    // The sheet resizes to the filters; a box read during that is stale.
+    await page.waitForTimeout(600);
     const titleBox = await title.boundingBox();
     expect(titleBox).not.toBeNull();
     await page.mouse.move((titleBox?.x ?? 0) + (titleBox?.width ?? 0) / 2, (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2);
@@ -556,7 +564,7 @@ test.describe('Active workout flow', () => {
     await expect(page.getByRole('tab', { name: 'Workout' })).toBeVisible();
     await expect(page.getByRole('tab', { name: /rest .*remaining/ })).toHaveCount(0);
     await expect(page.getByRole('dialog').getByText(/01:2[0-9]/)).toBeVisible();
-    await expect(page.getByText('remaining', { exact: true })).toBeVisible();
+    await expect(page.getByText('Remaining', { exact: true })).toBeVisible();
     const progress = page.getByTestId('rest-timer-progress-track');
     await expect(progress).toBeVisible();
     await expect.poll(async () => (await page.getByTestId('rest-timer-sheet-surface').boundingBox())?.height ?? Infinity).toBeLessThan(pickerHeight);
@@ -598,7 +606,7 @@ test.describe('Active workout flow', () => {
     await expect(page.getByLabel('00:01', { exact: true }).first().locator('div[dir="auto"]').first()).toHaveCSS('color', 'rgb(200, 92, 92)');
 
     await expect(page.getByLabel('+00:01', { exact: true }).locator('div[dir="auto"]').first()).toHaveCSS('color', 'rgb(200, 92, 92)');
-    await expect(page.getByText('rest exceeded', { exact: true })).toBeVisible();
+    await expect(page.getByText('Rest exceeded', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Extend rest by 10 seconds' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Extend rest by 30 seconds' })).toBeVisible();
   });
@@ -757,10 +765,10 @@ test.describe('Active workout flow', () => {
     await expect(sheet.getByText('Set 1', { exact: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Close Set 1' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Delete Set 1' })).toBeVisible();
-    await expect(page.getByText('Set kind', { exact: true })).toBeVisible();
+    await expect(page.getByText('Set type', { exact: true })).toBeVisible();
     await expect(sheet.getByTestId('set-session-note-effort-card')
-      .getByRole('heading', { name: 'Session note & effort' })).toBeVisible();
-    await expect(page.getByText('Next session target', { exact: true })).toBeVisible();
+      .getByRole('heading', { name: 'Workout note & effort' })).toBeVisible();
+    await expect(page.getByText('Next workout target', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Type help' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Next-time target help' })).toHaveCount(0);
     if (testInfo.project.use.isMobile === true) {
@@ -770,22 +778,22 @@ test.describe('Active workout flow', () => {
     }
 
     await expect(page.getByRole('radiogroup', { name: 'Set type' })).toHaveCount(0);
-    const changeKind = sheet.getByRole('button', { name: 'Change set kind' });
-    await expect(page.getByLabel('Set 1 has a next session target')).toHaveCount(0);
+    const changeKind = sheet.getByRole('button', { name: 'Change set type' });
+    await expect(page.getByLabel('Set 1 has a next workout target')).toHaveCount(0);
     const changeKindBox = await changeKind.boundingBox();
     expect(changeKindBox?.height).toBeGreaterThanOrEqual(43);
     await changeKind.click();
-    await expect(sheet.getByText('Set kind', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Set type', { exact: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Back to Set 1' })).toBeVisible();
     const setTypes = sheet.getByRole('radiogroup', { name: 'Set type' });
     await expect(setTypes.getByRole('radio')).toHaveCount(4);
-    const warmUpBox = await setTypes.getByRole('radio', { name: 'Warm Up' }).boundingBox();
+    const warmUpBox = await setTypes.getByRole('radio', { name: 'Warm-up' }).boundingBox();
     expect(warmUpBox?.height).toBeCloseTo(48, 0);
-    const dropSet = setTypes.getByRole('radio', { name: 'Drop Set' });
+    const dropSet = setTypes.getByRole('radio', { name: 'Drop set' });
     await expect(dropSet).toHaveAttribute('aria-checked', 'false');
     await dropSet.click();
-    await expect(sheet.getByText('Drop Set', { exact: true })).toBeVisible();
-    const clearKind = sheet.getByRole('button', { name: 'Clear set kind' });
+    await expect(sheet.getByText('Drop set', { exact: true })).toBeVisible();
+    const clearKind = sheet.getByRole('button', { name: 'Clear set type' });
     await expect(clearKind).toBeVisible();
     const clearFace = clearKind.getByText('Clear', { exact: true }).locator('..');
     await expect(clearFace).toHaveCSS('background-color', 'rgb(246, 220, 221)');
@@ -798,10 +806,10 @@ test.describe('Active workout flow', () => {
     await expect(sheet.getByRole('button', { name: 'Back to Set 1' })).toBeVisible();
     // The internal picker keeps its title-case sheet header, while the body
     // section label is replaced by the picker content.
-    await expect(sheet.getByText('Set kind', { exact: true })).toHaveCount(1);
+    await expect(sheet.getByText('Set type', { exact: true })).toHaveCount(1);
     await sheet.getByRole('button', { name: 'Back to Set 1' }).click();
-    await expect(sheet.getByText('Drop Set', { exact: true })).toBeVisible();
-    await sheet.getByRole('button', { name: 'Clear set kind' }).click();
+    await expect(sheet.getByText('Drop set', { exact: true })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Clear set type' }).click();
     await expect(sheet.getByText('No type', { exact: true })).toBeVisible();
     if (testInfo.project.use.isMobile === true) {
       await page.screenshot({ path: testInfo.outputPath('set-editor-iphone.png') });
@@ -880,8 +888,8 @@ test.describe('Active workout flow', () => {
     await page.getByRole('textbox', { name: 'Next-time reps target for set 1' }).click();
 
     await sheet.getByRole('button', { name: 'Close Set 1' }).click();
-    await expect(page.getByText('Set kind', { exact: true })).toHaveCount(0);
-    await expect(page.getByLabel('Set 1 has a next session target')).toBeVisible();
+    await expect(page.getByText('Set type', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Set 1 has a next workout target')).toBeVisible();
     await expect(page.getByLabel('Set 1 RIR 2')).toBeVisible();
     await expect(page.getByTestId('live-set-number-chip-1')).not.toContainText('RIR');
 
@@ -982,7 +990,7 @@ test.describe('Active workout flow', () => {
     await page.getByTestId('set-details-sheet').getByRole('button', { name: 'Close Set 1' }).click();
     await expect(page.getByTestId('set-details-sheet')).toHaveCount(0);
 
-    const dot = page.getByLabel('Set 1 has a next session target');
+    const dot = page.getByLabel('Set 1 has a next workout target');
     await expect(dot).toBeVisible();
     if (testInfo.project.use.isMobile === true) {
       await page.screenshot({ path: testInfo.outputPath('dark-set-target-indicator-iphone.png') });
@@ -1237,7 +1245,7 @@ test.describe('Active workout flow', () => {
     await expect(page.getByText('Exercise options', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Previous sessions' }).click();
-    await expect(page.getByText('No completed sessions for this exercise yet.', { exact: true })).toBeVisible();
+    await expect(page.getByText('No completed workouts with this exercise yet.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back from exercise info', exact: true }).click();
     await expect(page.getByText('Previous sessions', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Pause at the chest', { exact: true })).toHaveCount(0);
@@ -1272,10 +1280,13 @@ test.describe('Active workout flow', () => {
   test('reveals delete action when swiping an exercise card to the left', async ({ page }) => {
     await startEmptyWorkoutWithExercise(page);
 
-    await swipeLeftFrom(page, page.getByText('Barbell Bench Press', { exact: true }));
+    const name = page.getByText('Barbell Bench Press', { exact: true });
+    // The picker also shows the name until it has closed.
+    await expect(name).toHaveCount(1);
+    await swipeLeftFrom(page, name);
     await expect(page.getByRole('button', { name: 'Delete Barbell Bench Press' })).toBeVisible();
     await page.getByRole('button', { name: 'Delete Barbell Bench Press' }).click();
-    await expect(page.getByText('Barbell Bench Press', { exact: true })).toHaveCount(0);
+    await expect(name).toHaveCount(0);
   });
 
   test('reveals delete action when swiping a set to the left', async ({ page }) => {

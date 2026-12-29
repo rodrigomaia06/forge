@@ -8,7 +8,7 @@ export const workoutTypes: Messages['workoutTypes'] = {
   functional: 'Funktionell',
   'olympic-weightlifting': 'Gewichtheben',
   plyometrics: 'Plyometrie',
-  'court-sport': 'Court-Sport',
+  'court-sport': 'Platzsport',
   'field-sport': 'Feldsport',
   'martial-arts': 'Kampfsport',
 };

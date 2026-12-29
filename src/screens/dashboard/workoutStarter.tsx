@@ -186,6 +186,7 @@ function RoutineSourceContent({
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
         title={selectedPlan?.name ?? t('dashboard.startWorkout')}
+        userName={!!selectedPlan}
         onClose={closeSheet}
         closeAccessibilityLabel={t('dashboard.closeChooser')}
         leading={

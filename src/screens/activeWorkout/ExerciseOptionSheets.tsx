@@ -1,3 +1,4 @@
+import { inputText, localNumbers } from '../../utils/numberFormat';
 import { ExerciseInfoTabs, type ExerciseInfoTab, type ExerciseInfoReview, type ExerciseInfoHeader } from '../../components/exerciseInfo/ExerciseInfoTabs';
 import { ExerciseHistory as PreviousSessionsContent } from '../../components/exerciseInfo/ExerciseHistory';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
@@ -101,7 +102,7 @@ export function WarmupSetsContent({
       <ForgeCard variant="nested" style={styles.workingCard}>
         <View style={styles.workingRow}>
           <Text style={styles.workingLabel}>{t('live.weight')}</Text>
-          <TextInput accessibilityLabel={t('live.workingWeight')} value={weight} selectTextOnFocus={false} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
+          <TextInput accessibilityLabel={t('live.workingWeight')} value={inputText(weight)} selectTextOnFocus={false} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.textDisabled} style={styles.workingInput} />
           <Text style={styles.unit}>{displayMeasurementUnit('weight', units)}</Text>
         </View>
         <View style={[styles.divider, { backgroundColor: theme.divider }]} />
@@ -116,7 +117,7 @@ export function WarmupSetsContent({
         {plan.length ? plan.map((set, index) => (
           <View key={`${set.weight}-${set.reps}`} style={[styles.planRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider }]}>
             <Text style={styles.planIndex}>{index + 1}</Text>
-            <Text style={styles.planWeight}>{`${displayMeasurementText(set.weight, 'weight', units, false, true)} ${displayMeasurementUnit('weight', units)}`}</Text>
+            <Text style={styles.planWeight}>{localNumbers(`${displayMeasurementText(set.weight, 'weight', units, false, true)} ${displayMeasurementUnit('weight', units)}`)}</Text>
             <Text style={[styles.planReps, { color: theme.textSecondary }]}>{`× ${set.reps}`}</Text>
           </View>
         )) : (

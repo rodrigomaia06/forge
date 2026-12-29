@@ -1,10 +1,8 @@
-import { midSentence } from '../../i18n/translate';
-import { formattingLocale } from '../../utils/dateFormatters';
 import { ForgeTextInput as TextInput } from '../../components/ui/ForgeText';
 import { ForgeEntityName } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type TextStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { ForgeText as Text, Icon, formatDurationValue, pressedFeedback, selectionHaptic } from '../../components/ui';
@@ -15,7 +13,9 @@ import { useT } from '../../state/LanguageContext';
 import { useSettings } from '../../state/SettingsContext';
 import { dashboardTileTitle } from '../../state/dashboardLayout';
 import { parseDecimalEntry } from '../../domain/exercises/tracking';
-import { computeWorkoutVolume, formatVolume } from './dashboardSummary';
+import { useLabelColumn } from './useLabelColumn';
+import { computeWorkoutVolume } from './dashboardSummary';
+import { formatNumber, formatPercent, formatVolume, inputText } from '../../utils/numberFormat';
 import { formatMinutesLabel, getWorkoutTypePresentation } from '../../domain/workouts/presentation';
 import { calendarDateKey, calendarNames, workoutDayTime } from '../../domain/workouts/calendarDate';
 import { trendDayLabel } from '../../domain/trends';
@@ -119,14 +119,16 @@ export function DashboardMuscleBalanceTile({ data, windowWeeks }: { data: Muscle
   const styles = useThemedStyles(createStyles);
   const max = Math.max(1, ...data.map((d) => d.sets));
   const total = data.reduce((sum, d) => sum + d.sets, 0);
+  const labels = useLabelColumn(data.map((d) => muscleBalanceText(t, d.label)), styles.barLabel, 80);
   return (
     <View style={styles.block}>
       <TileHead icon="activity" title={dashboardTileTitle(t, 'muscle-balance')} trailing={<Text style={styles.sub}>{t('dashboard.setsWeeks', { weeks: windowWeeks })}</Text>} />
       {total > 0 ? (
         <View style={styles.bars}>
+          {labels.probe}
           {data.map((d) => (
             <View key={d.label} style={styles.bar}>
-              <Text style={styles.barLabel} numberOfLines={1}>{muscleBalanceText(t, d.label)}</Text>
+              <Text style={[styles.barLabel, { width: labels.width }]}>{muscleBalanceText(t, d.label)}</Text>
               <View style={[styles.barTrack, { backgroundColor: theme.surfaceMuted }]}>
                 <View style={[styles.barFill, { width: `${Math.round((d.sets / max) * 100)}%`, backgroundColor: MUSCLE_GROUP_COLORS[d.group] }]} />
               </View>
@@ -163,7 +165,10 @@ export function DashboardConsistencyTile({ data }: { data: Consistency }) {
     if (level === 0) return theme.surfaceMuted;
     return hexToRgba(activity, CONSISTENCY_RAMP[level - 1]);
   };
-  const monthMarkers = consistencyMonthMarkers(data.startTs, data.weeks).map((m) => ({ col: m.col, label: monthsShort[m.month] }));
+  const monthMarkers = consistencyMonthMarkers(data.startTs, data.weeks)
+    // A month that starts right after a cut one has no room for both labels.
+    .filter((m, i, all) => !all[i + 1] || all[i + 1].col - m.col >= 3)
+    .map((m) => ({ col: m.col, label: monthsShort[m.month] }));
   return (
     <View style={styles.block}>
       <TileHead
@@ -316,11 +321,6 @@ export function DashboardMuscleHeatmapTile({ heat, windowDays, gender = 'male', 
   );
 }
 
-function formatMeasure(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return rounded.toLocaleString(formattingLocale(), { maximumFractionDigits: 1 });
-}
-
 /** Brand periwinkle (the app's strength accent) for the volume trend. */
 const VOLUME_ACCENT = '#7C8CF8';
 
@@ -337,12 +337,13 @@ export function DashboardVolumeChartTile({ series, windowWeeks }: { series: Volu
         <>
           {series.currentKg > 0 ? (
             <View style={styles.bigRow}>
-              <Text style={styles.big}>{formatVolume(series.currentKg, units)}</Text>
+              {/* The unit may wrap here, so a long total does not push the trend out of the card. */}
+              <Text style={styles.big}>{formatVolume(series.currentKg, units).replace(/\u00a0(?=\D+$)/, ' ')}</Text>
               <Text style={styles.unit}>{t('dashboard.thisWeekLower')}</Text>
               {series.deltaPct !== null && series.deltaPct !== 0 ? (
                 <View style={[styles.trendPill, { backgroundColor: hexToRgba(VOLUME_ACCENT, 0.16) }]}>
                   <Icon name={up ? 'arrow-up' : 'arrow-down'} size={13} color={VOLUME_ACCENT} />
-                  <Text style={[styles.trendText, { color: VOLUME_ACCENT }]}>{Math.abs(series.deltaPct)}%</Text>
+                  <Text style={[styles.trendText, { color: VOLUME_ACCENT }]}>{formatPercent(Math.abs(series.deltaPct))}</Text>
                 </View>
               ) : null}
             </View>
@@ -419,13 +420,13 @@ export function DashboardMeasurementTile({
       {series.latest !== null ? (
         <>
           <View style={styles.bigRow}>
-            <Text style={styles.big}>{formatMeasure(series.latest)}</Text>
+            <Text style={styles.big}>{formatNumber(series.latest, 1)}</Text>
             {unit ? <Text style={styles.unit}>{unit}</Text> : null}
             {series.delta !== null && series.delta !== 0 ? (
               <View style={[styles.trendPill, { backgroundColor: hexToRgba(color, 0.14) }]}>
                 <Icon name={up ? 'arrow-up' : 'arrow-down'} size={13} color={color} />
                 <Text style={[styles.trendText, { color }]}>
-                  {up ? '+' : ''}{formatMeasure(series.delta)}
+                  {up ? '+' : ''}{formatNumber(series.delta, 1)}
                 </Text>
               </View>
             ) : null}
@@ -433,7 +434,7 @@ export function DashboardMeasurementTile({
           {series.values.length >= 2 ? (
             <View style={styles.sparkWrap}><ForgeLineChart data={series.values.map((v) => ({ value: v }))} height={64} color={color} showMarkers={series.values.length <= 12} showTrendLine={series.values.length >= 3} /></View>
           ) : (
-            <Text style={styles.sub}>{t('dashboard.oneMeasurement')}</Text>
+            <Text style={styles.sub}>{t('dashboard.recordMore')}</Text>
           )}
         </>
       ) : (
@@ -445,10 +446,11 @@ export function DashboardMeasurementTile({
         <View style={[styles.logField, { borderColor: theme.border }]}>
           <TextInput
             accessibilityLabel={t('dashboard.recordValueLabel', { name: definition.name })}
-            value={draft}
+            value={inputText(draft)}
             onChangeText={setDraft}
             keyboardType="decimal-pad"
-            placeholder={t('dashboard.recordPlaceholder', { name: midSentence(definition.name) })}
+            // The title names the measure; a placeholder with the name in it is cut mid-word.
+            placeholder={t('measurements.recordValue')}
             placeholderTextColor={theme.muted}
             style={styles.logInput}
             onSubmitEditing={commit}
@@ -523,14 +525,14 @@ export function DashboardMeasurementsTile({
                     {s.delta !== null && s.delta !== 0 ? (
                       <View style={[styles.trendPill, { backgroundColor: hexToRgba(color, 0.14) }]}>
                         <Icon name={up ? 'arrow-up' : 'arrow-down'} size={12} color={color} />
-                        <Text style={[styles.trendText, { color }]}>{up ? '+' : ''}{formatMeasure(s.delta)}</Text>
+                        <Text style={[styles.trendText, { color }]}>{up ? '+' : ''}{formatNumber(s.delta, 1)}</Text>
                       </View>
                     ) : null}
                     {onOpen ? <Icon name="chevron-forward" size={15} color={theme.muted} /> : null}
                   </View>
                 </View>
                 <View style={styles.mCardValueWrap}>
-                  <Text style={styles.mCardValue} numberOfLines={1}>{s.latest !== null ? formatMeasure(s.latest) : '—'}</Text>
+                  <Text style={styles.mCardValue} numberOfLines={1}>{s.latest !== null ? formatNumber(s.latest, 1) : '—'}</Text>
                   {def.unit ? <Text style={styles.mCardUnit}>{def.unit}</Text> : null}
                 </View>
                 {s.values.length >= 2 ? (
@@ -710,7 +712,7 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   calStat: { gap: 1 },
   calStatValue: { color: theme.ink, ...typeScale.cardTitle, fontVariant: ['tabular-nums'] },
   calStatLabel: { color: theme.muted, ...typeScale.caption },
-  noteInput: { minHeight: 24, color: theme.ink, ...typeScale.body, lineHeight: 22, padding: 0, margin: 0 },
+  noteInput: { minHeight: 24, color: theme.ink, ...typeScale.body, lineHeight: 22, padding: 0, margin: 0, ...(Platform.OS === 'web' ? { fieldSizing: 'content', minHeight: 44 } as TextStyle : null) },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   headTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, flexShrink: 1 },
   headTrailing: { flexShrink: 0 },
@@ -733,7 +735,7 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   sparkWrap: { marginTop: 2 },
   bars: { gap: 8 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  barLabel: { width: 80, color: theme.slate, ...typeScale.caption },
+  barLabel: { maxWidth: '45%', color: theme.slate, ...typeScale.caption },
   barTrack: { flex: 1, height: 8, borderRadius: 999, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 999 },
   barValue: { width: 26, textAlign: 'right', color: theme.ink, fontVariant: ['tabular-nums'], ...typeScale.caption },
@@ -783,7 +785,7 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
       ? { borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceElevated }
       : { borderWidth: StyleSheet.hairlineWidth, backgroundColor: theme.surfaceMuted }),
   },
-  logInput: { flex: 1, color: theme.ink, padding: 0, ...typeScale.body },
+  logInput: { flex: 1, minWidth: 0, color: theme.ink, padding: 0, ...typeScale.body },
   logUnit: { color: theme.muted, ...typeScale.caption },
   logButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

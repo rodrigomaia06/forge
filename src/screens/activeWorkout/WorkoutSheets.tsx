@@ -491,7 +491,7 @@ function ExerciseOutputChooser({ resolution, selectionLimit, onBack, onClose, on
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   return <>
     <ForgeBottomSheetHandle />
-    <ForgeSheetHeader title={t(selectionLimit === 1 ? 'live.chooseOne' : 'live.chooseExercises')} onClose={onClose} leading={<ForgeEditorBackButton onPress={onBack} accessibilityLabel={t('live.backToChoices')} />} />
+    <ForgeSheetHeader title={t(selectionLimit === 1 ? 'live.chooseOne' : 'live.chooseExercises')} onClose={onClose} horizontalInset={0} leading={<ForgeEditorBackButton onPress={onBack} accessibilityLabel={t('live.backToChoices')} />} />
     <FlatList
       testID="variation-output-chooser"
       // Always-full (ADR 0005): fill the fixed-height picker card like the
@@ -1387,7 +1387,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     facetGroupCard: { overflow: 'hidden', borderRadius: 14 },
     facetRow: { minHeight: 58, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     outputChooserContent: { paddingHorizontal: 20, paddingTop: 8, gap: 10 },
-    outputChoice: { minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', borderRadius: 16, backgroundColor: dashboardTheme.surface },
+    outputChoice: { minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: dashboardTheme.surface },
     outputChoiceSelected: { backgroundColor: dashboardTheme.successSurface, borderColor: dashboardTheme.success },
   });
 };

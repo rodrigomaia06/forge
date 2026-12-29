@@ -60,6 +60,8 @@ export interface ExerciseSectionProps {
 }
 
 export interface SwipeableSetRowProps {
+  /** Shared by the table's header and rows. */
+  layout: import('./useSetRowLayout').SetRowLayout;
   set: WorkoutSet;
   index: number;
   onChange: (changes: WorkoutSetChanges) => void;

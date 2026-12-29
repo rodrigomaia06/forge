@@ -12,7 +12,6 @@ import {
   ForgeConfirmationDialog,
   ForgeSwitch,
   ForgeText as Text,
-  ForgeTextInput as TextInput,
   HeaderAction,
   HeaderEdge,
   Icon,
@@ -42,6 +41,7 @@ import {
   workoutTypeIconName,
   workoutTypeUsage,
 } from '../../domain/workouts/workoutTypeMetadata';
+import { WrappingTextInput } from '../../components/WrappingTextInput';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WorkoutTypeEditor'>;
 
@@ -195,11 +195,8 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
               onPress={discardDraft}
               haptic="none"
             />
-            <View
-              testID="new-workout-type-title-wrap"
-              style={[styles.createTitleWrap, styles.pointerEventsNone]}
-            >
-              <Text numberOfLines={1} style={styles.createTitle}>
+            <View testID="new-workout-type-title-wrap" style={styles.createTitleWrap}>
+              <Text style={styles.createTitle}>
                 {t('workoutTypeEditor.newTitle')}
               </Text>
             </View>
@@ -265,7 +262,8 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
                   {typeName}
                 </Text>
               ) : (
-                <TextInput
+                <WrappingTextInput
+                  containerStyle={styles.inputBox}
                   accessibilityLabel={t('workoutTypeEditor.nameField')}
                   value={type.name}
                   onChangeText={(name) => change({ name })}
@@ -386,7 +384,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
               accessibilityLabel={destructiveLabel}
               icon={type.hidden ? 'check' : mustHide ? 'close' : 'trash'}
               variant="outline"
-              tone={type.hidden ? 'neutral' : 'destructive'}
+              tone={type.hidden || mustHide ? 'neutral' : 'destructive'}
               onPress={() => {
                 if (type.hidden) {
                   lightHaptic();
@@ -462,26 +460,19 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
 const createStyles = (theme: import('../../types').ForgeTheme) => {
   const dashboardTheme = theme;
   return StyleSheet.create({
-    pointerEventsNone: { pointerEvents: 'none' },
     screen: { flex: 1 },
     scroll: { flex: 1 },
     createHeader: {
-      height: 70,
+      minHeight: 70,
+      paddingVertical: 12,
+      gap: 12,
       paddingHorizontal: 20,
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between',
       backgroundColor: dashboardTheme.background,
     },
-    createTitleWrap: {
-      position: 'absolute',
-      top: 0,
-      right: 76,
-      bottom: 0,
-      left: 76,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    createTitleWrap: { flex: 1, minWidth: 0 },
     createTitle: { textAlign: 'center', color: dashboardTheme.ink, ...typeScale.headerTitle },
     content: {
       padding: settingsLayout.screenPadding,
@@ -492,10 +483,10 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     identityCard: { paddingHorizontal: 16, paddingVertical: 10, gap: 3 },
     nameRow: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 12 },
     name: { flex: 1, color: dashboardTheme.ink, ...typeScale.cardTitle },
+    inputBox: { flex: 1, minWidth: 0 },
     input: {
-      flex: 1,
       minHeight: 38,
-      paddingVertical: 0,
+      paddingVertical: 8,
       color: dashboardTheme.ink,
       ...typeScale.cardTitle,
     },

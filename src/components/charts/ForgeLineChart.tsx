@@ -27,6 +27,7 @@ export function ForgeLineChart({
   curved = true,
   formatValue = (v) => `${Math.round(v * 10) / 10}`,
   yAxisUnit = '',
+  formatTick,
   selectionPlacement = 'below',
   selectedIndex,
   onSelectionChange,
@@ -41,6 +42,8 @@ export function ForgeLineChart({
   curved?: boolean;
   formatValue?: (value: number) => string;
   yAxisUnit?: string;
+  /** Axis labels of a session chart; a plain number without it. */
+  formatTick?: (value: number) => string;
   selectionPlacement?: 'above' | 'below' | 'none';
   selectedIndex?: number;
   onSelectionChange?: (index: number) => void;
@@ -58,6 +61,7 @@ export function ForgeLineChart({
         height={height}
         color={stroke}
         formatValue={(v) => `${formatValue(v)}${yAxisUnit}`}
+        formatTick={formatTick}
         selectionPlacement={selectionPlacement}
         showAxes={showAxes}
         selectedIndex={selectedIndex}

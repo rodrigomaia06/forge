@@ -23,7 +23,7 @@ const settingsRoutes = [
   ['Workout types', 'Strength workout type'],
   ['General'],
   ['Measurements'],
-  ['Backup & Export'],
+  ['Backup & export'],
   ['Logs'],
   ['About'],
 ];

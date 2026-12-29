@@ -281,8 +281,8 @@ export function ManageBackupsScreen({ navigation }: Props) {
         visible={Boolean(notice)}
         title={notice?.title ?? ''}
         message={notice?.message ?? ''}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
+        cancelLabel={t('common.ok')}
+        confirmLabel={t('common.ok')}
         confirmTone={notice?.tone ?? 'neutral'}
         showCancel={false}
         onCancel={() => setNotice(null)}

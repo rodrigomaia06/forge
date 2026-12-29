@@ -12,34 +12,34 @@ const set = (over: Partial<WorkoutSet> = {}): WorkoutSet => ({
 
 test('formats set values per tracking mode and unit', () => {
   expect(formatShareSetValues(set({ weight: '80', reps: '8' }), 'weight-reps', 'metric')).toBe(
-    '80 kg × 8 reps',
+    '80\u00a0kg × 8\u00a0reps',
   );
   expect(
     formatShareSetValues(set({ weight: '45.359237', reps: '1' }), 'weight-reps', 'imperial'),
-  ).toBe('100 lb × 1 rep');
-  expect(formatShareSetValues(set({ reps: '12' }), 'bodyweight-reps', 'metric')).toBe('12 reps');
+  ).toBe('100\u00a0lb × 1\u00a0rep');
+  expect(formatShareSetValues(set({ reps: '12' }), 'bodyweight-reps', 'metric')).toBe('12\u00a0reps');
   expect(formatShareSetValues(set({ weight: '100', reps: '5' }), 'weight-reps', 'imperial')).toBe(
-    '220.5 lb × 5 reps',
+    '220.5\u00a0lb × 5\u00a0reps',
   );
   expect(
     formatShareSetValues(set({ weight: '0.0226796', reps: '5' }), 'weight-reps', 'imperial'),
-  ).toBe('0.1 lb × 5 reps');
+  ).toBe('0\u00a0lb × 5\u00a0reps');
   expect(
     formatShareSetValues(
       set({ weight: '9.0718474', reps: '5' }),
       'assisted-bodyweight',
       'imperial',
     ),
-  ).toBe('−20 lb × 5 reps');
+  ).toBe('−20\u00a0lb × 5\u00a0reps');
   expect(
     formatShareSetValues(
       set({ measurements: [{ id: 'd', kind: 'distance', unit: 'km', value: 0.048 }] }),
       'distance-duration',
       'imperial',
     ),
-  ).toContain('0.03 mi');
+  ).toContain('0.03\u00a0mi');
   expect(formatShareSetValues(set({ weight: '100.25', reps: '5' }), 'weight-reps', 'metric')).toBe(
-    '100.25 kg × 5 reps',
+    '100.25\u00a0kg × 5\u00a0reps',
   );
   expect(formatShareSetValues(set(), 'weight-reps', 'metric')).toBe('Not recorded');
 });
@@ -72,18 +72,18 @@ test('best set is the heaviest, ties by reps, and assistance prefers the least',
     ],
   } as unknown as Workout;
   const [bench, assisted, warm] = shareExercises(workout, 'metric');
-  expect(bench.bestSet).toBe('80 kg × 8 reps');
-  expect(assisted.bestSet).toBe('−20 kg × 5 reps');
+  expect(bench.bestSet).toBe('80\u00a0kg × 8\u00a0reps');
+  expect(assisted.bestSet).toBe('−20\u00a0kg × 5\u00a0reps');
   expect(warm.bestSet).toBeNull();
 });
 
 test('zero added weight shows no sign', () => {
   const zero = set({ weight: '0', reps: '8' });
-  expect(formatShareSetValues(zero, 'weighted-bodyweight', 'metric')).toBe('0 kg × 8 reps');
-  expect(formatShareSetValues(zero, 'assisted-bodyweight', 'metric')).toBe('0 kg × 8 reps');
+  expect(formatShareSetValues(zero, 'weighted-bodyweight', 'metric')).toBe('0\u00a0kg × 8\u00a0reps');
+  expect(formatShareSetValues(zero, 'assisted-bodyweight', 'metric')).toBe('0\u00a0kg × 8\u00a0reps');
   expect(
     formatShareSetValues(set({ weight: '10', reps: '8' }), 'weighted-bodyweight', 'metric'),
-  ).toBe('+10 kg × 8 reps');
+  ).toBe('+10\u00a0kg × 8\u00a0reps');
 });
 
 test('equal distance prefers the shorter duration', () => {
@@ -111,8 +111,8 @@ test('equal distance prefers the shorter duration', () => {
         },
       ],
     }) as unknown as Workout;
-  expect(shareExercises(run(1800, 1500), 'metric')[0].bestSet).toBe('5 km × 25:00');
-  expect(shareExercises(run(1500, 1800), 'metric')[0].bestSet).toBe('5 km × 25:00');
+  expect(shareExercises(run(1800, 1500), 'metric')[0].bestSet).toBe('5\u00a0km × 25:00');
+  expect(shareExercises(run(1500, 1800), 'metric')[0].bestSet).toBe('5\u00a0km × 25:00');
 });
 
 test('S1 share counts only completed working sets', () => {

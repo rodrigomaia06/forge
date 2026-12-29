@@ -22,7 +22,7 @@ test.describe('Core flow: history and data', () => {
 
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     const chooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import data' }).click();
     const chooser = await chooserPromise;

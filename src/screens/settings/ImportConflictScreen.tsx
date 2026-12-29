@@ -251,8 +251,8 @@ export function ImportConflictScreen({ navigation }: Props) {
           visible={Boolean(failure)}
           title={failure?.title ?? ''}
           message={failure?.message ?? ''}
-          cancelLabel={t('common.done')}
-          confirmLabel={t('common.done')}
+          cancelLabel={t('common.ok')}
+          confirmLabel={t('common.ok')}
           confirmTone="neutral"
           showCancel={false}
           onCancel={() => setFailure(null)}
@@ -261,7 +261,7 @@ export function ImportConflictScreen({ navigation }: Props) {
         />
         <ForgeConfirmationDialog
           visible={Boolean(summary)}
-          title={t('dataTransfer.dataMerged')}
+          title={t('dataTransfer.importComplete')}
           message={summary ? mergeSummaryMessage(summary) : ''}
           cancelLabel={t('common.done')}
           confirmLabel={t('common.done')}
@@ -325,12 +325,13 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     groupCopy: { flex: 1, minWidth: 0 },
     groupTitle: { ...typeScale.cardTitle, color: theme.textPrimary },
     groupSub: { ...typeScale.caption, color: theme.textSecondary, marginTop: 1 },
-    itemRow: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
+    itemRow: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
     itemFirst: { borderTopColor: theme.border },
     itemCopy: { flex: 1, minWidth: 0 },
     itemLabel: { ...typeScale.body, color: theme.textPrimary },
     itemSub: { ...typeScale.caption, color: theme.textSecondary, marginTop: 1 },
     marker: { ...typeScale.controlLabel, width: 14, textAlign: 'center' },
-    secondaryActions: { flexDirection: 'row', gap: 12, paddingHorizontal: 6 },
-    secondaryButton: { flex: 1 },
+    secondaryActions: { flexDirection: 'row', gap: 8 },
+    // The longer label takes the larger share.
+    secondaryButton: { flexGrow: 1, flexShrink: 1 },
   });

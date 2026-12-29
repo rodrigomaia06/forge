@@ -1,49 +1,42 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
-import { ForgeText } from '../../components/ui/ForgeText';
+import { ForgeText } from './ui/ForgeText';
 
-/** Below this the value ellipsizes rather than becoming unreadably small. */
+/** Below this the text ellipsizes rather than becoming unreadably small. */
 const MINIMUM_SCALE = 0.7;
-/** Values this short (`20 × 8`, `—`) always fit the narrowest column. */
-const ALWAYS_FITS_LENGTH = 8;
-/** Natural widths by font and text, so each distinct value is measured once. */
+/** Natural widths by font and text, so each distinct text is measured once. */
 const naturalWidths = new Map<string, number>();
 
 /**
- * A Previous column value on one line. A long value (`5 km × 30:00`) steps its
- * font size down to the column width instead of wrapping; the row height and
- * line height stay unchanged. It measures the natural width with a hidden
- * copy, so the same fit applies on iOS, Android and web.
+ * A text that must stay on one line: a long one steps its font size down to the width it has instead of
+ * wrapping, and the line height stays unchanged. It measures the natural width with a hidden copy, so the
+ * same fit applies on iOS, Android and web.
  */
-export function PreviousValueText({
+export function OneLineText({
   children,
-  style,
   textStyle,
   testID,
 }: {
   children: string;
   testID?: string;
-  /** Layout of the column (flex, basis). */
-  style?: StyleProp<ViewStyle>;
-  /** Typography of the value; its `fontSize` is the size used when it fits. */
+  /** Its `fontSize` is the size used when the text fits. */
   textStyle: StyleProp<TextStyle>;
 }) {
   const flat = StyleSheet.flatten(textStyle);
   const fontSize = flat?.fontSize ?? 16;
   const key = `${flat?.fontFamily ?? ''}|${fontSize}|${children}`;
-  const fits = children.length <= ALWAYS_FITS_LENGTH;
   const [available, setAvailable] = useState(0);
   const [natural, setNatural] = useState(() => naturalWidths.get(key) ?? 0);
   const measured = naturalWidths.get(key) ?? natural;
   // 2% slack: letter spacing and pixel rounding do not scale with the font size.
-  const scale = !fits && available > 0 && measured > available ? Math.max(MINIMUM_SCALE, (available * 0.98) / measured) : 1;
+  const scale = available > 0 && measured > available ? Math.max(MINIMUM_SCALE, (available * 0.98) / measured) : 1;
   return (
-    <View style={[styles.column, style]} onLayout={fits ? undefined : (event) => setAvailable(event.nativeEvent.layout.width)}>
+    <View style={styles.column} onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}>
       <ForgeText testID={testID} numberOfLines={1} ellipsizeMode="tail" style={[textStyle, scale < 1 && { fontSize: fontSize * scale }]}>
         {children}
       </ForgeText>
-      {fits || naturalWidths.has(key) ? null : <View
+      {naturalWidths.has(key) ? null : <View
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

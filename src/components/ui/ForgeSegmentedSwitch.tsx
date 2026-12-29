@@ -14,10 +14,23 @@ import type { IconName } from '../../types';
 import { ForgeText as Text } from './ForgeText';
 import { typeScale } from '../../theme/tokens';
 import { Icon } from './Icon';
+import { useForgeTextWidths } from './ForgeTextWidths';
 import { selectionHaptic } from './haptics';
 
 const PAD = 3;
 const SIZE = 44;
+const SEGMENT_PADDING = 4;
+
+/** Equal shares of `row` while every label fits one; otherwise each segment by its label. */
+function segmentWidths(labels: readonly number[], row: number, count: number): number[] {
+  const equal = row / Math.max(1, count);
+  const needs = labels.map((label) => label + SEGMENT_PADDING * 2);
+  if (!row || !needs.length || labels.some((label) => !label) || needs.every((need) => need <= equal))
+    return Array.from({ length: count }, () => equal);
+  const total = needs.reduce((sum, need) => sum + need, 0);
+  // Too long even together: labels wrap between words, in proportion to their length.
+  return needs.map((need) => (total <= row ? need + (row - total) / count : (need / total) * row));
+}
 
 export type ForgeSegmentedOption<T> = {
   value: T;
@@ -34,7 +47,7 @@ export type ForgeSegmentedOption<T> = {
  * button, so the indicator can slide by a constant step without measuring.
  *
  * With `showLabels` it is a text segmented control whose filled pill slides
- * between equal-width segments: `standard` fills its row, `compact` hugs its
+ * between segments: `standard` fills its row (equal shares while every label fits one), `compact` hugs its
  * labels (each segment as wide as the widest label) for card headers while
  * keeping the 15 pt control label and a 44 pt touch target.
  */
@@ -71,20 +84,8 @@ export function ForgeSegmentedSwitch<T extends string | number>({
     transform: [{ translateX: translateX.value }],
   }));
 
-  const labelWidth = useSharedValue(0);
-  const labelPosition = useSharedValue(index);
-  useEffect(() => {
-    labelPosition.set(
-      reducedMotion
-        ? index
-        : withTiming(index, {
-            duration: forgeMotion.state,
-            easing: forgeMotion.easing,
-          }),
-    );
-  }, [index, labelPosition, reducedMotion]);
-  // Compact labelled segments size to the widest label so the pill can slide by an
-  // even step; standard segments share the measured row width instead.
+  // Compact labelled segments size to the widest label; standard segments share the
+  // measured row, equally while every label fits its share and by label width otherwise.
   const compactLabels = showLabels && size === 'compact';
   const [segmentWidth, setSegmentWidth] = useState(0);
   const measuredSegments = useRef<number[]>([]);
@@ -93,14 +94,34 @@ export function ForgeSegmentedSwitch<T extends string | number>({
     const widths = measuredSegments.current.slice(0, options.length);
     if (widths.length < options.length || widths.some((w) => !w)) return;
     const widest = Math.ceil(Math.max(...widths));
-    if (widest > segmentWidth) {
-      setSegmentWidth(widest);
-      labelWidth.set(widest);
-    }
+    if (widest > segmentWidth) setSegmentWidth(widest);
   };
+  const [rowWidth, setRowWidth] = useState(0);
+  const labelledStandard = showLabels && !compactLabels;
+  const { widths: textWidths, probe } = useForgeTextWidths(
+    labelledStandard ? options.map((option) => option.label) : [],
+    typeScale.controlLabel,
+  );
+  const widths = compactLabels
+    ? options.map(() => segmentWidth)
+    : segmentWidths(textWidths, rowWidth, options.length);
+  const uneven = labelledStandard && widths.some((width) => width !== widths[0]);
+  const left = widths.slice(0, index).reduce((sum, width) => sum + width, 0);
+  const width = widths[index] ?? 0;
+  const pillLeft = useSharedValue(left);
+  const pillWidth = useSharedValue(width);
+  const shownIndex = useRef(index);
+  useEffect(() => {
+    // Only a new selection slides; a measurement moves the pill at once.
+    const slide = shownIndex.current !== index && !reducedMotion;
+    shownIndex.current = index;
+    const timing = { duration: forgeMotion.state, easing: forgeMotion.easing };
+    pillLeft.set(slide ? withTiming(left, timing) : left);
+    pillWidth.set(slide ? withTiming(width, timing) : width);
+  }, [index, left, width, pillLeft, pillWidth, reducedMotion]);
   const labelIndicatorStyle = useAnimatedStyle(() => ({
-    width: labelWidth.get(),
-    transform: [{ translateX: labelPosition.get() * labelWidth.get() }],
+    width: pillWidth.get(),
+    transform: [{ translateX: pillLeft.get() }],
   }));
 
   if (showLabels)
@@ -119,9 +140,10 @@ export function ForgeSegmentedSwitch<T extends string | number>({
           onLayout={
             compactLabels
               ? undefined
-              : (event) => labelWidth.set(event.nativeEvent.layout.width / Math.max(1, options.length))
+              : (event) => setRowWidth(event.nativeEvent.layout.width)
           }
         >
+          {probe}
           <Animated.View
             testID="forge-segmented-label-indicator"
             pointerEvents="none"
@@ -154,7 +176,11 @@ export function ForgeSegmentedSwitch<T extends string | number>({
               style={
                 compactLabels
                   ? [styles.compactLabelSegment, segmentWidth ? { minWidth: segmentWidth } : null]
-                  : styles.labelSegment
+                  : [
+                      styles.labelSegment,
+                      // Padding is outside the flex basis, so only the rest is weighted.
+                      uneven ? { flexGrow: (widths[segment] ?? 0) - SEGMENT_PADDING * 2 } : null,
+                    ]
               }
             >
               <Text
@@ -254,7 +280,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 999,
     overflow: 'hidden',
-    paddingHorizontal: 8,
+    paddingHorizontal: SEGMENT_PADDING,
     paddingVertical: 8,
     minWidth: 0,
   },

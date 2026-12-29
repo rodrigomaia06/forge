@@ -149,7 +149,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
           title={pendingRemoval?.hide ? t('workoutTypeEditor.hideTitle') : t('workoutTypeEditor.deleteTitle')}
           message={
             pendingRemoval?.hide
-              ? t('workoutTypeEditor.hideListMessage')
+              ? t('workoutTypeEditor.hideMessage')
               : t('workoutTypeEditor.cannotUndo')
           }
           cancelLabel={t('common.cancel')}
@@ -289,7 +289,7 @@ function SwipeTypeRow({
           style={[
             styles.actionLayer,
             {
-              backgroundColor: theme.destructiveSurface,
+              backgroundColor: actionLabel === 'Hide' ? theme.surfaceMuted : theme.destructiveSurface,
               pointerEvents: revealed ? 'auto' : 'none',
             },
           ]}
@@ -300,15 +300,15 @@ function SwipeTypeRow({
             onPress={onRemove}
             style={({ pressed }) => [
               styles.swipeAction,
-              pressed && { backgroundColor: theme.destructiveSurfacePressed },
+              pressed && (actionLabel === 'Hide' ? pressedFeedback : { backgroundColor: theme.destructiveSurfacePressed }),
             ]}
           >
             <Icon
               name={actionLabel === 'Hide' ? 'close' : 'trash'}
               size={18}
-              color={theme.textDestructive}
+              color={actionLabel === 'Hide' ? theme.ink : theme.textDestructive}
             />
-            <Text style={[styles.swipeActionText, { color: theme.textDestructive }]}>
+            <Text style={[styles.swipeActionText, { color: actionLabel === 'Hide' ? theme.ink : theme.textDestructive }]}>
               {actionLabel === 'Hide' ? t('workoutTypeEditor.hide') : t('common.delete')}
             </Text>
           </Pressable>
@@ -317,6 +317,7 @@ function SwipeTypeRow({
       <Animated.View style={[styles.rowSurface, { backgroundColor: theme.surface }, animated]}>
         <SettingsRow
           title={name}
+          subtitle={hidden ? t('workoutTypeEditor.hiddenBadge') : undefined}
           accessibilityLabel={t('workoutTypeEditor.rowLabel', { name })}
           onPress={() => {
             if (suppress.current) {
@@ -345,9 +346,6 @@ function SwipeTypeRow({
                   type.source === 'builtIn' ? t('workoutTypeEditor.builtInSource') : t('workoutTypeEditor.customSource')
                 }
               />
-              {hidden ? (
-                <Text style={[styles.hidden, { color: theme.textSecondary }]}>{t('workoutTypeEditor.hiddenBadge')}</Text>
-              ) : null}
             </>
           }
           disclosure

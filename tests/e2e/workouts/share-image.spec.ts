@@ -93,13 +93,17 @@ async function seed(
 }
 
 async function openShareImage(page: Page, workoutId = 'share-workout') {
+  await expect(page.getByRole('button', { name: 'Workout options' })).toBeVisible();
   // The Share as image entry is native-only, so web reaches the screen through the
   // navigation prop of the mounted workout details screen (test-only, no app hook).
-  await page.evaluate((id) => {
+  // The details screen mounts after the history row's click, so retry until it is there.
+  await expect(async () => page.evaluate((id) => {
     // Depends on React internals (`__reactFiber$` keys): web has no test-only route to WorkoutShareImage.
     const root = document.querySelector('#root') ?? document.body;
     const key = Object.keys(root.firstElementChild ?? root).find((k) => k.startsWith('__reactFiber'));
-    const stack = [((root.firstElementChild ?? root) as unknown as Record<string, any>)[key!]];
+    const hostFiber = ((root.firstElementChild ?? root) as unknown as Record<string, any>)[key!];
+    // The element may still point at React's previous tree, which lacks a screen mounted since.
+    const stack = [hostFiber, hostFiber.alternate];
     while (stack.length) {
       const fiber = stack.pop();
       if (!fiber) continue;
@@ -108,7 +112,7 @@ async function openShareImage(page: Page, workoutId = 'share-workout') {
       stack.push(fiber.sibling, fiber.child);
     }
     throw new Error('WorkoutDetails screen not mounted');
-  }, workoutId);
+  }, workoutId)).toPass();
   await expect(page.getByTestId('workout-share-card')).toBeVisible();
 }
 

@@ -363,7 +363,7 @@ test('merges imported routines into their existing plan without losing device or
 });
 
 test('formats compact workout durations and counts sets', () => {
-  expect([59, 3600, 4320].map(formatCompactDuration)).toEqual(['1m', '1h 00m', '1h 12m']);
+  expect([59, 3600, 4320].map(formatCompactDuration)).toEqual(['1m', '1h\u00a000m', '1h\u00a012m']);
   expect(countWorkoutSets({ exercises: [{ sets: [] }, { sets: [{}, {}] }] } as never)).toBe(2);
 });
 

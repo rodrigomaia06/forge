@@ -66,7 +66,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('button', { name: 'Workout types' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Measurements' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'General' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Backup & Export' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Backup & export' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Logs' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'About' })).toBeVisible();
     // Insights (Muscle heatmap, Measurements) sits above the Exercises group.
@@ -102,8 +102,8 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Back to Workout types' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
 
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
-    await expect(page.getByTestId('settings-detail-title')).toHaveText('Backup & Export');
+    await page.getByRole('button', { name: 'Backup & export' }).click();
+    await expect(page.getByTestId('settings-detail-title')).toHaveText('Backup & export');
     await expect(page.getByRole('button', { name: 'Import data' })).toBeVisible();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
 
@@ -133,7 +133,7 @@ test.describe('Settings', () => {
       await expect(notice).toContainText('Logs enabled');
       await page.waitForTimeout(300);
       await page.screenshot({ path: testInfo.outputPath('logs-enabled-notice.png') });
-      await notice.getByRole('button', { name: 'Done', exact: true }).click();
+      await notice.getByRole('button', { name: 'OK', exact: true }).click();
       await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
       await page.getByRole('button', { name: 'Logs', exact: true }).click();
       await expect(page.getByTestId('settings-detail-title')).toHaveText('Logs');
@@ -148,7 +148,7 @@ test.describe('Settings', () => {
       await expect(notice).toContainText('Logs disabled');
       await page.waitForTimeout(300);
       await page.screenshot({ path: testInfo.outputPath('logs-disabled-notice.png') });
-      await notice.getByRole('button', { name: 'Done', exact: true }).click();
+      await notice.getByRole('button', { name: 'OK', exact: true }).click();
       await page.goto('/');
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Logs', exact: true })).toHaveCount(0);
@@ -298,7 +298,7 @@ test.describe('Settings', () => {
     await expectFontSize(page.getByText('Metric (kg)', { exact: true }), 16);
 
     await page.getByRole('button', { name: 'Back to Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     await expectRowHeight(page.getByRole('button', { name: 'Export data' }), 56);
     await expectRowHeight(page.getByRole('button', { name: 'Import data' }), 56);
     await expect(page.getByRole('button', { name: 'Delete all app data' })).toBeVisible();
@@ -324,7 +324,7 @@ test.describe('Settings', () => {
   test('chooses portable data before exporting JSON', async ({ page }, testInfo) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     await page.getByRole('button', { name: 'Export data' }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet.getByText('Export data', { exact: true })).toBeVisible();
@@ -340,7 +340,7 @@ test.describe('Settings', () => {
   test('opens the per-item import screen for a data dump and imports the selection', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     const chooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import data' }).click();
     const chooser = await chooserPromise;
@@ -374,7 +374,7 @@ test.describe('Settings', () => {
     await expect(summary).toBeVisible();
     await expect(summary).toContainText('plans and routines');
     await summary.getByRole('button', { name: 'Done' }).click();
-    // Done returns to Backup & Export (a full-screen detail); step back to the
+    // Done returns to Backup & export (a full-screen detail); step back to the
     // Settings root before reaching for the Plans tab.
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
@@ -386,7 +386,7 @@ test.describe('Settings', () => {
   test('imports a shared single routine straight from a review, skipping the category grid', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     const chooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import data' }).click();
     const chooser = await chooserPromise;
@@ -448,7 +448,7 @@ test.describe('Settings', () => {
   test('skips an identical re-import and keeps a different same-named one as a copy', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     // First import into an empty library: a brand-new routine, plain review.
     const firstSheet = await openPushDayImport(page, []);
     await firstSheet.getByRole('button', { name: 'Import selected data' }).click();
@@ -480,7 +480,7 @@ test.describe('Settings', () => {
   test('applies only the checked changes for a shared routine on a dedicated review screen', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     // Seed a Push Day routine on device with two exercises (new item → plain review).
     const seedSheet = await openPushDayImport(page, [
       { id: 'e1', name: 'Bench Press', sets: [] },
@@ -524,7 +524,7 @@ test.describe('Settings', () => {
 
     // All-checked Update fully replaces in place: swap the single exercise for two.
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     await openPushDayImport(page, [
       { id: 'e4', name: 'Overhead Press', sets: [] },
       { id: 'e5', name: 'Lateral Raise', sets: [] },
@@ -540,7 +540,7 @@ test.describe('Settings', () => {
 
     // A further different import, resolved with Keep both, yields the copy instead.
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     await openPushDayImport(page, [{ id: 'e6', name: 'Deadlift', sets: [] }]);
     await expect(page.getByTestId('settings-detail-title').last()).toHaveText('Review update');
     await page.getByRole('button', { name: 'Keep both' }).click();
@@ -554,7 +554,7 @@ test.describe('Settings', () => {
   test('uses a Forge decision card when data transfer cannot complete', async ({ page }, testInfo) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     const chooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import data' }).click();
     const chooser = await chooserPromise;
@@ -566,19 +566,19 @@ test.describe('Settings', () => {
     const notice = page.getByTestId('backup-export-notice');
     await expect(notice).toBeVisible();
     await expect(notice).toContainText('Could not complete this action');
-    await expect(notice.getByRole('button', { name: 'Done' })).toBeVisible();
+    await expect(notice.getByRole('button', { name: 'OK' })).toBeVisible();
     if (testInfo.project.use.isMobile === true) {
       await page.waitForTimeout(250);
       await page.screenshot({ path: testInfo.outputPath('backup-export-error-forge-iphone.png') });
     }
-    await notice.getByRole('button', { name: 'Done' }).click();
+    await notice.getByRole('button', { name: 'OK' }).click();
     await expect(notice).toBeHidden();
   });
 
   test('uses the Forge destructive confirmation card before deleting app data', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Backup & Export' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
     await page.getByRole('button', { name: 'Delete all app data' }).click();
     const confirmation = page.getByTestId('delete-all-data-confirmation');
     await expect(confirmation).toBeVisible();

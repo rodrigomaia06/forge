@@ -315,6 +315,19 @@ export function catalogFacets(items: ExerciseCatalogItem[]): { equipment: string
   return facets;
 }
 
+/**
+ * One picker option per shown label, since stored variants ("Upper Back", "upper-back") read the same. A value in
+ * `selected` represents its label, so the option stays checked without rewriting what is stored.
+ */
+export function onePerLabel(values: string[], label: (value: string) => string, selected: string[] = []): string[] {
+  const byLabel = new Map<string, string>();
+  for (const value of [...selected.filter((item) => values.includes(item)), ...values]) {
+    const key = label(value).toLocaleLowerCase();
+    if (!byLabel.has(key)) byLabel.set(key, value);
+  }
+  return [...byLabel.values()];
+}
+
 export function groupCatalogByMovement(items: ExerciseCatalogItem[]): [string, ExerciseCatalogItem[]][] {
   return Object.entries(items.reduce<Record<string, ExerciseCatalogItem[]>>((groups, item) => { (groups[item.group] ??= []).push(item); return groups; }, {}));
 }

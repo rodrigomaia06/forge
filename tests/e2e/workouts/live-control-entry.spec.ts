@@ -87,13 +87,13 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByLabel('Open details for set 1', { exact: true }).click();
     const sheet = page.getByTestId('set-details-sheet');
     await expect(sheet.getByRole('radiogroup', { name: 'Set type' })).toHaveCount(0);
-    await sheet.getByRole('button', { name: 'Change set kind', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Change set type', exact: true }).click();
     const choices = sheet.getByRole('radiogroup', { name: 'Set type' });
     await expect(choices.getByRole('radio')).toHaveCount(4);
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath('restored-set-kind-picker.png') });
-    await choices.getByRole('radio', { name: 'Back-Off', exact: true }).click();
-    await expect(sheet.getByRole('button', { name: 'Clear set kind', exact: true })).toBeVisible();
+    await choices.getByRole('radio', { name: 'Back-off', exact: true }).click();
+    await expect(sheet.getByRole('button', { name: 'Clear set type', exact: true })).toBeVisible();
     await sheet.getByRole('radio', { name: 'RIR 2', exact: true }).click();
     const selected = sheet.getByRole('radio', { name: 'RIR 2', exact: true });
     await expect(selected).toHaveAttribute('aria-checked', 'true');
@@ -117,7 +117,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(sheet.getByText(/Autosaved|FORGE v|Solid buffer/i)).toHaveCount(0);
   });
 
-  test(`${appearance} live reps retain comma fractions through completion and reload`, async ({
+  test(`${appearance} live reps read a typed decimal comma in the app language through completion and reload`, async ({
     page,
   }, info) => {
     await seed(page, appearance);
@@ -131,7 +131,9 @@ for (const appearance of ['light', 'dark'] as const) {
     ] as const) {
       await reps.fill(text);
       await page.getByRole('textbox', { name: 'kg for set 1', exact: true }).click();
-      await expect(reps).toHaveValue(text);
+      // The field and storage keep one form: the interface language's separator and a dot.
+      const shown = text.replace(',', '.');
+      await expect(reps).toHaveValue(shown);
       await expect
         .poll(() =>
           page.evaluate(() => {
@@ -144,8 +146,9 @@ for (const appearance of ['light', 'dark'] as const) {
             };
           }),
         )
-        .toEqual({ raw: text, value });
+        .toEqual({ raw: shown, value });
     }
+    // While the field has focus it shows what is typed.
     await reps.fill('8,');
     await reps.press('5');
     await expect(reps).toHaveValue('8,5');
@@ -167,7 +170,7 @@ for (const appearance of ['light', 'dark'] as const) {
       )
       .toBe(true);
     await page.goto('/');
-    await expect(reps).toHaveValue('8,25');
+    await expect(reps).toHaveValue('8.25');
     await expect(
       page.getByRole('checkbox', { name: 'Set 1 completed', exact: true }),
     ).toBeVisible();

@@ -40,9 +40,9 @@ function renderRow(props: Record<string, unknown>) {
     '../../theme/useThemedStyles': { useThemedStyles: (factory: any) => factory(theme) },
     '../../theme/tokens': { typeScale: {} },
     '../../theme/scale': { scaleUI: (value: number) => value },
+    '../../utils/numberFormat': { localNumbers: (text: string) => text },
     './CompletionCheck': { CompletionCheck: 'Completion' },
-    './PreviousValueText': { PreviousValueText: 'Text' },
-    './useSetRowLayout': { useSetRowLayout: () => ({ stacked: false, onLayout: undefined, probe: null }) },
+    './useSetRowLayout': { previousText: (text: string) => text, useSetRowLayout: () => ({ stacked: false, widths: [60, 60], onLayout: undefined, probe: null }) },
     './activeWorkoutFeedback': { selectionHaptic: () => undefined },
   };
   const exports: any = {};

@@ -6,6 +6,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { Button } from './Button';
+import { ForgeControlSurface } from './ForgeControlSurface';
 import { ForgeText as Text } from './ForgeText';
 import { mediumHaptic } from './haptics';
 
@@ -128,6 +129,7 @@ export function ForgeConfirmationDialog({
     >
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.scrim, backdropStyle]} />
       <Pressable accessible={false} onPress={cancel} style={StyleSheet.absoluteFill} />
+      <ForgeControlSurface.Provider value={theme.surfaceElevated}>
       <Animated.View
         testID={testID}
         accessibilityRole="alert"
@@ -171,7 +173,8 @@ export function ForgeConfirmationDialog({
               accessibilityLabel={shown.cancelLabel}
               label={shown.cancelLabel}
               disabled={busy}
-              variant={shown.actionTreatment === 'form' ? 'ghost' : 'primary'}
+              // One filled action per dialog: beside a neutral confirm, Cancel steps back.
+              variant={shown.actionTreatment === 'form' ? 'ghost' : shown.confirmTone === 'neutral' ? 'secondary' : 'primary'}
               onPress={cancel}
               haptic="light"
               style={styles.action}
@@ -192,6 +195,7 @@ export function ForgeConfirmationDialog({
           />
         </View>
       </Animated.View>
+      </ForgeControlSurface.Provider>
     </View>
   );
   if (presentation === 'embedded') return content;

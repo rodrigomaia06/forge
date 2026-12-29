@@ -244,7 +244,7 @@ test.describe('Plans and routines', () => {
     const routineActions = page.getByTestId('plans-options-sheet');
     await expect(routineActions.getByText('Routine options', { exact: true })).toBeVisible();
     // Outside edit mode the popup is the quick-use set.
-    for (const label of ['Start', 'Visualize', 'Edit']) {
+    for (const label of ['Start', 'View', 'Edit']) {
       await expect(routineActions.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
     await expect(routineActions.getByRole('button', { name: 'Duplicate', exact: true })).toHaveCount(0);
@@ -568,7 +568,7 @@ test.describe('Plans and routines', () => {
     }
     // The quick-use actions are not in the edit-mode popup.
     await expect(sheet.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
-    await expect(sheet.getByRole('button', { name: 'Visualize', exact: true })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'View', exact: true })).toHaveCount(0);
 
     // Delete from the popup routes through the shared confirmation.
     await sheet.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -768,10 +768,10 @@ test.describe('Plans and routines', () => {
     await duration.blur();
     await expect(duration).toHaveValue('00:30–01:00');
     await exercise.getByRole('button', { name: 'Open details for set 1' }).click();
-    const interval = page.getByRole('textbox', { name: 'Routine time interval for set 1' });
+    const interval = page.getByRole('textbox', { name: 'Routine time range for set 1' });
     await expect(interval).toHaveValue('00:30–01:00');
     await page.getByTestId('set-details-sheet').getByRole('button', { name: 'Close Set 1' }).click();
-    await expect(exercise.getByLabel('Time for set 1, routine interval 00:30–01:00')).toBeVisible();
+    await expect(exercise.getByLabel('Time for set 1, routine range 00:30–01:00')).toBeVisible();
   });
 
   test('keeps routine view read-only and reserves exercise reordering for Edit', async ({ page }) => {
@@ -794,7 +794,7 @@ test.describe('Plans and routines', () => {
     await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
     await page.getByRole('button', { name: 'Save routine' }).click();
     await page.getByRole('button', { name: 'Routine actions for Read-only routine' }).click();
-    await page.getByTestId('plans-options-sheet').getByRole('button', { name: 'Visualize' }).click();
+    await page.getByTestId('plans-options-sheet').getByRole('button', { name: 'View' }).click();
 
     await expect(page.getByLabel('Routine name')).toHaveAttribute('readonly', '');
     await expect(page.getByLabel('Routine note')).toHaveCount(0);
@@ -852,7 +852,7 @@ test.describe('Plans and routines', () => {
     }
     await routineActionButton.click();
     const routineActions = page.getByTestId('plans-options-sheet');
-    await expect(routineActions.getByRole('button', { name: 'Visualize' })).toBeVisible();
+    await expect(routineActions.getByRole('button', { name: 'View' })).toBeVisible();
     await expect(routineActions.getByRole('button', { name: 'Edit' })).toBeVisible();
     await expect(routineActions.getByRole('button', { name: 'Start' })).toBeVisible();
     await routineActions.getByRole('button', { name: 'Start' }).click();

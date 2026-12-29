@@ -86,7 +86,7 @@ export function ForgeSingleSelectList<T extends SelectionValue>({
   const hasDescriptions = options.some((option) => option.description);
   const visibleRows = Math.min(
     options.length,
-    Math.max(1, Math.min(DEFAULT_MAX_VISIBLE_ROWS, maxVisibleRows)),
+    Math.max(1, maxVisibleRows),
   );
   // A FlatList inside a form ScrollView steals its parent scroll gesture and
   // triggers React Native's nested-virtualized-list warning. Forms are small,
@@ -112,6 +112,7 @@ export function ForgeSingleSelectList<T extends SelectionValue>({
       selected={option.value === selectedValue}
       selectedTone={selectedTone}
       menu={menu}
+      embedded={embedded}
       onSelect={onSelect}
       onSelectedPress={onSelectedPress}
     />
@@ -191,6 +192,7 @@ interface ForgeSelectionRowProps<T extends SelectionValue> {
   selected: boolean;
   selectedTone: 'neutral' | 'success';
   menu: boolean;
+  embedded: boolean;
   onSelect: (value: T) => void;
   onSelectedPress?: (value: T) => void;
 }
@@ -200,6 +202,7 @@ function ForgeSelectionRow<T extends SelectionValue>({
   selected,
   selectedTone,
   menu,
+  embedded,
   onSelect,
   onSelectedPress,
 }: ForgeSelectionRowProps<T>) {
@@ -215,7 +218,10 @@ function ForgeSelectionRow<T extends SelectionValue>({
       ? selectedTone === 'success'
         ? theme.successSurface
         : theme.actionPrimary
-      : resolveForgeControlFill(theme, parentSurface);
+      : embedded && theme.colorScheme === 'light'
+        ? // The owning card's tone (white when nested) is what sets the group off the sheet.
+          'transparent'
+        : resolveForgeControlFill(theme, parentSurface);
   return (
     <Pressable
       accessibilityRole="radio"

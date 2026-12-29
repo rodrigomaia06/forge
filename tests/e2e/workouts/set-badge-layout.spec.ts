@@ -119,7 +119,7 @@ for (const appearance of ['light', 'dark'] as const) {
           exact: true,
         });
         const comment = page.getByLabel(`Set ${index} has a comment`, { exact: true });
-        const target = page.getByLabel(`Set ${index} has a next session target`, { exact: true });
+        const target = page.getByLabel(`Set ${index} has a next workout target`, { exact: true });
         await expect(badge).toHaveCSS('width', '34px');
         await expect(badge).toHaveCSS('height', '34px');
         const dotColor = await effort.evaluate(element => getComputedStyle(element).backgroundColor);

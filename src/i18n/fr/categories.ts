@@ -11,7 +11,7 @@ export const categories: Messages['categories'] = {
   hamstrings: 'Ischio-jambiers',
   glutes: 'Fessiers',
   calves: 'Mollets',
-  core: 'Abdos',
+  core: 'Tronc',
   neck: 'Cou',
   'full-body': 'Corps entier',
   olympic: 'Haltérophilie',

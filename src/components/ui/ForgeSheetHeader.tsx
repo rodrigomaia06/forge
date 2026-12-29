@@ -6,19 +6,14 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
 import { ForgeBottomSheetDragArea } from './ForgeBottomSheet';
+import { fitForgeTitle, ForgeHeaderTitleArea, useForgeTitleWidths } from './ForgeHeaderTitle';
 import { ForgeText as Text } from './ForgeText';
 import { SheetCloseButton } from './SheetCloseButton';
 
 interface ForgeSheetHeaderProps {
   title: string;
-  /** Use for a deliberately descriptive sheet title that cannot fit on one line. */
-  titleNumberOfLines?: number;
-  /**
-   * Horizontal room reserved on each side of the centred title so it clears the
-   * leading/trailing controls. By default it follows the wider side, so a longer
-   * title in another language wraps instead of sliding under a wide action.
-   */
-  titleInset?: number;
+  /** The title is a name the user typed: it wraps and keeps its size. */
+  userName?: boolean;
   onClose?: () => void;
   closeAccessibilityLabel?: string;
   closePosition?: 'left' | 'right';
@@ -28,11 +23,15 @@ interface ForgeSheetHeaderProps {
   horizontalInset?: number;
 }
 
-/** Shared title bar for Forge's bottom-attached sheets. */
+const GAP = 8;
+
+/**
+ * Shared title bar for Forge's bottom-attached sheets. The title wraps between words in the room the
+ * controls leave; when a control is so wide that a word cannot fit there, it takes its own line below.
+ */
 export function ForgeSheetHeader({
   title,
-  titleNumberOfLines = 0,
-  titleInset,
+  userName = false,
   onClose,
   closeAccessibilityLabel,
   closePosition = 'right',
@@ -43,39 +42,47 @@ export function ForgeSheetHeader({
 }: ForgeSheetHeaderProps) {
   const t = useT();
   const theme = useForgeTheme();
-  const [sides, setSides] = useState({ leading: 0, trailing: 0 });
-  const measure = (side: keyof typeof sides) => ({ nativeEvent }: LayoutChangeEvent) => {
+  const [widths, setWidths] = useState({ header: 0, leading: 0, trailing: 0 });
+  const measure = (part: keyof typeof widths) => ({ nativeEvent }: LayoutChangeEvent) => {
     const width = nativeEvent.layout.width;
-    setSides((current) => (current[side] === width ? current : { ...current, [side]: width }));
+    setWidths((current) => (current[part] === width ? current : { ...current, [part]: width }));
   };
-  const inset = titleInset ?? Math.max(scaleUI(52), sides.leading + 4, sides.trailing + 4);
+  const textStyle = [styles.title, { color: theme.textPrimary }];
+  const { natural, word, probe } = useForgeTitleWidths(title, textStyle);
+  const room = widths.header - 2 * horizontalInset - widths.leading - widths.trailing - 2 * GAP;
+  const fit = fitForgeTitle(word, widths.header > 0 ? room : 0, userName ? 0 : natural);
+  const stacked = fit.overflows;
+  const heading = <Text style={[textStyle, fit.style]}>{title}</Text>;
   return (
     <ForgeBottomSheetDragArea>
-    <View testID={testID} style={[styles.header, { paddingHorizontal: horizontalInset }]}>
-      <View onLayout={measure('leading')} style={[styles.leading, { left: horizontalInset }]}>
-        {closePosition === 'left' && onClose ? (
-          <SheetCloseButton
-            accessibilityLabel={closeAccessibilityLabel ?? t('common.closeNamed', { name: title })}
-            onPress={onClose}
-          />
-        ) : null}
-        {leading}
+    <View testID={testID} onLayout={measure('header')} style={[styles.header, { paddingHorizontal: horizontalInset }]}>
+      {probe}
+      <View style={styles.row}>
+        <View onLayout={measure('leading')} style={styles.side}>
+          {closePosition === 'left' && onClose ? (
+            <SheetCloseButton
+              accessibilityLabel={closeAccessibilityLabel ?? t('common.closeNamed', { name: title })}
+              onPress={onClose}
+            />
+          ) : null}
+          {leading}
+        </View>
+        {stacked ? <View style={styles.spacer} /> : (
+          <ForgeHeaderTitleArea natural={natural} balance={widths.leading - widths.trailing} style={styles.titleArea}>
+            {heading}
+          </ForgeHeaderTitleArea>
+        )}
+        <View onLayout={measure('trailing')} style={styles.side}>
+          {trailing}
+          {closePosition === 'right' && onClose ? (
+            <SheetCloseButton
+              accessibilityLabel={closeAccessibilityLabel ?? t('common.closeNamed', { name: title })}
+              onPress={onClose}
+            />
+          ) : null}
+        </View>
       </View>
-      <Text
-        numberOfLines={titleNumberOfLines}
-        style={[styles.title, { marginHorizontal: inset }, { color: theme.textPrimary }]}
-      >
-        {title}
-      </Text>
-      <View onLayout={measure('trailing')} style={[styles.trailing, { right: horizontalInset }]}>
-        {trailing}
-        {closePosition === 'right' && onClose ? (
-          <SheetCloseButton
-            accessibilityLabel={closeAccessibilityLabel ?? t('common.closeNamed', { name: title })}
-            onPress={onClose}
-          />
-        ) : null}
-      </View>
+      {stacked ? <View style={styles.titleArea}>{heading}</View> : null}
     </View>
     </ForgeBottomSheetDragArea>
   );
@@ -84,37 +91,13 @@ export function ForgeSheetHeader({
 const styles = StyleSheet.create({
   header: {
     minHeight: scaleUI(56),
-    paddingHorizontal: scaleUI(20),
-    alignItems: 'center',
+    paddingVertical: Math.max(0, (scaleUI(56) - 44) / 2),
     justifyContent: 'center',
   },
-  title: {
-    ...typeScale.headerTitle,
-    textAlign: 'center',
-    // Stretch to the header width so the horizontal margins actually bound the
-    // title. Without this the title sizes to its content and a long name
-    // overflows to the container edge, sliding under the trailing control
-    // instead of truncating clear of it.
-    alignSelf: 'stretch',
-  },
-  leading: {
-    position: 'absolute',
-    left: 20,
-    // Span the header's full height so alignItems actually centres the control
-    // vertically; without top/bottom an absolute box wraps its content and
-    // top-aligns on web, leaving the action sitting above the title.
-    top: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  trailing: {
-    position: 'absolute',
-    right: 20,
-    top: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scaleUI(8),
-  },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: GAP, minHeight: 44 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: scaleUI(8) },
+  spacer: { flex: 1 },
+  // Room above (the drag handle) and below for a title on two lines; one line stays within the controls.
+  titleArea: { paddingVertical: scaleUI(4) },
+  title: { ...typeScale.headerTitle, textAlign: 'center' },
 });

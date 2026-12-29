@@ -69,7 +69,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
     return (
       <MissingRecordScreen
         title={t('history.notFound')}
-        backLabel={t('common.history')}
+        backLabel={t('history.backToHistory')}
         onBack={() => {
           selectionHaptic();
           returnToHistory();

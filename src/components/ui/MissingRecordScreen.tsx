@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useT } from '../../state/LanguageContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
@@ -22,22 +21,20 @@ export function MissingRecordScreen({
   onBack,
 }: {
   title: string;
-  /** Destination name in the interface language, e.g. `Plans`; used for "Back to Plans". */
+  /** The whole button text, e.g. "Back to Plans": languages inflect the destination. */
   backLabel: string;
   onBack: () => void;
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
-  const t = useT();
-  const back = t('common.backTo', { destination: backLabel });
   return (
     <AppScreen backgroundColor={theme.background}>
       <View style={styles.header}>
-        <ForgeBackButton accessibilityLabel={back} onPress={onBack} />
+        <ForgeBackButton accessibilityLabel={backLabel} onPress={onBack} />
       </View>
       <View style={styles.center}>
         <Text style={styles.title}>{title}</Text>
-        <Button label={back} onPress={onBack} theme={theme} />
+        <Button label={backLabel} onPress={onBack} theme={theme} />
       </View>
     </AppScreen>
   );

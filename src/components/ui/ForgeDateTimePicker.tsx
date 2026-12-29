@@ -1,5 +1,5 @@
 import { useT } from '../../state/LanguageContext';
-import { formattingLocale } from '../../utils/dateFormatters';
+import { formattingLocale, monthHeading } from '../../utils/dateFormatters';
 import { ForgePressable as Pressable } from './ForgePressable';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -8,6 +8,7 @@ import type { WeekStartsOn } from '../../types';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import { ForgeText as Text } from './ForgeText';
+import { useForgeTextWidths } from './ForgeTextWidths';
 import { ForgeWheelColumn } from './ForgeWheelColumn';
 import { Icon } from './Icon';
 import { lightHaptic, selectionHaptic } from './haptics';
@@ -57,6 +58,12 @@ function ForgeDatePicker({
   const weekdays = [...fromSunday.slice(weekStartsOn), ...fromSunday.slice(0, weekStartsOn)];
   const previousMonthLabel = formatMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
   const nextMonthLabel = formatMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
+  // The month heading steps down to stay on one line between the two month buttons.
+  const heading = monthHeading(month);
+  const { widths: [headingWidth], probe } = useForgeTextWidths([heading], styles.monthTitleText);
+  const [headingRoom, setHeadingRoom] = useState(0);
+  const { fontSize, lineHeight } = typeScale.cardTitle;
+  const headingScale = headingRoom > 0 && headingWidth > headingRoom ? Math.max(0.8, (headingRoom - 1) / headingWidth) : 1;
   const previousMonth = () => {
     lightHaptic();
     setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1));
@@ -68,6 +75,7 @@ function ForgeDatePicker({
 
   return (
     <View testID={testID} accessibilityLabel={t('common.datePicker')} style={styles.datePicker}>
+      {probe}
       <View style={styles.monthHeader}>
         <Pressable
           accessibilityRole="button"
@@ -78,8 +86,11 @@ function ForgeDatePicker({
           <Icon name="chevron-back" size={20} color={theme.textPrimary} />
           <Text style={[styles.monthButtonText, { color: theme.textPrimary }]}>{previousMonthLabel}</Text>
         </Pressable>
-        <Text style={[styles.monthTitle, { color: theme.textPrimary }]}>
-          {month.toLocaleDateString(formattingLocale(), { month: 'long', year: 'numeric' })}
+        <Text
+          onLayout={({ nativeEvent }) => setHeadingRoom(nativeEvent.layout.width)}
+          style={[styles.monthTitle, { color: theme.textPrimary }, headingScale < 1 && { fontSize: fontSize * headingScale, lineHeight: lineHeight * headingScale }]}
+        >
+          {heading}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -208,9 +219,10 @@ function pad(value: number): string {
 const styles = StyleSheet.create({
   datePicker: { gap: 12, paddingHorizontal: 4 },
   monthHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  monthButton: { minWidth: 76, height: 44, paddingHorizontal: 10, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  monthButton: { minWidth: 72, height: 44, paddingHorizontal: 8, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   monthButtonText: { ...typeScale.label },
   monthTitle: { flex: 1, textAlign: 'center', ...typeScale.cardTitle },
+  monthTitleText: typeScale.cardTitle,
   weekdays: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', ...typeScale.caption },
   dayGrid: { flexDirection: 'row', flexWrap: 'wrap' },

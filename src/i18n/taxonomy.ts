@@ -15,5 +15,9 @@ const idsByLabel = Object.fromEntries(
 
 export function taxonomyText(t: Translate, kind: Kind, stored: string): string {
   const id = idsByLabel[kind].get(stored) ?? idsByLabel[kind].get(stored.trim().toLowerCase());
-  return id ? (t as (key: string) => string)(`${kind}.${id}`) : stored;
+  if (!id) return stored;
+  const label = (t as (key: string) => string)(`${kind}.${id}`);
+  // The English values are the stored Title Case labels; shown, they read in sentence case.
+  const english = (en[kind] as Record<string, string>)[id];
+  return kind !== 'workoutTypes' && label === english ? label.charAt(0) + label.slice(1).toLowerCase() : label;
 }

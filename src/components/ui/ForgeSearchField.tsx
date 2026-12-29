@@ -2,7 +2,7 @@ import { useT } from '../../state/LanguageContext';
 import { scaleUI } from '../../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from './ForgePressable';
 import React from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -97,5 +97,12 @@ const createStyles = (theme: ReturnType<typeof useForgeTheme>) => StyleSheet.cre
     justifyContent: 'center',
     borderRadius: 14,
   },
-  input: { flex: 1, minWidth: 0, color: theme.textPrimary, ...typeScale.body },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    color: theme.textPrimary,
+    ...typeScale.body,
+    // A placeholder longer than the field ends in an ellipsis; iOS does this itself.
+    ...(Platform.OS === 'web' ? { textOverflow: 'ellipsis' } as TextStyle : {}),
+  },
 });

@@ -18,7 +18,7 @@ export const muscles: Messages['muscles'] = {
   adductors: 'Приводящие',
   abductors: 'Отводящие',
   calves: 'Икры',
-  tibialis: 'Большеберцовая',
+  tibialis: 'Большеберцовые',
   abs: 'Пресс',
   obliques: 'Косые',
   'hip-flexors': 'Сгибатели бедра',

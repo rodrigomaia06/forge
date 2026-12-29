@@ -31,18 +31,19 @@ import {
 } from './activeWorkoutFeedback';
 import { CompletionCheck } from './CompletionCheck';
 import { SwipeableSetRow } from './SwipeableSetRow';
+import { setFieldText } from './SetRow';
 import { SetDetailsCard } from './SetDetailsCard';
 import { ExerciseOptionsSheet } from './WorkoutSheets';
 import { ExerciseOptionsController } from './ExerciseOptionsController';
 import { useSettings } from '../../state/SettingsContext';
 import type { ExerciseSectionProps } from './activeWorkoutTypes';
 import type { RootNavigationProp, WorkoutExercise, WorkoutSet } from '../../types';
-import { measurementText, trackingFieldLabel, trackingFields, usesShortDistance } from '../../domain/exercises/tracking';
+import { measurementText, previousMeasurementSummary, trackingFieldLabel, trackingFields, usesShortDistance } from '../../domain/exercises/tracking';
 import { isUnilateralExercise } from '../../domain/exercises/laterality';
 import { exerciseCatalogById } from '../../data/exerciseCatalog';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { hasNextSessionTarget, setTagPresentation } from '../../domain/workouts/setPresentation';
-import { HistorySetRow } from './HistorySetRow';
+import { HistorySetRow, recordedFieldText } from './HistorySetRow';
 import { useExerciseText, useT } from '../../state/LanguageContext';
 
 export const ExerciseSection = React.memo(function ExerciseSection({
@@ -99,12 +100,20 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   const { completedWorkouts } = useWorkouts();
   const trackingType = effectiveTracking(exercise);
   const shortDistance = usesShortDistance(exercise);
-  const { stacked, onLayout: onTableLayout, probe: tableProbe } = useSetRowLayout(trackingFields[trackingType].length, true);
+  const { preferences } = useSettings();
+  const { stacked, widths, onLayout: onTableLayout, probe: tableProbe } = useSetRowLayout(
+    trackingFields[trackingType].map((kind) => ({
+      header: trackingFieldLabel(trackingType, kind, preferences.units, shortDistance),
+      values: exercise.sets.map((set) => setFieldText(set, kind, preferences.units, shortDistance, setTargetMode)),
+      baseWidth: scaleUI(setTargetMode === 'routine' && kind === 'duration' ? 92 : 60),
+    })),
+    exercise.sets.map((set) => previousMeasurementSummary(set, preferences.units, shortDistance) || '—'),
+    showSetCompletion,
+  );
   // Unilateral exercises complete per side. Prefer the workout-owned snapshot,
   // falling back to the catalog for exercises added before laterality was captured.
   const unilateral = isUnilateralExercise(exercise)
     || exerciseCatalogById.get(exercise.exerciseId ?? '')?.laterality === 'unilateral';
-  const { preferences } = useSettings();
   const leadSideKey = exercise.exerciseId ?? exercise.exerciseSnapshot?.id;
   const leadSide = (leadSideKey ? preferences.exerciseLeadSide[leadSideKey] : undefined) ?? 'left';
   // Keep the live grid stable. A missing prior value is meaningful information,
@@ -324,10 +333,10 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                 <View onLayout={onTableLayout}>{tableProbe}{!stacked ? <View style={[styles.setHeader, size === 'large' && styles.setHeaderLarge]}>
                   <Text style={[styles.setHeaderText, styles.setColumn]}>{t('live.columnSet')}</Text>
                   <Text style={[styles.setHeaderText, styles.previousColumn]}>{t('live.columnPrevious')}</Text>
-                  {trackingFields[trackingType].map((kind) => (
-                    <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, setTargetMode === 'routine' && kind === 'duration' && styles.timeIntervalColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
+                  {trackingFields[trackingType].map((kind, column) => (
+                    <Text key={kind} style={[styles.setHeaderText, { width: widths[column] }, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
                   ))}
-                  <View style={styles.checkColumn} />
+                  {showSetCompletion ? <View style={styles.checkColumn} /> : null}
                 </View> : null}</View>
                 {exercise.sets.map((set, setIndex) => (
                   <SwipeableSetRow
@@ -378,6 +387,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                     trackingType={trackingType}
                     shortDistance={shortDistance}
                     setTargetMode={setTargetMode}
+                    layout={{ stacked, widths }}
                     onInputFocus={onSetInputFocus}
                   />
                 ))}
@@ -452,7 +462,15 @@ export function ReadOnlyExerciseSection({
   const openSet = openSetIndex === null ? null : exercise.sets[openSetIndex];
   const trackingType = effectiveTracking(exercise);
   const shortDistance = usesShortDistance(exercise);
-  const { stacked, onLayout: onTableLayout, probe: tableProbe } = useSetRowLayout(trackingFields[trackingType].length, true);
+  const { stacked, widths, onLayout: onTableLayout, probe: tableProbe } = useSetRowLayout(
+    trackingFields[trackingType].map((kind) => ({
+      header: trackingFieldLabel(trackingType, kind, preferences.units, shortDistance),
+      values: exercise.sets.map((set) => recordedFieldText(set, kind, preferences.units, shortDistance)),
+      baseWidth: 60,
+    })),
+    exercise.sets.map((set) => previousMeasurementSummary(set, preferences.units, shortDistance) || '—'),
+    showCompletion,
+  );
   const unilateral = isUnilateralExercise(exercise)
     || exerciseCatalogById.get(exercise.exerciseId ?? '')?.laterality === 'unilateral';
 
@@ -516,8 +534,8 @@ export function ReadOnlyExerciseSection({
           <View onLayout={onTableLayout}>{tableProbe}{!stacked ? <View style={styles.setHeader}>
             <Text style={[styles.setHeaderText, styles.setColumn]}>{t('live.columnSet')}</Text>
             <Text style={[styles.setHeaderText, styles.previousColumn]}>{t('live.columnPrevious')}</Text>
-            {trackingFields[trackingType].map((kind) => (
-              <Text key={kind} style={[styles.setHeaderText, styles.inputColumn, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
+            {trackingFields[trackingType].map((kind, column) => (
+              <Text key={kind} style={[styles.setHeaderText, { width: widths[column] }, styles.inputHeader]}>{trackingFieldLabel(trackingType, kind, preferences.units, shortDistance)}</Text>
             ))}
             {showCompletion ? <View style={styles.checkColumn} /> : null}
           </View> : null}</View>
@@ -532,6 +550,7 @@ export function ReadOnlyExerciseSection({
               showPrevious
               showCompletion={showCompletion}
               onOpenDetails={() => setOpenSetIndex(index)}
+              layout={{ stacked, widths }}
             />
           ))}
         </View>
@@ -746,8 +765,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     // setColumn/checkColumn hold the 46x44 / 44x44 tap targets, so they stay fixed.
     setColumn: { width: 46 },
     previousColumn: { flex: 1 },
-    inputColumn: { width: scaleUI(60) },
-    timeIntervalColumn: { width: scaleUI(92) },
     firstInputWithoutPrevious: { marginLeft: 'auto' },
     inputHeader: { textAlign: 'center' },
     checkColumn: { width: 44 },

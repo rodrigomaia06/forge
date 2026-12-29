@@ -894,7 +894,7 @@ for (const appearance of ['light', 'dark'] as const) {
   }
 }
 
-test('cardio Previous values stay on one line in the narrow Previous column', async ({ page }, info) => {
+test('cardio Previous values keep their size and stay whole in the narrow Previous column', async ({ page }, info) => {
   const exercise: WorkoutExercise = {
     ...movement(true),
     trackingOverride: 'distance-duration',
@@ -907,10 +907,11 @@ test('cardio Previous values stay on one line in the narrow Previous column', as
   for (const [row, text] of [['set-row-1', '5 km × 30:00'], ['set-row-2', '12.5 km × 1:05:30']] as const) {
     const previous = page.getByTestId(row).first().getByText(text, { exact: true }).first();
     await expect(previous).toBeVisible();
-    const box = (await previous.boundingBox())!;
-    const lineHeight = await previous.evaluate((node) => parseFloat(getComputedStyle(node).lineHeight));
-    // One line: the text box never grows past a single line of its own role.
-    expect(box.height).toBeLessThan(lineHeight * 1.5);
+    // Full size, wrapping rather than shrinking or clipping.
+    expect(await previous.evaluate((node) => ({
+      size: getComputedStyle(node).fontSize,
+      clipped: node.scrollWidth > node.clientWidth + 1,
+    }))).toEqual({ size: '16px', clipped: false });
   }
   await page.getByTestId('set-row-1').first().screenshot({ path: info.outputPath('cardio-previous-row.png') });
   await page.screenshot({ path: info.outputPath('cardio-previous-column.png') });

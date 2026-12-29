@@ -1,3 +1,4 @@
+import { formatNumber, inputText, localNumbers } from '../../utils/numberFormat';
 import { midSentence } from '../../i18n/translate';
 import { setRirText, updateSetRir } from '../../domain/workouts/setEffort';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
@@ -131,7 +132,6 @@ export function SetDetailsCard({
                 onClose={closeSheet}
                 closeAccessibilityLabel={t(editable ? 'live.closeSetNumber' : 'live.closeSetNumberDetails', { set: setNumber })}
                 closePosition={editable ? 'left' : 'right'}
-                titleInset={onDuplicate ? 96 : undefined}
                 trailing={editable ? (
                   onDuplicate ? (
                     <HeaderActionGroup>
@@ -267,7 +267,7 @@ function SessionNoteEffortSection({
             <EffortSelector set={set} onChange={onChange} />
           ) : (
             <Text style={styles.recordedValue}>
-              {recorded ? `RIR ${recorded}` : t('live.noEffort')}
+              {recorded ? `RIR ${localNumbers(recorded)}` : t('live.noEffort')}
             </Text>
           )}
         </View>
@@ -316,7 +316,7 @@ function EffortSelector({
           return (
             <SetDetailChoice
               key={value}
-              label={String(value)}
+              label={formatNumber(value)}
               numeric
               selected={isSelected}
               onPress={() => {
@@ -626,12 +626,14 @@ function TargetsSection({
       showDivider={isRoutineInterval && index > 0}
       label={
         isRoutineInterval
-          ? t('live.fieldInterval', { field: trackingFieldLabel(trackingType, kind, units, shortDistance) })
+          ? kind === 'reps'
+            ? t('live.repRange')
+            : t('live.fieldInterval', { field: trackingFieldLabel(trackingType, kind, units, shortDistance) })
           : trackingFieldLabel(trackingType, kind, units, shortDistance)
       }
       value={targetText(targetList, set, kind, isRoutineInterval, units, shortDistance)}
       placeholder={isRoutineInterval ? t('live.rangeExample', { range: kind === 'duration' ? '0:30–1:00' : '8–12' }) : '—'}
-      unit={kind === 'duration' ? 'mm:ss' : kind === 'reps' ? t('live.repsUnit') : displayMeasurementUnit(kind, units, shortDistance)}
+      unit={kind === 'duration' ? t('live.timeUnit') : kind === 'reps' ? t('live.repsUnit') : displayMeasurementUnit(kind, units, shortDistance)}
       editable={editable}
       commaAsDecimal={commaAsDecimal}
       timeValue={kind === 'duration'}
@@ -892,7 +894,7 @@ function TargetRow({
         {editable ? (
           <ForgeNumericRangeInput
             accessibilityLabel={accessibilityLabel}
-            value={draftValue}
+            value={inputText(draftValue)}
             onChangeText={(nextValue) => {
               // The number keypad is the primary input path; keep pasted or
               // hardware-keyboard text equally numeric so targets never
@@ -933,7 +935,7 @@ function TargetRow({
           />
         ) : (
           <Text style={[styles.targetStaticValue, paired && styles.pairedStaticValue]}>
-            {value || placeholder}
+            {localNumbers(value) || placeholder}
           </Text>
         )}
         <Text style={styles.targetUnit}>{unit}</Text>

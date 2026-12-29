@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Press feedback on surfaces reached late in the October audit (issue 17): the exercise
-// options sheet, Dashboard widget chooser, Logs, Backup & Export with its dialogs and
+// options sheet, Dashboard widget chooser, Logs, Backup & export with its dialogs and
 // transfer sheet, the import flows and the conditional confirmation dialogs. Every
 // control is held in turn and its tint must fit the shape of its family. Manage backups
 // is native-only (the Backups section is hidden on web and the route has no deep link).
@@ -348,11 +348,11 @@ for (const appearance of ['light', 'dark'] as const) {
       await expectAll(page, page.getByTestId('logs-filter-sheet'), ['Close Show']);
     });
 
-    test(`${appearance} Backup & Export rows, export sheet and delete-all dialog`, async ({
+    test(`${appearance} Backup & export rows, export sheet and delete-all dialog`, async ({
       page,
     }) => {
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-      await page.getByRole('button', { name: 'Backup & Export', exact: true }).click();
+      await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
       await expectAll(
         page,
         page,
@@ -373,7 +373,7 @@ for (const appearance of ['light', 'dark'] as const) {
 
     test(`${appearance} CSV import chooser, review and result screens`, async ({ page }) => {
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-      await page.getByRole('button', { name: 'Backup & Export', exact: true }).click();
+      await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
       await page.getByRole('button', { name: 'Import from another app', exact: true }).click();
       await expectAll(page, page, ['Hevy', 'Strong', 'FitNotes Android', 'FitNotes iOS'], /^Back/);
       await pickFile(page, 'Hevy', {
@@ -409,7 +409,7 @@ for (const appearance of ['light', 'dark'] as const) {
       page,
     }) => {
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-      await page.getByRole('button', { name: 'Backup & Export', exact: true }).click();
+      await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
       await pickFile(page, 'Import data', {
         name: 'full.forge',
         mimeType: 'application/json',
@@ -430,7 +430,7 @@ for (const appearance of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Done' })
         .click();
       await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
-      await page.getByRole('button', { name: 'Backup & Export', exact: true }).click();
+      await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
       await pickFile(page, 'Import data', {
         name: 'push.forge',
         mimeType: 'application/json',

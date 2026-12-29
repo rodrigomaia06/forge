@@ -383,8 +383,8 @@ function BackupExport() {
         busy={backupDialog?.phase === 'working'}
         title={backupDialog?.phase === 'working' ? t('dataTransfer.backingUp') : backupDialog?.phase === 'failed' ? t('dataTransfer.backupFailed') : t('dataTransfer.backupSaved')}
         message={backupDialog?.message ?? ''}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
+        cancelLabel={t(backupDialog?.phase === 'failed' ? 'common.ok' : 'common.done')}
+        confirmLabel={t(backupDialog?.phase === 'failed' ? 'common.ok' : 'common.done')}
         confirmTone={backupDialog?.phase === 'failed' ? 'neutral' : 'success'}
         showCancel={false}
         onCancel={() => setBackupDialog(null)}
@@ -395,8 +395,8 @@ function BackupExport() {
         visible={Boolean(notice)}
         title={notice?.title ?? ''}
         message={notice?.message ?? ''}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
+        cancelLabel={t('common.ok')}
+        confirmLabel={t('common.ok')}
         confirmTone={notice?.tone ?? 'neutral'}
         showCancel={false}
         onCancel={() => setNotice(null)}
@@ -405,7 +405,7 @@ function BackupExport() {
       />
       <ForgeConfirmationDialog
         visible={Boolean(mergeSummary)}
-        title={t('dataTransfer.dataMerged')}
+        title={t('dataTransfer.importComplete')}
         message={mergeSummary ? mergeSummaryMessage(mergeSummary) : ''}
         cancelLabel={t('common.done')}
         confirmLabel={t('common.done')}
@@ -545,8 +545,8 @@ function shareKindLabel(kind: ShareDescriptor['kind']): string {
 /** The file's summary is written in English; show its counts in the interface language. */
 function shareSummaryText(share: ShareDescriptor, exerciseText: ExerciseText): string | undefined {
   if (!share.summary) return undefined;
-  if (share.kind === 'exercise') return exerciseText.group(share.summary);
   const t = currentTranslate();
+  if (share.kind === 'exercise' && !/^\d+ exercises?$/.test(share.summary)) return exerciseText.group(share.summary);
   return share.summary.replace(/(\d+) (exercise|routine)s?$/, (_match, count: string, noun: string) =>
     t(noun === 'exercise' ? 'common.exerciseCount' : 'common.routineCount', { count: Number(count) }),
   );
@@ -705,7 +705,7 @@ function ImportReview({ inspection, selection, nothingNew }: { inspection: DataT
           const summary = inspection.categories[key];
           return (
           <View key={key} style={[styles.reviewRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-              <View><Text style={[styles.transferOptionTitle, { color: theme.textPrimary }]}>{categoryTitle}</Text><Text style={[styles.transferOptionDetail, { color: theme.textSecondary }]}>{[
+              <View style={styles.reviewCopy}><Text style={[styles.transferOptionTitle, { color: theme.textPrimary }]}>{categoryTitle}</Text><Text style={[styles.transferOptionDetail, { color: theme.textSecondary }]}>{[
                 ...(key === 'plans'
                   ? [t('dataTransfer.plansPhrase', { count: summary.planCount ?? 0 }), t('dataTransfer.routinesPhrase', { count: summary.routineCount ?? 0 })]
                   : [t('dataTransfer.inFile', { count: summary.available })]),
@@ -836,6 +836,8 @@ function Logs() {
       accessibilityLabel={t('dataTransfer.closeLogFilter')}
       title={t('dataTransfer.show')}
       options={filterOptions}
+      // All of them: a list cut after six looks complete.
+      maxVisibleRows={filterOptions.length}
       selectedValue={filter}
       onSelect={(value) => setFilter(value)}
       testID="logs-filter-sheet"
@@ -854,8 +856,8 @@ function Logs() {
       visible={exportFailed}
       title={t('dataTransfer.exportLogsFailedTitle')}
       message={t('dataTransfer.exportLogsFailedMessage')}
-      cancelLabel={t('common.done')}
-      confirmLabel={t('common.done')}
+      cancelLabel={t('common.ok')}
+      confirmLabel={t('common.ok')}
       confirmTone="neutral"
       showCancel={false}
       onCancel={() => setExportFailed(false)}
@@ -999,8 +1001,8 @@ function About() {
         visible={!!notice}
         title={notice?.title ?? ''}
         message={notice?.message ?? ''}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
+        cancelLabel={t('common.ok')}
+        confirmLabel={t('common.ok')}
         showCancel={false}
         onCancel={() => setNotice(null)}
         onConfirm={() => setNotice(null)}
@@ -1066,7 +1068,7 @@ const styles = StyleSheet.create({
   transferScroll: { flexShrink: 1 },
   transferContent: { paddingHorizontal: 20, paddingTop: 10, gap: 16 },
   transferIntro: { ...typeScale.supporting, lineHeight: 20 },
-  transferOption: { minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  transferOption: { minHeight: 68, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   transferOptionCopy: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   transferOptionText: { flex: 1, gap: 2 },
   shareBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
@@ -1074,7 +1076,8 @@ const styles = StyleSheet.create({
   transferOptionDetail: { ...typeScale.caption },
   reviewStack: { gap: 16 },
   reviewRow: { minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  reviewNew: { ...typeScale.controlLabel, textAlign: 'right' },
+  reviewCopy: { flex: 1, minWidth: 0 },
+  reviewNew: { ...typeScale.controlLabel, textAlign: 'right', flexShrink: 0 },
   transferNote: { ...typeScale.caption, lineHeight: 19, paddingHorizontal: 2 },
   reviewNoticeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   reviewNotice: { flex: 1, ...typeScale.supporting, lineHeight: 20 },

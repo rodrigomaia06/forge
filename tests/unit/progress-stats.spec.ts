@@ -103,8 +103,8 @@ test('record and change use included chronological sessions with neutral signed 
   expect(progressChange([point(0, 1), point(50, 2)])).toEqual({ absolute: 50 });
   expect(progressChange([point(50, 1)])).toBeUndefined();
   expect(progressChange([point(50, 1), point(25, 2)])).toEqual({ absolute: -25, percent: -50 });
-  expect(formatProgressValue('load', 100, 'imperial')).toBe('220.5 lb');
-  expect(formatProgressValue('volume', 100, 'metric')).toBe('100 kg · reps');
+  expect(formatProgressValue('load', 100, 'imperial')).toBe('220.5\u00a0lb');
+  expect(formatProgressValue('volume', 100, 'metric')).toBe('100\u00a0kg');
   expect(formatProgressValue('pace', 120, 'metric')).toBe('02:00/km');
 });
 

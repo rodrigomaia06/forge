@@ -25,7 +25,7 @@ test('a failed plans write shows an error and keeps state equal to storage', asy
   await expect(page.getByText('New plan')).toHaveCount(0);
 
   // A later save works again and persists across reload.
-  await page.getByTestId('plans-save-error').getByRole('button', { name: 'Done' }).click();
+  await page.getByTestId('plans-save-error').getByRole('button', { name: 'OK' }).click();
   await page.getByRole('button', { name: 'Create workout, routine, or plan' }).click();
   await page.getByTestId('plans-creation-popover').getByRole('button', { name: 'New workout plan' }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('@forge/plans-v1') ?? '{"plans":[]}').plans.length)).toBe(1);

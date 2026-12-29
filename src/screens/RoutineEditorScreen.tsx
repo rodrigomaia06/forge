@@ -201,12 +201,12 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     onLeaveAttempt(() => navigation.dispatch(data.action));
   });
 
-  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(creating ? t('plans.newRoutine') : viewing ? draft?.name.trim() || t('common.routine') : t('plans.editRoutine'));
+  const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(creating ? t('plans.newRoutine') : viewing ? draft?.name.trim() || t('common.routine') : t('plans.editRoutine'), undefined, undefined, 0, creating || !viewing);
   if (!draft || !initialDraft || (!creating && !source)) {
     return (
       <MissingRecordScreen
         title={t('plans.routineNotFound')}
-        backLabel={t('common.plans')}
+        backLabel={t('plans.backToPlans')}
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MainTabs', { screen: 'Plans' }))}
       />
     );

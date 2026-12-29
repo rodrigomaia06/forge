@@ -1,4 +1,5 @@
-import { useSetRowLayout } from './useSetRowLayout';
+import { inputText, localNumbers } from '../../utils/numberFormat';
+import { previousText, useSetRowLayout, type SetRowLayout } from './useSetRowLayout';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
@@ -20,7 +21,6 @@ import {
   measurementText, measurementUnit, trackingFieldLabel, trackingFields, updateMeasurement,
 } from '../../domain/exercises/tracking';
 import { SetNumberBadge, useSetNumberBadgeLayout } from './SetNumberBadge';
-import { PreviousValueText } from './PreviousValueText';
 import { formatRangeEntry, rangeEntryText, rangeEntryValues, recordedIntervalText, withoutRecordedInterval } from '../../domain/workouts/rangeEntry';
 import { useT } from '../../state/LanguageContext';
 
@@ -45,6 +45,7 @@ export function SetRow({
   trackingType = 'weight-reps',
   shortDistance = false,
   setTargetMode = 'next-session',
+  layout,
 }: SetRowProps) {
   const theme = useForgeTheme();
   const t = useT();
@@ -57,7 +58,7 @@ export function SetRow({
   const setRowRef = useRef<View>(null);
   const [routineRangeDrafts, setRoutineRangeDrafts] = useState<Partial<Record<import('../../types').SetMeasurementKind, string>>>({});
   const [focusedInputs, setFocusedInputs] = useState<Partial<Record<import('../../types').SetMeasurementKind, boolean>>>({});
-  const { stacked, onLayout, probe } = useSetRowLayout(trackingFields[trackingType].length, showPrevious);
+  const { stacked } = layout;
   const previous = previousMeasurementSummary(set, units, shortDistance) || '—';
   const badgeLayout = useSetNumberBadgeLayout();
 
@@ -161,7 +162,6 @@ export function SetRow({
   return (
     <View
       ref={setRowRef}
-      onLayout={onLayout}
       testID={`set-row-${index + 1}`}
       style={[
         styles.setRow,
@@ -169,7 +169,6 @@ export function SetRow({
         set.completed && styles.setCompleted,
       ]}
     >
-      {probe}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('live.openSetDetails', { set: index + 1 })}
@@ -185,27 +184,18 @@ export function SetRow({
         <SetNumberBadge set={set} index={index} testID={`live-set-number-chip-${index + 1}`} />
       </Pressable>
       {showPrevious ? (
-        <PreviousValueText
-          style={[styles.previousColumn, stacked && styles.stackedPrevious]}
-          textStyle={[styles.previous, stacked && styles.stackedPreviousText]}
-        >
-          {stacked ? t('live.previousValue', { value: previous }) : previous}
-        </PreviousValueText>
+        <View style={[styles.previousColumn, stacked && styles.stackedPrevious]}>
+          <Text style={[styles.previous, stacked && styles.stackedPreviousText]}>
+          {previousText(stacked ? t('live.previousValue', { value: previous }) : previous)}
+          </Text>
+        </View>
       ) : null}
-      {trackingFields[trackingType].map((kind) => {
+      {trackingFields[trackingType].map((kind, column) => {
         const allowsRange = setTargetMode === 'routine' && (kind === 'reps' || kind === 'duration' || kind === 'distance');
         const planned = plannedIntervalText(set, kind, units, shortDistance) || (allowsRange ? recordedIntervalText(set, kind, units, shortDistance) : '');
         // The exact text is the editable value; the placeholder and accessibility label are read-only, so they round.
         const plannedShown = plannedIntervalText(set, kind, units, shortDistance, true) || (allowsRange ? recordedIntervalText(set, kind, units, shortDistance, true) : '');
-        // Prefer the raw legacy string so a decimal being typed ("9.5", "9,5")
-        // is preserved as-is; formatting through the parsed number would drop a
-        // trailing separator mid-entry. Fall back to the structured value only
-        // when there is no legacy text (e.g. migrated, measurement-only data).
-        const legacyRaw = kind === 'reps' ? set.reps : kind === 'weight' || kind === 'addedWeight' ? set.weight : '';
-        const storedValue =
-          kind === 'duration' && !allowsRange && measurementText(set, kind)
-            ? formatDuration(Number(measurementText(set, kind)))
-            : allowsRange ? planned : displayMeasurementText(legacyRaw || measurementText(set, kind), kind, units, shortDistance);
+        const storedValue = allowsRange ? planned : storedFieldText(set, kind, units, shortDistance);
         const draftValue = routineRangeDrafts[kind];
         const value = draftValue !== undefined ? draftValue : storedValue;
         // Every set field keeps its normal neutral box. A live empty field is
@@ -248,8 +238,8 @@ export function SetRow({
             {allowsRange ? (
               <ForgeNumericRangeInput
                 lockCursorToEnd
-                accessibilityLabel={fieldLabelFor(kind, plannedShown)}
-                value={value}
+                accessibilityLabel={fieldLabelFor(kind, localNumbers(plannedShown))}
+                value={inputText(value)}
                 onChangeText={writeMeasurement}
                 onTouchStart={onInputTouchStart}
                 onTouchMove={onInputTouchMove}
@@ -266,17 +256,15 @@ export function SetRow({
                     return next;
                   });
                 }}
-                placeholder={plannedShown || '—'}
+                placeholder={inputText(plannedShown) || '—'}
                 placeholderTextColor={theme.textDisabled}
                 textAlign="center"
                 textColor={inputTextColor}
-                // An mm:ss range (`25:00–30:00`) steps down to the label role
-                // so it stays whole inside the wider time-interval column.
-                fontSize={value.length > 7 ? typeScale.label.fontSize : typeScale.body.fontSize}
+                fontSize={typeScale.body.fontSize}
                 style={[
                   styles.input,
                   styles.inputColumn,
-                  kind === 'duration' && styles.timeIntervalColumn,
+                  { width: layout.widths[column] },
                   stacked && styles.stackedInput,
                   styles.inputFilled,
                   inputFocused && styles.inputFocused,
@@ -285,8 +273,8 @@ export function SetRow({
               />
             ) : (
               <AnimatedTextInput
-              accessibilityLabel={fieldLabelFor(kind, plannedShown)}
-              value={value}
+              accessibilityLabel={fieldLabelFor(kind, localNumbers(plannedShown))}
+              value={inputText(value)}
               lockCursorToEnd
               onChangeText={writeMeasurement}
               onTouchStart={onInputTouchStart}
@@ -308,11 +296,12 @@ export function SetRow({
               keyboardType="decimal-pad"
               returnKeyType="done"
               selectTextOnFocus={false}
-              placeholder={plannedShown || '—'}
+              placeholder={inputText(plannedShown) || '—'}
               placeholderTextColor={theme.textDisabled}
               style={[
                 styles.input,
                 styles.inputColumn,
+                { width: layout.widths[column] },
                 stacked && styles.stackedInput,
                 styles.inputFilled,
                 inputFocused && styles.inputFocused,
@@ -324,9 +313,9 @@ export function SetRow({
           </View>
         );
       })}
-      <View style={styles.check}>
-        {showCompletion ? (
-          unilateral ? (
+      {showCompletion ? (
+        <View style={styles.check}>
+          {unilateral ? (
             <SplitCompletionCheck
               testID={`set-split-check-${index + 1}`}
               done={sidesDone}
@@ -347,13 +336,32 @@ export function SetRow({
             >
               <CompletionCheck selected={set.completed} />
             </Pressable>
-          )
-        ) : null}
-      </View>
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
 
+
+function storedFieldText(set: import('../../types').WorkoutSet, kind: import('../../types').SetMeasurementKind, units: import('../../types').UnitsPreference, short: boolean): string {
+  if (kind === 'duration' && measurementText(set, kind)) return formatDuration(Number(measurementText(set, kind)));
+  // Prefer the raw legacy string so a decimal being typed ("9.5", "9,5")
+  // is preserved as-is; formatting through the parsed number would drop a
+  // trailing separator mid-entry. Fall back to the structured value only
+  // when there is no legacy text (e.g. migrated, measurement-only data).
+  const legacyRaw = kind === 'reps' ? set.reps : kind === 'weight' || kind === 'addedWeight' ? set.weight : '';
+  return displayMeasurementText(legacyRaw || measurementText(set, kind), kind, units, short);
+}
+
+/** What a set's field shows at rest (value, else planned placeholder), to size its column. */
+export function setFieldText(set: import('../../types').WorkoutSet, kind: import('../../types').SetMeasurementKind, units: import('../../types').UnitsPreference, short: boolean, setTargetMode: string): string {
+  const allowsRange = setTargetMode === 'routine' && (kind === 'reps' || kind === 'duration' || kind === 'distance');
+  const value = allowsRange
+    ? plannedIntervalText(set, kind, units, short) || recordedIntervalText(set, kind, units, short)
+    : storedFieldText(set, kind, units, short);
+  return value.trim() || plannedIntervalText(set, kind, units, short, true) || '—';
+}
 
 function updateRoutineRangeTargets(
   targets: import('../../types').WorkoutSet['plannedTargets'],
@@ -415,8 +423,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     textAlign: 'center',
   },
   inputColumn: { width: scaleUI(60) },
-  /** Routine time intervals hold an mm:ss range, so their column is wider. */
-  timeIntervalColumn: { width: scaleUI(92) },
   firstInputWithoutPrevious: { marginLeft: 'auto' },
   input: {
     minHeight: scaleUI(36),

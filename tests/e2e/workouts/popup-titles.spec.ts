@@ -4,9 +4,11 @@ async function expectSheetTitle(title: Locator) {
   await expect(title).toBeVisible();
   await expect(title).toHaveCSS('font-size', '23px');
   await expect(title).toHaveCSS('text-align', 'center');
-  expect(await title.evaluate(node => {
+  // The title settles once the controls beside it are measured.
+  await expect.poll(() => title.evaluate(node => {
     const text = node.getBoundingClientRect();
-    const header = node.parentElement!.getBoundingClientRect();
+    // The title's parent is the room between the controls; its parent spans the header.
+    const header = node.parentElement!.parentElement!.getBoundingClientRect();
     return Math.abs(text.x + text.width / 2 - header.x - header.width / 2);
   })).toBeLessThanOrEqual(1);
 }
@@ -58,7 +60,7 @@ for (const appearance of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Workout options', exact: true }).click();
     const workoutTitle = page.getByText('Workout options', { exact: true });
     await expectSheetTitle(workoutTitle);
-    const sheet = workoutTitle.locator('..').locator('..').locator('..');
+    const sheet = workoutTitle.locator('xpath=ancestor::*[5]');
     await expect(sheet.getByText('Push - Chest', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Share workout', exact: true })).toBeVisible();
     await page.waitForTimeout(400);

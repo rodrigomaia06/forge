@@ -230,9 +230,9 @@ test('load and volume classify anomalies independently without changing imported
 });
 
 test('formats canonical measurements using the current preferences, including inverse pace conversion', () => {
-  expect(formatProgressValue('load', 100, 'imperial')).toBe('220.5 lb');
-  expect(formatProgressValue('volume', 100, 'metric')).toBe('100 kg · reps');
-  expect(formatProgressValue('distance', 1.609344, 'imperial')).toBe('1 mi');
+  expect(formatProgressValue('load', 100, 'imperial')).toBe('220.5\u00a0lb');
+  expect(formatProgressValue('volume', 100, 'metric')).toBe('100\u00a0kg');
+  expect(formatProgressValue('distance', 1.609344, 'imperial')).toBe('1\u00a0mi');
   expect(formatProgressValue('pace', 300, 'metric')).toBe('05:00/km');
   expect(formatProgressValue('pace', 300, 'imperial')).toBe('08:03/mi');
   expect(formatProgressValue('total-duration', 3661, 'imperial')).toBe('1:01:01');
@@ -275,10 +275,10 @@ test('positions chart points by actual session time and centres a constant serie
 
 test('short distance totals show in metres or yards, not fractions of a km', () => {
   // 3 x 25 m is 0.075 km stored.
-  expect(formatProgressValue('distance', 0.075, 'metric', true)).toBe('75 m');
-  expect(formatProgressValue('distance', 0.075, 'imperial', true)).toBe('82 yd');
-  expect(formatProgressValue('distance', 0.3, 'metric')).toBe('0.3 km');
-  expect(formatProgressValue('distance', 5, 'imperial')).toBe('3.11 mi');
+  expect(formatProgressValue('distance', 0.075, 'metric', true)).toBe('75\u00a0m');
+  expect(formatProgressValue('distance', 0.075, 'imperial', true)).toBe('82\u00a0yd');
+  expect(formatProgressValue('distance', 0.3, 'metric')).toBe('0.3\u00a0km');
+  expect(formatProgressValue('distance', 5, 'imperial')).toBe('3.11\u00a0mi');
 });
 test('weighted bodyweight has a Volume series from added weight times reps', () => {
   const ex = exercise('weighted-bodyweight');
@@ -313,6 +313,6 @@ test('imperial chart axes plot in the unit the point labels show', () => {
   const plotted = 32 * progressAxisScale('load', 'imperial');
   expect(
     formatProgressValue('load', plotted / progressAxisScale('load', 'imperial'), 'imperial'),
-  ).toBe('70.5 lb');
+  ).toBe('70.5\u00a0lb');
   expect(Number(plotted.toFixed(1))).toBe(70.5);
 });

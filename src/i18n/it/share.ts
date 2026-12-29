@@ -1,7 +1,7 @@
 import type { Messages } from '../messages';
 
 export const share: Messages['share'] = {
-  title: 'Condividi come immagine',
+  title: 'Condividi immagine',
   back: "Torna all'allenamento",
   notFound: 'Allenamento non trovato',
   loading: "Caricamento dell'allenamento…",
@@ -10,17 +10,17 @@ export const share: Messages['share'] = {
   standard: 'Standard',
   detailed: 'Dettagliato',
   shareImage: 'Condividi immagine',
-  failed: "Impossibile condividere l'immagine dell'allenamento.",
+  failedMessage: 'Forge non è riuscito a condividerlo. Riprova.',
   couldNotShare: 'Condivisione non riuscita',
-  notReady: "L'immagine non è ancora pronta.",
   dialogTitle: 'Condividi allenamento',
   notRecorded: 'Non registrato',
-  reps: { one: '{value} rep', other: '{value} rep' },
+  reps: { one: '{value}\u00a0rep', other: '{value}\u00a0rep' },
   duration: 'Durata',
   exercises: 'Esercizi',
   sets: 'Serie',
   volume: 'Volume',
   best: '{sets} · Migliore: {best}',
-  moreSets: { one: '+{count} serie', other: '+{count} serie' },
-  moreExercises: { one: '+{count} esercizio', other: '+{count} esercizi' },
+  workingSetCount: { one: '{count} serie di lavoro', other: '{count} serie di lavoro' },
+  moreSets: { one: '+{count} altra serie', other: '+{count} altre serie' },
+  moreExercises: { one: '+{count} altro esercizio', other: '+{count} altri esercizi' },
 };

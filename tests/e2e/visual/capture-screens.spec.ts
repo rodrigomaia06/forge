@@ -79,7 +79,7 @@ test.describe('Forge screen captures', () => {
 
     await page.getByRole('button', { name: 'General' }).click();
     await expect(
-      page.getByTestId('general-settings-scroll').getByText('Calendar', { exact: true }),
+      page.getByTestId('general-settings-scroll').getByText('Week starts on', { exact: true }),
     ).toBeVisible();
     await capture(page, 'general-settings');
     // Appearance is now an inline segmented control on the General screen rather
@@ -232,7 +232,7 @@ test.describe('Forge screen captures', () => {
     await page.getByRole('button', { name: 'Add past workout' }).click();
     const sourceChooser = page.getByTestId('historical-workout-source-chooser');
     await expect(sourceChooser).toBeVisible();
-    await expect(sourceChooser.getByText('Add historical workout', { exact: true })).toBeVisible();
+    await expect(sourceChooser.getByText('Add past workout', { exact: true })).toBeVisible();
     await expect(sourceChooser.getByText('From routine or plan', { exact: true })).toBeVisible();
     await capture(page, 'historical-workout-source-chooser');
   });
@@ -260,7 +260,7 @@ test.describe('Forge screen captures', () => {
     await page.getByRole('button', { name: 'Confirm selected exercises' }).click();
     await capture(page, 'live-workout-exercise-metadata');
     await page.getByLabel('Open details for set 1').click();
-    await expect(page.getByText('Set kind', { exact: true })).toBeVisible();
+    await expect(page.getByText('Set type', { exact: true })).toBeVisible();
     await capture(page, 'set-options');
   });
 });

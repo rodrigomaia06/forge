@@ -12,6 +12,7 @@ import {
 import { exerciseTranslations } from '../../i18n/exercises';
 import type { ExerciseTranslations } from '../../i18n/exercises/types';
 import type { Language } from '../../i18n/languages';
+import { translator } from '../../i18n/translate';
 import type { ExerciseSnapshot } from '../../types';
 import {
   formatCatalogVariation,
@@ -55,12 +56,21 @@ const equipmentIds = new Map(
   ),
 );
 
+/** "Barbell and bench": later items start lower-case, except German nouns, names and acronyms. */
+function joinList(language: Language, items: string[]): string {
+  if (items.length < 2) return items[0] ?? '';
+  const rest = items.slice(1).map((item) =>
+    language === 'de' || /^(Smith|T-|.\p{Lu})/u.test(item) ? item : item.charAt(0).toLocaleLowerCase(language) + item.slice(1));
+  const all = [items[0], ...rest];
+  return translator(language)('common.listAnd', { first: all.slice(0, -1).join(', '), last: all[all.length - 1] });
+}
+
 const english: ExerciseText = {
   language: 'en',
   name: (exercise) => exercise.name,
   catalogName: (item) => item.name,
   group: (group) => group,
-  equipment: (value) => value.split(' & ').map((item) => taxonomyLabel('equipment', item)).join(' & '),
+  equipment: (value) => joinList('en', value.split(' & ').map((item) => taxonomyLabel('equipment', item))),
   variation: (value) => value,
   variationDetail: (item) => formatCatalogVariation(item.name, item.variation),
   metadata: formatExerciseMetadata,
@@ -82,11 +92,18 @@ function translated(language: Language, table: ExerciseTranslations): ExerciseTe
     const id = equipmentIds.get(value) ?? equipmentIds.get(value.trim().toLowerCase());
     return (id && table.equipment[id]) ?? value;
   };
-  const equipment = (value: string) => value.split(' & ').map(equipmentPart).join(' & ');
+  const equipment = (value: string) => joinList(language, value.split(' & ').map(equipmentPart));
   const group = (value: string) => table.groups[value] ?? value;
   const variation = (value: string) =>
     table.variations[value] ??
     value.split(' · ').map((part) => table.variations[part] ?? part).join(' · ');
+  // Inside a sentence a modifier drops its chip capital. Untranslated names and acronyms keep it, and
+  // German keeps it on nouns, so only its leading preposition or adjective is lowered.
+  const midName = (label: string, original: string) => {
+    if (!(original in table.variations) || /^(\p{Lu}{2}|Arnold|Copenha|Copenagh|Jefferson|Larsen|Meadows|Pallof|Pendlay|Scott|Smith|Zercher|Zottman)/u.test(label)) return label;
+    if (language === 'de') return label.replace(/^(Mit|Ohne|Breit|Eng|Weit)(?![\p{L}])/u, (word) => word.toLowerCase());
+    return label.charAt(0).toLocaleLowerCase(language) + label.slice(1);
+  };
   const unlessInName = (name: string, value: string) => {
     const nameWords = new Set(words(name));
     return words(value).every((word) => nameWords.has(word)) ? null : value;
@@ -99,7 +116,8 @@ function translated(language: Language, table: ExerciseTranslations): ExerciseTe
       id?.startsWith('custom-derived-') && item.group && item.variation &&
       item.name === `${item.variation.split(' · ').join(' ')} ${item.group}`
     ) {
-      return `${group(item.group)} (${variation(item.variation).split(' · ').join(', ')})`;
+      const modifiers = item.variation.split(' · ').map((part) => midName(variation(part), part));
+      return `${group(item.group)} (${modifiers.join(', ')})`;
     }
     return item.name;
   };

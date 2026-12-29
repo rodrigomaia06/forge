@@ -20,5 +20,6 @@ export function ScreenTitle({ children, color, style, ...props }: ScreenTitlePro
 }
 
 const styles = StyleSheet.create({
-  title: typeScale.screenTitle,
+  // Wraps beside the header actions instead of pushing them away.
+  title: { ...typeScale.screenTitle, flexShrink: 1, minWidth: 0 },
 });

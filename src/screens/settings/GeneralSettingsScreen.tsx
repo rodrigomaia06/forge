@@ -1,3 +1,4 @@
+import { inputText } from '../../utils/numberFormat';
 import { searchable } from '../../utils/searchable';
 import { canonicalMeasurementText, displayMeasurementText, parseDecimalEntry } from '../../domain/exercises/tracking';
 import { ForgeTextInput as TextInput } from '../../components/ui/ForgeText';
@@ -233,7 +234,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
                 <View style={styles.inputAction}>
                   <TextInput
                     accessibilityLabel={t('settings.bodyweight')}
-                    value={weightDraft ?? (displayedWeight ? String(roundedWeight) : '')}
+                    value={inputText(weightDraft ?? (displayedWeight ? String(roundedWeight) : ''))}
                     onChangeText={onChangeWeight}
                     onBlur={() => setWeightDraft(null)}
                     keyboardType="decimal-pad"
@@ -250,7 +251,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           </SettingsSection>
           )}
           {shown.calendar && (
-          <SettingsSection title={t('settings.calendar')} icon="calendar">
+          <SettingsSection title={t('settings.weekStartsOn')} icon="calendar">
             <Choice
               title={t('settings.monday')}
               selected={preferences.weekStartsOn === 1}
@@ -405,6 +406,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           accessibilityLabel={t('settings.closeInterfaceLanguage')}
           title={t('settings.interfaceLanguage')}
           options={interfaceOptions}
+          maxVisibleRows={interfaceOptions.length}
           selectedValue={preferences.interfaceLanguage}
           onSelect={(value) => startTransition(() => { void write({ interfaceLanguage: value }); })}
           testID="interface-language-sheet"
@@ -415,6 +417,7 @@ export function GeneralSettingsScreen({ navigation }: Props) {
           accessibilityLabel={t('settings.closeExerciseLanguage')}
           title={t('settings.exerciseLanguage')}
           options={exerciseOptions}
+          maxVisibleRows={exerciseOptions.length}
           selectedValue={preferences.exerciseLanguage}
           onSelect={(value) => startTransition(() => { void write({ exerciseLanguage: value }); })}
           testID="exercise-language-sheet"

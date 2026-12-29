@@ -40,7 +40,7 @@ for (const appearance of ['light', 'dark']) {
     await page.screenshot({ path: info.outputPath(`settings-choices-${appearance}.png`) });
     await sheet.getByRole('radio', { name: '1 hour', exact: true }).click();
     await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Backup & Export', exact: true }).click();
+    await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
     await page.getByRole('button', { name: 'Export data', exact: true }).click();
     await expectDistinctFill(page.getByRole('button', { name: 'Export selected data', exact: true }));
     await waitForSheet(page.getByRole('button', { name: 'Export selected data', exact: true }));

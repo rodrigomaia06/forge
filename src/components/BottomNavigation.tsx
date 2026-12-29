@@ -102,13 +102,15 @@ export function BottomNavigation({
   const pillInitialized = useRef(false);
   useEffect(() => {
     const next = Math.max(0, currentActiveIndex);
+    // A screen with no tab of its own in the dock shows no pill.
+    const shown = currentActiveIndex < 0 ? 0 : 1;
     // On first mount, place the pill on the active tab without animating — otherwise
     // a cold launch onto a non-Dashboard tab (e.g. a workout in progress) shows the
     // pill sliding in from the Dashboard slot.
     if (!pillInitialized.current) {
       pillInitialized.current = true;
       activeIndex.value = next;
-      indicatorOpacity.value = 1;
+      indicatorOpacity.value = shown;
       setPreviewIndex(null);
       return;
     }
@@ -116,8 +118,8 @@ export function BottomNavigation({
       ? next
       : withTiming(next, { duration: forgeMotion.state, easing: forgeMotion.easing });
     indicatorOpacity.value = reducedMotion
-      ? 1
-      : withTiming(1, { duration: forgeMotion.state, easing: forgeMotion.easing });
+      ? shown
+      : withTiming(shown, { duration: forgeMotion.state, easing: forgeMotion.easing });
     // Once a navigation lands (from a tap or a committed scrub), the real active
     // tab is authoritative again, so drop any scrub preview.
     setPreviewIndex(null);
@@ -171,6 +173,7 @@ export function BottomNavigation({
     .onStart(() => {
       lastScrubIndex.value = -1;
       dragIndex.value = Math.max(0, currentActiveIndex);
+      indicatorOpacity.value = 1;
       // Reduce Motion: jump to the final scale/position instead of springing.
       dragScale.value = reducedMotion ? 1.12 : withSpring(1.12, forgeMotion.dockSpring);
     })
@@ -193,7 +196,11 @@ export function BottomNavigation({
         : withSpring(dragIndex.value, forgeMotion.dockSpring);
       scheduleOnRN(commitScrub, dragIndex.value);
     })
-    .onFinalize(() => {
+    .onFinalize((_event, success) => {
+      if (!success && currentActiveIndex < 0) {
+        indicatorOpacity.value = 0;
+        scheduleOnRN(setPreviewIndex, null);
+      }
       dragScale.value = reducedMotion ? 1 : withSpring(1, forgeMotion.dockSpring);
     });
 

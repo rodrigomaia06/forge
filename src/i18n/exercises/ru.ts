@@ -10,7 +10,7 @@ import type { ExerciseTranslations } from './types';
 export const ru: ExerciseTranslations = {
   names: {
     '90-90-hip-switch': 'Перекаты бёдер 90/90',
-    'ab-wheel-rollout': 'Ролик для пресса',
+    'ab-wheel-rollout': 'Выкаты с роликом',
     'adductor-stretch': 'Растяжка приводящих',
     'air-bike': 'Аэробайк',
     'alternating-dumbbell-curl': 'Попеременный подъём на бицепс',
@@ -640,7 +640,7 @@ export const ru: ExerciseTranslations = {
   },
   groups: {
     'Hip Mobility': 'Мобильность бёдер',
-    'Ab Wheel Rollout': 'Выкаты на пресс',
+    'Ab Wheel Rollout': 'Выкаты с роликом',
     'Static Stretching': 'Статическая растяжка',
     Cycling: 'Велосипед',
     'Biceps Curl': 'Подъём на бицепс',

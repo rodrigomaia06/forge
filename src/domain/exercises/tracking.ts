@@ -1,5 +1,6 @@
 import { exerciseCatalog } from '../../data/exerciseCatalog';
 import { currentTranslate } from '../../i18n/translate';
+import { storedEntryText } from '../../utils/numberFormat';
 import type { SetMeasurement, SetMeasurementKind, TrackingType, UnitsPreference, WorkoutSet } from '../../types';
 export const trackingFields: Record<TrackingType, readonly SetMeasurementKind[]> = {
   'weight-reps': ['weight', 'reps'], 'bodyweight-reps': ['reps'], 'weighted-bodyweight': ['addedWeight', 'reps'], 'assisted-bodyweight': ['addedWeight', 'reps'], 'reps-only': ['reps'],
@@ -37,8 +38,8 @@ export function shortDistancePerKm(units: UnitsPreference): number {
 
 /**
  * Display factor from the stored unit, the unit label and the decimals kept when showing a stored value.
- * Entry fields keep 3 decimals so editing never rewrites what was typed (70.25 lb stays 70.25);
- * read-only text rounds converted imperial values (70.548 lb shows 70.5, 3.107 mi shows 3.11).
+ * Converted imperial values round for display (70.548 lb shows 70.5, 3.107 mi shows 3.11), in entry fields
+ * too; a field keeps a typed value of up to 2 decimals (70.25 lb stays 70.25).
  */
 function displayScale(kind: SetMeasurementKind, units: UnitsPreference, short: boolean, readOnly = false): { factor: number; unit: string; decimals: number } {
   const imperial = units === 'imperial';
@@ -71,7 +72,8 @@ export function parseDecimalEntry(text: string): number {
 export function canonicalMeasurementText(text: string, kind: SetMeasurementKind, units: UnitsPreference, short = false): string {
   const { factor } = displayScale(kind, units, short);
   const number = parseDecimalEntry(text);
-  if (factor === 1 || !Number.isFinite(number)) return text;
+  if (factor === 1) return storedEntryText(text);
+  if (!Number.isFinite(number)) return text;
   // A short distance is stored as km; 12 significant digits drop the float tail (40 m is exactly 0.04).
   return String(short && kind === 'distance' ? Number((number / factor).toPrecision(12)) : number / factor);
 }
@@ -81,7 +83,12 @@ export function displayMeasurementText(text: string, kind: SetMeasurementKind, u
   const { factor, decimals } = displayScale(kind, units, short, readOnly);
   const number = parseDecimalEntry(text);
   if (!Number.isFinite(number)) return text;
-  if (factor !== 1) return String(Number((number * factor).toFixed(decimals)));
+  if (factor !== 1) {
+    const converted = number * factor;
+    // A value typed with up to 2 decimals stays as typed; a converted one rounds as read-only text does.
+    const typed = !readOnly && Math.abs(converted - Number(converted.toFixed(2))) < 1e-6;
+    return String(Number(converted.toFixed(typed ? 2 : displayScale(kind, units, short, true).decimals)));
+  }
   // Metric text is shown as typed, except a float tail left by a lb/mi entry (61.23496995000001 kg).
   const convertible = measurementUnit[kind] === 'kg' || measurementUnit[kind] === 'km';
   const rounded = Number(number.toFixed(decimals));

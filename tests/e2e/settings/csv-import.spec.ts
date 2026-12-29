@@ -17,7 +17,7 @@ async function open(page: Page, appearance: 'light' | 'dark') {
   );
   await page.goto('/');
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Backup & Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
   await page.getByRole('button', { name: 'Import from another app', exact: true }).click();
 }
 async function pick(page: Page, text: string) {
@@ -284,7 +284,7 @@ for (const appearance of ['light', 'dark'] as const) {
       .getByRole('button', { name: 'Keep “New custom exercise” as custom', exact: true })
       .click();
     await advance(page);
-    await page.getByRole('button', { name: 'Keep existing session', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep existing workout', exact: true }).click();
     await page.getByRole('radio', { name: /^Replace/ }).click();
     await page.getByRole('button', { name: 'Review 2 workouts', exact: true }).click();
     const dialog = page.getByTestId('csv-import-confirmation');
@@ -672,14 +672,14 @@ for (const appearance of ['light', 'dark'] as const) {
     await pick(page, `${header}\n${row('CSV morning', '55')}\n${row('CSV evening', '60')}`);
     await advance(page);
     await advance(page);
-    await expect(page.getByText(/Changed session/)).toBeVisible();
+    await expect(page.getByText('Changed workout', { exact: true })).toBeVisible();
     await capture(page, info, 'changed-and-same-day-sessions');
     await page.getByRole('button', { name: 'View changes for CSV morning', exact: true }).click();
-    await expect(page.getByText(/On device: 50 kg/)).toBeVisible();
-    await expect(page.getByText(/CSV: 55 kg/)).toBeVisible();
+    await expect(page.getByText(/On device: 50\skg/)).toBeVisible();
+    await expect(page.getByText(/CSV: 55\skg/)).toBeVisible();
     await capture(page, info, 'changed-session-details');
     await page.getByRole('button', { name: 'Hide changes for CSV morning', exact: true }).click();
-    await page.getByRole('button', { name: 'Keep existing session', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep existing workout', exact: true }).click();
     await capture(page, info, 'conflict-choices');
     await page.getByRole('radio', { name: /^Replace/ }).click();
     await page.getByRole('button', { name: 'Review 2 workouts' }).click();

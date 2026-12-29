@@ -45,7 +45,7 @@ test.describe('on a Brazilian Portuguese phone', () => {
     await page.getByTestId('dashboard-workout-source-chooser').getByRole('button', { name: 'Treino em branco' }).click();
     await page.getByRole('button', { name: 'Adicionar exercício', exact: true }).click();
     const picker = page.getByTestId('add-exercise-catalogue');
-    await page.getByPlaceholder('Pesquisar exercícios').fill('supino com barra');
+    await page.getByPlaceholder('Pesquisar').fill('supino com barra');
     await picker.getByTestId('exercise-selection-barbell-bench-press').first().click();
     await page.getByRole('button', { name: 'Confirmar exercícios selecionados' }).click();
     await expect(page.getByText('Supino com barra', { exact: true })).toBeVisible();
@@ -55,7 +55,7 @@ test.describe('on a Brazilian Portuguese phone', () => {
     await page.getByRole('checkbox', { name: 'Concluir série 1' }).click();
     await page.getByRole('button', { name: 'Terminar treino' }).click();
     const finish = page.getByTestId('finish-workout-sheet');
-    await finish.getByRole('radio', { name: 'Apenas no histórico', exact: true }).click();
+    await finish.getByRole('radio', { name: 'Apenas no Histórico', exact: true }).click();
     await finish.getByRole('button', { name: /^Terminar (treino|com)/ }).click();
 
     await page.getByRole('tab', { name: 'Histórico' }).click();

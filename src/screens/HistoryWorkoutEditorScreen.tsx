@@ -258,7 +258,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
     return (
       <MissingRecordScreen
         title={t('history.notFound')}
-        backLabel={t('common.history')}
+        backLabel={t('history.backToHistory')}
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MainTabs', { screen: 'History' }))}
       />
     );
@@ -454,7 +454,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
           />
         </View>
         <View style={styles.identityDivider} />
-        <View style={styles.identityField}>
+        <View style={[styles.identityField, styles.typeField]}>
           <Text style={styles.fieldLabel}>{t('history.type')}</Text>
           <Pressable
             accessibilityRole="button"
@@ -627,6 +627,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             onScroll={(event) => setHeaderElevated(event.nativeEvent.contentOffset.y > 1)}
             scrollEventThrottle={16}
           >
+            {contentTitle}
             {editorForm}
             <Text style={styles.sectionTitle}>{t('common.exercises')}</Text>
             <View style={styles.exerciseList}>
@@ -773,7 +774,6 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         }}
         accessibilityLabel={t('history.closeSource')}
         title={t('history.addHistorical')}
-        titleNumberOfLines={2}
         emphasis="prominent"
         backdropIntensity="strong"
         waitForContentLayoutBeforeEnter
@@ -889,6 +889,7 @@ function HistoryRoutineSourceContent({
       <ForgeBottomSheetHandle />
       <ForgeSheetHeader
         title={selectedPlan ? selectedPlan.name : t('history.chooseRoutine')}
+        userName={!!selectedPlan}
         onClose={closeSheet}
         closeAccessibilityLabel={t('history.closeRoutineChooser')}
         leading={<HistoryPickerBackButton onPress={onBack} />}
@@ -1174,6 +1175,8 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
   },
   identityGroup: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   identityField: { flex: 1, gap: 5 },
+  // Half the row, and wider for a long type name; the name field scrolls.
+  typeField: { flex: 0, flexShrink: 0, flexBasis: 'auto', minWidth: '46%', maxWidth: '64%' },
   identityDivider: { width: StyleSheet.hairlineWidth, backgroundColor: theme.divider, marginVertical: 2 },
   nameInput: {
     minHeight: 44,
@@ -1255,7 +1258,7 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
   sourceContent: { paddingTop: 14, paddingBottom: 24, paddingHorizontal: 20, gap: 18 },
   sourceGroup: { gap: 8 },
   sourceLabel: { color: theme.slate, ...typeScale.label },
-  sourceRow: { minHeight: 60, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sourceRow: { minHeight: 60, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   sourceRowText: { flex: 1, gap: 2 },
   sourceRowLabel: { color: theme.ink, ...typeScale.label },
   sourceRowDetail: { color: theme.slate, ...typeScale.caption },

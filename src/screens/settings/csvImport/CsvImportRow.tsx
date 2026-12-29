@@ -10,6 +10,8 @@ import { CompletionCheck } from '../../activeWorkout/CompletionCheck';
 export interface CsvReviewRow {
   key: string;
   title: string;
+  /** Names the row's workout when the short title does not. */
+  accessibilityLabel?: string;
   exerciseName?: boolean;
   detail?: string;
   checked?: boolean;
@@ -68,7 +70,7 @@ export function CsvImportRow({
       aria-checked={item.checked}
       accessibilityLabel={
         item.onPress
-          ? item.title
+          ? (item.accessibilityLabel ?? item.title)
           : [item.title, item.value, item.status, item.detail]
               .filter((value) => value !== undefined)
               .join('. ')
@@ -122,7 +124,7 @@ export function CsvImportRow({
   );
 }
 const styles = StyleSheet.create({
-  inset: { paddingLeft: scaleUI(52) },
+  inset: { paddingLeft: scaleUI(32) },
   status: { ...typeScale.label },
   row: {
     padding: scaleUI(16),

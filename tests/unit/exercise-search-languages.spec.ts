@@ -67,3 +67,10 @@ test('browsing lists groups alphabetically in the exercise language, and as befo
   expect(groups.slice(0, 3)).toEqual([...groups].sort((a, b) => a.localeCompare(b, 'pt-PT')).slice(0, 3));
   expect(groups.indexOf('Agachamento')).toBeLessThan(groups.indexOf('Supino'));
 });
+
+test('composed modifiers drop their capital mid-name, proper names keep it', () => {
+  const derived = (variation: string) => ({ id: 'custom-derived-x', name: `${variation} Pull-Up`, group: 'Pull-Up', variation });
+  expect(exerciseText('fr').catalogName(derived('Machine'))).toContain('(machine)');
+  expect(exerciseText('fr').catalogName(derived('Smith Machine'))).toContain('(Smith machine)');
+  expect(exerciseText('pt-PT').catalogName(derived('Zottman'))).toContain('(Zottman)');
+});

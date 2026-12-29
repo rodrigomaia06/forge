@@ -4,6 +4,7 @@ import {
   measurementDisplay,
   trackingFields,
 } from '../../domain/exercises/tracking';
+import { localNumbers } from '../../utils/numberFormat';
 import { currentTranslate, type Translate } from '../../i18n/translate';
 import { isCompletedSet, isCompletedWorkingSet, recordedMeasurements } from '../../domain/workouts/recordedSets';
 import { setTagPresentation } from '../../domain/workouts/setPresentation';
@@ -37,13 +38,6 @@ export type ShareExercise = {
   hiddenSets: number;
 };
 
-/** Converted imperial weights (220.462 lb) read as at most one decimal (220.5 lb). */
-function roundImperial(text: string, kind: SetMeasurementKind, units: UnitsPreference): string {
-  const number = Number(text);
-  if (units !== 'imperial' || (kind !== 'weight' && kind !== 'addedWeight') || !text) return text;
-  return Number.isFinite(number) ? String(Number(number.toFixed(1))) : text;
-}
-
 /** One value with its unit, e.g. `80 kg`, `+20 kg`, `5 km`, `12 reps`, `01:30`. */
 function valueText(
   set: WorkoutSet,
@@ -51,14 +45,14 @@ function valueText(
   mode: TrackingType,
   units: UnitsPreference,
 ): string {
-  const text = roundImperial(measurementDisplay(set, kind, units), kind, units);
+  const text = measurementDisplay(set, kind, units, false, true);
   if (!text) return '';
   if (kind === 'duration') return text;
-  if (kind === 'reps') return currentTranslate()('share.reps', { count: Number(text), value: text });
+  if (kind === 'reps') return currentTranslate()('share.reps', { count: Number(text), value: localNumbers(text) });
   const unit = displayMeasurementUnit(kind, units);
   if (kind === 'addedWeight' && Number(text) !== 0)
-    return `${mode.startsWith('assisted') ? '−' : '+'}${text} ${unit}`;
-  return `${text} ${unit}`;
+    return `${mode.startsWith('assisted') ? '−' : '+'}${localNumbers(`${text} ${unit}`)}`;
+  return localNumbers(`${text} ${unit}`);
 }
 
 /** The recorded fields for the exercise's tracking mode, joined like `80 kg × 8 reps`. */

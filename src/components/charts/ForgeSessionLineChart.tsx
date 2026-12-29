@@ -1,4 +1,4 @@
-import { formattingLocale } from '../../utils/dateFormatters';
+import { formatNumber } from '../../utils/numberFormat';
 import { nearestSessionIndex, sessionChartLayout } from './sessionChartLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -19,6 +19,7 @@ export function ForgeSessionLineChart({
   height,
   color,
   formatValue,
+  formatTick = (value) => formatNumber(value, 1),
   selectionPlacement = 'below',
   showAxes = false,
   selectedIndex,
@@ -28,6 +29,7 @@ export function ForgeSessionLineChart({
   height: number;
   color: string;
   formatValue: (value: number) => string;
+  formatTick?: (value: number) => string;
   selectionPlacement?: 'above' | 'below' | 'none';
   selectedIndex?: number;
   onSelectionChange?: (index: number) => void;
@@ -59,7 +61,7 @@ export function ForgeSessionLineChart({
   const axisWidth = showAxes
     ? Math.max(
         40,
-        ...ticks.map((value) => Number(value.toFixed(1)).toLocaleString(formattingLocale()).length * 7 + 12),
+        ...ticks.map((value) => formatTick(value).length * 7 + 12),
       )
     : 0;
   const layout = useMemo(
@@ -212,7 +214,7 @@ export function ForgeSessionLineChart({
                           fontFamily={typeScale.caption.fontFamily}
                           fontSize={typeScale.caption.fontSize}
                         >
-                          {Number(value.toFixed(1)).toLocaleString(formattingLocale())}
+                          {formatTick(value)}
                         </SvgText>
                       </React.Fragment>
                     ))

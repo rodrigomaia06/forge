@@ -362,8 +362,8 @@ export function PlansProvider({ children }: ChildrenProps) {
         visible={saveError}
         title={t('plans.notSavedTitle')}
         message={t('plans.notSavedMessage')}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
+        cancelLabel={t('common.ok')}
+        confirmLabel={t('common.ok')}
         confirmTone="neutral"
         showCancel={false}
         onCancel={() => setSaveError(false)}

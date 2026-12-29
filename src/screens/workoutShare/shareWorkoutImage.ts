@@ -13,10 +13,10 @@ export function canShareWorkoutImage(): Promise<boolean> {
  * Captures the card as a PNG with transparent corners and opens the share sheet.
  * The ref is the card itself and no size is passed, so the image is the card's own
  * 360 pt layout at device density, not the scaled preview. Dismissing the sheet
- * resolves normally; failures reject so the caller can show a notice.
+ * resolves normally; failures reject so the caller can show its own notice.
  */
 export async function shareWorkoutImage(card: RefObject<View | null>): Promise<void> {
-  if (!card.current) throw new Error(currentTranslate()('share.notReady'));
+  if (!card.current) throw new Error('The share card is not mounted.');
   const uri = await captureRef(card, { format: 'png', result: 'tmpfile' });
   await Sharing.shareAsync(uri, {
     mimeType: 'image/png',

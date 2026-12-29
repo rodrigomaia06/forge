@@ -2,6 +2,7 @@ import type { Messages } from '../messages';
 
 export const plans: Messages['plans'] = {
   editPlans: 'Editar planes',
+  backToPlans: 'Volver a Planes',
   doneEditingPlans: 'Terminar de editar los planes',
   createMenu: 'Crear entrenamiento, rutina o plan',
   closeCreateMenu: 'Cerrar el menú de creación',

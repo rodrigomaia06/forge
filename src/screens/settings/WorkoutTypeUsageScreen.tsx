@@ -16,7 +16,7 @@ import { workoutTypeIcon, workoutTypeUsage } from '../../domain/workouts/workout
 import { countWorkoutSets } from '../../domain/workouts/presentation';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { SettingsRow } from './SettingsRow';
-import { dateFormatter } from '../../utils/dateFormatters';
+import { formatDay } from '../../utils/dateFormatters';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WorkoutTypeUsage'>;
 type UsageRow = { id: string; name: string; subtitle: string };
@@ -31,7 +31,6 @@ export function WorkoutTypeUsageScreen({ navigation, route }: Props) {
   const [elevated, setElevated] = useState(false);
   const type = preferences.workoutTypes.find((type) => type.id === route.params.workoutTypeId);
   const workouts = route.params.kind === 'workouts';
-  const dates = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric' });
   const rows = useMemo<UsageRow[]>(() => {
     if (!type) return [];
     const usage = workoutTypeUsage(type, completedWorkouts, plans, standaloneRoutines);
@@ -39,14 +38,14 @@ export function WorkoutTypeUsageScreen({ navigation, route }: Props) {
       ? usage.workouts.map((workout) => ({
           id: workout.id,
           name: workout.name,
-          subtitle: `${dates.format(workout.completedAt ?? workout.startedAt)} · ${t('common.setCount', { count: countWorkoutSets(workout) })}`,
+          subtitle: `${formatDay(new Date(workout.completedAt ?? workout.startedAt))} · ${t('common.setCount', { count: countWorkoutSets(workout) })}`,
         }))
       : usage.routines.map(({ routine, planName }) => ({
           id: routine.id,
           name: routine.name,
-          subtitle: `${planName ?? t('workoutTypeEditor.standaloneRoutine')} · ${t('common.exerciseCount', { count: routine.exercises.length })}`,
+          subtitle: `${planName ?? t('workoutTypeEditor.standaloneRoutine')} · ${t('common.exerciseCount', { count: routine.exercises.length }).replace(' ', '\u00a0')}`,
         }));
-  }, [type, completedWorkouts, plans, standaloneRoutines, workouts, dates, t]);
+  }, [type, completedWorkouts, plans, standaloneRoutines, workouts, t]);
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen}>

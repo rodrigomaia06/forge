@@ -25,7 +25,7 @@ for (const appearance of ['light', 'dark']) {
       const screen = page.getByTestId('exercise-info-screen');
       await expect(screen.getByTestId('exercise-info-name')).toHaveText(name);
       await expect(screen.getByText('Form Cue', { exact: true })).toHaveCount(0);
-      await expect(screen.getByTestId('exercise-fact-equipment')).toHaveText(equipment);
+      await expect(screen.getByTestId('exercise-fact-equipment')).toHaveText(equipment.replace('Dumbbell & Bench', 'Dumbbell and bench'));
       const card = (await screen.getByTestId('exercise-stage').boundingBox())!;
       for (const fact of await screen.getByTestId(/^exercise-fact-/).all()) {
         expect(await fact.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);

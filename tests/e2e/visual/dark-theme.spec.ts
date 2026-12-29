@@ -93,7 +93,7 @@ test('captures primary Forge surfaces in Dark appearance', async ({ page }) => {
   await capture(page, 'workout-type-inline');
   await page.getByRole('button', { name: 'Back to Workout types' }).click();
   await page.getByRole('button', { name: 'Back to Settings' }).click();
-  await page.getByRole('button', { name: 'Backup & Export' }).click();
+  await page.getByRole('button', { name: 'Backup & export' }).click();
   await capture(page, 'backup');
   await page.getByRole('button', { name: 'Back to Settings' }).click();
   await page.getByRole('button', { name: 'About' }).click();

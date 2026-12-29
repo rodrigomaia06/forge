@@ -228,8 +228,8 @@ export function ImportSelectionScreen({ navigation }: Props) {
           visible={Boolean(failure)}
           title={failure?.title ?? ''}
           message={failure?.message ?? ''}
-          cancelLabel={t('common.done')}
-          confirmLabel={t('common.done')}
+          cancelLabel={t('common.ok')}
+          confirmLabel={t('common.ok')}
           confirmTone="neutral"
           showCancel={false}
           onCancel={() => setFailure(null)}
@@ -278,11 +278,11 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     empty: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 },
     emptyText: { ...typeScale.supporting, textAlign: 'center' },
     categoryHeader: { minHeight: 60, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-    categoryExpand: { flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    categoryExpand: { flex: 1, minHeight: 60, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
     categoryCopy: { flex: 1, minWidth: 0 },
     categoryTitle: { ...typeScale.cardTitle, color: theme.textPrimary },
     categorySub: { ...typeScale.caption, color: theme.textSecondary, marginTop: 1 },
-    itemRow: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
+    itemRow: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
     itemFirst: { borderTopColor: theme.border },
     itemCopy: { flex: 1, minWidth: 0 },
     itemLabel: { ...typeScale.body, color: theme.textPrimary },

@@ -312,9 +312,9 @@ test.describe('Exercise library', () => {
     await page.getByRole('button', { name: 'Open Flat' }).first().click();
     const screen = page.getByTestId('exercise-info-screen');
     await expect(screen).toBeVisible();
-    await expect(screen.getByLabel('Equipment: Barbell & Bench', { exact: true })).toBeVisible();
+    await expect(screen.getByLabel('Equipment: Barbell and bench', { exact: true })).toBeVisible();
     await expect(screen.getByLabel('Primary muscle: Chest', { exact: true })).toBeVisible();
-    await expect(screen.getByLabel('Secondary muscles: Triceps, Front Delts', { exact: true })).toBeVisible();
+    await expect(screen.getByLabel('Secondary muscles: Triceps, Front delts', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Change rest time, currently Default' }).click();
     const picker = page.getByTestId('exercise-rest-selection-list');
     await expect(picker).toBeVisible();

@@ -83,8 +83,8 @@ test('flags completed values above the absolute limits', () => {
     ['Running', 1, 'distance', 'limit'],
     ['Running', 2, 'duration', 'limit'],
   ]);
-  expect(describeImplausibleSetValue(issues[0])).toBe('Bench Press, set 2: 501 kg');
-  expect(describeImplausibleSetValue(issues[3])).toBe('Running, set 2: 6:00:01');
+  expect(describeImplausibleSetValue(issues[0])).toBe('Bench Press, set\u00a02: 501\u00a0kg');
+  expect(describeImplausibleSetValue(issues[3])).toBe('Running, set\u00a02: 6:00:01');
 });
 
 test('flags a value more than ten times the movement’s previous best', () => {
@@ -102,7 +102,7 @@ test('flags a value more than ten times the movement’s previous best', () => {
   const issues = implausibleSetValues(live, history);
   expect(issues).toHaveLength(1);
   expect(issues[0]).toMatchObject({ setNumber: 2, kind: 'weight', reason: 'jump', previousBest: 20 });
-  expect(describeImplausibleSetValue(issues[0])).toBe('Curl, set 2: 201 kg (best so far 20 kg)');
+  expect(describeImplausibleSetValue(issues[0])).toBe('Curl, set\u00a02: 201\u00a0kg (best so far 20\u00a0kg)');
   // An edited past workout is never compared with its own saved copy.
   const edited = { ...live, id: 'edited', completedAt: 3000 };
   expect(implausibleSetValues(edited, [...history, edited])).toHaveLength(1);
@@ -162,12 +162,12 @@ test('plausibility warnings show values in the user unit', () => {
     exercise('Running', 'distance-duration', [measured({ distance: 160.9344 })]),
   ], null);
   const issues = implausibleSetValues(live, []);
-  expect(describeImplausibleSetValue(issues[0], 'imperial')).toBe('Bench Press, set 1: 1,102.5 lb');
-  expect(describeImplausibleSetValue(issues[0], 'metric')).toBe('Bench Press, set 1: 500.1 kg');
-  expect(describeImplausibleSetValue(issues[1], 'imperial')).toBe('Running, set 1: 100 mi');
+  expect(describeImplausibleSetValue(issues[0], 'imperial')).toBe('Bench Press, set\u00a01: 1,102.5\u00a0lb');
+  expect(describeImplausibleSetValue(issues[0], 'metric')).toBe('Bench Press, set\u00a01: 500.1\u00a0kg');
+  expect(describeImplausibleSetValue(issues[1], 'imperial')).toBe('Running, set\u00a01: 100\u00a0mi');
   const history = [workout('old', [exercise('Curl', 'weight-reps', [measured({ weight: 20, reps: 10 })])])];
   const jump = implausibleSetValues(workout('live', [exercise('Curl', 'weight-reps', [measured({ weight: 201, reps: 10 })])], null), history);
   expect(describeImplausibleSetValue(jump[0], 'imperial')).toBe(
-    'Curl, set 1: 443.1 lb (best so far 44.1 lb)',
+    'Curl, set\u00a01: 443.1\u00a0lb (best so far 44.1\u00a0lb)',
   );
 });

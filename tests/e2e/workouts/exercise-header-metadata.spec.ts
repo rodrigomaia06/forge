@@ -88,7 +88,7 @@ for (const appearance of ['light', 'dark'] as const) {
       .click();
     await page
       .getByTestId('plans-options-sheet')
-      .getByRole('button', { name: 'Visualize', exact: true })
+      .getByRole('button', { name: 'View', exact: true })
       .click();
     await inspectHeader(page, capture('routine-preview-header'));
     await page.goto('/');

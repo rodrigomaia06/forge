@@ -15,7 +15,7 @@ export const categories: Messages['categories'] = {
   neck: 'Nacken',
   'full-body': 'Ganzkörper',
   olympic: 'Gewichtheben',
-  carries: 'Carries',
+  carries: 'Tragen',
   plyometrics: 'Plyometrie',
   cardio: 'Cardio',
   mobility: 'Mobilität',

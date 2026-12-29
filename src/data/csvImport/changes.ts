@@ -1,3 +1,4 @@
+import { localNumbers } from '../../utils/numberFormat';
 import type { Workout, WorkoutSet } from '../../types';
 import { measurementsFor } from '../../domain/exercises/tracking';
 import { currentTranslate } from '../../i18n/translate';
@@ -20,15 +21,15 @@ function setLabel(set: WorkoutSet | undefined): string {
   const reps = t('dataTransfer.unitReps');
   const any = t('dataTransfer.anyValue');
   const values = measurementsFor(undefined, set).map(
-    (entry) => `${entry.value} ${entry.kind === 'reps' ? reps : entry.kind === 'rpe' ? 'RPE' : entry.unit}`,
+    (entry) => localNumbers(`${entry.value} ${entry.kind === 'reps' ? reps : entry.kind === 'rpe' ? 'RPE' : entry.unit}`),
   );
   for (const target of set.plannedTargets ?? [])
     values.push(
-      t('dataTransfer.plannedTarget', {
+      localNumbers(t('dataTransfer.plannedTarget', {
         min: target.minValue ?? any,
         max: target.maxValue ?? any,
         unit: target.kind === 'reps' ? reps : target.unit,
-      }),
+      })),
     );
   const tag = set.tag && set.tag in tagKeys ? t(`dataTransfer.${tagKeys[set.tag as keyof typeof tagKeys]}`) : set.tag;
   return [...values, tag, set.comment].filter(Boolean).join(' · ') || t('dataTransfer.noValues');

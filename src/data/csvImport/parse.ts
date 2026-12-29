@@ -536,7 +536,7 @@ function* parseChunks(
       key: 'orphan-note',
       count: orphanNotes,
       title: currentTranslate()('dataTransfer.orphanNotesTitle', { count: orphanNotes }),
-      detail: currentTranslate()('dataTransfer.orphanNotesDetail'),
+      detail: currentTranslate()('dataTransfer.orphanNotesDetail', { count: orphanNotes }),
     });
   return draft;
 }
