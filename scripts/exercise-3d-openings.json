@@ -586,6 +586,10 @@
   "kinetic-alternate-leg-diagonal-bound": {
     "at": 0.4
   },
+  "kinetic-backward-medicine-ball-throw": {
+    "at": 0.22,
+    "angle": 80
+  },
   "kinetic-bench-jump": {
     "at": 0.17
   },
@@ -598,6 +602,22 @@
   },
   "kinetic-box-skip": {
     "at": 0.16
+  },
+  "kinetic-catch-and-overhead-throw": {
+    "at": 0.38
+  },
+  "kinetic-chest-push-from-3-point-stance": {
+    "at": 0.31
+  },
+  "kinetic-chest-push-multiple-response": {
+    "at": 0.74
+  },
+  "kinetic-chest-push-single-response": {
+    "at": 0.16
+  },
+  "kinetic-chest-push-with-run-release": {
+    "at": 0.23,
+    "zoom": 1.03
   },
   "kinetic-clean-deadlift": {
     "angle": 142,
@@ -631,6 +651,12 @@
   "kinetic-double-leg-butt-kick": {
     "at": 0.5,
     "angle": 75
+  },
+  "kinetic-drop-push": {
+    "angle": 62,
+    "height": 20,
+    "zoom": 0.95,
+    "at": 0.5
   },
   "kinetic-dumbbell-seated-box-jump": {
     "at": 0.25,
@@ -669,9 +695,23 @@
     "angle": 45,
     "at": 0.45
   },
+  "kinetic-heavy-bag-thrust": {
+    "at": 0.25,
+    "zoom": 1.07
+  },
   "kinetic-hurdle-hops": {
     "at": 0.5,
     "angle": 68
+  },
+  "kinetic-incline-push-up-depth-jump": {
+    "angle": 60,
+    "height": 20,
+    "zoom": 0.88,
+    "center": [
+      -0.02,
+      0
+    ],
+    "at": 0.38
   },
   "kinetic-jerk-balance": {
     "angle": 62,
@@ -708,12 +748,27 @@
     "angle": 115,
     "height": 26
   },
+  "kinetic-medicine-ball-full-twist": {
+    "at": 0.25
+  },
+  "kinetic-medicine-ball-scoop-throw": {
+    "at": 0.2,
+    "angle": 72,
+    "zoom": 0.95,
+    "center": [
+      0,
+      -0.025
+    ]
+  },
   "kinetic-muscle-snatch": {
     "at": 0.5
   },
   "kinetic-olympic-squat": {
     "angle": 50,
     "at": 0.4
+  },
+  "kinetic-overhead-slam": {
+    "at": 0.25
   },
   "kinetic-overhead-squat": {
     "angle": 45,
@@ -754,6 +809,9 @@
   "kinetic-rack-delivery": {
     "angle": 45,
     "at": 0.5
+  },
+  "kinetic-return-push-from-stance": {
+    "at": 0.24
   },
   "kinetic-rocket-jump": {
     "at": 0.58
@@ -833,6 +891,10 @@
     "angle": 70,
     "at": 0.25
   },
+  "kinetic-standing-two-arm-overhead-throw": {
+    "angle": 55.7,
+    "at": 0.42
+  },
   "kinetic-star-jump": {
     "at": 0.55
   },
@@ -843,6 +905,20 @@
     "angle": 65,
     "height": 16,
     "at": 0.5
+  },
+  "kinetic-supine-chest-throw": {
+    "at": 0.3,
+    "zoom": 0.85,
+    "center": [
+      0,
+      -0.07
+    ]
+  },
+  "kinetic-supine-one-arm-overhead-throw": {
+    "at": 0.32
+  },
+  "kinetic-supine-two-arm-overhead-throw": {
+    "at": 0.32
   },
   "kinetic-toe-touchers": {
     "angle": 95,
@@ -951,6 +1027,15 @@
   "meadows-row": {
     "angle": -142,
     "at": 0.35
+  },
+  "medicine-ball-chest-pass": {
+    "at": 0.34
+  },
+  "medicine-ball-rotational-throw": {
+    "at": 0.4
+  },
+  "medicine-ball-slam": {
+    "at": 0.25
   },
   "neck-extension": {
     "at": 0.4
