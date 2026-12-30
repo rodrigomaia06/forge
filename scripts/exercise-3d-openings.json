@@ -32,6 +32,12 @@
   "backward-sled-drag": {
     "angle": 115
   },
+  "badminton-drills": {
+    "at": 0.42
+  },
+  "badminton-match": {
+    "at": 0.5
+  },
   "band-assisted-muscle-up": {
     "at": 0.4,
     "angle": 145
@@ -132,6 +138,25 @@
   "barbell-wrist-curl": {
     "angle": 75,
     "height": 18
+  },
+  "basketball-drills": {
+    "at": 0
+  },
+  "basketball-game": {
+    "zoom": 0.97,
+    "center": [
+      0,
+      -0.015
+    ],
+    "at": 0.49
+  },
+  "basketball-shooting": {
+    "zoom": 0.93,
+    "center": [
+      0,
+      -0.04
+    ],
+    "at": 0.3
   },
   "battle-rope-alternating-waves": {
     "at": 0.25
@@ -1537,6 +1562,12 @@
   "overhead-cable-triceps-extension": {
     "angle": 65
   },
+  "padel-drills": {
+    "at": 0.33
+  },
+  "padel-match": {
+    "at": 0.33
+  },
   "parallel-bar-dip": {
     "angle": 45
   },
@@ -1662,6 +1693,12 @@
     "height": 20,
     "zoom": 1.0,
     "at": 0.25
+  },
+  "rugby-drills": {
+    "at": 0.38
+  },
+  "rugby-match": {
+    "at": 0.38
   },
   "sandbag-bear-hug-carry": {
     "angle": 45
@@ -1801,6 +1838,12 @@
   "snatch-pull": {
     "at": 0.5
   },
+  "soccer-drills": {
+    "at": 0.2
+  },
+  "soccer-match": {
+    "at": 0.25
+  },
   "soccer-sprint-drills": {
     "angle": 55,
     "at": 0.38
@@ -1908,6 +1951,20 @@
   "t-bar-row": {
     "at": 0.35
   },
+  "tennis-drills": {
+    "at": 0.33
+  },
+  "tennis-match": {
+    "at": 0.58
+  },
+  "tennis-serve-practice": {
+    "zoom": 0.82,
+    "center": [
+      0,
+      -0.095
+    ],
+    "at": 0.42
+  },
   "thoracic-rotation": {
     "at": 0.5
   },
@@ -1958,6 +2015,16 @@
     "angle": 52,
     "height": 18,
     "at": 0.28
+  },
+  "volleyball-drills": {
+    "at": 0.15
+  },
+  "volleyball-game": {
+    "angle": -86,
+    "at": 0.34
+  },
+  "volleyball-jump-training": {
+    "at": 0.45
   },
   "walking-lunge-dumbbell": {
     "angle": 55,
