@@ -18,7 +18,7 @@ export class Source {
 
   /**
    * Builds the clips that scripts/exercise-motions defines, in a copy of the checkout in the cache folder. A clip is
-   * built again when the file that has it changes, or one of the helpers beside it (a file without exercises).
+   * built again when the file that has it changes, or one beside it that this file imports.
    */
   build(clips) {
     const files = (existsSync(MOTIONS) ? readdirSync(MOTIONS) : []).filter((name) => name.endsWith('.py'));
@@ -40,10 +40,10 @@ export class Source {
     }
     this.folders.unshift(join(copy, 'data'));
     for (const name of files) cpSync(join(MOTIONS, name), join(copy, 'motions/sets', name));
-    const helpers = [...texts].filter(([name]) => ![...home.values()].includes(name)).map(([, text]) => text);
     const stamps = join(copy, 'forge-built.json');
     const built = existsSync(stamps) ? JSON.parse(readFileSync(stamps, 'utf8')) : {};
-    const stamp = (clip) => sha(texts.get(home.get(clip)), ...helpers);
+    const imported = (text) => [...texts].filter(([name]) => text.includes(`sets.${name.slice(0, -3)} `)).map(([, helper]) => helper);
+    const stamp = (clip) => sha(texts.get(home.get(clip)), ...imported(texts.get(home.get(clip))));
     const stale = [...home.keys()].filter((clip) => built[clip] !== stamp(clip));
     if (!stale.length) return;
     console.log(`Building ${stale.length} movements`);
