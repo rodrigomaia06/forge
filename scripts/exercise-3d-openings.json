@@ -186,6 +186,12 @@
     "height": 14,
     "at": 0.25
   },
+  "bjj-drilling": {
+    "at": 0.29
+  },
+  "bjj-rolling": {
+    "at": 0.4
+  },
   "bodyweight-glute-bridge": {
     "angle": 68,
     "height": 15,
@@ -210,6 +216,14 @@
   "box-squat": {
     "angle": 50,
     "at": 0.4
+  },
+  "boxing-padwork": {
+    "angle": -60,
+    "at": 0.6
+  },
+  "boxing-sparring": {
+    "angle": -60,
+    "at": 0.7
   },
   "broad-jump": {
     "angle": 70,
@@ -586,6 +600,9 @@
   "hanging-windshield-wiper": {
     "at": 0.5
   },
+  "heavy-bag": {
+    "at": 0.165
+  },
   "high-plank": {
     "angle": 70,
     "height": 18
@@ -641,6 +658,12 @@
     "angle": 115,
     "at": 0.3
   },
+  "judo-drilling": {
+    "at": 0.52
+  },
+  "judo-randori": {
+    "at": 0.565
+  },
   "jumping-jacks": {
     "at": 0.5
   },
@@ -668,6 +691,16 @@
   },
   "kettlebell-swing": {
     "angle": -125
+  },
+  "kickboxing-drills": {
+    "at": 0.5
+  },
+  "kickboxing-padwork": {
+    "at": 0.5
+  },
+  "kickboxing-sparring": {
+    "angle": -60,
+    "at": 0.4
   },
   "kinetic-90-90-hamstring": {
     "at": 0.45
@@ -1524,6 +1557,18 @@
   "medicine-ball-slam": {
     "at": 0.25
   },
+  "mma-drilling": {
+    "at": 0.44
+  },
+  "muay-thai-heavy-bag": {
+    "at": 0.36
+  },
+  "muay-thai-padwork": {
+    "at": 0.6
+  },
+  "muay-thai-sparring": {
+    "at": 0.7
+  },
   "neck-extension": {
     "at": 0.4
   },
@@ -1847,6 +1892,9 @@
   "soccer-sprint-drills": {
     "angle": 55,
     "at": 0.38
+  },
+  "sparring": {
+    "at": 0.43
   },
   "spider-curl": {
     "at": 0.25
