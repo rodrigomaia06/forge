@@ -9,6 +9,9 @@
     "angle": 35,
     "at": 0.25
   },
+  "animal-flow": {
+    "at": 0.3
+  },
   "ankle-dorsiflexion-mobility": {
     "at": 0.5
   },
@@ -462,6 +465,9 @@
     "angle": 75,
     "height": 18
   },
+  "dynamic-stretching": {
+    "at": 0.3
+  },
   "ez-bar-curl": {
     "angle": 25,
     "at": 0.3
@@ -477,6 +483,22 @@
   "floor-press-dumbbell": {
     "angle": 55,
     "height": 18
+  },
+  "foam-roll-calves": {
+    "at": 0.3
+  },
+  "foam-roll-hamstrings": {
+    "at": 0.3
+  },
+  "foam-roll-quads": {
+    "at": 0.3
+  },
+  "foam-roll-upper-back": {
+    "angle": 78.4,
+    "at": 0.3
+  },
+  "foam-rolling": {
+    "at": 0.3
   },
   "forward-lunge-dumbbell": {
     "angle": 55,
@@ -534,9 +556,15 @@
   "hip-abduction-machine": {
     "at": 0.5
   },
+  "hip-cars": {
+    "at": 0.4
+  },
   "hip-flexor-stretch": {
     "angle": -70,
     "at": 0.25
+  },
+  "hip-mobility": {
+    "at": 0.21
   },
   "hollow-body-hold": {
     "angle": 55,
@@ -607,6 +635,9 @@
   "kinetic-90-90-hamstring": {
     "at": 0.45
   },
+  "kinetic-adductor": {
+    "at": 0.3
+  },
   "kinetic-adductor-groin": {
     "at": 0.42
   },
@@ -618,6 +649,9 @@
   },
   "kinetic-ankle-on-the-knee": {
     "at": 0.45
+  },
+  "kinetic-anterior-tibialis-smr": {
+    "at": 0.3
   },
   "kinetic-backward-medicine-ball-throw": {
     "at": 0.22,
@@ -635,6 +669,10 @@
   },
   "kinetic-box-skip": {
     "at": 0.16
+  },
+  "kinetic-brachialis-smr": {
+    "angle": -12,
+    "at": 0.3
   },
   "kinetic-calf-stretch-elbows-against-wall": {
     "angle": 105,
@@ -748,11 +786,18 @@
   "kinetic-dynamic-chest-stretch": {
     "at": 0.29
   },
+  "kinetic-elbow-circles": {
+    "angle": 160.4,
+    "at": 0.9
+  },
   "kinetic-elbows-back": {
     "at": 0.42
   },
   "kinetic-fast-skipping": {
     "at": 0.25
+  },
+  "kinetic-foot-smr": {
+    "at": 0.3
   },
   "kinetic-frankenstein-squat": {
     "angle": 50,
@@ -809,6 +854,13 @@
     "at": 0.5,
     "angle": 68
   },
+  "kinetic-iliotibial-tract-smr": {
+    "at": 0.3,
+    "angle": 14
+  },
+  "kinetic-inchworm": {
+    "at": 0.25
+  },
   "kinetic-incline-push-up-depth-jump": {
     "angle": 60,
     "height": 20,
@@ -845,6 +897,10 @@
     "angle": 32,
     "at": 0.45
   },
+  "kinetic-knee-circles": {
+    "at": 0.4,
+    "angle": 140
+  },
   "kinetic-knee-tuck-jump": {
     "zoom": 1.08,
     "at": 0.5
@@ -861,6 +917,9 @@
   },
   "kinetic-lateral-cone-hops": {
     "at": 0.42
+  },
+  "kinetic-latissimus-dorsi-smr": {
+    "at": 0.3
   },
   "kinetic-leg-up-hamstring-stretch": {
     "angle": 65,
@@ -883,6 +942,10 @@
     "at": 0.5,
     "angle": 115,
     "height": 26
+  },
+  "kinetic-lower-back-smr": {
+    "angle": -105,
+    "at": 0.3
   },
   "kinetic-lying-bent-leg-groin": {
     "at": 0.42
@@ -913,6 +976,10 @@
     "at": 0.42
   },
   "kinetic-muscle-snatch": {
+    "at": 0.5
+  },
+  "kinetic-neck-smr": {
+    "angle": -168,
     "at": 0.5
   },
   "kinetic-olympic-squat": {
@@ -955,10 +1022,17 @@
     "angle": 72,
     "at": 0.6
   },
+  "kinetic-peroneals-smr": {
+    "at": 0.3,
+    "angle": 14
+  },
   "kinetic-peroneals-stretch": {
     "angle": 65,
     "at": 0.5,
     "height": 22
+  },
+  "kinetic-piriformis-smr": {
+    "at": 0.3
   },
   "kinetic-plyo-push-up": {
     "angle": 45,
@@ -1015,6 +1089,9 @@
   "kinetic-return-push-from-stance": {
     "at": 0.24
   },
+  "kinetic-rhomboids-smr": {
+    "at": 0.63
+  },
   "kinetic-rocket-jump": {
     "at": 0.58
   },
@@ -1065,6 +1142,14 @@
   "kinetic-seated-overhead-stretch": {
     "at": 0.42
   },
+  "kinetic-shoulder-circles": {
+    "at": 0.3,
+    "angle": 55
+  },
+  "kinetic-shoulder-raise": {
+    "at": 0.5,
+    "angle": 0
+  },
   "kinetic-shoulder-stretch": {
     "at": 0.42
   },
@@ -1110,6 +1195,9 @@
   },
   "kinetic-single-leg-stride-jump": {
     "at": 0.6
+  },
+  "kinetic-sit-squats": {
+    "at": 0.4
   },
   "kinetic-snatch-balance": {
     "angle": 45,
@@ -1252,6 +1340,12 @@
     "angle": 138,
     "at": 0.5
   },
+  "kinetic-windmills": {
+    "at": 0.4
+  },
+  "kinetic-wrist-circles": {
+    "at": 0.4
+  },
   "knee-push-up": {
     "angle": 45,
     "height": 20
@@ -1346,6 +1440,9 @@
   },
   "machine-tibialis-raise": {
     "at": 0.5
+  },
+  "massage-ball-glutes": {
+    "at": 0.3
   },
   "meadows-row": {
     "angle": -142,
@@ -1550,6 +1647,13 @@
   },
   "shadowboxing": {
     "angle": 55
+  },
+  "shoulder-cars": {
+    "at": 0.4
+  },
+  "shoulder-mobility": {
+    "at": 0.4,
+    "angle": 30
   },
   "single-arm-cable-curl": {
     "at": 0.3
@@ -1800,6 +1904,9 @@
     "angle": 90,
     "at": 0.3
   },
+  "wall-slides": {
+    "at": 0.4
+  },
   "weighted-chin-up": {
     "angle": 152,
     "at": 0.25
@@ -1859,6 +1966,9 @@
   "worlds-greatest-stretch": {
     "at": 0.5,
     "angle": -70
+  },
+  "yoga-flow": {
+    "at": 0.07
   },
   "z-press": {
     "angle": 30,
