@@ -134,6 +134,44 @@ test.describe('Dashboard', () => {
     await expect(page.getByRole('tab', { name: 'Workout' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('explains the suggestion only from the card\'s info button', async ({ page }, info) => {
+    await page.addInitScript(() => {
+      const now = new Date();
+      const at = (offset: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset, 12).getTime();
+      const ids = ['push', 'pull', 'legs'];
+      // A rotation every other day; the last session, two days ago, was Push.
+      localStorage.setItem('@forge/completed-workouts', JSON.stringify(Array.from({ length: 13 }, (_, i) => ({
+        id: `s${i}`, name: ids[i % 3], type: 'Strength', planId: 'p1', routineId: ids[i % 3],
+        startedAt: at(26 - i * 2) - 3600_000, completedAt: at(26 - i * 2), durationSeconds: 3600, note: '', exercises: [],
+      }))));
+      localStorage.setItem('@forge/plans-v1', JSON.stringify({
+        plans: [{
+          id: 'p1', name: 'PPL', createdAt: 0, updatedAt: 0,
+          routines: ['Push', 'Pull', 'Legs'].map((name) => ({ id: name.toLowerCase(), name, type: 'Strength', exercises: [], createdAt: 0, updatedAt: 0 })),
+        }],
+        standaloneRoutines: [],
+      }));
+    });
+    await page.goto('/');
+    const hero = page.getByTestId('dashboard-start-card');
+    await expect(hero).toContainText('PPL - Pull');
+    const reason = page.getByText('You usually do Pull after Push.', { exact: true });
+    await expect(reason).toHaveCount(0);
+    const button = hero.getByRole('button', { name: 'About Suggested workout' });
+    await hero.screenshot({ animations: 'disabled', path: info.outputPath('suggested-card.png') });
+    await button.click();
+    await expect(reason).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: info.outputPath('suggestion-reason.png') });
+    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await expect(reason).toHaveCount(0);
+
+    // Edit mode uses the corner for its own controls.
+    await page.getByRole('button', { name: 'Edit dashboard' }).click();
+    await expect(page.getByRole('button', { name: 'Hide Suggested workout tile' })).toBeVisible();
+    await expect(button).toHaveCount(0);
+  });
+
   test('shows the suggestion and collapses larger groups in the Dashboard picker', async ({ page }, info) => {
     await page.addInitScript(() => {
       localStorage.setItem('@forge/settings-preferences', JSON.stringify({ appearance: 'dark' }));

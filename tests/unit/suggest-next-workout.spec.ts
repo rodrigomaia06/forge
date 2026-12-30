@@ -213,7 +213,7 @@ test('a weekday habit breaks a near tie in how due two routines are', () => {
   ];
   const suggestion = suggestNextWorkout({ completedWorkouts: completed, plans: [], standaloneRoutines: [a, b], now: MON });
   expect(suggestion?.routine.id).toBe('b');
-  expect(suggestion?.reasons?.some((reason) => reason.kind === 'weekday-habit')).toBe(true);
+  expect(suggestion?.reason).toEqual({ kind: 'weekday' });
 });
 
 test('a plan abandoned while training elsewhere ranks below the active plan', () => {
@@ -244,4 +244,110 @@ test('imported sessions without a routine id count by routine name', () => {
   ];
   const suggestion = suggestNextWorkout({ completedWorkouts: completed, plans, standaloneRoutines: [], now: MON });
   expect(suggestion?.routine.id).toBe('pull');
+});
+
+/** Replays a history: how often the suggestion made just before each session was the one the user then did. */
+function hits(
+  history: { id: string; at: number }[],
+  { plans = [], standaloneRoutines = [], from = 0 }: { plans?: WorkoutPlan[]; standaloneRoutines?: WorkoutRoutine[]; from?: number },
+): string {
+  const sessions = history.map(({ id, at }) => workout({ routineId: id, startedAt: at, completedAt: at + 3600_000 }));
+  const tested = sessions.slice(from);
+  const right = tested.filter((session, index) => suggestNextWorkout({
+    completedWorkouts: sessions.slice(0, from + index), plans, standaloneRoutines, now: new Date(session.startedAt),
+  })?.routine.id === session.routineId);
+  return `${right.length}/${tested.length}`;
+}
+
+const suggest = (history: { id: string; at: number }[], routines: { plans?: WorkoutPlan[]; standaloneRoutines?: WorkoutRoutine[] }, now: number) =>
+  suggestNextWorkout({
+    completedWorkouts: history.map(({ id, at }) => workout({ routineId: id, startedAt: at, completedAt: at + 3600_000 })),
+    plans: routines.plans ?? [],
+    standaloneRoutines: routines.standaloneRoutines ?? [],
+    now: new Date(now),
+  });
+
+const PUSH_PULL = [
+  plan('push', [routine('shoulder', 'Shoulder', 'push'), routine('chest', 'Chest', 'push')]),
+  plan('pull', [routine('extension', 'Extension', 'pull'), routine('curl', 'Curl', 'pull')]),
+];
+const CYCLE = ['shoulder', 'extension', 'chest', 'curl'];
+/** Four sessions a week, alternating two plans. */
+const cycle = (count: number, start = 0) =>
+  Array.from({ length: count }, (_, i) => ({ id: CYCLE[i % 4], at: day(start + Math.floor(i / 4) * 7 + [0, 1, 3, 5][i % 4], 17) }));
+
+test('learns an order that alternates between plans', () => {
+  expect(hits(cycle(40), { plans: PUSH_PULL, from: 8 })).toBe('32/32');
+});
+
+test('stops suggesting a routine the user dropped', () => {
+  const boxing = routine('boxing', 'Boxing');
+  const before = [0, 1, 2].map((week) => ({ id: 'boxing', at: day(week * 7 + 2, 17) }));
+  const history = [...cycle(12), ...before].sort((a, b) => a.at - b.at).concat(cycle(16, 21));
+  const options = { plans: PUSH_PULL, standaloneRoutines: [boxing] };
+  expect(hits(history, { ...options, from: 16 })).toBe('15/15');
+});
+
+test('picks up where the user left off after a holiday of any length', () => {
+  // Every other day, so no routine owns a weekday and only the order can tell.
+  const history = Array.from({ length: 24 }, (_, i) => ({ id: CYCLE[i % 4], at: day(i * 2, 17) }));
+  const last = history[history.length - 1].at;
+  for (const days of [3, 10, 30, 90]) {
+    expect(suggest(history, { plans: PUSH_PULL }, last + days * 86_400_000)?.routine.id, `${days} days`).toBe('shoulder');
+  }
+});
+
+test('separates a morning routine from an evening one', () => {
+  const standaloneRoutines = [routine('run', 'Run'), routine('gym', 'Gym')];
+  const history = Array.from({ length: 28 }, (_, i) => [{ id: 'run', at: day(i, 8) }, { id: 'gym', at: day(i, 19) }]).flat();
+  expect(suggest(history, { standaloneRoutines }, day(28, 7))?.routine.id).toBe('run');
+  // The run was skipped today: in the evening the gym is still the one.
+  expect(suggest(history, { standaloneRoutines }, day(28, 19))?.routine.id).toBe('gym');
+});
+
+test('keeps the order of a plan when another workout comes in between', () => {
+  const plans = [plan('gym', [routine('a', 'A', 'gym'), routine('b', 'B', 'gym')])];
+  const history = Array.from({ length: 30 }, (_, i) => [
+    { id: 'run', at: day(i, 7) },
+    ...(i % 2 ? [] : [{ id: i % 4 ? 'b' : 'a', at: day(i, 18) }]),
+  ]).flat();
+  expect(hits(history, { plans, standaloneRoutines: [routine('run', 'Run')], from: 9 })).toBe('36/36');
+});
+
+test('follows the user to a new plan', () => {
+  const old = plan('old', ['x', 'y', 'z'].map((id) => routine(id, id, 'old')));
+  const created = day(59, 20);
+  const fresh = { ...plan('new', ['a', 'b', 'c'].map((id) => ({ ...routine(id, id, 'new'), createdAt: created }))), createdAt: created };
+  const history = [
+    ...Array.from({ length: 30 }, (_, i) => ({ id: 'xyz'[i % 3], at: day(i * 2, 18) })),
+    ...Array.from({ length: 9 }, (_, i) => ({ id: 'abc'[i % 3], at: day(60 + i * 2, 18) })),
+  ];
+  expect(hits(history, { plans: [old, fresh], from: 30 })).toBe('9/9');
+});
+
+test('ignores today\'s habits once the user has trained, and gives no weekday or time reason', () => {
+  const history = cycle(25);
+  const suggestion = suggest(history, { plans: PUSH_PULL }, history[24].at + 2 * 3600_000);
+  expect(suggestion?.routine.id).toBe('extension');
+  expect(suggestion?.reason).toEqual({ kind: 'sequence', previous: 'Shoulder' });
+});
+
+test('a workout imported without a time does not teach a time of day', () => {
+  const standaloneRoutines = [routine('a', 'A'), routine('b', 'B')];
+  const imported = Array.from({ length: 6 }, (_, i) => workout({
+    routineId: 'b', startedAt: day(i * 3, 12), completedAt: day(i * 3, 13),
+    importSource: { source: 'strong', sessionKey: `${i}`, fingerprint: `${i}`, dateOnly: true },
+  }));
+  const suggestion = suggestNextWorkout({ completedWorkouts: imported, plans: [], standaloneRoutines, now: new Date(day(20, 12)) });
+  expect(suggestion?.reason.kind).not.toBe('time');
+});
+
+test('explains a suggestion with one fact from the history', () => {
+  const a = routine('a', 'A');
+  const b = routine('b', 'B');
+  expect(suggest([], { standaloneRoutines: [a] }, day(0))?.reason).toEqual({ kind: 'new' });
+  expect(suggest([{ id: 'a', at: day(-3, 23) }], { standaloneRoutines: [a] }, day(0, 6))?.reason).toEqual({ kind: 'due', days: 3 });
+  const mornings = [...[1, 3, 4, 8, 9, 12].map((i) => ({ id: 'a', at: day(-i, 7) })), ...[2, 5, 6, 10, 11, 13].map((i) => ({ id: 'b', at: day(-i, 19) }))]
+    .sort((x, y) => x.at - y.at);
+  expect(suggest(mornings, { standaloneRoutines: [a, b] }, day(0, 7))).toMatchObject({ routine: { id: 'a' }, reason: { kind: 'time' } });
 });

@@ -118,6 +118,12 @@ tiles('widget-calendar', () => [tile('calendar')]);
 tiles('widgets-charts-empty', () => CHARTS.map((kind) => tile(kind)), { data: 'empty' });
 tiles('widgets-personal-empty', () => [tile('measurements'), tile('note'), tile('calendar')], { data: 'empty' });
 
+tiles('dialog-suggestion-reason', () => [tile('start')], {}, async (app) => {
+  const title = app.t('dashboard.tile_start');
+  await button(app.page, app.t('common.aboutNamed', { name: title })).click();
+  await button(app.page, app.t('common.ok')).waitFor();
+});
+
 // --- Empty dashboard, edit mode, More tiles ---
 tiles('empty', () => []);
 tiles('edit-mode', everyKind, {}, (app) => button(app.page, app.t('dashboard.edit')).click());

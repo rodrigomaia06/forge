@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   Button,
+  ForgeInfoButton,
   ForgeText as Text,
   Icon,
   lightHaptic,
@@ -22,6 +23,7 @@ import { formatPercent, formatVolume } from '../../utils/numberFormat';
 import { useTileChrome, tileBodyPressFeedback, tileHeaderRightInset } from './tileChrome';
 import { dashboardTileTitle } from '../../state/dashboardLayout';
 import { taxonomyText } from '../../i18n/taxonomy';
+import type { Translate } from '../../i18n/translate';
 import { useT } from '../../state/LanguageContext';
 import type { ForgeTheme, Workout, WorkoutTypePreference } from '../../types';
 import type { WorkoutSuggestion } from '../../domain/workouts/suggestNextWorkout';
@@ -29,6 +31,17 @@ import type { WeekStripDay } from './dashboardSummary';
 
 function routineSetCount(suggestion: WorkoutSuggestion): number {
   return suggestion.routine.exercises.reduce((total, exercise) => total + (exercise.sets?.length ?? 0), 0);
+}
+
+/** One short sentence on why this routine was picked. */
+function suggestionReason(t: Translate, { routine: { name }, reason }: WorkoutSuggestion): string {
+  switch (reason.kind) {
+    case 'sequence': return t('dashboard.reasonSequence', { name, previous: reason.previous });
+    case 'weekday': return t('dashboard.reasonWeekday', { name });
+    case 'time': return t('dashboard.reasonTime', { name });
+    case 'due': return t('dashboard.reasonDue', { name, count: reason.days });
+    case 'new': return t('dashboard.reasonNew', { name });
+  }
 }
 
 export function DashboardStartCard({
@@ -57,8 +70,10 @@ export function DashboardStartCard({
   // Name the plan alongside the routine, the same "Plan - Routine" form the
   // history timeline uses for plan-based sessions, so the suggestion reads the same.
   const title = routine ? (plan ? `${plan.name} - ${routine.name}` : routine.name) : t('dashboard.startAWorkout');
-  // Keep a long title clear of the edit-mode Hide control in the corner.
-  const inset = tileHeaderRightInset(useTileChrome());
+  // Edit mode puts its Hide control in the corner, in place of the (i).
+  const chrome = useTileChrome();
+  const inset = tileHeaderRightInset(chrome);
+  const showInfo = suggestion !== null && !chrome.editing;
 
   return (
     <View style={styles.startInner}>
@@ -68,9 +83,12 @@ export function DashboardStartCard({
         </View>
         <View style={[styles.startCopy, inset ? { paddingRight: inset } : null]}>
           {suggestion ? <Text style={styles.startEyebrow}>{t('dashboard.tile_start')}</Text> : null}
-          <ForgeEntityName style={styles.startTitle} presentation="full">{title}</ForgeEntityName>
+          <ForgeEntityName style={[styles.startTitle, showInfo && styles.startTitleBesideInfo]} presentation="full">{title}</ForgeEntityName>
           <Text style={styles.startMeta} numberOfLines={1}>{meta}</Text>
         </View>
+        {showInfo ? (
+          <ForgeInfoButton title={t('dashboard.tile_start')} info={suggestionReason(t, suggestion)} style={styles.startInfo} />
+        ) : null}
       </View>
       <Button
         label={t('dashboard.startWorkout')}
@@ -338,6 +356,9 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   startEyebrow: { color: theme.slate, ...typeScale.caption, marginBottom: 2 },
   startTitle: { color: theme.ink, ...typeScale.sectionTitle },
   startMeta: { color: theme.slate, ...typeScale.supporting, marginTop: 2 },
+  // In the corner, beside the eyebrow and title only, so the counts below keep the full width.
+  startInfo: { position: 'absolute', top: 0, right: 0 },
+  startTitleBesideInfo: { paddingRight: 40 },
   startButton: { alignSelf: 'stretch' },
 
   // This week.
