@@ -12,7 +12,7 @@ import {
 
 import {
   ForgeCard,
-  ForgeConfirmationDialog,
+  ForgeInfoButton,
   ForgeText as Text,
   ForgeEntityName,
   Icon,
@@ -183,8 +183,6 @@ export function SettingsSection({
 }) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
-  const [infoOpen, setInfoOpen] = React.useState(false);
-  const t = useT();
   return (
     <View style={[styles.section, style]}>
       {title ? (
@@ -193,17 +191,7 @@ export function SettingsSection({
             {icon ? <Icon name={icon} size={20} color={theme.textSecondary} /> : null}
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{title}</Text>
           </View>
-          {info ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('common.aboutNamed', { name: title })}
-              hitSlop={8}
-              onPress={() => { lightHaptic(); setInfoOpen(true); }}
-              style={({ pressed }) => [styles.sectionInfoButton, pressed && pressedFeedback]}
-            >
-              <Icon name="info" size={17} color={theme.textSecondary} />
-            </Pressable>
-          ) : null}
+          {info ? <ForgeInfoButton title={title} info={info} style={styles.sectionInfoButton} /> : null}
         </View>
       ) : null}
       <ForgeCard variant="base" style={cardStyle}>
@@ -211,30 +199,6 @@ export function SettingsSection({
       </ForgeCard>
       {footer ? (
         <Text style={[styles.footer, { color: theme.textSecondary }]}>{footer}</Text>
-      ) : null}
-      {info ? (
-        <ForgeConfirmationDialog
-          visible={infoOpen}
-          title={title ?? t('common.details')}
-          message={typeof info === 'string' ? info : undefined}
-          cancelLabel={t('common.ok')}
-          confirmLabel={t('common.ok')}
-          confirmTone="neutral"
-          showCancel={false}
-          onCancel={() => setInfoOpen(false)}
-          onConfirm={() => setInfoOpen(false)}
-        >
-          {typeof info === 'string' ? null : (
-            <View style={styles.infoList}>
-              {info.map((point) => (
-                <View key={point} style={styles.infoPoint}>
-                  <Text style={[styles.infoBullet, { color: theme.textSecondary }]}>•</Text>
-                  <Text style={[styles.infoText, { color: theme.slate }]}>{point}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </ForgeConfirmationDialog>
       ) : null}
     </View>
   );
@@ -277,20 +241,10 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 6, marginRight: 6, marginBottom: 2 },
     sectionHeaderTitle: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
     sectionInfoButton: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
       // Borderless in both themes; use the raised-control surface (lighter than the
       // page) so the circle reads on the light background, not just in Dark (design.md).
       backgroundColor: theme.colorScheme === 'dark' ? theme.surfaceMuted : theme.surfaceElevated,
-      borderWidth: 0,
     },
     sectionTitle: { ...typeScale.sectionTitle },
     footer: { ...typeScale.caption, paddingHorizontal: 6 },
-    infoList: { marginTop: 10, gap: 6, alignSelf: 'stretch' },
-    infoPoint: { flexDirection: 'row', gap: 8 },
-    infoBullet: { ...typeScale.body },
-    infoText: { ...typeScale.body, flex: 1 },
   });

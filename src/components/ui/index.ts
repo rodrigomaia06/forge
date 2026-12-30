@@ -19,6 +19,7 @@ export type { ForgeSegmentedOption } from './ForgeSegmentedSwitch';
 export { ForgeActionSheet } from './ForgeActionSheet';
 export type { ForgeActionSheetAction } from './ForgeActionSheet';
 export { ForgeConfirmationDialog } from './ForgeConfirmationDialog';
+export { ForgeInfoButton } from './ForgeInfoButton';
 export { ForgeDurationWheel, ForgeRestDurationSheet, formatDurationValue } from './ForgeDurationWheel';
 export { ForgeDateTimePicker } from './ForgeDateTimePicker';
 export type { ForgeDateTimePickerMode } from './ForgeDateTimePicker';
