@@ -18,11 +18,11 @@ const map = json('scripts/exercise-3d-clips.json') as Record<string, string>;
 const catalogue = new Map(
   (
     json('src/data/catalog/forge_exercise_catalog_v3_flat.json') as {
-      exercises: { id: string; primaryMuscle: string; secondaryMuscles?: string[]; workoutTypeIds: string[] }[];
+      exercises: { id: string; primaryMuscle: string; secondaryMuscles?: string[] }[];
     }
-  ).exercises.map(({ id, primaryMuscle, secondaryMuscles = [], workoutTypeIds }) => [
+  ).exercises.map(({ id, primaryMuscle, secondaryMuscles = [] }) => [
     id,
-    { muscles: [primaryMuscle, ...secondaryMuscles].map((muscle) => muscle.replace(/[^a-z]/g, '')), workoutTypeIds },
+    [primaryMuscle, ...secondaryMuscles].map((muscle) => muscle.replace(/[^a-z]/g, '')),
   ]),
 );
 /** Catalogue muscles that are no place on the body. */
@@ -40,7 +40,7 @@ test('every mapped exercise is packed, colours the muscles its legend names, and
   for (const [id, { clip, muscles, files, view }] of exercises) {
     expect(clip, id).toBe(map[id]);
     expect(muscles, `${id} colours the muscles its legend names`).toEqual(
-      catalogue.get(id)?.muscles.filter((muscle) => !NO_AREA.includes(muscle)),
+      catalogue.get(id)?.filter((muscle) => !NO_AREA.includes(muscle)),
     );
     expect(zones, id).toEqual(expect.arrayContaining(muscles));
     const { rig, prop, stationary, pieces = [], rigid = [], frames } = header(`clip-${clip}`);
@@ -75,8 +75,8 @@ test('cables are middle grey, which reads on the light card and on the dark one'
   expect(header(stationary).colors).toContain(0x8b939a);
 });
 
-test('every strength exercise has an animation, except a stomach vacuum', () => {
-  const without = [...catalogue].filter(([id, { workoutTypeIds }]) => workoutTypeIds.includes('strength') && !map[id]);
+test('every exercise has an animation, except a stomach vacuum', () => {
+  const without = [...catalogue.keys()].filter((id) => !map[id]);
   // The belly draws in while the skeleton stands still, and the model moves only with its skeleton.
-  expect(without.map(([id]) => id)).toEqual(['kinetic-stomach-vacuum']);
+  expect(without).toEqual(['kinetic-stomach-vacuum']);
 });

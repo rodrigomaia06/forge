@@ -22,7 +22,7 @@
 //    id `forge-<Forge id>`. The checkout's motions/README.md explains how movements are written; packing builds it.
 // 3. Pack that id, and look at it with scripts/exercise-3d-sheet.mjs: some moments of its loop, light and dark.
 // 4. Where the opening is not good, choose another in scripts/exercise-3d-openings.json and pack the id with --stills.
-// tests/unit/exercise-3d.spec.ts checks the packed files, and that no strength exercise is without an animation.
+// tests/unit/exercise-3d.spec.ts checks the packed files, and that no exercise is without an animation.
 //
 // Outputs: assets/exercise3d (the shared body, skin picture, weights and machines, and a clip and still picture per
 // exercise), src/data/exercise3dClips.json and src/data/exercise3d.ts. Only the male body and the correct form are kept,

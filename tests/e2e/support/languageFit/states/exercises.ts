@@ -29,7 +29,7 @@ SEEDED_NAMES.push(CUSTOM.name);
 const withCustom = (seed: Seed) => { seed.extra = { ...seed.extra, '@forge/custom-exercises': [CUSTOM] }; };
 
 const WALK = [
-  'exercises/library', 'exercises/browser-form-details', 'exercises/info-figures-unilateral',
+  'exercises/library', 'exercises/browser-form-details', 'exercises/info-figures',
   'exercises/info-progress-excluded', 'exercises/info-history',
 ];
 function exercises(name: string, after: Steps, options: OpenOptions = {}) {
@@ -264,7 +264,7 @@ function info(name: string, id: string, after: Steps = async () => {}, options?:
 const BENCH = 'barbell-bench-press';
 const SPLIT = 'bulgarian-split-squat-barbell';
 info('animated', BENCH, animationReady);
-info('figures-unilateral', SPLIT);
+info('figures', 'kinetic-stomach-vacuum');
 info('long-name', 'long');
 info('custom-options', CUSTOM.id, async (app) => {
   await press(app, app.t('exercises.options'));

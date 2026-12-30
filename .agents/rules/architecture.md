@@ -51,7 +51,7 @@ type, so a missing key fails the typecheck; tests require complete, unique exerc
 enters `INTERFACE_LANGUAGES` or `EXERCISE_LANGUAGES` only once complete, so no screen is half
 translated. A new catalogue exercise needs its name in every `src/i18n/exercises/` table.
 
-A new strength exercise also needs a 3D animation; the header of `scripts/pack-exercise-3d.mjs` says how to add one.
+A new exercise also needs a 3D animation; the header of `scripts/pack-exercise-3d.mjs` says how to add one.
 
 ## Navigation
 
