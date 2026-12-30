@@ -2,6 +2,9 @@
   "ab-wheel-rollout": {
     "at": 0.35
   },
+  "adductor-stretch": {
+    "at": 0.42
+  },
   "alternating-dumbbell-curl": {
     "angle": 35,
     "at": 0.25
@@ -296,6 +299,9 @@
   },
   "cossack-squat-mobility": {
     "at": 0.25
+  },
+  "couch-stretch": {
+    "at": 0.45
   },
   "cross-body-hammer-curl": {
     "angle": 25,
@@ -593,8 +599,17 @@
   "kinetic-90-90-hamstring": {
     "at": 0.45
   },
+  "kinetic-adductor-groin": {
+    "at": 0.42
+  },
+  "kinetic-all-fours-quad-stretch": {
+    "at": 0.45
+  },
   "kinetic-alternate-leg-diagonal-bound": {
     "at": 0.4
+  },
+  "kinetic-ankle-on-the-knee": {
+    "at": 0.45
   },
   "kinetic-backward-medicine-ball-throw": {
     "at": 0.22,
@@ -704,6 +719,16 @@
     "at": 0.5,
     "angle": 68
   },
+  "kinetic-front-leg-raises": {
+    "at": 0.42
+  },
+  "kinetic-groin-and-back-stretch": {
+    "angle": 25,
+    "at": 0.27
+  },
+  "kinetic-groiners": {
+    "at": 0.42
+  },
   "kinetic-hang-clean-below-the-knees": {
     "angle": 45,
     "at": 0.6
@@ -720,6 +745,16 @@
     "at": 0.25,
     "zoom": 1.07
   },
+  "kinetic-hip-circles-prone": {
+    "at": 0.42
+  },
+  "kinetic-hug-a-ball": {
+    "angle": 105,
+    "at": 0.45
+  },
+  "kinetic-hug-knees-to-chest": {
+    "at": 0.45
+  },
   "kinetic-hurdle-hops": {
     "at": 0.5,
     "angle": 68
@@ -734,6 +769,20 @@
     ],
     "at": 0.38
   },
+  "kinetic-intermediate-groin-stretch": {
+    "angle": -5,
+    "at": 0.42
+  },
+  "kinetic-intermediate-hip-flexor-and-quad-stretch": {
+    "at": 0.45
+  },
+  "kinetic-iron-crosses-stretch": {
+    "at": 0.25
+  },
+  "kinetic-it-band-and-glute-stretch": {
+    "angle": -5,
+    "at": 0.45
+  },
   "kinetic-jerk-balance": {
     "angle": 62,
     "at": 0.4
@@ -741,6 +790,10 @@
   "kinetic-jerk-dip-squat": {
     "angle": 42,
     "at": 0.5
+  },
+  "kinetic-knee-across-the-body": {
+    "angle": 32,
+    "at": 0.45
   },
   "kinetic-knee-tuck-jump": {
     "zoom": 1.08,
@@ -769,10 +822,26 @@
     ],
     "zoom": 0.97
   },
+  "kinetic-looking-at-ceiling": {
+    "at": 0.45
+  },
   "kinetic-lower-back-curl": {
     "at": 0.5,
     "angle": 115,
     "height": 26
+  },
+  "kinetic-lying-bent-leg-groin": {
+    "at": 0.42
+  },
+  "kinetic-lying-crossover": {
+    "at": 0.45
+  },
+  "kinetic-lying-glute": {
+    "at": 0.45
+  },
+  "kinetic-lying-prone-quadriceps": {
+    "angle": -38,
+    "at": 0.45
   },
   "kinetic-medicine-ball-full-twist": {
     "at": 0.25
@@ -793,12 +862,30 @@
     "angle": 50,
     "at": 0.4
   },
+  "kinetic-on-your-back-quad-stretch": {
+    "at": 0.45
+  },
+  "kinetic-on-your-side-quad-stretch": {
+    "angle": 62,
+    "at": 0.45
+  },
+  "kinetic-one-half-locust": {
+    "angle": -75,
+    "at": 0.45
+  },
+  "kinetic-one-knee-to-chest": {
+    "at": 0.45
+  },
   "kinetic-overhead-slam": {
     "at": 0.25
   },
   "kinetic-overhead-squat": {
     "angle": 45,
     "at": 0.4
+  },
+  "kinetic-pelvic-tilt-into-bridge": {
+    "angle": 72,
+    "at": 0.6
   },
   "kinetic-peroneals-stretch": {
     "angle": 65,
@@ -839,12 +926,18 @@
     "angle": 42,
     "at": 0.5
   },
+  "kinetic-quad-stretch": {
+    "at": 0.45
+  },
   "kinetic-quick-leap": {
     "at": 0.36
   },
   "kinetic-rack-delivery": {
     "angle": 45,
     "at": 0.5
+  },
+  "kinetic-rear-leg-raises": {
+    "at": 0.42
   },
   "kinetic-return-push-from-stance": {
     "at": 0.24
@@ -875,6 +968,10 @@
   "kinetic-seated-floor-hamstring-stretch": {
     "at": 0.45
   },
+  "kinetic-seated-glute": {
+    "angle": 78,
+    "at": 0.45
+  },
   "kinetic-seated-hamstring": {
     "at": 0.75
   },
@@ -883,6 +980,13 @@
   },
   "kinetic-side-hop-sprint": {
     "at": 0.25
+  },
+  "kinetic-side-leg-raises": {
+    "at": 0.42
+  },
+  "kinetic-side-lying-groin-stretch": {
+    "angle": 60,
+    "at": 0.42
   },
   "kinetic-side-standing-long-jump": {
     "at": 0.25
@@ -940,6 +1044,9 @@
     "at": 0.34,
     "angle": 105
   },
+  "kinetic-standing-elevated-quad-stretch": {
+    "at": 0.45
+  },
   "kinetic-standing-gastrocnemius-calf-stretch": {
     "at": 0.5
   },
@@ -950,6 +1057,10 @@
   "kinetic-standing-long-jump": {
     "angle": 70,
     "at": 0.25
+  },
+  "kinetic-standing-pelvic-tilt": {
+    "angle": 108,
+    "at": 0.65
   },
   "kinetic-standing-soleus-and-achilles-stretch": {
     "angle": 110,
@@ -1160,6 +1271,9 @@
     "angle": -105,
     "at": 0.3
   },
+  "pigeon-stretch": {
+    "at": 0.45
+  },
   "pike-push-up": {
     "angle": 60,
     "height": 11,
@@ -1214,6 +1328,10 @@
   "push-up": {
     "angle": 45,
     "height": 20
+  },
+  "quad-stretch": {
+    "angle": 68,
+    "at": 0.45
   },
   "rack-pull": {
     "angle": 140
