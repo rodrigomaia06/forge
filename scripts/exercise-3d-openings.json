@@ -194,6 +194,10 @@
   "burpee-box-jump": {
     "at": 0.6
   },
+  "burpee-broad-jump": {
+    "at": 0.44,
+    "angle": 68
+  },
   "cable-crunch": {
     "at": 0.25
   },
@@ -579,6 +583,9 @@
   "kettlebell-swing": {
     "angle": -125
   },
+  "kinetic-alternate-leg-diagonal-bound": {
+    "at": 0.4
+  },
   "kinetic-bench-jump": {
     "at": 0.17
   },
@@ -621,6 +628,10 @@
     ],
     "zoom": 0.97
   },
+  "kinetic-double-leg-butt-kick": {
+    "at": 0.5,
+    "angle": 75
+  },
   "kinetic-dumbbell-seated-box-jump": {
     "at": 0.25,
     "center": [
@@ -628,13 +639,23 @@
       0.025
     ]
   },
+  "kinetic-fast-skipping": {
+    "at": 0.25
+  },
   "kinetic-frankenstein-squat": {
     "angle": 50,
     "at": 0.4
   },
+  "kinetic-frog-hops": {
+    "at": 0.38
+  },
   "kinetic-front-box-jump": {
     "angle": 102,
     "at": 0.5
+  },
+  "kinetic-front-cone-hops-or-hurdle-hops": {
+    "at": 0.5,
+    "angle": 68
   },
   "kinetic-hang-clean-below-the-knees": {
     "angle": 45,
@@ -648,6 +669,10 @@
     "angle": 45,
     "at": 0.45
   },
+  "kinetic-hurdle-hops": {
+    "at": 0.5,
+    "angle": 68
+  },
   "kinetic-jerk-balance": {
     "angle": 62,
     "at": 0.4
@@ -660,8 +685,14 @@
     "zoom": 1.08,
     "at": 0.5
   },
+  "kinetic-kneeling-jump-squat": {
+    "at": 0.25
+  },
   "kinetic-lateral-box-jump": {
     "at": 0.19
+  },
+  "kinetic-lateral-cone-hops": {
+    "at": 0.42
   },
   "kinetic-linear-depth-jump": {
     "at": 0.25,
@@ -717,9 +748,15 @@
     "angle": 42,
     "at": 0.5
   },
+  "kinetic-quick-leap": {
+    "at": 0.36
+  },
   "kinetic-rack-delivery": {
     "angle": 45,
     "at": 0.5
+  },
+  "kinetic-rocket-jump": {
+    "at": 0.58
   },
   "kinetic-romanian-deadlift-from-deficit": {
     "angle": 138,
@@ -730,8 +767,25 @@
       0.02
     ]
   },
+  "kinetic-scissors-jump": {
+    "at": 0.25
+  },
+  "kinetic-side-hop-sprint": {
+    "at": 0.25
+  },
+  "kinetic-side-standing-long-jump": {
+    "at": 0.25
+  },
   "kinetic-side-to-side-box-shuffle": {
     "at": 0.4
+  },
+  "kinetic-single-leg-butt-kick": {
+    "at": 0.5,
+    "angle": 75
+  },
+  "kinetic-single-leg-hop-progression": {
+    "angle": 63.4,
+    "at": 0.2
   },
   "kinetic-single-leg-push-off": {
     "at": 0.6,
@@ -764,13 +818,23 @@
     "angle": 52,
     "at": 0.4
   },
+  "kinetic-split-jump": {
+    "at": 0.42
+  },
   "kinetic-split-snatch": {
     "angle": 130,
     "at": 0.42
   },
+  "kinetic-split-squats": {
+    "at": 0.34,
+    "angle": 105
+  },
   "kinetic-standing-long-jump": {
     "angle": 70,
     "at": 0.25
+  },
+  "kinetic-star-jump": {
+    "at": 0.55
   },
   "kinetic-stride-jump-crossover": {
     "at": 0.25
@@ -784,6 +848,10 @@
     "angle": 95,
     "height": 38,
     "at": 0.25
+  },
+  "kinetic-vertical-swing": {
+    "at": 0.5,
+    "angle": 108
   },
   "kinetic-wide-stance-stiff-legs": {
     "angle": 138,
