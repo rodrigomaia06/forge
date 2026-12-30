@@ -136,6 +136,15 @@
   "battle-rope-alternating-waves": {
     "at": 0.25
   },
+  "battle-rope-circles": {
+    "angle": 22,
+    "at": 0.25
+  },
+  "battle-rope-slams": {
+    "angle": 62,
+    "at": 0.63,
+    "zoom": 1.03
+  },
   "bayesian-cable-curl": {
     "at": 0.3
   },
@@ -379,6 +388,9 @@
   "double-kettlebell-front-squat": {
     "angle": 50,
     "at": 0.4
+  },
+  "double-unders": {
+    "at": 0.13
   },
   "drag-curl": {
     "angle": 45,
@@ -682,6 +694,11 @@
     "angle": 105,
     "at": 0.5
   },
+  "kinetic-carioca-quick-step": {
+    "angle": -30,
+    "at": 0.13,
+    "zoom": 1.0
+  },
   "kinetic-cat-stretch": {
     "at": 0.42,
     "angle": 110,
@@ -905,6 +922,9 @@
     "zoom": 1.08,
     "at": 0.5
   },
+  "kinetic-kneeling-arm-drill": {
+    "at": 0.67
+  },
   "kinetic-kneeling-forearm-stretch": {
     "at": 0.45,
     "angle": 65
@@ -925,6 +945,13 @@
     "angle": 65,
     "at": 0.5,
     "height": 20
+  },
+  "kinetic-linear-3-part-start-technique": {
+    "at": 0.62,
+    "angle": 60
+  },
+  "kinetic-linear-acceleration-wall-drill": {
+    "at": 0.38
   },
   "kinetic-linear-depth-jump": {
     "at": 0.25,
@@ -974,6 +1001,9 @@
   },
   "kinetic-middle-back-stretch": {
     "at": 0.42
+  },
+  "kinetic-moving-claw-series": {
+    "at": 0.25
   },
   "kinetic-muscle-snatch": {
     "at": 0.5
@@ -1181,6 +1211,9 @@
   "kinetic-side-wrist-pull": {
     "at": 0.42
   },
+  "kinetic-single-cone-sprint-drill": {
+    "at": 0.63
+  },
   "kinetic-single-leg-butt-kick": {
     "at": 0.5,
     "angle": 75
@@ -1198,6 +1231,15 @@
   },
   "kinetic-sit-squats": {
     "at": 0.4
+  },
+  "kinetic-skating": {
+    "at": 0.63,
+    "zoom": 1.08
+  },
+  "kinetic-sledgehammer-swings": {
+    "angle": 60,
+    "zoom": 1.06,
+    "at": 0.5
   },
   "kinetic-snatch-balance": {
     "angle": 45,
@@ -1615,6 +1657,12 @@
     "angle": 110,
     "at": 0.25
   },
+  "rowing-outdoor": {
+    "angle": 112,
+    "height": 20,
+    "zoom": 1.0,
+    "at": 0.25
+  },
   "sandbag-bear-hug-carry": {
     "angle": 45
   },
@@ -1654,6 +1702,9 @@
   "shoulder-mobility": {
     "at": 0.4,
     "angle": 30
+  },
+  "shuttle-run": {
+    "angle": -22
   },
   "single-arm-cable-curl": {
     "at": 0.3
@@ -1750,6 +1801,10 @@
   "snatch-pull": {
     "at": 0.5
   },
+  "soccer-sprint-drills": {
+    "angle": 55,
+    "at": 0.38
+  },
   "spider-curl": {
     "at": 0.25
   },
@@ -1760,6 +1815,9 @@
   "split-squat-dumbbell": {
     "angle": -50,
     "at": 0.4
+  },
+  "sprint": {
+    "at": 0.38
   },
   "stability-ball-crunch": {
     "at": 0.3
@@ -1777,6 +1835,13 @@
   "stair-climber": {
     "angle": -135,
     "height": 18
+  },
+  "stair-running": {
+    "zoom": 1.12,
+    "center": [
+      0,
+      -0.04
+    ]
   },
   "standing-calf-raise-machine": {
     "angle": 126,
@@ -1860,6 +1925,12 @@
   "trap-bar-shrug": {
     "angle": 150,
     "at": 0.5
+  },
+  "treadmill-walking": {
+    "center": [
+      0.06,
+      0
+    ]
   },
   "triceps-stretch": {
     "angle": 38,
@@ -1981,5 +2052,8 @@
   "zottman-curl": {
     "angle": 35,
     "at": 0.3
+  },
+  "walking": {
+    "angle": 85
   }
 }
