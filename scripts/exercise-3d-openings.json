@@ -19,8 +19,16 @@
     "angle": 132,
     "at": 0.25
   },
+  "back-lever-hold": {
+    "at": 0.5,
+    "angle": 118
+  },
   "backward-sled-drag": {
     "angle": 115
+  },
+  "band-assisted-muscle-up": {
+    "at": 0.4,
+    "angle": 145
   },
   "band-assisted-nordic-curl": {
     "at": 0.25
@@ -183,6 +191,9 @@
       -0.015
     ]
   },
+  "burpee-box-jump": {
+    "at": 0.6
+  },
   "cable-crunch": {
     "at": 0.25
   },
@@ -322,6 +333,15 @@
   "deficit-deadlift": {
     "angle": 142
   },
+  "depth-jump": {
+    "at": 0.25,
+    "angle": 90,
+    "center": [
+      0,
+      0.022
+    ],
+    "zoom": 0.97
+  },
   "diamond-push-up": {
     "angle": 32,
     "height": 18
@@ -444,6 +464,10 @@
     "angle": -50,
     "at": 0.4
   },
+  "front-lever-hold": {
+    "at": 0.5,
+    "angle": 68
+  },
   "glute-ham-raise": {
     "at": 0.25
   },
@@ -555,20 +579,98 @@
   "kettlebell-swing": {
     "angle": -125
   },
+  "kinetic-bench-jump": {
+    "at": 0.17
+  },
+  "kinetic-bench-sprint": {
+    "at": 0.4
+  },
   "kinetic-box-jump-multiple-response": {
     "angle": 102,
+    "at": 0.5
+  },
+  "kinetic-box-skip": {
+    "at": 0.16
+  },
+  "kinetic-clean-deadlift": {
+    "angle": 142,
+    "at": 0.38
+  },
+  "kinetic-clean-from-blocks": {
+    "angle": 45,
+    "at": 0.4,
+    "zoom": 0.96,
+    "center": [
+      0,
+      0.03
+    ]
+  },
+  "kinetic-clean-shrug": {
+    "angle": 150,
     "at": 0.5
   },
   "kinetic-crossover-reverse-lunge": {
     "at": 0.75
   },
+  "kinetic-depth-jump-leap": {
+    "at": 0.25,
+    "angle": 70,
+    "center": [
+      0,
+      0.02
+    ],
+    "zoom": 0.97
+  },
+  "kinetic-dumbbell-seated-box-jump": {
+    "at": 0.25,
+    "center": [
+      0,
+      0.025
+    ]
+  },
+  "kinetic-frankenstein-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
   "kinetic-front-box-jump": {
     "angle": 102,
+    "at": 0.5
+  },
+  "kinetic-hang-clean-below-the-knees": {
+    "angle": 45,
+    "at": 0.6
+  },
+  "kinetic-hang-snatch-below-knees": {
+    "angle": 140,
+    "at": 0.45
+  },
+  "kinetic-heaving-snatch-balance": {
+    "angle": 45,
+    "at": 0.45
+  },
+  "kinetic-jerk-balance": {
+    "angle": 62,
+    "at": 0.4
+  },
+  "kinetic-jerk-dip-squat": {
+    "angle": 42,
     "at": 0.5
   },
   "kinetic-knee-tuck-jump": {
     "zoom": 1.08,
     "at": 0.5
+  },
+  "kinetic-lateral-box-jump": {
+    "at": 0.19
+  },
+  "kinetic-linear-depth-jump": {
+    "at": 0.25,
+    "angle": 70,
+    "center": [
+      0,
+      0.02
+    ],
+    "zoom": 0.97
   },
   "kinetic-lower-back-curl": {
     "at": 0.5,
@@ -578,11 +680,45 @@
   "kinetic-muscle-snatch": {
     "at": 0.5
   },
+  "kinetic-olympic-squat": {
+    "angle": 50,
+    "at": 0.4
+  },
+  "kinetic-overhead-squat": {
+    "angle": 45,
+    "at": 0.4
+  },
   "kinetic-plyo-push-up": {
     "angle": 45,
     "height": 20
   },
+  "kinetic-power-clean-from-blocks": {
+    "angle": 45,
+    "at": 0.45,
+    "zoom": 0.96,
+    "center": [
+      0,
+      0.03
+    ]
+  },
   "kinetic-power-jerk": {
+    "at": 0.5
+  },
+  "kinetic-power-snatch-from-blocks": {
+    "angle": 140,
+    "at": 0.4,
+    "zoom": 0.98,
+    "center": [
+      0,
+      0.015
+    ]
+  },
+  "kinetic-push-press-behind-the-neck": {
+    "angle": 42,
+    "at": 0.5
+  },
+  "kinetic-rack-delivery": {
+    "angle": 45,
     "at": 0.5
   },
   "kinetic-romanian-deadlift-from-deficit": {
@@ -594,11 +730,49 @@
       0.02
     ]
   },
+  "kinetic-side-to-side-box-shuffle": {
+    "at": 0.4
+  },
+  "kinetic-single-leg-push-off": {
+    "at": 0.6,
+    "zoom": 0.96
+  },
+  "kinetic-single-leg-stride-jump": {
+    "at": 0.6
+  },
+  "kinetic-snatch-balance": {
+    "angle": 45,
+    "at": 0.35
+  },
   "kinetic-snatch-deadlift": {
     "angle": 142
   },
+  "kinetic-snatch-from-blocks": {
+    "angle": 140,
+    "at": 0.4,
+    "zoom": 0.98,
+    "center": [
+      0,
+      0.015
+    ]
+  },
+  "kinetic-snatch-shrug": {
+    "angle": 150,
+    "at": 0.5
+  },
+  "kinetic-split-clean": {
+    "angle": 52,
+    "at": 0.4
+  },
+  "kinetic-split-snatch": {
+    "angle": 130,
+    "at": 0.42
+  },
   "kinetic-standing-long-jump": {
     "angle": 70,
+    "at": 0.25
+  },
+  "kinetic-stride-jump-crossover": {
     "at": 0.25
   },
   "kinetic-superman": {
@@ -618,6 +792,11 @@
   "knee-push-up": {
     "angle": 45,
     "height": 20
+  },
+  "l-sit-floor": {
+    "zoom": 0.92,
+    "angle": 50,
+    "height": 4
   },
   "lat-pulldown": {
     "angle": 148,
@@ -1094,6 +1273,10 @@
   "trap-bar-shrug": {
     "angle": 150,
     "at": 0.5
+  },
+  "tuck-front-lever-hold": {
+    "at": 0.5,
+    "angle": 68
   },
   "tuck-jump": {
     "at": 0.5
