@@ -1,8 +1,8 @@
 import { Settings } from 'react-native';
 
 /**
- * The phone's first language as a locale tag. On iOS the default Intl locale reports a language the app bundle
- * declares, and Forge's declares only English, so read the person's own language list instead.
+ * The phone's first language as a locale tag. On iOS the default Intl locale reports only a language the app bundle
+ * declares (`locales` in app.json), so read the person's own language list instead.
  */
 export function deviceLocale(): string {
   const languages: unknown = Settings.get('AppleLanguages');

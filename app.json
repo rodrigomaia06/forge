@@ -7,12 +7,22 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "en": { "ios": { "NSPhotoLibraryAddUsageDescription": "Forge saves a workout image to your photos when you choose Save Image." } },
+      "pt-PT": { "ios": { "NSPhotoLibraryAddUsageDescription": "A Forge guarda a imagem de um treino nas tuas fotografias quando escolhes Guardar imagem." } },
+      "es": { "ios": { "NSPhotoLibraryAddUsageDescription": "Forge guarda la imagen de un entrenamiento en tus fotos cuando eliges Guardar imagen." } },
+      "fr": { "ios": { "NSPhotoLibraryAddUsageDescription": "Forge enregistre l’image d’une séance dans tes photos quand tu choisis Enregistrer l’image." } },
+      "de": { "ios": { "NSPhotoLibraryAddUsageDescription": "Forge speichert das Bild eines Trainings in deinen Fotos, wenn du „Bild sichern“ wählst." } },
+      "it": { "ios": { "NSPhotoLibraryAddUsageDescription": "Forge salva l’immagine di un allenamento nelle tue foto quando scegli Salva immagine." } },
+      "ru": { "ios": { "NSPhotoLibraryAddUsageDescription": "Forge сохраняет изображение тренировки в ваши фото, когда вы выбираете «Сохранить изображение»." } }
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.rodrigo.forge.training",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CADisableMinimumFrameDurationOnPhone": true
+        "CADisableMinimumFrameDurationOnPhone": true,
+        "NSPhotoLibraryAddUsageDescription": "Forge saves a workout image to your photos when you choose Save Image."
       },
       "entitlements": {
         "com.apple.developer.usernotifications.time-sensitive": true
