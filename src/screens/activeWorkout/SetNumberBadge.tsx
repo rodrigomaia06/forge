@@ -26,7 +26,7 @@ export function SetNumberBadge({
 }: {
   set: WorkoutSet;
   index: number;
-  testID: string;
+  testID?: string;
 }) {
   const theme = useForgeTheme();
   const t = useT();

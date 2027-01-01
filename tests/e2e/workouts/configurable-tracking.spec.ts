@@ -331,7 +331,7 @@ test('running supports distance, time and both with deterministic completion', a
   await page.screenshot({ path: info.outputPath('completed-with-incomplete-sets.png') });
 });
 
-for (const choice of ['Keep original routine', 'Update existing routine', 'Save as new routine'])
+for (const choice of ['Keep', 'Update', 'Save as new'])
   test(`finish outcome: ${choice}`, async ({ page }, info) => {
     const original = movement();
     const exercise = { ...original, trackingOverride: 'duration-weight' as const };
@@ -347,7 +347,7 @@ for (const choice of ['Keep original routine', 'Update existing routine', 'Save 
     const final = sheet.getByRole('button', { name: 'Finish with 1 incomplete set', exact: true });
     await expect(final).toBeDisabled();
     await sheet.getByRole('radio', { name: choice, exact: true }).click();
-    if (choice === 'Save as new routine') {
+    if (choice === 'Save as new') {
       await expect(sheet.getByLabel('New routine name')).toHaveValue('Push (new)');
       await sheet.getByLabel('New routine name').fill(' ');
       await expect(final).toBeDisabled();
@@ -356,11 +356,11 @@ for (const choice of ['Keep original routine', 'Update existing routine', 'Save 
     }
     await page.waitForTimeout(220);
     await page.waitForTimeout(220);
-    if (choice === 'Save as new routine')
+    if (choice === 'Save as new')
       await sheet.getByText('Destination: Training plan').scrollIntoViewIfNeeded();
     await page.screenshot({
       path: info.outputPath(
-        choice === 'Save as new routine' ? 'new-routine-finish.png' : 'incomplete-finish.png',
+        choice === 'Save as new' ? 'new-routine-finish.png' : 'incomplete-finish.png',
       ),
     });
     await final.click();
@@ -370,11 +370,11 @@ for (const choice of ['Keep original routine', 'Update existing routine', 'Save 
     expect(persisted.history[0].exercises[0].sets[0].completed).toBe(false);
     expect(persisted.active).toBeNull();
     const routines = persisted.plans.plans[0].routines;
-    expect(routines).toHaveLength(choice === 'Save as new routine' ? 2 : 1);
+    expect(routines).toHaveLength(choice === 'Save as new' ? 2 : 1);
     expect(routines[0].exercises[0].trackingOverride).toBe(
-      choice === 'Update existing routine' ? 'duration-weight' : undefined,
+      choice === 'Update' ? 'duration-weight' : undefined,
     );
-    if (choice === 'Save as new routine') expect(routines[1].name).toBe('Timed push');
+    if (choice === 'Save as new') expect(routines[1].name).toBe('Timed push');
   });
 
 test('empty workouts finish immediately and duplicate taps save one entry', async ({
@@ -441,8 +441,8 @@ test('deleted source omits update; failing save retains choices and retry preven
   await seed(page, workout);
   await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
   const sheet = page.getByTestId('finish-workout-sheet');
-  await expect(sheet.getByRole('radio', { name: 'Update existing routine' })).toHaveCount(0);
-  await sheet.getByRole('radio', { name: 'Save as new routine', exact: true }).click();
+  await expect(sheet.getByRole('radio', { name: 'Update' })).toHaveCount(0);
+  await sheet.getByRole('radio', { name: 'Save as new', exact: true }).click();
   await expect(sheet.getByText('Destination: Standalone routines')).toBeVisible();
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
@@ -529,7 +529,7 @@ test('partially completed unilateral sets finish without marking the other side 
   await seed(page, session([original]));
   await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
   const sheet = page.getByTestId('finish-workout-sheet');
-  await expect(sheet.getByTestId('finish-incomplete-count')).toBeVisible();
+  await expect(sheet.getByTestId('finish-warning-count')).toBeVisible();
   await sheet.getByRole('radio', { name: 'History only', exact: true }).click();
   await sheet.getByRole('button', { name: 'Finish with 1 incomplete set', exact: true }).click();
   await expect.poll(async () => (await saved(page)).history.length).toBe(1);
@@ -784,7 +784,7 @@ for (const appearance of ['light', 'dark'] as const) {
 }
 
 for (const appearance of ['light', 'dark'] as const) {
-  test(`${appearance} unchanged routine with incomplete sets uses a centered warning`, async ({
+  test(`${appearance} unchanged routine with incomplete sets finishes from the sheet`, async ({
     page,
   }, info) => {
     const original = movement();
@@ -807,23 +807,16 @@ for (const appearance of ['light', 'dark'] as const) {
     };
     await seed(page, workout, sourceState(original), appearance);
     await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
-    const warning = page.getByTestId('finish-incomplete-confirmation');
-    await expect(warning).toBeVisible();
-    await expect(page.getByTestId('finish-workout-sheet')).toHaveCount(0);
-    const bounds = await warning.boundingBox();
-    expect(bounds).not.toBeNull();
-    expect(Math.abs(bounds!.y + bounds!.height / 2 - page.viewportSize()!.height / 2)).toBeLessThan(
-      3,
-    );
+    const sheet = page.getByTestId('finish-workout-sheet');
+    await expect(sheet.getByTestId('finish-warning-count')).toBeVisible();
+    await expect(sheet.getByTestId('finish-routine-choices')).toHaveCount(0);
+    await expect(sheet.getByTestId('unusual-values')).toHaveCount(0);
     await page.waitForTimeout(350);
-    await page.screenshot({ path: info.outputPath('incomplete-centered-warning.png') });
-    await warning.getByRole('button', { name: 'Keep working out', exact: true }).click();
-    expect((await saved(page)).active.exercises[0].sets[0].sideCompletion).toEqual({
-      left: true,
-      right: false,
-    });
-    await expect(warning).toHaveCount(0);
-    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    await page.screenshot({ path: info.outputPath('incomplete-sheet.png') });
+    await sheet.getByRole('button', { name: 'Close Finish workout' }).last().click();
+    await expect(sheet).toHaveCount(0);
+    expect((await saved(page)).history).toHaveLength(0);
+    await page.getByRole('button', { name: 'Finish workout', exact: true }).first().click();
     await page.evaluate(() => {
       const write = Storage.prototype.setItem;
       let fail = true;
@@ -835,12 +828,10 @@ for (const appearance of ['light', 'dark'] as const) {
         return write.call(this, key, value);
       };
     });
-    const finish = warning.getByRole('button', {
-      name: 'Finish with 1 incomplete set',
-      exact: true,
-    });
+    const finish = sheet.getByRole('button', { name: 'Finish with 1 incomplete set', exact: true });
+    await expect(finish).toBeEnabled();
     await finish.click();
-    await expect(warning.getByText(/could not be saved/)).toBeVisible();
+    await expect(sheet.getByRole('alert')).toContainText('could not be saved');
     expect((await saved(page)).history).toHaveLength(0);
     await finish.evaluate((element) => {
       (element as HTMLElement).click();
@@ -855,6 +846,160 @@ for (const appearance of ['light', 'dark'] as const) {
     expect((await saved(page)).plans).toEqual(sourceState(original));
   });
 
+  test(`${appearance} an unusual value alone opens the sheet and editing it clears the list`, async ({
+    page,
+  }) => {
+    const original = movement();
+    original.sets[0] = { ...original.sets[0], weight: '800', reps: '8', completed: true };
+    const workout = {
+      ...session([original]),
+      routineId: 'routine',
+      planId: 'plan',
+      routineStructureBaseline: routineStructureBaseline([original]),
+    };
+    await seed(page, workout, sourceState(original), appearance);
+    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    const sheet = page.getByTestId('finish-workout-sheet');
+    const unusual = sheet.getByTestId('unusual-values');
+    await expect(unusual).toContainText('Barbell Bench Press');
+    await expect(unusual.getByLabel('Kg for set 1')).toHaveValue('800');
+    await expect(sheet.getByTestId('finish-warning-count')).toContainText('To check');
+    await expect(sheet.getByTestId('finish-routine-choices')).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Close Finish workout' }).last().click();
+    await expect(sheet).toHaveCount(0);
+    expect((await saved(page)).history).toHaveLength(0);
+    await page.getByLabel('Kg for set 1').fill('80');
+    await page.getByLabel('Kg for set 1').blur();
+    // Nothing left to review: one tap finishes.
+    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    await expect.poll(async () => (await saved(page)).history.length).toBe(1);
+    await expectDirectDashboard(page);
+    expect((await saved(page)).history[0].exercises[0].sets[0].weight).toBe('80');
+  });
+
+  test(`${appearance} an unusual value fixed in the sheet is the one saved`, async ({ page }, info) => {
+    const original = movement();
+    original.sets = [
+      { ...original.sets[0], id: 'a', weight: '800', reps: '500', completed: true },
+      { ...original.sets[0], id: 'b', weight: '80', reps: '8', completed: false },
+    ];
+    const workout = {
+      ...session([original]),
+      routineId: 'routine',
+      planId: 'plan',
+      routineStructureBaseline: routineStructureBaseline([original]),
+    };
+    await seed(page, workout, sourceState(original), appearance);
+    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    const sheet = page.getByTestId('finish-workout-sheet');
+    const count = sheet.getByTestId('finish-warning-count');
+    await expect(count).toContainText('3');
+    await expect(count).toContainText('1 incomplete');
+    await expect(count).toContainText('2 to check');
+    const unusual = sheet.getByTestId('unusual-values');
+    const kg = unusual.getByLabel('Kg for set 1');
+    await expect(kg).toHaveCSS('border-top-color', 'rgb(197, 138, 69)');
+    await expect(unusual.getByTestId('set-row-2')).toHaveCount(0);
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: info.outputPath('two-unusual-fields.png') });
+    await kg.fill('80');
+    await expect(kg).not.toHaveCSS('border-top-color', 'rgb(197, 138, 69)');
+    await expect(count).toContainText('1 to check');
+    // The row stays while it is being edited, and un-checking it there counts as incomplete.
+    await unusual.getByRole('checkbox', { name: 'Set 1 completed' }).click();
+    await expect(count).toContainText('2');
+    await expect(count).toContainText('Incomplete');
+    await unusual.getByRole('checkbox', { name: 'Complete set 1' }).click();
+    await unusual.getByLabel('Reps for set 1').fill('8');
+    await expect(unusual.getByTestId('set-row-1')).toBeVisible();
+    await expect(count).toContainText('Incomplete');
+    // The check is tapped with the field still focused.
+    await sheet.getByRole('button', { name: 'Finish with 1 incomplete set', exact: true }).click();
+    await expect.poll(async () => (await saved(page)).history.length).toBe(1);
+    await expectDirectDashboard(page);
+    const [set] = (await saved(page)).history[0].exercises[0].sets;
+    expect([set.weight, set.reps, set.completed]).toEqual(['80', '8', true]);
+  });
+
+  test(`${appearance} cardio and one-sided sets are checked and edited in the sheet`, async ({ page }, info) => {
+    const oneSided = [...exerciseCatalogById.values()].find(
+      (item) => item.laterality === 'unilateral' && item.trackingType === 'weight-reps',
+    )!;
+    const run: WorkoutExercise = {
+      ...movement(true),
+      id: 'run',
+      sets: [{
+        id: 'r', weight: '', reps: '', completed: true,
+        measurements: [
+          { id: 'd', kind: 'distance', unit: 'km', value: 500 },
+          { id: 't', kind: 'duration', unit: 'sec', value: 1800 },
+        ],
+      }],
+    };
+    const split: WorkoutExercise = {
+      ...movement(),
+      id: 'split',
+      exerciseId: oneSided.id,
+      name: oneSided.name,
+      exerciseSnapshot: createExerciseSnapshot(oneSided),
+      sets: [{ id: 'u', weight: '800', reps: '8', completed: false, sideCompletion: { left: true, right: false } }],
+    };
+    const many: WorkoutExercise = {
+      ...movement(),
+      id: 'many',
+      sets: Array.from({ length: 8 }, (_, index) => ({ id: `m${index}`, weight: '900', reps: '5', completed: true })),
+    };
+    await seed(page, session([run, split, many]), undefined, appearance);
+    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    const sheet = page.getByTestId('finish-workout-sheet');
+    const unusual = sheet.getByTestId('unusual-values');
+    await expect(sheet.getByTestId('finish-warning-count')).toContainText('10 to check');
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: info.outputPath('cardio-sides-long.png') });
+    await unusual.getByLabel('km for set 1').fill('5');
+    await unusual.getByRole('checkbox', { name: 'Complete right side of set 1' }).click();
+    await expect(sheet.getByTestId('finish-incomplete-count')).toHaveCount(0);
+    await expect(sheet.getByTestId('finish-warning-count')).toContainText('9');
+    // The long list scrolls inside the sheet, under a header that stays.
+    await unusual.getByTestId('set-row-8').scrollIntoViewIfNeeded();
+    await expect(unusual.getByTestId('set-row-8')).toBeInViewport({ ratio: 1 });
+    await expect(sheet.getByTestId('finish-workout-header')).toBeInViewport({ ratio: 1 });
+    await sheet.getByRole('radio', { name: 'History only', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    await expect.poll(async () => (await saved(page)).history.length).toBe(1);
+    const [savedRun, savedSplit] = (await saved(page)).history[0].exercises;
+    expect(savedRun.sets[0].measurements.find((entry: { kind: string }) => entry.kind === 'distance').value).toBe(5);
+    expect(savedSplit.sets[0].sideCompletion).toEqual({ left: true, right: true });
+    expect(savedSplit.sets[0].completed).toBe(true);
+  });
+
+  test(`${appearance} unusual values and routine changes share one sheet and one check`, async ({
+    page,
+  }) => {
+    const original = movement();
+    const exercise = {
+      ...original,
+      sets: [{ ...original.sets[0], weight: '800', reps: '8', completed: true }],
+    };
+    const workout = {
+      ...session([exercise]),
+      routineId: 'routine',
+      planId: 'plan',
+      routineStructureBaseline: routineStructureBaseline([]),
+    };
+    await seed(page, workout, sourceState(original), appearance);
+    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    const sheet = page.getByTestId('finish-workout-sheet');
+    await expect(sheet.getByTestId('unusual-values').getByLabel('Kg for set 1')).toHaveValue('800');
+    await expect(sheet.getByTestId('finish-routine-choices')).toBeVisible();
+    await sheet.getByRole('radio', { name: 'Keep', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Finish workout', exact: true }).click();
+    await expect.poll(async () => (await saved(page)).history.length).toBe(1);
+    await expectDirectDashboard(page);
+    expect((await saved(page)).history[0].exercises[0].sets[0].weight).toBe('800');
+    expect((await saved(page)).plans).toEqual(sourceState(original));
+  });
+
   for (const outcome of ['History only', 'Save as routine']) {
     test(`${appearance} blank-source workout offers ${outcome} even when complete`, async ({
       page,
@@ -866,7 +1011,7 @@ for (const appearance of ['light', 'dark'] as const) {
       const sheet = page.getByTestId('finish-workout-sheet');
       const finish = sheet.getByRole('button', { name: 'Finish workout', exact: true });
       await expect(finish).toBeDisabled();
-      await expect(sheet.getByRole('radio', { name: 'Update existing routine' })).toHaveCount(0);
+      await expect(sheet.getByRole('radio', { name: 'Update' })).toHaveCount(0);
       await sheet.getByRole('radio', { name: outcome, exact: true }).click();
       if (outcome === 'Save as routine') {
         await expect(sheet.getByLabel('New routine name')).toHaveValue('Push (new)');

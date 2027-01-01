@@ -415,10 +415,7 @@ export const dataTransfer = {
   keepAsCustom: 'Keep “{name}” as custom',
   continueImport: 'Continue CSV import',
   continue: 'Continue',
-  saveMatchesTitle: 'Save matches?',
-  readyToImport: 'Ready to import?',
   workoutsUnchanged: 'Existing workouts stay unchanged.',
-  backToReview: 'Back to review',
   saveMatches: 'Save matches',
   importSelected: 'Import selected',
 

@@ -120,8 +120,6 @@ export const history = {
   fromRoutineOrPlan: 'From routine or plan',
   fromRoutineHint: 'Copy a routine’s exercises and setup.',
   fromRoutine: 'From routine',
-  checkValues: 'Check these values',
-  unusuallyHigh: { one: 'This value looks unusually high:\n{values}', other: 'These values look unusually high:\n{values}' },
   saveAnyway: 'Save anyway',
   discardTitle: 'Discard changes?',
   discardMessage: 'Your edits to this workout will not be saved.',

@@ -1,7 +1,5 @@
-import { currentTranslate } from '../../i18n/translate';
-import { formatNumber, withUnit } from '../../utils/numberFormat';
-import { displayMeasurementText, displayMeasurementUnit, effectiveTracking, formatDuration, measurementsFor, trackingFields } from '../exercises/tracking';
-import type { SetMeasurementKind, UnitsPreference, Workout, WorkoutExercise, WorkoutSet } from '../../types';
+import { effectiveTracking, measurementsFor, trackingFields } from '../exercises/tracking';
+import type { SetMeasurementKind, Workout, WorkoutExercise, WorkoutSet } from '../../types';
 
 /** A completed set above any of these is almost certainly a typing mistake. */
 export const MAX_PLAUSIBLE_WEIGHT_KG = 500;
@@ -96,21 +94,4 @@ export function implausibleSetValues(
       });
     });
   });
-}
-
-/** Values are stored in kg and km; the warning shows them in the user's unit. */
-function formatValue(kind: CheckedKind, value: number, units: UnitsPreference): string {
-  if (kind === 'duration') return formatDuration(value);
-  if (kind === 'reps') return currentTranslate()('live.repsValue', { value: formatNumber(value, 2) });
-  const number = Number(displayMeasurementText(String(value), kind, units, false, true));
-  return withUnit(formatNumber(number, 2), displayMeasurementUnit(kind, units));
-}
-
-/** One readable line per flagged value, e.g. "Bench Press, set 2: 1,000 kg". */
-export function describeImplausibleSetValue(issue: ImplausibleSetValue, units: UnitsPreference = 'metric'): string {
-  const t = currentTranslate();
-  const line = { name: issue.exerciseName, set: issue.setNumber, value: formatValue(issue.kind, issue.value, units) };
-  return issue.reason === 'jump' && issue.previousBest !== undefined
-    ? t('live.implausibleLineBest', { ...line, best: formatValue(issue.kind, issue.previousBest, units) })
-    : t('live.implausibleLine', line);
 }

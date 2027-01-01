@@ -136,7 +136,7 @@ for (const appearance of ['light', 'dark'] as const) {
           );
         }
         if (state === 'incomplete') {
-          const count = sheet.getByTestId('finish-incomplete-count');
+          const count = sheet.getByTestId('finish-warning-count');
           await expect(count).toBeVisible();
           const countBounds = await count.boundingBox();
           const sheetBounds = await sheet.boundingBox();
@@ -144,7 +144,7 @@ for (const appearance of ['light', 'dark'] as const) {
 
           const choices = sheet.getByTestId('finish-routine-choices');
           const collapsedBounds = await choices.boundingBox();
-          await sheet.getByRole('radio', { name: 'Save as new routine', exact: true }).click();
+          await sheet.getByRole('radio', { name: 'Save as new', exact: true }).click();
           await expect(sheet.getByLabel('New routine name')).toHaveValue('Push (new)');
           const details = choices.getByTestId('new-routine-details');
           await expect(details.getByLabel('New routine name')).toBeVisible();
@@ -154,9 +154,9 @@ for (const appearance of ['light', 'dark'] as const) {
           expect(expandedBounds!.height).toBeGreaterThan(collapsedBounds!.height);
           await choices.getByLabel('New routine name').fill('Push variation');
           await choices.getByLabel('New routine name').blur();
-          await choices.getByRole('radio', { name: 'Keep original routine', exact: true }).click();
+          await choices.getByRole('radio', { name: 'Keep', exact: true }).click();
           await expect(sheet.getByLabel('New routine name')).toHaveCount(0);
-          await choices.getByRole('radio', { name: 'Save as new routine', exact: true }).click();
+          await choices.getByRole('radio', { name: 'Save as new', exact: true }).click();
           await expect(choices.getByLabel('New routine name')).toHaveValue('Push variation');
           await expect(choices.getByText('Destination: Standalone routines')).toBeVisible();
           await sheet.getByText('Destination: Standalone routines').scrollIntoViewIfNeeded();

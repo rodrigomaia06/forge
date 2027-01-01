@@ -7,7 +7,7 @@ import {
   AppScreen,
   Button,
   ForgeCard,
-  ForgeConfirmationDialog,
+  ForgeReviewSheet,
   ForgeFloatingCta,
   ForgeActionSheet,
   ForgeSelectionSheet,
@@ -143,6 +143,11 @@ export function CsvImportScreen({ navigation }: Props) {
     : hasRoutines
       ? t('dataTransfer.reviewSelected', { count: actionable.length })
       : t('dataTransfer.reviewWorkouts', { count: actionable.length });
+  const confirmLabel = mappingsOnly
+    ? t('dataTransfer.saveMatches')
+    : hasRoutines
+      ? t('dataTransfer.importSelected')
+      : t('dataTransfer.importWorkoutsAction');
   const requiredCustom = new Set([
     ...actionable.flatMap((match) =>
       match.workout.exercises.map((exercise) => exercise.exerciseId),
@@ -1021,36 +1026,30 @@ export function CsvImportScreen({ navigation }: Props) {
             setChoice(null);
           }}
         />
-        <ForgeConfirmationDialog
+        <ForgeReviewSheet
+          name="csv-import"
           visible={confirm}
-          title={mappingsOnly ? t('dataTransfer.saveMatchesTitle') : t('dataTransfer.readyToImport')}
-          actionTreatment="form"
-          message={mappingsOnly ? t('dataTransfer.workoutsUnchanged') : undefined}
-          children={
-            <CsvImportSummary
-              rows={summaryRows({
-                added: addedCount,
-                replaced: replacedCount,
-                duplicates: duplicateCount,
-                excluded: draft?.excluded ?? 0,
-                custom: customCount,
-                mappings: changedMappings.length,
-                routinesAdded,
-                routinesReplaced,
-              })}
-            />
-          }
-          cancelLabel={t('dataTransfer.backToReview')}
-          confirmLabel={
-            mappingsOnly ? t('dataTransfer.saveMatches') : hasRoutines ? t('dataTransfer.importSelected') : t('dataTransfer.importWorkoutsAction')
-          }
-          confirmTone="success"
-          onCancel={() => setConfirm(false)}
+          title={confirmLabel}
+          confirmLabel={confirmLabel}
+          onClose={() => setConfirm(false)}
           onConfirm={() => {
             void save();
           }}
-          testID="csv-import-confirmation"
-        />
+        >
+          {mappingsOnly ? <Text style={styles.copy}>{t('dataTransfer.workoutsUnchanged')}</Text> : null}
+          <CsvImportSummary
+            rows={summaryRows({
+              added: addedCount,
+              replaced: replacedCount,
+              duplicates: duplicateCount,
+              excluded: draft?.excluded ?? 0,
+              custom: customCount,
+              mappings: changedMappings.length,
+              routinesAdded,
+              routinesReplaced,
+            })}
+          />
+        </ForgeReviewSheet>
       </View>
     </AppScreen>
   );

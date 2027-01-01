@@ -7,7 +7,7 @@ import { ForgeNumericRangeInput, ForgeText as Text, ForgeTextInput as TextInput 
 import { useSettings } from '../../state/SettingsContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import { typeScale } from '../../theme/tokens';
+import { restTimerColors, typeScale } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
 import { forgeMotion, forgeMotionDuration, useForgeReducedMotion } from '../../theme/motion';
 import { errorHaptic } from './activeWorkoutFeedback';
@@ -46,6 +46,7 @@ export function SetRow({
   shortDistance = false,
   setTargetMode = 'next-session',
   layout,
+  warn,
 }: SetRowProps) {
   const theme = useForgeTheme();
   const t = useT();
@@ -169,20 +170,26 @@ export function SetRow({
         set.completed && styles.setCompleted,
       ]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('live.openSetDetails', { set: index + 1 })}
-        accessibilityHint={t(setTargetMode === 'routine' ? 'live.routineSetHint' : 'live.setHint')}
-        accessibilityActions={[{ name: 'delete', label: t('live.deleteSetAction') }]}
-        onPress={onOpenDetails}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'delete') onDelete();
-        }}
-        style={[styles.setNumberWrap, { minHeight: Math.max(44, badgeLayout.height + 4) }]}
-        pressFeedbackStyle={badgeLayout.feedback}
-      >
-        <SetNumberBadge set={set} index={index} testID={`live-set-number-chip-${index + 1}`} />
-      </Pressable>
+      {onOpenDetails ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('live.openSetDetails', { set: index + 1 })}
+          accessibilityHint={t(setTargetMode === 'routine' ? 'live.routineSetHint' : 'live.setHint')}
+          accessibilityActions={[{ name: 'delete', label: t('live.deleteSetAction') }]}
+          onPress={onOpenDetails}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === 'delete') onDelete?.();
+          }}
+          style={[styles.setNumberWrap, { minHeight: Math.max(44, badgeLayout.height + 4) }]}
+          pressFeedbackStyle={badgeLayout.feedback}
+        >
+          <SetNumberBadge set={set} index={index} testID={`live-set-number-chip-${index + 1}`} />
+        </Pressable>
+      ) : (
+        <View style={[styles.setNumberWrap, { minHeight: Math.max(44, badgeLayout.height + 4) }]}>
+          <SetNumberBadge set={set} index={index} />
+        </View>
+      )}
       {showPrevious ? (
         <View style={[styles.previousColumn, stacked && styles.stackedPrevious]}>
           <Text style={[styles.previous, stacked && styles.stackedPreviousText]}>
@@ -203,7 +210,8 @@ export function SetRow({
         // changes; completion remains exclusively with the check control.
         const quietValue = setTargetMode !== 'routine' && !value.trim();
         const inputFocused = focusedInputs[kind] === true;
-        const inputTextColor = quietValue ? theme.textSecondary : theme.ink;
+        const warned = warn?.includes(kind) === true;
+        const inputTextColor = warned ? theme.textWarning : quietValue ? theme.textSecondary : theme.ink;
         const writeMeasurement = (text: string): void => {
           if (allowsRange) {
             const draft = rangeEntryText(text, kind);
@@ -274,6 +282,7 @@ export function SetRow({
             ) : (
               <AnimatedTextInput
               accessibilityLabel={fieldLabelFor(kind, localNumbers(plannedShown))}
+              accessibilityHint={warned ? t('live.toCheck') : undefined}
               value={inputText(value)}
               lockCursorToEnd
               onChangeText={writeMeasurement}
@@ -307,6 +316,7 @@ export function SetRow({
                 inputFocused && styles.inputFocused,
                 { color: inputTextColor },
                 invalidStyle(kind === 'reps' ? repsInvalidProgress : weightInvalidProgress),
+                warned && styles.inputWarned,
               ]}
             />
             )}
@@ -343,6 +353,12 @@ export function SetRow({
   );
 }
 
+
+/** A unilateral set is completed once both sides are. */
+export function sideCompletionChanges(sides: { left: boolean; right: boolean }): import('../../types').WorkoutSetChanges {
+  const both = sides.left && sides.right;
+  return { sideCompletion: sides, completed: both, completedAt: both ? Date.now() : undefined };
+}
 
 function storedFieldText(set: import('../../types').WorkoutSet, kind: import('../../types').SetMeasurementKind, units: import('../../types').UnitsPreference, short: boolean): string {
   if (kind === 'duration' && measurementText(set, kind)) return formatDuration(Number(measurementText(set, kind)));
@@ -445,6 +461,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     backgroundColor: dashboardTheme.surfaceMuted,
     borderColor: dashboardTheme.focus,
   },
+  inputWarned: { borderColor: restTimerColors.warning, borderWidth: 1.5 },
   check: {
     width: 44,
     height: 44,

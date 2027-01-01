@@ -26,6 +26,7 @@ export type { ForgeDateTimePickerMode } from './ForgeDateTimePicker';
 export { HeaderEdge } from './HeaderEdge';
 export { SheetCloseButton } from './SheetCloseButton';
 export { ForgeSheetHeader } from './ForgeSheetHeader';
+export { ForgeReviewSheet } from './ForgeReviewSheet';
 export { ForgePickerDefaultAction } from './ForgePickerDefaultAction';
 export {
   ForgeBottomSheet,

@@ -196,8 +196,8 @@ test('the implausible-value warning is written in lb for imperial users', async 
   );
   await page.goto('/');
   await page.getByRole('button', { name: 'Finish workout' }).click();
-  const dialog = page.getByTestId('finish-implausible-values-confirmation');
-  await expect(dialog).toContainText('1,322.8 lb');
+  const dialog = page.getByTestId('finish-workout-sheet').getByTestId('unusual-values');
+  await expect(dialog.getByLabel('lb for set 1')).toHaveValue('1322.8');
   await expect(dialog).not.toContainText('kg');
   await page.waitForTimeout(350);
   await page.screenshot({ path: testInfo.outputPath('plausibility-lb.png') });

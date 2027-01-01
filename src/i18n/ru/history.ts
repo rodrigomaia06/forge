@@ -122,13 +122,6 @@ export const history: Messages['history'] = {
   fromRoutineOrPlan: 'Из шаблона или плана',
   fromRoutineHint: 'Скопировать упражнения и настройки шаблона.',
   fromRoutine: 'Из шаблона',
-  checkValues: 'Проверьте значения',
-  unusuallyHigh: {
-    one: 'Значение кажется слишком большим:\n{values}',
-    few: 'Значения кажутся слишком большими:\n{values}',
-    many: 'Значения кажутся слишком большими:\n{values}',
-    other: 'Значения кажутся слишком большими:\n{values}',
-  },
   saveAnyway: 'Всё равно сохранить',
   discardTitle: 'Не сохранять изменения?',
   discardMessage: 'Изменения тренировки не\u00a0будут сохранены.',

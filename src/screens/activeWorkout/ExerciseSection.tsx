@@ -31,7 +31,7 @@ import {
 } from './activeWorkoutFeedback';
 import { CompletionCheck } from './CompletionCheck';
 import { SwipeableSetRow } from './SwipeableSetRow';
-import { setFieldText } from './SetRow';
+import { setFieldText, sideCompletionChanges } from './SetRow';
 import { SetDetailsCard } from './SetDetailsCard';
 import { ExerciseOptionsSheet } from './WorkoutSheets';
 import { ExerciseOptionsController } from './ExerciseOptionsController';
@@ -365,11 +365,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                       const prevCount = (prevSides.left ? 1 : 0) + (prevSides.right ? 1 : 0);
                       const nextCount = (nextSides.left ? 1 : 0) + (nextSides.right ? 1 : 0);
                       const bothDone = nextSides.left && nextSides.right;
-                      updateSet(exercise.id, set.id, {
-                        sideCompletion: nextSides,
-                        completed: bothDone,
-                        completedAt: bothDone ? Date.now() : undefined,
-                      });
+                      updateSet(exercise.id, set.id, sideCompletionChanges(nextSides));
                       // The between-sets rest starts only as the second side lands the
                       // completion; the first side starts the shorter between-sides rest.
                       if (bothDone && !set.completed) onSetCompleted(exercise);

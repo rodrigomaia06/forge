@@ -506,10 +506,7 @@ export const dataTransfer: Messages['dataTransfer'] = {
   keepAsCustom: 'Оставить «{name}» как своё',
   continueImport: 'Продолжить импорт CSV',
   continue: 'Продолжить',
-  saveMatchesTitle: 'Сохранить соответствия?',
-  readyToImport: 'Начать импорт?',
   workoutsUnchanged: 'Существующие тренировки не изменятся.',
-  backToReview: 'Назад к проверке',
   saveMatches: 'Сохранить',
   importSelected: 'Импортировать',
 

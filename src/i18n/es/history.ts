@@ -122,8 +122,6 @@ export const history: Messages['history'] = {
   fromRoutineOrPlan: 'Desde rutina o plan',
   fromRoutineHint: 'Copia los ejercicios y la configuración de una rutina.',
   fromRoutine: 'Desde rutina',
-  checkValues: 'Revisa estos valores',
-  unusuallyHigh: { one: 'Este valor parece inusualmente alto:\n{values}', other: 'Estos valores parecen inusualmente altos:\n{values}' },
   saveAnyway: 'Guardar igualmente',
   discardTitle: '¿Descartar cambios?',
   discardMessage: 'Tus cambios en este entrenamiento no se guardarán.',

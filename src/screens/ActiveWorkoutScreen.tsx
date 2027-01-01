@@ -2,7 +2,7 @@ import { ForgeRollingNumber, useForgeDetailHeading } from '../components/ui';
 import { ForgePressable as Pressable } from '../components/ui/ForgePressable';
 import { FinishWorkoutSheet } from './activeWorkout/FinishWorkoutSheet';
 import { workoutNeedsFinishReview } from '../domain/workouts/finishWorkout';
-import { describeImplausibleSetValue, implausibleSetValues, type ImplausibleSetValue } from '../domain/workouts/setPlausibility';
+import { implausibleSetValues } from '../domain/workouts/setPlausibility';
 import { scheduleOnRN } from 'react-native-worklets';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, View } from 'react-native';
@@ -97,7 +97,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishingDirect, setFinishingDirect] = useState(false);
   const [finishError, setFinishError] = useState('');
-  const [implausibleValues, setImplausibleValues] = useState<ImplausibleSetValue[]>([]);
   const directFinishLocked = useRef(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [replacingExerciseId, setReplacingExerciseId] = useState<string | null>(null);
@@ -350,19 +349,15 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     void reloadPlans().catch(() => undefined);
     return true;
   };
-  const handleFinish = async (checkPlausibility = true): Promise<void> => {
+  const handleFinish = async (): Promise<void> => {
     if (directFinishLocked.current || finishSnapshot) return;
     setFinishError('');
-    if (checkPlausibility) {
-      // Catch a mistyped value (e.g. 5000 kg) before it lands in history and stats.
-      const suspicious = implausibleSetValues(activeWorkout, completedWorkouts);
-      if (suspicious.length) {
-        setImplausibleValues(suspicious);
-        return;
-      }
-    }
     const source = activeWorkout.routineId ? findRoutine(activeWorkout.routineId) : undefined;
-    if (workoutNeedsFinishReview(activeWorkout, source)) {
+    // A mistyped value (e.g. 5000 kg) is reviewed in the sheet, before it lands in history and stats.
+    if (
+      workoutNeedsFinishReview(activeWorkout, source) ||
+      implausibleSetValues(activeWorkout, completedWorkouts).length
+    ) {
       setFinishOpen(true);
       return;
     }
@@ -572,23 +567,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         plans={plans}
         onClose={() => setFinishOpen(false)}
         onFinish={completeWorkout}
-      />
-      <ForgeConfirmationDialog
-        visible={implausibleValues.length > 0}
-        title={t('live.checkValues')}
-        message={`${t('live.unusualValues', { count: implausibleValues.length })}\n${implausibleValues.map((issue) => {
-          const exercise = activeWorkout.exercises.find((item) => item.id === issue.exerciseId);
-          return describeImplausibleSetValue(exercise ? { ...issue, exerciseName: exerciseText.name(exercise) } : issue, preferences.units);
-        }).join('\n')}`}
-        cancelLabel={t('common.edit')}
-        confirmLabel={t('live.finishAnyway')}
-        confirmTone="success"
-        onCancel={() => setImplausibleValues([])}
-        onConfirm={() => {
-          setImplausibleValues([]);
-          void handleFinish(false);
-        }}
-        testID="finish-implausible-values-confirmation"
       />
       <ForgeConfirmationDialog
         visible={discardConfirmationOpen}

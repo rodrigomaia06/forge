@@ -326,9 +326,9 @@ csv('-sessions', toSessions);
 csv('-confirm', async (app) => {
   await toSessions(app);
   await review(app);
-  await wait(app, 'csv-import-confirmation');
+  await wait(app, 'csv-import-sheet');
 });
-const confirmImport = (app: FitApp) => byId(app, 'csv-import-confirmation').getByRole('button').last().click();
+const confirmImport = (app: FitApp) => byId(app, 'csv-import-header').getByRole('button').last().click();
 csv('-result', async (app) => {
   await toSessions(app);
   await review(app);

@@ -416,10 +416,7 @@ export const dataTransfer: Messages['dataTransfer'] = {
   keepAsCustom: '„{name}“ als eigene Übung behalten',
   continueImport: 'CSV-Import fortsetzen',
   continue: 'Weiter',
-  saveMatchesTitle: 'Zuordnungen speichern?',
-  readyToImport: 'Bereit zum Import?',
   workoutsUnchanged: 'Vorhandene Trainings bleiben unverändert.',
-  backToReview: 'Zurück zur Prüfung',
   saveMatches: 'Zuordnungen speichern',
   importSelected: 'Auswahl importieren',
 

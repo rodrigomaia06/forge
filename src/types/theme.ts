@@ -22,6 +22,8 @@ export interface ForgeTheme {
   textSecondary: string;
   textDisabled: string;
   textDestructive: string;
+  /** A value that needs a look. */
+  textWarning: string;
   slate: string;
   muted: string;
   divider: string;

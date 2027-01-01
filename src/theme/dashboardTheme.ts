@@ -8,7 +8,7 @@ let activeTheme: ForgeTheme = lightTheme;
 export function setDashboardTheme(theme: ForgeTheme): void { activeTheme = theme; }
 const colorKeys = new Set([
   'background', 'header', 'surface', 'surfaceElevated', 'input', 'dock', 'overlay', 'surfaceMuted',
-  'ink', 'textPrimary', 'textSecondary', 'textDisabled', 'textDestructive', 'slate', 'muted', 'divider',
+  'ink', 'textPrimary', 'textSecondary', 'textDisabled', 'textDestructive', 'textWarning', 'slate', 'muted', 'divider',
   'border', 'pressed', 'focus', 'shadow', 'actionPrimary', 'onActionPrimary', 'setTargetIndicator', 'selectionIndicator', 'success', 'onSuccess',
   'destructiveSurface', 'destructiveSurfacePressed', 'calendarSurface',
   'calendarDay', 'selected', 'selectedText', 'marker', 'navigation', 'dockSurface', 'dockSelected',

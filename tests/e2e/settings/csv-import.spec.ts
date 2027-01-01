@@ -209,7 +209,7 @@ for (const appearance of ['light', 'dark'] as const) {
     expect(Math.abs(second!.y - (first!.y + first!.height))).toBeLessThanOrEqual(1);
     await capture(page, info, 'joined-workout-list');
     await page.getByRole('button', { name: 'Review 2 workouts', exact: true }).click();
-    const dialog = page.getByTestId('csv-import-confirmation');
+    const dialog = page.getByTestId('csv-import-sheet');
     await expect(dialog.getByText('Add workouts', { exact: true })).toBeVisible();
     await expect(dialog.getByText('2', { exact: true })).toBeVisible();
     await expect(dialog.getByText('Create custom exercises', { exact: true })).toBeVisible();
@@ -217,18 +217,21 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(dialog.getByText('Duplicates skipped', { exact: true })).toHaveCount(0);
     await expect(dialog.getByText('Incomplete workouts excluded', { exact: true })).toHaveCount(0);
     const confirm = dialog.getByRole('button', { name: 'Import workouts', exact: true });
-    const bounds = await confirm.boundingBox();
-    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    await expect(confirm).toBeInViewport({ ratio: 1 });
     await capture(page, info, 'two-workouts-one-custom-confirmation');
-    await dialog.getByRole('button', { name: 'Back to review', exact: true }).press('Enter');
+    await dialog.getByRole('button', { name: 'Close Import workouts' }).last().press('Enter');
     await expect(
       page.getByRole('checkbox', { name: 'Morning workout', exact: true }),
     ).toBeChecked();
     await expect(
       page.getByRole('checkbox', { name: 'Evening workout', exact: true }),
     ).toBeChecked();
+    expect(await page.evaluate(() => localStorage.getItem('@forge/completed-workouts') ?? '[]')).toBe('[]');
     await page.getByRole('button', { name: 'Review 2 workouts', exact: true }).click();
-    await page.getByRole('button', { name: 'Import workouts', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'Import workouts', exact: true }).evaluate((element) => {
+      (element as HTMLElement).click();
+      (element as HTMLElement).click();
+    });
     await expect(page.getByText('Import complete', { exact: true })).toBeVisible();
     await capture(page, info, 'two-workouts-summary-success');
     expect(
@@ -246,7 +249,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await asCustom(page, 'My Custom Cable Row');
     await advance(page);
     await page.getByRole('button', { name: 'Review 2 workouts', exact: true }).click();
-    const dialog = page.getByTestId('csv-import-confirmation');
+    const dialog = page.getByTestId('csv-import-sheet');
     await expect(dialog.getByText('Save exercise matches', { exact: true })).toBeVisible();
     const preview = await dialog
       .getByText('Save exercise matches', { exact: true })
@@ -287,7 +290,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Keep existing workout', exact: true }).click();
     await page.getByRole('radio', { name: /^Replace/ }).click();
     await page.getByRole('button', { name: 'Review 2 workouts', exact: true }).click();
-    const dialog = page.getByTestId('csv-import-confirmation');
+    const dialog = page.getByTestId('csv-import-sheet');
     for (const label of [
       'Add workouts',
       'Replace workouts',
@@ -451,9 +454,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByText(/Already imported/)).toBeVisible();
     await capture(page, info, 'mapping-only-review');
     await page.getByRole('button', { name: 'Review 1 exercise match', exact: true }).click();
-    await expect(page.getByText('Save matches?', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('csv-import-sheet').getByText('Existing workouts stay unchanged.', { exact: true })).toBeVisible();
     await capture(page, info, 'mapping-only-confirmation');
-    await page.getByRole('button', { name: 'Back to review', exact: true }).click();
+    await page.getByRole('button', { name: 'Close Save matches' }).last().click();
     expect(await page.evaluate(() => localStorage.getItem('@forge/completed-workouts'))).toBe(
       before,
     );
@@ -478,7 +481,10 @@ for (const appearance of ['light', 'dark'] as const) {
       mappingBefore,
     );
     await page.getByRole('button', { name: 'Review 1 exercise match', exact: true }).click();
-    await page.getByRole('button', { name: 'Save matches', exact: true }).click();
+    await page.getByRole('button', { name: 'Save matches', exact: true }).evaluate((element) => {
+      (element as HTMLElement).click();
+      (element as HTMLElement).click();
+    });
     await expect(page.getByText('Matches saved', { exact: true })).toBeVisible();
     await expect(page.getByText('Workouts added', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Workouts replaced', { exact: true })).toHaveCount(0);
@@ -592,7 +598,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await session.press('Space');
     await page.getByRole('button', { name: 'Review 1 workout', exact: true }).press('Enter');
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('csv-import-confirmation')).toHaveCount(0);
+    await expect(page.getByTestId('csv-import-sheet')).toHaveCount(0);
   });
   test(`${appearance} reviews errors, custom matches, save failure, retry, results and remembered matches`, async ({
     page,
@@ -627,7 +633,7 @@ for (const appearance of ['light', 'dark'] as const) {
     });
     await page.getByRole('button', { name: 'Import workouts', exact: true }).click();
     await expect(page.getByText('Storage full', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('csv-import-confirmation')).toHaveCount(0);
+    await expect(page.getByTestId('csv-import-sheet')).toHaveCount(0);
     await capture(page, info, 'save-failure-draft-kept');
     expect(
       await page.evaluate(

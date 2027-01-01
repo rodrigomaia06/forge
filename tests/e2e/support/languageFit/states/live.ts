@@ -272,12 +272,12 @@ live('dialog-discard', {}, async (app) => {
 });
 const implausible = (sets: WorkoutSet[]) => () => liveWorkout([movement(tracked('weight-reps', 'barbell-bench-press'), sets)]);
 for (const [name, sets] of [
-  ['dialog-unusual-value', [set('1234.5', '8', { completed: true })]],
-  ['dialog-unusual-values', [set('1234.5', '500', { completed: true }), set('5000', '8', { completed: true })]],
+  ['sheet-unusual-value', [set('1234.5', '8', { completed: true })]],
+  ['sheet-unusual-values', [set('1234.5', '500', { completed: true }), set('5000', '8', { completed: true })]],
 ] as const) {
   live(name, { workout: implausible([...sets]) }, async (app) => {
     await button(app, app.t('common.finishWorkout')).click();
-    await dialog(app, 'finish-implausible-values-confirmation');
+    await dialog(app, 'finish-workout-sheet');
   });
 }
 
@@ -505,16 +505,16 @@ const open = (count: number) => () =>
     [movement(tracked('weight-reps', 'barbell-bench-press'), [set('80', '8', { completed: true }), ...Array.from({ length: count }, () => set('80', '8'))])],
     { routineId: 'solo-0' },
   );
-for (const [name, count] of [['dialog-finish-incomplete-one', 1], ['dialog-finish-incomplete', 12]] as const) {
+for (const [name, count] of [['sheet-finish-incomplete-one', 1], ['sheet-finish-incomplete', 12]] as const) {
   live(name, { workout: open(count) }, async (app) => {
     await finish(app);
-    await dialog(app, 'finish-incomplete-confirmation');
+    await dialog(app, 'finish-workout-sheet');
   });
 }
-live('dialog-finish-incomplete-failed', { workout: open(12) }, async (app) => {
+live('sheet-finish-incomplete-failed', { workout: open(12) }, async (app) => {
   await finish(app);
   await failWrites(app.page);
-  await app.page.getByTestId('finish-incomplete-confirmation').getByRole('button').last().click();
+  await app.page.getByTestId('finish-workout-header').getByRole('button').last().click();
   await app.page.getByText(app.t('live.finishFailed'), { exact: true }).waitFor();
 });
 
@@ -548,3 +548,51 @@ finishSheet('finish-failed', { workout: allDone }, 'live.historyOnly', async (ap
   await app.page.getByTestId('finish-workout-header').getByRole('button').last().click();
   await app.page.getByText(app.t('live.finishFailed'), { exact: true }).waitFor();
 });
+
+// Every combination of routine (unchanged, changed, none, deleted) and what there is to review.
+const review = (unusual: boolean, missing: number, over: Partial<Workout>) => () =>
+  liveWorkout(
+    [
+      movement(tracked('weight-reps', 'barbell-bench-press'), [
+        set('80', '8', { completed: true }),
+        set('80', '8', { completed: true }),
+        set(unusual ? '800' : '80', '8', { completed: true }),
+      ]),
+      movement(tracked('weight-reps', 'barbell-squat'), [
+        set('110', '5', { completed: true }),
+        set('110', '5', { completed: missing < 2 }),
+        set('110', '5', { completed: missing < 1 }),
+      ]),
+    ],
+    { name: 'Upper push', ...over },
+  );
+const baseline = {
+  routineStructureBaseline: { routineName: 'Upper push', exercises: [], reusableExercises: [] } as unknown as Workout['routineStructureBaseline'],
+};
+const unchanged = { routineId: 'solo-0' };
+const edited = { routineId: 'plan-0-r0', planId: 'plan-0', ...baseline };
+const deleted = { routineId: 'gone', ...baseline };
+for (const [name, unusual, missing, over] of [
+  ['same-missing', false, 2, unchanged],
+  ['same-unusual', true, 0, unchanged],
+  ['same-both', true, 2, unchanged],
+  ['changed-done', false, 0, edited],
+  ['changed-missing', false, 2, edited],
+  ['changed-both', true, 2, edited],
+  ['blank-done', false, 0, {}],
+  ['blank-missing', false, 2, {}],
+  ['deleted-missing', false, 2, deleted],
+] as const) {
+  finishSheet(`review-${name}`, { workout: review(unusual, missing, over) });
+}
+const oneSide = () =>
+  liveWorkout(
+    [
+      movement(
+        find((item) => item.laterality === 'unilateral' && item.trackingType === 'weight-reps'),
+        [set('20', '8', { sideCompletion: { left: true, right: false } })],
+      ),
+    ],
+    unchanged,
+  );
+finishSheet('review-one-side', { workout: oneSide });

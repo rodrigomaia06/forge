@@ -29,6 +29,7 @@ import {
   ForgeActionSheet,
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
+  ForgeReviewSheet,
   ForgeCard,
   ForgeConfirmationDialog,
   ForgeDateTimePicker,
@@ -59,7 +60,9 @@ import { animateLayout } from './activeWorkout/activeWorkoutFeedback';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { radii, typeScale } from '../theme/tokens';
 import { useActiveWorkout, useWorkouts } from '../state/WorkoutContext';
-import { describeImplausibleSetValue, implausibleSetValues, type ImplausibleSetValue } from '../domain/workouts/setPlausibility';
+import { implausibleSetValues } from '../domain/workouts/setPlausibility';
+import { UnusualValuesSection } from './activeWorkout/UnusualValuesSection';
+import { useReviewSheetKeyboardLift } from './activeWorkout/useReviewSheetKeyboardLift';
 import { useSettings } from '../state/SettingsContext';
 import { usePlans } from '../state/PlansContext';
 import { parseCalendarDate } from '../domain/workouts/calendarDate';
@@ -129,7 +132,8 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
   const [discardConfirmationOpen, setDiscardConfirmationOpen] = useState(false);
-  const [implausibleValues, setImplausibleValues] = useState<ImplausibleSetValue[]>([]);
+  const [reviewingValues, setReviewingValues] = useState(false);
+  const reviewKeyboard = useReviewSheetKeyboardLift();
   const [typeSheetOpen, setTypeSheetOpen] = useState(false);
   const [attributeDraft, setAttributeDraft] = useState<import('../components/ui').ForgeAttributeDraft | null>(null);
   const [reorderingExercises, setReorderingExercises] = useState(false);
@@ -221,8 +225,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
     // gets the same check for a mistyped value. The live workout's editor
     // defers to the check on Finish.
     if (checkPlausibility && !isActive) {
-      const suspicious = implausibleSetValues(currentDraft, completedWorkouts);
-      if (suspicious.length) return setImplausibleValues(suspicious);
+      if (implausibleSetValues(currentDraft, completedWorkouts).length) return setReviewingValues(true);
     }
     const { location: _location, mood: _mood, ...withoutLegacyMetadata } = currentDraft as Workout & { location?: string; mood?: string };
     const { attributes, attributeIcons } = normalizeAttributes(currentDraft.attributes, currentDraft.attributeIcons);
@@ -813,27 +816,30 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
           />
         ) : null}
       />
-      <ForgeConfirmationDialog
-        visible={implausibleValues.length > 0}
-        title={t('history.checkValues')}
-        message={t('history.unusuallyHigh', {
-          count: implausibleValues.length,
-          values: implausibleValues.map((issue) => {
-            const exercise = draft.exercises.find((item) => item.id === issue.exerciseId);
-            const exerciseName = exercise ? exerciseText.name(exercise) : issue.exerciseName;
-            return describeImplausibleSetValue({ ...issue, exerciseName }, preferences.units);
-          }).join('\n'),
-        })}
-        cancelLabel={t('common.edit')}
+      <ForgeReviewSheet
+        name="save-values"
+        visible={reviewingValues}
+        title={t('history.saveWorkout')}
         confirmLabel={t('history.saveAnyway')}
-        confirmTone="success"
-        onCancel={() => setImplausibleValues([])}
+        scrollRef={reviewKeyboard.scrollRef}
+        onScrollOffsetChange={reviewKeyboard.onScrollOffsetChange}
+        onClose={() => setReviewingValues(false)}
         onConfirm={() => {
-          setImplausibleValues([]);
+          setReviewingValues(false);
           void save(false);
         }}
-        testID="save-implausible-values-confirmation"
-      />
+      >
+        <UnusualValuesSection
+          workout={draft}
+          updateSet={(exerciseId, setId, changes) =>
+            updateDraft((current) => updateWorkoutSet(current, exerciseId, setId, changes) as Workout)
+          }
+          toggleSet={(exerciseId, setId) =>
+            updateDraft((current) => toggleWorkoutSet(current, exerciseId, setId) as Workout)
+          }
+          onInputFocus={reviewKeyboard.onSetInputFocus}
+        />
+      </ForgeReviewSheet>
       <ForgeConfirmationDialog
         visible={discardConfirmationOpen}
         title={t('history.discardTitle')}

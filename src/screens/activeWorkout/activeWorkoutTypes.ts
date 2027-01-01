@@ -87,12 +87,16 @@ export interface SwipeableSetRowProps {
 
 export interface SetRowProps extends Omit<
   SwipeableSetRowProps,
-  'deleteRevealed' | 'onDeleteRevealChange'
+  'deleteRevealed' | 'onDeleteRevealChange' | 'onDelete'
 > {
-  onOpenDetails: () => void;
-  onInputTouchStart: (event: GestureResponderEvent) => void;
-  onInputTouchMove: (event: GestureResponderEvent) => void;
-  onInputTouchEnd: () => void;
+  /** Without it the set number is not a button. */
+  onOpenDetails?: () => void;
+  onDelete?: () => void;
+  onInputTouchStart?: (event: GestureResponderEvent) => void;
+  onInputTouchMove?: (event: GestureResponderEvent) => void;
+  onInputTouchEnd?: () => void;
+  /** Fields whose value looks like a typing mistake, shown in amber. */
+  warn?: readonly import('../../types').SetMeasurementKind[];
   onInputFocus?: (measure: MeasureSetInput) => void;
 }
 

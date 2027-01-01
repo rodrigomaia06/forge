@@ -63,6 +63,45 @@ test('a failed write shows an error and leaves the workout unchanged', async ({ 
   expect((await stored(page))[0].note).toBe('');
 });
 
+test('an unusual value is reviewed in a sheet: Close keeps editing, the check saves', async ({ page }, info) => {
+  const run = {
+    ...manual,
+    exercises: [{ id: 'e', name: 'Bench Press', sets: [{ id: 's', weight: '800', reps: '5', completed: true }] }],
+  };
+  await seedAndEdit(page, run);
+  const save = page.getByRole('button', { name: 'Save workout' });
+  await save.click();
+  const sheet = page.getByTestId('save-values-sheet');
+  const unusual = sheet.getByTestId('unusual-values');
+  await expect(unusual).toContainText('Bench Press');
+  await expect(unusual.getByLabel('Kg for set 1')).toHaveValue('800');
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: info.outputPath('history-unusual.png') });
+  await sheet.getByRole('button', { name: 'Close Save workout' }).last().click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByLabel('Workout name')).toBeVisible();
+  expect((await stored(page))[0].note).toBe('');
+  await save.click();
+  await sheet.getByRole('button', { name: 'Save anyway', exact: true }).click();
+  await expect(page.getByTestId('history-header')).toBeVisible();
+  expect((await stored(page))[0].note).toBe('Edited note');
+});
+
+test('an unusual value fixed in the history sheet is the one saved', async ({ page }) => {
+  const run = {
+    ...manual,
+    exercises: [{ id: 'e', name: 'Bench Press', sets: [{ id: 's', weight: '800', reps: '5', completed: true }] }],
+  };
+  await seedAndEdit(page, run);
+  await page.getByRole('button', { name: 'Save workout' }).click();
+  const sheet = page.getByTestId('save-values-sheet');
+  await sheet.getByLabel('Kg for set 1').fill('80');
+  await sheet.getByRole('button', { name: 'Save anyway', exact: true }).click();
+  await expect(page.getByTestId('history-header')).toBeVisible();
+  const [record] = (await stored(page)) as unknown as Array<{ exercises: Array<{ sets: Array<{ weight: string }> }> }>;
+  expect(record.exercises[0].sets[0].weight).toBe('80');
+});
+
 test('double-tapping Save on a new historical workout creates one entry', async ({ page }) => {
   // The workout runs 17:00–19:00 today; pin the clock after it so the future-time guard accepts it.
   const evening = new Date();

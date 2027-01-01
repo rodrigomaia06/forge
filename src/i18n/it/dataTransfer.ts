@@ -416,10 +416,7 @@ export const dataTransfer: Messages['dataTransfer'] = {
   keepAsCustom: 'Mantieni “{name}” come personalizzato',
   continueImport: "Continua l'importazione CSV",
   continue: 'Continua',
-  saveMatchesTitle: 'Salvare le corrispondenze?',
-  readyToImport: "Tutto pronto per l'importazione?",
   workoutsUnchanged: 'Gli allenamenti esistenti restano invariati.',
-  backToReview: 'Torna alla revisione',
   saveMatches: 'Salva corrispondenze',
   importSelected: 'Importa selezionati',
 

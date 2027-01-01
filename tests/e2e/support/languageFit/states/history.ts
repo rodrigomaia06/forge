@@ -361,7 +361,7 @@ history('edit-save-failed', async (app) => {
   await app.page.getByRole('textbox', { name: app.t('history.workoutName'), exact: true }).fill(ROUTINE_NAMES[1]);
   await failWrites(app.page, '@forge/completed-workouts');
   await button(app, app.t('history.saveWorkout')).click();
-  await app.page.getByTestId('save-implausible-values-confirmation').getByRole('button', { name: app.t('history.saveAnyway'), exact: true }).click();
+  await app.page.getByTestId('save-values-sheet').getByRole('button', { name: app.t('history.saveAnyway'), exact: true }).click();
   await showLine(app, app.t('history.saveFailed'));
 });
 history('edit-attribute-add', async (app) => {
@@ -375,11 +375,11 @@ async function editAttribute(app: FitApp) {
   await app.page.getByTestId('attribute-editor-icon-preview').waitFor();
 }
 history('edit-attribute', editAttribute);
-history('dialog-unusual-values', async (app) => {
+history('sheet-unusual-values', async (app) => {
   await openEditor(app);
   await app.page.getByRole('textbox', { name: app.t('history.workoutName'), exact: true }).fill(ROUTINE_NAMES[1]);
   await button(app, app.t('history.saveWorkout')).click();
-  await dialog(app, 'save-implausible-values-confirmation');
+  await dialog(app, 'save-values-sheet');
 });
 history('dialog-discard', async (app) => {
   await openEditor(app);

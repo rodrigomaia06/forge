@@ -122,8 +122,6 @@ export const history: Messages['history'] = {
   fromRoutineOrPlan: 'Depuis une routine ou un programme',
   fromRoutineHint: 'Copier les exercices et réglages d’une routine.',
   fromRoutine: 'Depuis une routine',
-  checkValues: 'Vérifie ces valeurs',
-  unusuallyHigh: { one: 'Cette valeur semble anormalement élevée :\n{values}', other: 'Ces valeurs semblent anormalement élevées :\n{values}' },
   saveAnyway: 'Enregistrer quand même',
   discardTitle: 'Abandonner les modifications ?',
   discardMessage: 'Tes modifications de cette séance ne seront pas enregistrées.',

@@ -400,7 +400,8 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Continue CSV import', exact: true }).click();
       await expectAll(page, page, ['Deselect all workouts', 'Review 1 workout'], /^(Back|Cancel)/);
       await page.getByRole('button', { name: 'Review 1 workout', exact: true }).click();
-      await expectAll(page, page.getByTestId('csv-import-confirmation'), ['Import workouts']);
+      // The backdrop shares Close's name and paints no tint.
+      await expectAll(page, page.getByTestId('csv-import-sheet'), ['Import workouts'], /^Close /);
       await page.getByRole('button', { name: 'Import workouts', exact: true }).click();
       await expect(page.getByText('Import complete', { exact: true })).toBeVisible();
       await expectAll(page, page, ['Done', 'Cancel CSV import']);

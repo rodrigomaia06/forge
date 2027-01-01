@@ -1,15 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { canonicalMeasurementText, displayMeasurementText, trackingFieldLabel, trackingModeLabel } from '../../src/domain/exercises/tracking';
-import { describeImplausibleSetValue, type ImplausibleSetValue } from '../../src/domain/workouts/setPlausibility';
 import { buildWarmupPlan } from '../../src/domain/workouts/warmup';
-
-test('L3 plausibility warning uses imperial units', () => {
-  const issue: ImplausibleSetValue = {
-    exerciseId: 'bench-press', exerciseName: 'Bench Press', setNumber: 2,
-    kind: 'weight', value: 544.311, reason: 'limit',
-  };
-  expect(describeImplausibleSetValue(issue, 'imperial')).toBe('Bench Press, set\u00a02: 1,200\u00a0lb');
-});
 
 test('L4 warm-up ramp for 225 lb uses whole 5 lb steps', () => {
   const plan = buildWarmupPlan(225 / 2.2046226218, 5, 'imperial');
