@@ -198,9 +198,12 @@ test.describe('History screen', () => {
   });
 
   test('keeps history groups in descending order', async ({ page }) => {
-    const headings = await page.locator('[data-testid^="history-group-"]').allTextContents();
-    expect(headings[0]).toContain('Recovery walk');
-    expect(headings.at(-1)).toContain('Pull - Extension');
+    const groups = page.locator('[data-testid^="history-group-"]');
+    await expect(groups.first()).toContainText('Recovery walk');
+    // The ids end in the week's first day, so the order holds on any weekday the test runs.
+    const weeks = await groups.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-testid') ?? ''));
+    expect(weeks.length).toBeGreaterThan(1);
+    expect(weeks).toEqual([...weeks].sort().reverse());
   });
 
   test('opens an individual workout with a structured summary and no rest timer', async ({ page }) => {
