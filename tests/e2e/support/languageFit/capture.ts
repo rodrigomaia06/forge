@@ -66,7 +66,7 @@ async function seedStorage(page: Page, seed: Seed, lang: Language, theme: FitThe
  * Make `Date` start at `time` and run from there. Playwright's clock also replaces timers and frames or stops the
  * time, which left tab fades and animated selection pills half done.
  */
-async function startClockAt(page: Page, time: number): Promise<void> {
+export async function startClockAt(page: Page, time: number): Promise<void> {
   await page.addInitScript((target) => {
     const RealDate = Date;
     const offset = target - RealDate.now();

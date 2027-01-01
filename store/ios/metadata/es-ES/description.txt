@@ -1,0 +1,31 @@
+Forge es un diario de entrenamiento para fuerza y cardio. Apunta tus series, sigue rutinas y planes y consulta tu progreso en cada ejercicio. Funciona sin conexión y no necesita cuenta.
+
+Registro
+• Peso y repeticiones, peso corporal, tiempo o distancia, según el ejercicio
+• El resultado anterior al lado de cada serie
+• Series de calentamiento, drop sets, notas y repeticiones en reserva
+• Temporizador de descanso en la pantalla de bloqueo y en la Dynamic Island
+
+Ejercicios
+• Más de 600 ejercicios con animaciones 3D que puedes girar
+• Los músculos que trabaja cada ejercicio, marcados en el cuerpo
+• Ejercicios personalizados
+
+Rutinas y planes
+• Guarda rutinas y agrúpalas en planes
+• Recibe una sugerencia de entrenamiento según el orden y los días en que sueles entrenar. Se calcula en tu iPhone.
+
+Progreso
+• Gráficos de volumen, peso, repeticiones, tiempo, distancia y ritmo de cada ejercicio
+• Historial, calendario, racha y mapa muscular
+• Medidas corporales
+• Una página de inicio que puedes reorganizar
+
+Tus datos
+• Sin cuenta, anuncios ni rastreo
+• Copias de seguridad semanales en el iPhone, con copia opcional en tu iCloud
+• Exporta tus datos o importa tu historial de otras apps de entrenamiento
+
+Forge es de código abierto. Está disponible en inglés, portugués, español, francés, alemán, italiano y ruso.
+
+Forge no da consejos médicos.

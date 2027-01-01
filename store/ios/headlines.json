@@ -1,0 +1,65 @@
+{
+  "en-US": {
+    "1-log": "Log your\nworkouts.",
+    "2-3d": "Exercises\nin 3D.",
+    "3-progress": "Progress in\neach exercise.",
+    "4-next": "Your next\nworkout.",
+    "5-muscles": "The muscles\nyou trained.",
+    "6-plans": "Routines\nand plans.",
+    "7-private": "No account.\nNo ads.\nNo tracking."
+  },
+  "pt-PT": {
+    "1-log": "Regista os\nteus treinos.",
+    "2-3d": "Exercícios\nem 3D.",
+    "3-progress": "Progresso por\nexercício.",
+    "4-next": "O próximo\ntreino.",
+    "5-muscles": "Os músculos\nque treinaste.",
+    "6-plans": "Rotinas\ne planos.",
+    "7-private": "Sem conta.\nSem anúncios.\nSem rastreio."
+  },
+  "es-ES": {
+    "1-log": "Apunta tus\nentrenos.",
+    "2-3d": "Ejercicios\nen 3D.",
+    "3-progress": "Progreso por\nejercicio.",
+    "4-next": "El próximo\nentreno.",
+    "5-muscles": "Los músculos\nque entrenas.",
+    "6-plans": "Rutinas\ny planes.",
+    "7-private": "Sin cuenta.\nSin anuncios.\nSin rastreo."
+  },
+  "fr-FR": {
+    "1-log": "Note tes\nséances.",
+    "2-3d": "Exercices\nen 3D.",
+    "3-progress": "Progrès par\nexercice.",
+    "4-next": "La prochaine\nséance.",
+    "5-muscles": "Les muscles\ntravaillés.",
+    "6-plans": "Routines et\nprogrammes.",
+    "7-private": "Sans compte.\nSans pub.\nSans pistage."
+  },
+  "de-DE": {
+    "1-log": "Trainings\neintragen.",
+    "2-3d": "Übungen\nin 3D.",
+    "3-progress": "Fortschritt\nje Übung.",
+    "4-next": "Dein nächstes\nTraining.",
+    "5-muscles": "Trainierte\nMuskeln.",
+    "6-plans": "Routinen\nund Pläne.",
+    "7-private": "Kein Konto.\nKeine Werbung.\nKein Tracking."
+  },
+  "it": {
+    "1-log": "Segna i tuoi\nallenamenti.",
+    "2-3d": "Esercizi\nin 3D.",
+    "3-progress": "Progressi per\nesercizio.",
+    "4-next": "Il prossimo\nallenamento.",
+    "5-muscles": "I muscoli\nallenati.",
+    "6-plans": "Schede e\nprogrammi.",
+    "7-private": "Senza account,\npubblicità o\ntracciamento."
+  },
+  "ru": {
+    "1-log": "Записывайте\nтренировки.",
+    "2-3d": "Упражнения\nв 3D.",
+    "3-progress": "Прогресс по\nупражнениям.",
+    "4-next": "Следующая\nтренировка.",
+    "5-muscles": "Какие мышцы\nработали.",
+    "6-plans": "Шаблоны\nи планы.",
+    "7-private": "Без аккаунта.\nБез рекламы.\nБез слежки."
+  }
+}

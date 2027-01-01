@@ -1,0 +1,31 @@
+Forge ist ein Trainingstagebuch für Krafttraining und Cardio. Trag deine Sätze ein, folge Routinen und Plänen und sieh deinen Fortschritt bei jeder Übung. Die App funktioniert offline und ohne Konto.
+
+Training eintragen
+• Gewicht und Wiederholungen, Körpergewicht, Zeit oder Distanz, je nach Übung
+• Dein letztes Ergebnis neben jedem Satz
+• Aufwärmsätze, Dropsätze, Notizen und Wiederholungen in Reserve
+• Pausentimer auf dem Sperrbildschirm und in der Dynamic Island
+
+Übungen
+• Mehr als 600 Übungen mit 3D-Animationen, die du drehen kannst
+• Die beanspruchten Muskeln jeder Übung, am Körper markiert
+• Eigene Übungen
+
+Routinen und Pläne
+• Speichere Routinen und fasse sie zu Plänen zusammen
+• Erhalte einen Trainingsvorschlag nach der Reihenfolge und den Tagen, an denen du meistens trainierst. Er wird auf deinem iPhone berechnet.
+
+Fortschritt
+• Diagramme für Volumen, Gewicht, Wiederholungen, Zeit, Distanz und Tempo bei jeder Übung
+• Verlauf, Kalender, Trainingsserie und Muskelkarte
+• Körpermaße
+• Ein Dashboard, das du umordnen kannst
+
+Deine Daten
+• Kein Konto, keine Werbung, kein Tracking
+• Wöchentliche Backups auf dem iPhone, auf Wunsch mit Kopie in deiner iCloud
+• Exportiere deine Daten oder importiere deinen Verlauf aus anderen Trainings-Apps
+
+Forge ist Open Source. Die App gibt es auf Englisch, Portugiesisch, Spanisch, Französisch, Deutsch, Italienisch und Russisch.
+
+Forge gibt keinen medizinischen Rat.

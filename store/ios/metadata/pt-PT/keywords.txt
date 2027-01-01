@@ -1,0 +1,1 @@
+ginásio,gym,fitness,registo,plano,séries,reps,pesos,força,rotina,descanso,cardio,corrida,timer

@@ -1,0 +1,31 @@
+O Forge é um diário de treino para musculação e cardio. Regista as séries, segue rotinas e planos e vê o teu progresso em cada exercício. Funciona sem internet e não precisa de conta.
+
+Registo
+• Peso e repetições, peso corporal, tempo ou distância, conforme o exercício
+• O resultado anterior ao lado de cada série
+• Séries de aquecimento, drop sets, notas e repetições em reserva
+• Temporizador de descanso no ecrã bloqueado e na Dynamic Island
+
+Exercícios
+• Mais de 600 exercícios com animações 3D que podes rodar
+• Os músculos que cada exercício trabalha, assinalados no corpo
+• Exercícios personalizados
+
+Rotinas e planos
+• Guarda rotinas e junta-as em planos
+• Recebe uma sugestão de treino com base na ordem e nos dias em que costumas treinar. É calculada no teu iPhone.
+
+Progresso
+• Gráficos de volume, peso, repetições, tempo, distância e ritmo para cada exercício
+• Histórico, calendário, sequência e mapa muscular
+• Medidas corporais
+• Uma página inicial que podes reorganizar
+
+Os teus dados
+• Sem conta, anúncios ou rastreio
+• Cópias de segurança semanais no iPhone, com cópia opcional no teu iCloud
+• Exporta os teus dados ou importa o histórico de outras apps de treino
+
+O Forge é de código aberto. Está disponível em inglês, português, espanhol, francês, alemão, italiano e russo.
+
+O Forge não dá aconselhamento médico.

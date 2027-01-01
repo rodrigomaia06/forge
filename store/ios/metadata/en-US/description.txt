@@ -1,0 +1,31 @@
+Forge is a workout journal for strength training and cardio. Log your sets, follow routines and plans, and see your progress in each exercise. It works offline and needs no account.
+
+Logging
+• Weight and reps, bodyweight, time or distance, depending on the exercise
+• Your previous result next to each set
+• Warm-up sets, drop sets, notes and reps in reserve
+• A rest timer on the Lock Screen and in the Dynamic Island
+
+Exercises
+• More than 600 exercises with 3D animations you can rotate
+• The muscles each exercise works, marked on the body
+• Custom exercises
+
+Routines and plans
+• Save routines and group them into plans
+• Get a suggested workout based on the order and days you usually train. It is calculated on your iPhone.
+
+Progress
+• Charts of volume, weight, reps, time, distance and pace for each exercise
+• History, calendar, streak and muscle heatmap
+• Body measurements
+• A dashboard you can rearrange
+
+Your data
+• No account, ads or tracking
+• Weekly backups on your iPhone, with an optional copy in your iCloud
+• Export your data, or import your history from other workout trackers
+
+Forge is open source. It is available in English, Portuguese, Spanish, French, German, Italian and Russian.
+
+Forge does not give medical advice.
