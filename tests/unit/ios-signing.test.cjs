@@ -41,6 +41,18 @@ test('Ad Hoc signing selects separate app and widget profiles with a common cert
   assert.equal(options.provisioningProfiles[`${bundleId}.resttimer`], widget.UUID);
 });
 
+test('App Store signing takes profiles without devices and exports for App Store Connect', () => {
+  const store = extension => {
+    const { ProvisionedDevices, ...rest } = profile(extension);
+    return rest;
+  };
+  const options = { appStore: true };
+  const signing = validateProfiles(store(false), store(true), bundleId, certificate, now, options);
+  assert.equal(exportOptions(signing).method, 'app-store-connect');
+  assert.throws(() => validateProfiles(profile(), profile(true), bundleId, certificate, now, options), /App Store Connect/);
+  assert.throws(() => validate(store(false), store(true)), /Ad Hoc/);
+});
+
 test('rejects wrong identities, mismatched teams, expired and non-Ad Hoc profiles', () => {
   const wrongId = profile();
   wrongId.Entitlements['application-identifier'] += '.old';
@@ -121,14 +133,18 @@ test('signed workflow decodes secrets, isolates artifacts and always cleans cred
   const unsigned = yaml.parse(fs.readFileSync('.github/workflows/build-ipa.yml', 'utf8'));
   const steps = signed.jobs['build-ipa'].steps;
   const install = steps.find(step => step.name === 'Install Apple signing credentials');
-  assert.deepEqual(Object.keys(install.env).sort(), ['APP_PROVISION_PROFILE_BASE64', 'BUILD_CERTIFICATE_BASE64', 'P12_PASSWORD', 'WIDGET_PROVISION_PROFILE_BASE64']);
+  assert.deepEqual(Object.keys(install.env).sort(), ['APP_PROVISION_PROFILE_BASE64', 'BUILD_CERTIFICATE_BASE64', 'HAS_ASC_KEY', 'P12_PASSWORD', 'WIDGET_PROVISION_PROFILE_BASE64']);
   assert.match(install.run, /base64\.b64decode/);
   assert.match(install.run, /if \[ -z "\$\{!SECRET_NAME\}" \]/);
   const cleanup = steps.find(step => step.name === 'Remove signing credentials');
   assert.equal(cleanup.if, '${{ always() }}');
   assert.match(cleanup.run, /security delete-keychain/);
   const upload = steps.find(step => step.name === 'Upload signed IPA');
-  assert.equal(upload.with.path, 'artifacts/Forge-signed-adhoc.ipa');
+  assert.equal(upload.with.path, 'artifacts/${{ env.IPA_NAME }}.ipa');
+  assert.equal(signed.on.workflow_dispatch.inputs.distribution.default, 'ad-hoc');
+  const store = steps.find(step => step.name === 'Upload to App Store Connect');
+  assert.equal(store.if, "${{ inputs.distribution == 'app-store' }}");
+  assert.ok(steps.indexOf(store) < steps.indexOf(cleanup));
   assert.notEqual(signed.concurrency.group, unsigned.concurrency.group);
   for (const step of steps.filter(step => step.run)) {
     const result = spawnSync('bash', ['-n'], { input: step.run, encoding: 'utf8' });

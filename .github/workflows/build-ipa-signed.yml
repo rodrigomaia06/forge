@@ -1,7 +1,13 @@
-name: Build signed Apple Ad Hoc IPA
+name: Build signed iOS IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      distribution:
+        description: ad-hoc installs on registered iPhones; app-store uploads to App Store Connect (TestFlight), without submitting for review
+        type: choice
+        options: [ad-hoc, app-store]
+        default: ad-hoc
 
 permissions:
   contents: read
@@ -11,6 +17,9 @@ env:
   # Signed builds carry the hidden iCloud container that mirrors backups
   # (modules/forge-backup-storage/app.plugin.js and scripts/ios-signing.cjs).
   FORGE_ICLOUD: '1'
+  FORGE_DISTRIBUTION: ${{ inputs.distribution }}
+  # App Store Connect refuses a build number it has already seen for the same version.
+  FORGE_BUILD_NUMBER: ${{ github.run_number }}
 
 concurrency:
   group: ios-ipa-signed-${{ github.repository }}
@@ -18,7 +27,7 @@ concurrency:
 
 jobs:
   build-ipa:
-    name: Build signed Apple Ad Hoc IPA
+    name: Build signed iOS IPA (${{ inputs.distribution }})
     # Xcode is necessary for a device IPA. This direct macOS build avoids the
     # EAS iOS-build quota; the EXPO_TOKEN secret may remain configured but is
     # intentionally not required by this workflow.
@@ -30,10 +39,11 @@ jobs:
           fetch-depth: 1
       - name: Install Apple signing credentials
         env:
+          HAS_ASC_KEY: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_BASE64 != '' && '1' || '' }}
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          APP_PROVISION_PROFILE_BASE64: ${{ secrets.APP_PROVISION_PROFILE_BASE64 }}
-          WIDGET_PROVISION_PROFILE_BASE64: ${{ secrets.WIDGET_PROVISION_PROFILE_BASE64 }}
+          APP_PROVISION_PROFILE_BASE64: ${{ inputs.distribution == 'app-store' && secrets.APP_STORE_APP_PROFILE_BASE64 || secrets.APP_PROVISION_PROFILE_BASE64 }}
+          WIDGET_PROVISION_PROFILE_BASE64: ${{ inputs.distribution == 'app-store' && secrets.APP_STORE_WIDGET_PROFILE_BASE64 || secrets.WIDGET_PROVISION_PROFILE_BASE64 }}
         run: |
           set -euo pipefail
           umask 077
@@ -43,6 +53,10 @@ jobs:
               exit 1
             fi
           done
+          if [ "$FORGE_DISTRIBUTION" = app-store ] && [ -z "$HAS_ASC_KEY" ]; then
+            echo "::error::Missing App Store Connect API key secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_BASE64"
+            exit 1
+          fi
           SIGNING_DIRECTORY="$RUNNER_TEMP/forge-signing"
           mkdir -p "$SIGNING_DIRECTORY"
           export SIGNING_DIRECTORY
@@ -170,23 +184,55 @@ jobs:
           printf 'Exported app Bundle ID: %s\nExported extension Bundle ID: %s\n' "$APP_BUNDLE_ID" "$WIDGET_BUNDLE_ID"
           codesign --verify --deep --strict "$APP_PATH"
           codesign --verify --strict "$WIDGET_PATH"
-          mv artifacts/signed/Forge.ipa artifacts/Forge-signed-adhoc.ipa
+          for BUNDLE in "$APP_PATH" "$WIDGET_PATH"; do
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$BUNDLE/Info.plist")" = "$(node -p "require('./app.json').expo.version")"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$BUNDLE/Info.plist")" = "$FORGE_BUILD_NUMBER"
+          done
+          for LOCALE in $(node -p "Object.keys(require('./app.json').expo.locales).join(' ')"); do
+            test -f "$APP_PATH/$LOCALE.lproj/InfoPlist.strings"
+          done
+          IPA_NAME="Forge-signed-$([ "$FORGE_DISTRIBUTION" = app-store ] && echo appstore || echo adhoc)"
+          mv artifacts/signed/Forge.ipa "artifacts/$IPA_NAME.ipa"
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
           {
-            echo '## Signed Apple Ad Hoc IPA'
+            echo "## Signed iOS IPA ($FORGE_DISTRIBUTION, build $FORGE_BUILD_NUMBER)"
             echo
             echo "Commit: \`$GITHUB_SHA\`"
             echo "App Bundle ID: $APP_BUNDLE_ID"
             echo "Extension Bundle ID: $WIDGET_BUNDLE_ID"
-            echo 'Signed app and rest-timer extension; installation is limited to devices in the provisioning profiles.'
+            echo 'Signed app and rest-timer extension. An Ad Hoc IPA installs only on devices in the provisioning profiles; an App Store IPA only through TestFlight or the App Store.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload signed IPA
         uses: actions/upload-artifact@v6
         with:
-          name: Forge-signed-adhoc-ios-ipa
-          path: artifacts/Forge-signed-adhoc.ipa
+          name: ${{ env.IPA_NAME }}-ios-ipa
+          path: artifacts/${{ env.IPA_NAME }}.ipa
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+      - name: Upload to App Store Connect
+        # xcodebuild exports the same archive again and sends it; the build then shows up in
+        # TestFlight. Submitting it for review stays a manual step in App Store Connect.
+        if: ${{ inputs.distribution == 'app-store' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          SIGNING_DIRECTORY="$RUNNER_TEMP/forge-signing"
+          printf '%s' "$ASC_KEY_BASE64" | base64 --decode > "$SIGNING_DIRECTORY/asc.p8"
+          cp "$SIGNING_DIRECTORY/ExportOptions.plist" "$SIGNING_DIRECTORY/UploadOptions.plist"
+          /usr/libexec/PlistBuddy -c 'Set :destination upload' "$SIGNING_DIRECTORY/UploadOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$PWD/build/Forge-signed.xcarchive" \
+            -exportPath "$PWD/artifacts/uploaded" \
+            -exportOptionsPlist "$SIGNING_DIRECTORY/UploadOptions.plist" \
+            -authenticationKeyPath "$SIGNING_DIRECTORY/asc.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | tee build/upload-signed.log
       - name: Upload signed build logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v6
@@ -195,6 +241,7 @@ jobs:
           path: |
             build/xcodebuild-signed.log
             build/export-signed.log
+            build/upload-signed.log
           if-no-files-found: ignore
           retention-days: 7
       - name: Remove signing credentials

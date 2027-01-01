@@ -64,9 +64,20 @@ success or failure; only the signed IPA and build logs are uploaded as artifacts
 The signing inputs are `BUILD_CERTIFICATE_BASE64`, `P12_PASSWORD`,
 `APP_PROVISION_PROFILE_BASE64` and `WIDGET_PROVISION_PROFILE_BASE64`. Regenerating
 profiles for an additional device requires replacing the corresponding secrets
-and running another signed build. This workflow does not submit to TestFlight or
-the App Store. Linux checks cover signing configuration and workflow structure;
+and running another signed build. Linux checks cover signing configuration and workflow structure;
 macOS archive/export and installation remain native verification steps.
+
+## App Store distribution (2027-01-01)
+
+For the 1.0.0 release, the signed workflow takes a `distribution` input. `ad-hoc`
+(default) is unchanged. `app-store` reads App Store profiles from
+`APP_STORE_APP_PROFILE_BASE64` and `APP_STORE_WIDGET_PROFILE_BASE64`, skips the
+registered-device check, exports with the `app-store-connect` method and uploads
+the archive with the API key in `ASC_KEY_ID`, `ASC_ISSUER_ID` and
+`ASC_KEY_BASE64`. The upload reaches TestFlight only; submitting for review stays
+a manual step. Every signed build takes its build number from the workflow run,
+because App Store Connect refuses a number it has already seen for a version.
+Upload can only be verified by a real run with the Apple credentials.
 
 ## Alternatives considered
 
