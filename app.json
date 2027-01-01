@@ -4,7 +4,7 @@
     "slug": "forge",
     "icon": "./assets/forge-app-icon-ios.png",
     "scheme": "forge",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "locales": {
