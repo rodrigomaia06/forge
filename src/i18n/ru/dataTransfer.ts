@@ -188,6 +188,7 @@ export const dataTransfer: Messages['dataTransfer'] = {
   reviewImport: 'Проверка импорта',
   chooseImportData: 'Выбор данных для импорта',
   exportIntro: 'Создайте файл только с теми данными, которые хотите сохранить или отправить.',
+  exportSummaryIntro: 'Создайте текстовую сводку данных, которые хотите прочитать или отправить.',
   importIntro: 'Выберите, какие данные Forge добавить. Существующие записи сохранятся.',
   includeCategory: 'Включить: {category}',
   removeCategory: 'Убрать: {category}',

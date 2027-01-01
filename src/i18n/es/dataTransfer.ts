@@ -168,6 +168,7 @@ export const dataTransfer: Messages['dataTransfer'] = {
   reviewImport: 'Revisar importación',
   chooseImportData: 'Elegir datos que importar',
   exportIntro: 'Crea un archivo portátil solo con los datos que quieras conservar o compartir.',
+  exportSummaryIntro: 'Crea un resumen de texto de los datos que quieras leer o compartir.',
   importIntro: 'Elige los datos compatibles de Forge que quieres añadir. Los registros existentes se conservan.',
   includeCategory: 'Incluir {category}',
   removeCategory: 'Quitar {category}',

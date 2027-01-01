@@ -44,7 +44,7 @@ export const settings = {
   skipSideRest: 'Skip rest between sides',
   skipSideRestHint: 'No rest timer between the two sides of a unilateral exercise',
   keepRestTimer: 'Keep rest timer running',
-  keepRestTimerHint: 'Keep counting after you leave the workout screen',
+  keepRestTimerHint: 'Keep counting up after the rest ends',
   restAlert: 'Rest timer alert',
   restAlertInfo: 'At the end of a rest, Forge can alert you in-app and on your locked device.',
   allowAlerts: 'Allow device alerts',

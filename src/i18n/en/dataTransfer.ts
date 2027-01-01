@@ -167,6 +167,7 @@ export const dataTransfer = {
   reviewImport: 'Review import',
   chooseImportData: 'Choose import data',
   exportIntro: 'Create a portable file with only the data you want to keep or share.',
+  exportSummaryIntro: 'Create a text overview of the data you want to read or share.',
   importIntro: 'Choose the compatible Forge data to add. Existing records are kept.',
   includeCategory: 'Include {category}',
   removeCategory: 'Remove {category}',

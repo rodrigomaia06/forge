@@ -18,6 +18,7 @@ import {
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { spacing, typeScale, restTimerColors, radii } from '../../theme/tokens';
 import type { FinishRoutineChoice, Workout, WorkoutPlan, WorkoutRoutine } from '../../types';
+import { isUnilateralExercise } from '../../domain/exercises/laterality';
 import { workoutFinishSummary } from '../../domain/workouts/finishWorkout';
 import { hasRoutineStructureChanged } from '../../domain/workouts/routineStructure';
 import { formatElapsed } from './activeWorkoutFormatters';
@@ -95,7 +96,10 @@ export function FinishWorkoutSheet({
       <ForgeConfirmationDialog
         visible={visible}
         title={t('live.incompleteTitle', { count: summary.incomplete })}
-        message={t('live.incompleteMessage', { name: workout.name, completed: summary.completed, total: summary.total })}
+        message={[
+          t('live.incompleteMessage', { name: workout.name, completed: summary.completed, total: summary.total }),
+          workout.exercises.some(isUnilateralExercise) ? t('live.incompleteSidesKept') : '',
+        ].filter(Boolean).join(' ')}
         cancelLabel={t('live.keepWorkingOut')}
         confirmLabel={finishLabel}
         confirmTone="success"

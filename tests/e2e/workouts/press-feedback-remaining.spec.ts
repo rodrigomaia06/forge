@@ -460,8 +460,8 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Routine options', exact: true }).click();
       await page.getByRole('button', { name: 'Delete routine', exact: true }).first().click();
       await expect(page.getByRole('alert')).toBeVisible();
-      await expectAll(page, page.getByRole('alert'), ['Keep editing', 'Delete routine']);
-      await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
+      await expectAll(page, page.getByRole('alert'), ['Cancel', 'Delete routine']);
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.getByRole('button', { name: 'Cancel editing routine', exact: true }).click();
       await page
         .getByRole('button', { name: 'Create workout, routine, or plan', exact: true })

@@ -1181,8 +1181,10 @@ const Movement = React.memo(function Movement({
     // with the matched variation (e.g. "Leaning") so the row says which one it is,
     // rather than only the group name + equipment/category.
     const matchedVariation = searching ? exerciseText.variationDetail(item) : null;
-    const facts = `${exerciseText.equipment(item.equipment)} · ${taxonomyText(t, 'categories', item.category)}`;
-    const singleSubtitle = matchedVariation ? `${matchedVariation} · ${facts}` : facts;
+    const equipmentLabel = exerciseText.equipment(item.equipment);
+    const facts = `${equipmentLabel} · ${taxonomyText(t, 'categories', item.category)}`;
+    // Some variations are named after their equipment; say it once.
+    const singleSubtitle = matchedVariation && matchedVariation !== equipmentLabel ? `${matchedVariation} · ${facts}` : facts;
     return (
       <SettingsSection>
         {isCustom(item) ? (

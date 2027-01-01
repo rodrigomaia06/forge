@@ -45,7 +45,7 @@ export const settings: Messages['settings'] = {
   skipSideRest: 'Nessun recupero tra i lati',
   skipSideRestHint: 'Nessun timer tra i due lati di un esercizio unilaterale',
   keepRestTimer: 'Mantieni attivo il timer',
-  keepRestTimerHint: "Continua a contare quando lasci la schermata dell'allenamento",
+  keepRestTimerHint: 'Continua a contare dopo la fine del recupero',
   restAlert: 'Avviso di recupero',
   restAlertInfo: "Alla fine di un recupero, Forge può avvisarti nell'app e sul dispositivo bloccato.",
   allowAlerts: 'Consenti avvisi del dispositivo',

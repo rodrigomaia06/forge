@@ -45,7 +45,7 @@ export const settings: Messages['settings'] = {
   skipSideRest: 'Keine Pause zwischen den Seiten',
   skipSideRestHint: 'Kein Pausentimer zwischen den beiden Seiten einer unilateralen Übung',
   keepRestTimer: 'Pausentimer weiterlaufen lassen',
-  keepRestTimerHint: 'Weiterzählen, wenn du den Trainingsbildschirm verlässt',
+  keepRestTimerHint: 'Nach Ende der Pause weiter hochzählen',
   restAlert: 'Pausenhinweis',
   restAlertInfo: 'Am Ende einer Pause kann Forge dich in der App und auf dem gesperrten Gerät benachrichtigen.',
   allowAlerts: 'Gerätehinweise erlauben',

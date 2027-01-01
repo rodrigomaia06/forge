@@ -46,7 +46,7 @@ export const settings: Messages['settings'] = {
   skipSideRest: 'Sem descanso entre lados',
   skipSideRestHint: 'Sem temporizador entre os dois lados de um exercício unilateral',
   keepRestTimer: 'Manter temporizador ativo',
-  keepRestTimerHint: 'Continuar a contar depois de saíres do ecrã do treino',
+  keepRestTimerHint: 'Continuar a contar depois de o descanso terminar',
   restAlert: 'Alerta de descanso',
   restAlertInfo: 'No fim de um descanso, o Forge pode avisar‑te na app e no dispositivo bloqueado.',
   allowAlerts: 'Permitir alertas no dispositivo',

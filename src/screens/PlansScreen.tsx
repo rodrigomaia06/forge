@@ -1111,7 +1111,7 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     // A confident card header: bolder and a step larger than the routine rows it
     // owns and the section label above it, so the plan reads as their parent.
     planName: { flexShrink: 1, ...typeScale.sectionTitle, color: theme.ink },
-    moveList: { marginHorizontal: 20, marginTop: 4, overflow: 'hidden' },
+    moveList: { marginHorizontal: 20, marginTop: 4, marginBottom: 30, overflow: 'hidden' },
     moveRow: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
     moveIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceMuted },
     moveLabel: { flex: 1, minWidth: 0, ...typeScale.controlLabel, color: theme.ink },

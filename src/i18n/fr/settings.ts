@@ -45,7 +45,7 @@ export const settings: Messages['settings'] = {
   skipSideRest: 'Pas de repos entre les côtés',
   skipSideRestHint: 'Aucun minuteur entre les deux côtés d’un exercice unilatéral',
   keepRestTimer: 'Garder le minuteur actif',
-  keepRestTimerHint: 'Continuer le décompte quand tu quittes l’écran de la séance',
+  keepRestTimerHint: 'Continuer à compter après la fin du repos',
   restAlert: 'Alerte de repos',
   restAlertInfo: 'À la fin d’un repos, Forge peut t’avertir dans l’app et sur ton appareil verrouillé.',
   allowAlerts: 'Autoriser les alertes de l’appareil',

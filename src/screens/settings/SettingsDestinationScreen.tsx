@@ -589,7 +589,7 @@ function DataTransferSheet({
   const exporting = step === 'export-json' || step === 'export-text';
   const reviewing = step === 'import-review';
   const importing = step === 'import-selection' || reviewing;
-  const title = exporting ? t('dataTransfer.exportData') : reviewing ? t('dataTransfer.reviewImport') : t('dataTransfer.chooseImportData');
+  const title = step === 'export-text' ? t('dataTransfer.exportSummary') : exporting ? t('dataTransfer.exportData') : reviewing ? t('dataTransfer.reviewImport') : t('dataTransfer.chooseImportData');
   const toggle = (key: DataTransferCategory): void => onChangeSelection({ ...selection, [key]: !selection[key] });
   // Nothing new to add means the file is already on this device — surface that
   // instead of an enabled Import that quietly does nothing.
@@ -644,7 +644,9 @@ function DataTransferSheet({
         ) : (
           <>
             <Text style={[styles.transferIntro, { color: theme.textSecondary }]}>
-              {exporting
+              {step === 'export-text'
+                ? t('dataTransfer.exportSummaryIntro')
+                : exporting
                 ? t('dataTransfer.exportIntro')
                 : t('dataTransfer.importIntro')}
             </Text>

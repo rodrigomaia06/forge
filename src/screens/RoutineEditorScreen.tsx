@@ -81,6 +81,7 @@ type RoutineConfirmation = {
   title: string;
   message: string;
   confirmLabel: string;
+  cancelLabel?: string;
   onConfirm: () => void;
 };
 
@@ -341,6 +342,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
       title: t('plans.deleteRoutineTitle'),
       message: t('plans.deleteRoutineMessage', { name: draft.name.trim() || t('plans.untitledRoutine') }),
       confirmLabel: t('plans.deleteRoutine'),
+      cancelLabel: t('common.cancel'),
       onConfirm: () => leave(() => {
         deleteRoutine(draft.id);
         navigation.goBack();
@@ -794,7 +796,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           visible={confirmation !== null}
           title={confirmation?.title ?? ''}
           message={confirmation?.message ?? ''}
-          cancelLabel={t('plans.keepEditing')}
+          cancelLabel={confirmation?.cancelLabel ?? t('plans.keepEditing')}
           confirmLabel={confirmation?.confirmLabel ?? ''}
           testID="routine-confirmation-sheet"
           onCancel={() => setConfirmation(null)}

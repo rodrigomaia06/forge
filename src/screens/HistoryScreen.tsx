@@ -451,8 +451,8 @@ function HistoryFilterSheet({
                 })}
                 {!visibleTypes.length ? (
                   <View style={styles.historyFilterEmptyBlock}>
-                    <Text style={styles.historyFilterEmpty}>{t('history.noTypes')}</Text>
-                    <Button label={t('history.clearSearch')} variant="ghost" onPress={() => setQuery('')} theme={theme} />
+                    <Text style={styles.historyFilterEmpty}>{t(typeOptions.length ? 'history.noTypes' : 'history.noCompleted')}</Text>
+                    {typeOptions.length ? <Button label={t('history.clearSearch')} variant="ghost" onPress={() => setQuery('')} theme={theme} /> : null}
                   </View>
                 ) : null}
               </View>
@@ -656,7 +656,7 @@ const TimelineRow = React.memo(function TimelineRow({
             <View style={styles.cardCopy}>
               <ForgeEntityName style={styles.name} presentation="compact">{displayName}</ForgeEntityName>
               {hasExerciseSummary && (
-                <Text style={styles.stats} numberOfLines={1}>
+                <Text style={styles.stats} numberOfLines={2}>
                   {t('history.rowStats', {
                     exercises: t('common.exerciseCount', { count: workout.exercises.length }),
                     sets: t('common.setCount', { count: setCount }),
