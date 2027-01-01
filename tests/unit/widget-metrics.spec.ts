@@ -77,6 +77,15 @@ test('streak breaks when a prior week misses the goal', () => {
   expect(streak.streakWeeks).toBe(1); // only this week counts
 });
 
+test('rest days count only days of this week that already ended', () => {
+  const restDays = (workouts: Workout[], now = NOW) => streakStats(workouts, 3, {}, now, 1).restDays;
+  expect(restDays([])).toBe(3); // Thursday: Monday to Wednesday
+  expect(restDays([workout(2, 'Strength', ['Chest']), workout(3, 'Cardio', ['Quads'])])).toBe(1);
+  expect(restDays([workout(0, 'Strength', ['Chest'])])).toBe(3); // today's workout fills no past day
+  expect(restDays([], new Date(2026, 0, 12, 12))).toBe(0); // Monday
+  expect(streakStats([], 3, {}, new Date(2026, 0, 11, 12), 0).restDays).toBe(0); // a Sunday that starts the week
+});
+
 test('calendar, streak and training time agree across both local DST transitions', () => {
   const originalZone = process.env.TZ;
   process.env.TZ = 'Europe/London';

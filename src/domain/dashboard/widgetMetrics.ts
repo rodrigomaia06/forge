@@ -385,18 +385,17 @@ export function streakStats(
   }
   if (metThisWeek) streak += 1;
 
-  const trainingDays = new Set(
-    thisWeek.map((w) => {
-      const d = new Date(completedAt(w));
-      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    }),
+  // Rest days are the days of this week that already ended without a workout: today and the days ahead are still open.
+  const pastTrainingDays = new Set(
+    thisWeek.map((w) => new Date(completedAt(w)).getDay()).filter((weekday) => weekday !== now.getDay()),
   ).size;
+  const pastDays = (now.getDay() - weekStartsOn + 7) % 7;
 
   return {
     streakWeeks: streak,
     thisWeekCount: thisWeek.length,
     thisWeekGoal: goalTotal,
-    restDays: Math.max(0, 7 - trainingDays),
+    restDays: Math.max(0, pastDays - pastTrainingDays),
     metThisWeek,
   };
 }
