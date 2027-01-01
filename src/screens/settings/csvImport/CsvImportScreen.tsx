@@ -699,7 +699,7 @@ export function CsvImportScreen({ navigation }: Props) {
                       [
                         ['hevy', 'Hevy', 'Settings → Export & Import Data → Export workouts.'],
                         ['strong', 'Strong', 'Settings → Export Strong Data.'],
-                        ['fitnotes', 'FitNotes Android', 'Settings → Spreadsheet Export.'],
+                        ['fitnotes', 'FitNotes', 'Settings → Spreadsheet Export.'],
                         ['fitnotes-ios', 'FitNotes iOS', t('dataTransfer.fitnotesIosHelp')],
                         ['strive', 'Strive', t('dataTransfer.striveHelp')],
                       ] as const

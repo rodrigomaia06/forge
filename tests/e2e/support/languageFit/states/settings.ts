@@ -280,7 +280,7 @@ function csv(name: string, after: Steps) {
   });
 }
 /** Source buttons carry brand names, the same in every language. */
-const pickCsv = async (app: FitApp, source: 'Hevy' | 'Strong' | 'FitNotes Android' | 'FitNotes iOS', content: string) => {
+const pickCsv = async (app: FitApp, source: 'Hevy' | 'Strong' | 'FitNotes' | 'FitNotes iOS', content: string) => {
   await pickFile(app, () => app.page.getByRole('button', { name: source }).first().click(), 'workouts.csv', 'text/csv', content);
   await app.page.getByRole('button', { name: t(app, 'dataTransfer.continueImport'), exact: true }).waitFor();
 };

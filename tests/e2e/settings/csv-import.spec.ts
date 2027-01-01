@@ -321,7 +321,7 @@ for (const appearance of ['light', 'dark'] as const) {
       ['hevy', 'Hevy', 2],
       ['strong-classic', 'Strong', 1],
       ['strong-modern-semicolon', 'Strong', 1],
-      ['fitnotes-android', 'FitNotes Android', 1],
+      ['fitnotes-android', 'FitNotes', 1],
       ['fitnotes-ios', 'FitNotes iOS', 2],
     ] as const) {
       await pick(
@@ -370,7 +370,7 @@ for (const appearance of ['light', 'dark'] as const) {
       ['hevy-imperial.csv', 'Hevy', 2],
       ['strong-rest-timer-semicolon.csv', 'Strong', 3],
       ['strong-unit-columns.csv', 'Strong', 1],
-      ['fitnotes-android-units.csv', 'FitNotes Android', 2],
+      ['fitnotes-android-units.csv', 'FitNotes', 2],
     ] as const) {
       await pick(page, compat(file));
       await expect(page.getByText(`${source} CSV detected`, { exact: true })).toBeVisible();

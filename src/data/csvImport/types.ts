@@ -5,7 +5,7 @@ export type CsvSource = 'hevy' | 'strong' | 'fitnotes' | 'fitnotes-ios' | 'striv
 export const sourceLabels: Record<CsvSource, string> = {
   hevy: 'Hevy',
   strong: 'Strong',
-  fitnotes: 'FitNotes Android',
+  fitnotes: 'FitNotes',
   'fitnotes-ios': 'FitNotes iOS',
   strive: 'Strive',
 };

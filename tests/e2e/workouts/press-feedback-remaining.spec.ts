@@ -375,7 +375,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
       await page.getByRole('button', { name: 'Import from another app', exact: true }).click();
-      await expectAll(page, page, ['Hevy', 'Strong', 'FitNotes Android', 'FitNotes iOS'], /^Back/);
+      await expectAll(page, page, ['Hevy', 'Strong', 'FitNotes', 'FitNotes iOS'], /^Back/);
       await pickFile(page, 'Hevy', {
         name: 'w.csv',
         mimeType: 'text/csv',
