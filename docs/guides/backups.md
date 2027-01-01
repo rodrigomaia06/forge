@@ -23,7 +23,9 @@ Only Forge can see this folder. It uses your iCloud storage.
 
 1. Tap **Manage backups**.
 2. Tap the restore icon next to a backup, or **Restore from file** to choose a `.sqlite` file.
-3. Tap **Restore**.
+3. Check the date and counts, then press and hold **Restore backup** until it fills.
+
+With a screen reader or keyboard, activating the button asks you to confirm instead.
 
 This replaces everything in Forge with the backup. Forge first saves a backup called "Before restore", so you can go back.
 

@@ -117,13 +117,15 @@ backup('-export-failed', async (app) => {
   await press(app, 'dataTransfer.exportSelectedData');
   await wait(app, 'backup-export-notice');
 });
-backup('-delete-confirm', async (app) => {
-  await pressText(app, 'dataTransfer.deleteAll');
+// The keyboard cannot hold, so its activation asks with the decision card.
+const askToDelete = async (app: FitApp) => {
+  await byId(app, 'delete-all-data-hold').press('Enter');
   await wait(app, 'delete-all-data-confirmation');
-});
+};
+backup('-delete-confirm', askToDelete);
 backup('-delete-done', async (app) => {
-  await pressText(app, 'dataTransfer.deleteAll');
-  await press(app, 'dataTransfer.deleteAllData');
+  await askToDelete(app);
+  await byId(app, 'delete-all-data-confirmation').getByRole('button', { name: t(app, 'dataTransfer.deleteAllData'), exact: true }).click();
   await wait(app, 'delete-all-data-complete');
 });
 

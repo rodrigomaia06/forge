@@ -14,6 +14,7 @@ import * as Clipboard from 'expo-clipboard';
 import { AppScreen, ForgeBackButton, ForgeBottomSheet, ForgeBottomSheetHandle, ForgeCard, ForgeConfirmationDialog, ForgeFloatingCta, ForgeSelectionSheet, ForgeSheetHeader, ForgeSwitch, ForgeText as Text, Icon, errorHaptic, pressedFeedback, successHaptic, useAfterSheetClose } from '../../components/ui';
 import type { ForgeSingleSelectOption } from '../../components/ui';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
+import { ForgeHoldButton } from '../../components/ui/ForgeHoldButton';
 import { dashboardTheme } from '../../theme/dashboardTheme';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
@@ -253,14 +254,16 @@ function BackupExport() {
         reloadBackupState();
       });
   };
+  const [erasing, setErasing] = React.useState(false);
   const confirmErase = (): void => {
     setDeleteConfirmationOpen(false);
     void run(async () => {
+      setErasing(true);
       stopRestTimer();
       await eraseAllForgeData();
       await Promise.all([reloadSettings(), reloadPlans(), reloadWorkouts(), reloadExercises()]);
       setDeleteCompleteOpen(true);
-    });
+    }).finally(() => setErasing(false));
   };
   return (
     <View style={styles.stack}>
@@ -350,7 +353,18 @@ function BackupExport() {
         <Action title={t('dataTransfer.exportSummary')} divider onPress={() => { setSelection(allDataTransferSelection()); setTransferStep('export-text'); }} />
         <Action title={t('dataTransfer.importData')} divider onPress={importData} />
         <Action title={t('dataTransfer.importOtherApp')} divider onPress={() => navigation.navigate('CsvImport')} />
-        <Action title={t('dataTransfer.deleteAll')} destructive onPress={erase} />
+        <View style={styles.erase}>
+          <ForgeHoldButton
+            label={t('dataTransfer.deleteAllData')}
+            holdingLabel={t('dataTransfer.keepHoldingDelete')}
+            tapHint={t('dataTransfer.holdToDelete')}
+            onHold={confirmErase}
+            onActivate={erase}
+            busy={erasing}
+            disabled={busy}
+            testID="delete-all-data-hold"
+          />
+        </View>
       </SettingsSection>
       {busy ? <Text style={styles.unavailable}>{t('dataTransfer.working')}</Text> : null}
       <DataTransferSheet
@@ -1080,6 +1094,7 @@ const styles = StyleSheet.create({
     paddingBottom: settingsLayout.contentBottom,
   },
   stack: { gap: settingsLayout.sectionGap },
+  erase: { padding: 14 },
   transferSheet: { maxHeight: '82%' },
   // Hug-then-scroll (ADR 0005): the body sizes to content and scrolls within the
   // sheet's maxHeight cap rather than parking high with dead space beneath.

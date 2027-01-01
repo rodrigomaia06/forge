@@ -384,6 +384,13 @@ export function parseBackupFileName(name: string): { createdAt: string; trigger:
   return { createdAt: created.toISOString(), trigger };
 }
 
+/** When a picked backup was made: Forge's own file names say it, otherwise the file's own date, when it has one. */
+export function pickedBackupDate(name: string | undefined, modifiedAt: number | undefined): string | undefined {
+  const made = name ? parseBackupFileName(name) : null;
+  if (made) return made.createdAt;
+  return modifiedAt ? new Date(modifiedAt).toISOString() : undefined;
+}
+
 /** Backup files the retention policy no longer keeps. Files Forge did not name are never touched. */
 export function backupFilesToRemove(names: readonly string[], now: Date): string[] {
   const parsed = names.flatMap((name) => {

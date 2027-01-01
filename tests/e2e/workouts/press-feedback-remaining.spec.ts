@@ -356,8 +356,9 @@ for (const appearance of ['light', 'dark'] as const) {
       await expectAll(
         page,
         page,
-        ['Export data', 'Import data', 'Import from another app', 'Delete all app data'],
-        /^Back/,
+        ['Export data', 'Import data', 'Import from another app'],
+        // The hold button fills instead of tinting, and holding it acts.
+        /^(Back|Delete all data)/,
       );
       await page.getByRole('button', { name: 'Export data', exact: true }).click();
       await page.waitForTimeout(600);
@@ -367,7 +368,7 @@ for (const appearance of ['light', 'dark'] as const) {
       ]);
       await page.getByRole('button', { name: 'Close Export data', exact: true }).last().click();
       await page.waitForTimeout(600);
-      await page.getByRole('button', { name: 'Delete all app data', exact: true }).click();
+      await page.getByTestId('delete-all-data-hold').press('Enter');
       await expectAll(page, page.getByRole('alert'), ['Keep data', 'Delete all data']);
     });
 

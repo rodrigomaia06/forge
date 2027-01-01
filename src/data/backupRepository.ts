@@ -90,6 +90,9 @@ export type BackupInspection = {
   activeWorkout: boolean;
   planCount: number;
   customExerciseCount: number;
+  /** Of a picked file: what the phone says about it. */
+  fileName?: string;
+  modifiedAt?: number;
 };
 
 function stamp(): string {
@@ -632,7 +635,8 @@ export async function pickSqliteBackup(): Promise<BackupInspection | null> {
     copyToCacheDirectory: true,
   });
   if (result.canceled) return null;
-  return inspectBytes(await new File(result.assets[0].uri).bytes());
+  const { uri, name, lastModified } = result.assets[0];
+  return { ...(await inspectBytes(await new File(uri).bytes())), fileName: name, modifiedAt: lastModified };
 }
 
 /** Replaces the database only after validating an in-memory copy and retaining an in-app safety copy. */

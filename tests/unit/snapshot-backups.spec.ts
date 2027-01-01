@@ -11,6 +11,7 @@ import {
   backupFilesToRemove,
   mergeBackupEntries,
   parseBackupFileName,
+  pickedBackupDate,
   mirrorSnapshot,
   pruneStore,
   safName,
@@ -226,4 +227,12 @@ test('a full iCloud is detected from the upload, not the write', () => {
   // Freeing iCloud space lets the queued upload finish and clears the warning.
   expect(cloudStatusAfterUpload('no-space', 'uploaded')).toBe('synced');
   expect(cloudStatusAfterUpload('unavailable', 'uploaded')).toBe('unavailable');
+});
+
+test('a picked backup is dated by its Forge name, then by the file, else not at all', () => {
+  const made = new Date(2026, 10, 17, 18, 16, 5);
+  expect(pickedBackupDate(backupFileName(made, 'manual'), 1)).toBe(made.toISOString());
+  expect(pickedBackupDate('old.sqlite', made.getTime())).toBe(made.toISOString());
+  expect(pickedBackupDate('old.sqlite', 0)).toBeUndefined();
+  expect(pickedBackupDate(undefined, undefined)).toBeUndefined();
 });

@@ -301,7 +301,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Backup & export' }).click();
     await expectRowHeight(page.getByRole('button', { name: 'Export data' }), 56);
     await expectRowHeight(page.getByRole('button', { name: 'Import data' }), 56);
-    await expect(page.getByRole('button', { name: 'Delete all app data' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete all data' })).toBeVisible();
     await expectFontSize(page.getByText('Export data', { exact: true }), 16);
 
     await page.getByRole('button', { name: 'Back to Settings' }).click();
@@ -575,11 +575,11 @@ test.describe('Settings', () => {
     await expect(notice).toBeHidden();
   });
 
-  test('uses the Forge destructive confirmation card before deleting app data', async ({ page }) => {
+  test('asks with the destructive confirmation card when the keyboard activates delete all data', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Backup & export' }).click();
-    await page.getByRole('button', { name: 'Delete all app data' }).click();
+    await page.getByTestId('delete-all-data-hold').press('Enter');
     const confirmation = page.getByTestId('delete-all-data-confirmation');
     await expect(confirmation).toBeVisible();
     await expect(confirmation.getByRole('button', { name: 'Keep data' })).toBeVisible();
