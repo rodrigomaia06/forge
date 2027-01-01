@@ -4,6 +4,7 @@ import { Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-
 import Animated, { withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../state/LanguageContext';
+import { NoticeLayer } from '../../state/NoticeContext';
 import { Button } from './Button';
 import { ForgeCard } from './ForgeCard';
 import { ForgeSingleSelectList, type ForgeSingleSelectOption } from './ForgeSelection';
@@ -119,59 +120,61 @@ export function ForgeDropdown<T extends string>({
         statusBarTranslucent
       >
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-          <ForgePressable
-            style={[StyleSheet.absoluteFill, { backgroundColor: theme.overlay, opacity: 0.35 }]}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.closeMenu', { name: midSentence(accessibilityLabel) })}
-            onPress={close}
-            pressFeedbackStyle={{ backgroundColor: 'transparent' }}
-          />
-          {position ? (
-            <Animated.View
-              testID="forge-dropdown-panel"
-              entering={reducedMotion ? undefined : menuEntering}
-              style={[
-                styles.menu,
-                {
-                  backgroundColor: theme.surfaceElevated,
-                  // A floating menu sits clearly above the cards: a tight contact shadow
-                  // plus a wide ambient one, both soft and ink-tinted rather than one
-                  // heavy pure-black blur (Dark needs more opacity to read at all).
-                  boxShadow: theme.colorScheme === 'dark'
-                    ? [
-                        { offsetX: 0, offsetY: 2, blurRadius: 4, color: `${theme.shadow}4D` },
-                        { offsetX: 0, offsetY: 12, blurRadius: 32, color: `${theme.shadow}66` },
-                      ]
-                    : [
-                        { offsetX: 0, offsetY: 2, blurRadius: 4, color: `${theme.shadow}1A` },
-                        { offsetX: 0, offsetY: 12, blurRadius: 32, color: `${theme.shadow}14` },
-                      ],
-                },
-                position,
-                {
-                  maxHeight: height - position.top - insets.bottom - scaleUI(20),
-                  // Right-aligned to its trigger, so it grows from the trigger-side corner.
-                  transformOrigin: opensAbove ? 'right bottom' : 'right top',
-                },
-              ]}
-              accessibilityLabel={t('common.menuChoices', { name: accessibilityLabel })}
-            >
-              <ForgeCard variant="nested" size="compact" style={styles.choices}>
-                <ScrollView style={{ flexShrink: 1 }} onContentSizeChange={(_width, nextHeight) => setContentHeight(nextHeight)}><ForgeSingleSelectList
-                  disableVirtualization
-                  embedded
-                  appearance="menu"
-                  options={options}
-                  selectedValue={value}
-                  onSelect={(next) => {
-                    onChange(next);
-                    close();
-                  }}
-                  onSelectedPress={close}
-                /></ScrollView>
-              </ForgeCard>
-            </Animated.View>
-          ) : null}
+          <NoticeLayer active={position !== null}>
+            <ForgePressable
+              style={[StyleSheet.absoluteFill, { backgroundColor: theme.overlay, opacity: 0.35 }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.closeMenu', { name: midSentence(accessibilityLabel) })}
+              onPress={close}
+              pressFeedbackStyle={{ backgroundColor: 'transparent' }}
+            />
+            {position ? (
+              <Animated.View
+                testID="forge-dropdown-panel"
+                entering={reducedMotion ? undefined : menuEntering}
+                style={[
+                  styles.menu,
+                  {
+                    backgroundColor: theme.surfaceElevated,
+                    // A floating menu sits clearly above the cards: a tight contact shadow
+                    // plus a wide ambient one, both soft and ink-tinted rather than one
+                    // heavy pure-black blur (Dark needs more opacity to read at all).
+                    boxShadow: theme.colorScheme === 'dark'
+                      ? [
+                          { offsetX: 0, offsetY: 2, blurRadius: 4, color: `${theme.shadow}4D` },
+                          { offsetX: 0, offsetY: 12, blurRadius: 32, color: `${theme.shadow}66` },
+                        ]
+                      : [
+                          { offsetX: 0, offsetY: 2, blurRadius: 4, color: `${theme.shadow}1A` },
+                          { offsetX: 0, offsetY: 12, blurRadius: 32, color: `${theme.shadow}14` },
+                        ],
+                  },
+                  position,
+                  {
+                    maxHeight: height - position.top - insets.bottom - scaleUI(20),
+                    // Right-aligned to its trigger, so it grows from the trigger-side corner.
+                    transformOrigin: opensAbove ? 'right bottom' : 'right top',
+                  },
+                ]}
+                accessibilityLabel={t('common.menuChoices', { name: accessibilityLabel })}
+              >
+                <ForgeCard variant="nested" size="compact" style={styles.choices}>
+                  <ScrollView style={{ flexShrink: 1 }} onContentSizeChange={(_width, nextHeight) => setContentHeight(nextHeight)}><ForgeSingleSelectList
+                    disableVirtualization
+                    embedded
+                    appearance="menu"
+                    options={options}
+                    selectedValue={value}
+                    onSelect={(next) => {
+                      onChange(next);
+                      close();
+                    }}
+                    onSelectedPress={close}
+                  /></ScrollView>
+                </ForgeCard>
+              </Animated.View>
+            ) : null}
+          </NoticeLayer>
         </View>
       </Modal>
     </>

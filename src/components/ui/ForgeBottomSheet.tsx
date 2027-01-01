@@ -27,6 +27,7 @@ import { addForgeSheetKeyboardListener, dismissForgeKeyboard } from './forgeKeyb
 import { ForgeControlSurface } from './ForgeControlSurface';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { scaleUI } from '../../theme/scale';
+import { NoticeLayer } from '../../state/NoticeContext';
 import { lightHaptic } from './haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -413,51 +414,53 @@ export function ForgeBottomSheet({
           importantForAccessibility={overlay ? 'no-hide-descendants' : 'auto'}
           onAccessibilityEscape={!overlay ? () => { if (!onBackRequest?.()) close(true); } : undefined}
         >
-          <SheetDragContext.Provider value={dragEnabled ? createPan : null}>
-          <SheetKeyboardContext.Provider value={keyboardVisible}>
-            <Animated.View
-              testID={surfaceTestID}
-              layout={animateContentLayout && !reducedMotion ? LinearTransition.duration(240) : undefined}
-              onLayout={(event) => {
-                if (keyboardVisible) return;
-                const height = event.nativeEvent.layout.height;
-                setNaturalSheetHeight(height);
-                if (waitForContentLayoutBeforeEnter && !entryContentReady) {
-                  // A fixed entry offset can leave the lower half of a tall
-                  // sheet visible before its first animation frame. Place the
-                  // measured sheet entirely below the viewport first.
-                  entryOffsetRef.current = Math.max(initialOffset, height + 16);
-                  if (!reducedMotion && !enterInstantRef.current) translateY.value = entryOffsetRef.current;
-                  setEntryContentReady(true);
-                }
-              }}
-              style={[
-                styles.sheet,
-                // The sheet is a base surface; elevated controls and nested cards
-                // (surfaceElevated) then separate from it by tone in both themes.
-                { backgroundColor: theme.surface, shadowColor: theme.shadow },
-                style,
-                { maxHeight: maximumSheetHeight },
-                keyboardVisible && (compactSheetFitsAboveKeyboard
-                  ? styles.keyboardRaisedSheet
-                  : styles.keyboardExpandedSheet),
-                keyboardVisible && compactSheetFitsAboveKeyboard && {
-                  bottom: keyboardHeight + keyboardBreathingRoom,
-                },
-                keyboardVisible && !compactSheetFitsAboveKeyboard && {
-                  top: insets.top,
-                  bottom: keyboardHeight,
-                },
-                waitForContentLayoutBeforeEnter && !entryContentReady && styles.preparingSheet,
-                sheetStyle,
-              ]}
-            >
-              <ForgeControlSurface.Provider value={sheetSurface}>
-                {dragArea ? dragArea(renderedChildren) : renderedChildren}
-              </ForgeControlSurface.Provider>
-            </Animated.View>
-          </SheetKeyboardContext.Provider>
-          </SheetDragContext.Provider>
+          <NoticeLayer active={!exiting} surface={naturalSheetHeight}>
+            <SheetDragContext.Provider value={dragEnabled ? createPan : null}>
+            <SheetKeyboardContext.Provider value={keyboardVisible}>
+              <Animated.View
+                testID={surfaceTestID}
+                layout={animateContentLayout && !reducedMotion ? LinearTransition.duration(240) : undefined}
+                onLayout={(event) => {
+                  if (keyboardVisible) return;
+                  const height = event.nativeEvent.layout.height;
+                  setNaturalSheetHeight(height);
+                  if (waitForContentLayoutBeforeEnter && !entryContentReady) {
+                    // A fixed entry offset can leave the lower half of a tall
+                    // sheet visible before its first animation frame. Place the
+                    // measured sheet entirely below the viewport first.
+                    entryOffsetRef.current = Math.max(initialOffset, height + 16);
+                    if (!reducedMotion && !enterInstantRef.current) translateY.value = entryOffsetRef.current;
+                    setEntryContentReady(true);
+                  }
+                }}
+                style={[
+                  styles.sheet,
+                  // The sheet is a base surface; elevated controls and nested cards
+                  // (surfaceElevated) then separate from it by tone in both themes.
+                  { backgroundColor: theme.surface, shadowColor: theme.shadow },
+                  style,
+                  { maxHeight: maximumSheetHeight },
+                  keyboardVisible && (compactSheetFitsAboveKeyboard
+                    ? styles.keyboardRaisedSheet
+                    : styles.keyboardExpandedSheet),
+                  keyboardVisible && compactSheetFitsAboveKeyboard && {
+                    bottom: keyboardHeight + keyboardBreathingRoom,
+                  },
+                  keyboardVisible && !compactSheetFitsAboveKeyboard && {
+                    top: insets.top,
+                    bottom: keyboardHeight,
+                  },
+                  waitForContentLayoutBeforeEnter && !entryContentReady && styles.preparingSheet,
+                  sheetStyle,
+                ]}
+              >
+                <ForgeControlSurface.Provider value={sheetSurface}>
+                  {dragArea ? dragArea(renderedChildren) : renderedChildren}
+                </ForgeControlSurface.Provider>
+              </Animated.View>
+            </SheetKeyboardContext.Provider>
+            </SheetDragContext.Provider>
+          </NoticeLayer>
         </View>
         {overlay}
       </View>

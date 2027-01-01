@@ -5,6 +5,8 @@ export type IconName =
   | 'brand-fitnotes'
   | 'brand-fitnotes-ios'
   | 'add'
+  | 'alert-circle'
+  | 'circle-check'
   | 'chevron-back'
   | 'chevron-forward'
   | 'chevron-down'

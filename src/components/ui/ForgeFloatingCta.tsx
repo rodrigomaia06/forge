@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ForgeTheme, IconName } from '../../types';
 import { useForgeTheme } from '../../theme/ThemeProvider';
+import { useNoticeInset } from '../../state/NoticeContext';
 import { Button } from './Button';
 import { ForgeControlSurface } from './ForgeControlSurface';
 
@@ -62,6 +63,9 @@ export function ForgeFloatingCta({
   const insets = useSafeAreaInsets();
   const contextTheme = useForgeTheme();
   const resolvedTheme = theme ?? contextTheme;
+  // The notice bar rests just above the button, whatever its height (a label can wrap).
+  const [height, setHeight] = React.useState(0);
+  useNoticeInset(height);
   const surface = React.useContext(ForgeControlSurface) ?? resolvedTheme.background;
   // A success-tone floating confirm is a form/selection completion, so it wears
   // the shared checkmark by default (design.md) unless a caller sets its own icon.
@@ -90,7 +94,7 @@ export function ForgeFloatingCta({
           <Rect x="0" y="0" width="100" height="100" fill={`url(#${gradientId})`} />
         </Svg>
       </View>
-      <Animated.View style={[
+      <Animated.View onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))} style={[
         styles.dock,
         { paddingBottom: bottomInset },
         style,

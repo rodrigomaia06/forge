@@ -2,13 +2,15 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
-import { DockChrome } from '../components/DockChrome';
+import { DockChrome, useForgeDockScrollInset } from '../components/DockChrome';
+import { useNoticeInset } from '../state/NoticeContext';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { usePrimaryDock } from './PrimaryDockContext';
 
 export function ForgeTabBar(props: BottomTabBarProps) {
   const theme = useForgeTheme();
   const { compact, setCompact } = usePrimaryDock();
+  useNoticeInset(useForgeDockScrollInset());
 
   return (
     <DockChrome

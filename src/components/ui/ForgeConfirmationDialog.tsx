@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
+import { NoticeLayer } from '../../state/NoticeContext';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { Button } from './Button';
 import { ForgeControlSurface } from './ForgeControlSurface';
@@ -201,7 +202,7 @@ export function ForgeConfirmationDialog({
   if (presentation === 'embedded') return content;
   return (
     <Modal transparent animationType="none" visible={rendered} onRequestClose={cancel}>
-      {content}
+      <NoticeLayer active={visible}>{content}</NoticeLayer>
     </Modal>
   );
 }

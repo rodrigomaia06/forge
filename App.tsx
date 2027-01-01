@@ -21,6 +21,7 @@ import { ExerciseCatalogProvider } from './src/state/ExerciseCatalogContext';
 import { ForgeLoadingScreen } from './src/components/ForgeLoadingScreen';
 import { RestTimerProvider } from './src/state/RestTimerContext';
 import { BackupScheduler } from './src/state/BackupScheduler';
+import { NoticeProvider } from './src/state/NoticeContext';
 
 export default function App() {
   const [fontsLoaded] = useFonts(
@@ -60,16 +61,18 @@ function ThemedApp() {
   return (
     <GestureHandlerRootView testID="app-root" style={rootStyle}>
       <SafeAreaProvider style={rootStyle}>
-        <ExerciseCatalogProvider>
-          <PlansProvider>
-            <WorkoutProvider>
-              <RestTimerProvider>
-                <AppNavigator />
-                <BackupScheduler />
-              </RestTimerProvider>
-            </WorkoutProvider>
-          </PlansProvider>
-        </ExerciseCatalogProvider>
+        <NoticeProvider>
+          <ExerciseCatalogProvider>
+            <PlansProvider>
+              <WorkoutProvider>
+                <RestTimerProvider>
+                  <AppNavigator />
+                  <BackupScheduler />
+                </RestTimerProvider>
+              </WorkoutProvider>
+            </PlansProvider>
+          </ExerciseCatalogProvider>
+        </NoticeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
