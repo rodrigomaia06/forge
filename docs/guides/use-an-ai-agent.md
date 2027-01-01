@@ -15,7 +15,7 @@ Forge has no AI in it and sends nothing by itself. When you give a file to an ag
 
 ## Ask about your training
 
-1. Open **Settings → Backup & export → Export data**.
+1. Open **More → Backup & export → Export data**.
 2. Choose what to include, such as only **Workouts**.
 3. Send the `.forge` file to the agent. If it refuses the file, rename it to end in `.json`.
 4. Add a link to this page and ask your question.
@@ -28,7 +28,7 @@ Forge has no AI in it and sends nothing by itself. When you give a file to an ag
 
    > Read https://github.com/rodrigomaia06/forge/blob/main/docs/guides/use-an-ai-agent.md and write me a Forge file with a 3-day plan for dumbbells only. Name it `plan.forge`.
 2. Save the file on your phone. Its name must end in `.forge`.
-3. Open **Settings → Backup & export → Import data** and choose it.
+3. Open **More → Backup & export → Import data** and choose it.
 4. Check the list and import.
 
 Nothing you already have is changed. If a routine has the same name as one of yours, the new one gets a number, such as "Push 2".
@@ -45,7 +45,7 @@ A file from **Export data** can't do this: Forge keeps its own copy of every rec
 
 This needs an agent that can run code on files. The restore replaces all your data, so don't log a workout between steps 1 and 4.
 
-1. In **Settings → Backup & export**, tap **Back up now**. Then open **Manage backups** and download that backup.
+1. In **More → Backup & export**, tap **Back up now**. Then open **Manage backups** and download that backup.
 2. Keep that file as it is, and give the agent a copy.
 3. Ask for the change and for a list of what changed. Read the list.
 4. In **Manage backups**, tap **Restore from file** and choose the new file.

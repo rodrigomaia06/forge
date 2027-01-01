@@ -59,7 +59,7 @@ The [guides](docs/guides/README.md) show how to do the main tasks, step by step.
 
 ## Your data
 
-Everything is in one database on your phone. Forge backs it up every week. On iPhone it can also keep a copy in your iCloud, which is off by default. You can export your data at any time in **Settings → Backup & export**.
+Everything is in one database on your phone. Forge backs it up every week. On iPhone it can also keep a copy in your iCloud, which is off by default. You can export your data at any time in **More → Backup & export**.
 
 > [!IMPORTANT]
 > Keep a backup outside the app. On iPhone, deleting Forge also deletes the backups in its folder.
