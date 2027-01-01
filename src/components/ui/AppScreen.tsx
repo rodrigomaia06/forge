@@ -6,6 +6,7 @@ import type { Edge } from 'react-native-safe-area-context';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { useForgeTheme } from '../../theme/ThemeProvider';
+import { ForgeBalloonHost } from './ForgeInfoButton';
 
 interface AppScreenProps {
   children?: ReactNode;
@@ -26,21 +27,23 @@ export function AppScreen({
   const insets = useSafeAreaInsets();
   const surface = backgroundColor ?? theme.background;
   return (
-    <View
-      testID={testID}
-      style={[
-        styles.safeArea,
-        {
-          backgroundColor: surface,
-          paddingTop: edges.includes('top') ? insets.top : 0,
-          paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
-          paddingLeft: edges.includes('left') ? insets.left : 0,
-          paddingRight: edges.includes('right') ? insets.right : 0,
-        },
-      ]}
-    >
-      <View collapsable={false} style={[styles.content, style]}>{children}</View>
-    </View>
+    <ForgeBalloonHost>
+      <View
+        testID={testID}
+        style={[
+          styles.safeArea,
+          {
+            backgroundColor: surface,
+            paddingTop: edges.includes('top') ? insets.top : 0,
+            paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
+            paddingLeft: edges.includes('left') ? insets.left : 0,
+            paddingRight: edges.includes('right') ? insets.right : 0,
+          },
+        ]}
+      >
+        <View collapsable={false} style={[styles.content, style]}>{children}</View>
+      </View>
+    </ForgeBalloonHost>
   );
 }
 

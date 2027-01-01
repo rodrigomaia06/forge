@@ -121,7 +121,7 @@ tiles('widgets-personal-empty', () => [tile('measurements'), tile('note'), tile(
 tiles('dialog-suggestion-reason', () => [tile('start')], {}, async (app) => {
   const title = app.t('dashboard.tile_start');
   await button(app.page, app.t('common.aboutNamed', { name: title })).click();
-  await button(app.page, app.t('common.ok')).waitFor();
+  await app.page.getByTestId('forge-balloon').waitFor();
 });
 
 // --- Empty dashboard, edit mode, More tiles ---

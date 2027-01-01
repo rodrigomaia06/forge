@@ -4,6 +4,14 @@ export interface ForgeTheme {
   header: string;
   surface: string;
   surfaceElevated: string;
+  /** The (i) balloon: the inverse of the page, so that it never blends with what it covers. */
+  balloon: {
+    fill: string;
+    text: string;
+    textSecondary: string;
+    /** The 1 px edge, then the drop shadow from near to far. The arrow takes the edge only. */
+    shadow: import('react-native').BoxShadowValue[];
+  };
   surfaceInset: string;
   input: string;
   dock: string;

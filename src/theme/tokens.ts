@@ -32,6 +32,14 @@ const shared = {
   summaryGlow: '#FFFFFF',
 };
 
+/** An outline, then three drops of the same ink, each given as its alpha in hex. */
+const balloonShadow = (edge: string, ink: string, [near, mid, far]: [string, string, string]) => [
+  { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: edge },
+  { offsetX: 0, offsetY: 1, blurRadius: 2, color: `${ink}${near}` },
+  { offsetX: 0, offsetY: 4, blurRadius: 8, color: `${ink}${mid}` },
+  { offsetX: 0, offsetY: 12, blurRadius: 28, color: `${ink}${far}` },
+];
+
 export const lightTheme: ForgeTheme = {
   ...shared,
   colorScheme: 'light',
@@ -39,6 +47,12 @@ export const lightTheme: ForgeTheme = {
   header: '#FFFFFF',
   surface: '#F1F1F1',
   surfaceElevated: '#FFFFFF',
+  balloon: {
+    fill: '#2B323B',
+    text: '#FFFFFF',
+    textSecondary: '#A1A1AA',
+    shadow: balloonShadow('#FFFFFF38', '#141C26', ['3D', '33', '47']),
+  },
   surfaceInset: '#E3E3E3',
   input: '#E9E9E9',
   dock: '#F7F7F7',
@@ -91,6 +105,12 @@ export const darkTheme: ForgeTheme = {
   header: '#09090B',
   surface: '#18181B',
   surfaceElevated: '#222225',
+  balloon: {
+    fill: '#ECECEF',
+    text: '#111113',
+    textSecondary: '#55585C',
+    shadow: balloonShadow('#00000029', '#000000', ['4D', '47', '66']),
+  },
   surfaceInset: '#2E2E33',
   input: '#232327',
   dock: '#18181B',

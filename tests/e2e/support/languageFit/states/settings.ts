@@ -77,7 +77,7 @@ for (const [name, key, sheet] of [
 for (const section of ['language', 'units', 'bodyweight', 'restAlert', 'reminders']) {
   general(`-about-${section}`, async (app) => {
     await press(app, 'common.aboutNamed', { name: t(app, `settings.${section}`) });
-    await app.page.getByRole('dialog').first().waitFor();
+    await wait(app, 'forge-balloon');
     await app.capture({ scroll: 'current' });
   });
 }
@@ -101,7 +101,7 @@ backup('', undefined, {
 });
 backup('-about', async (app) => {
   await press(app, 'common.aboutNamed', { name: t(app, 'dataTransfer.dataTransfer') });
-  await app.page.getByRole('dialog').first().waitFor();
+  await wait(app, 'forge-balloon');
 });
 backup('-export-summary-none', async (app) => {
   await pressText(app, 'dataTransfer.exportSummary');

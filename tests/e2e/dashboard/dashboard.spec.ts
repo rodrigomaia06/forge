@@ -163,7 +163,7 @@ test.describe('Dashboard', () => {
     await expect(reason).toBeVisible();
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath('suggestion-reason.png') });
-    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await button.click();
     await expect(reason).toHaveCount(0);
 
     // Edit mode uses the corner for its own controls.
