@@ -131,28 +131,15 @@ test.describe('Plans and routines', () => {
       await page.goto('/');
       await page.getByRole('button', { name: 'Start workout' }).click();
       const chooser = page.getByTestId('dashboard-workout-source-chooser');
-      const standalone = chooser.getByRole('button', { name: 'Use Dashboard template routine' });
-      const plan = chooser.getByRole('button', { name: 'Choose routine from Strength block' });
-      await expect(standalone).toBeVisible();
-      await expect(plan).toBeVisible();
-
+      const standalone = chooser.getByRole('button', { name: 'Use Dashboard template routine, Strength' });
+      const routine = chooser.getByRole('button', { name: 'Use Upper body routine, Strength' });
+      await chooser.getByRole('button', { name: `${source === 'plan' ? 'Plans' : 'Routines'}, 1 saved` }).click();
       if (source === 'plan') {
+        await expect(chooser.getByText('Strength block', { exact: true })).toBeVisible();
         if (testInfo.project.use.isMobile === true) {
-          await expect(plan).toBeInViewport({ ratio: 1 });
-          await chooser.screenshot({ path: testInfo.outputPath('workout-sources.png') });
+          await expect(routine).toBeInViewport({ ratio: 1 });
+          await chooser.screenshot({ animations: 'disabled', path: testInfo.outputPath('plan-routines.png') });
         }
-        await plan.click();
-        const routine = chooser.getByRole('button', { name: 'Use Upper body routine' });
-        await expect(routine).toBeVisible();
-        if (testInfo.project.use.isMobile === true) {
-          await chooser.screenshot({
-            animations: 'disabled',
-            path: testInfo.outputPath('plan-routines.png'),
-          });
-        }
-        await chooser.getByRole('button', { name: 'Back to workout sources' }).click();
-        await expect(standalone).toBeVisible();
-        await plan.click();
         await routine.click();
       } else {
         await standalone.click();

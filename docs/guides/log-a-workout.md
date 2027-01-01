@@ -5,10 +5,10 @@ How to start a workout, record your sets and save it.
 ## Start
 
 1. On the Dashboard, tap the + button at the top right. The **Start workout** sheet opens.
-2. To use a routine, tap it under **Standalone routines**, or tap a plan under **Plans** and then the routine.
+2. Tap **Start** to do the suggested routine. To pick another one, tap **Routines** or **Plans**, then the routine.
 3. To start with nothing, tap **Blank workout**, then **Add exercise**. Search, tick the exercises you want, and confirm with the button at the bottom.
 
-The card at the top of the sheet is the [suggested workout](routines-and-plans.md#the-suggested-workout). Tap **Start** to use it.
+See [how Forge picks the suggested workout](routines-and-plans.md#the-suggested-workout).
 
 ## Record sets
 

@@ -172,7 +172,7 @@ test.describe('Dashboard', () => {
     await expect(button).toHaveCount(0);
   });
 
-  test('shows the suggestion and collapses larger groups in the Dashboard picker', async ({ page }, info) => {
+  test('opens few routines beside the suggestion and many in their own section', async ({ page }, info) => {
     await page.addInitScript(() => {
       localStorage.setItem('@forge/settings-preferences', JSON.stringify({ appearance: 'dark' }));
       const routine = (id: string, name: string) => ({
@@ -201,46 +201,56 @@ test.describe('Dashboard', () => {
     await page.getByRole('button', { name: 'Start workout', exact: true }).click();
     const chooser = page.getByTestId('dashboard-workout-source-chooser');
     const start = chooser.getByRole('button', { name: 'Start suggested workout: Upper body' });
-    const routines = chooser.getByRole('button', { name: 'Standalone routines, 3 routines', exact: true });
-    const plans = chooser.getByRole('button', { name: 'Plans, 3 plans', exact: true });
+    const routines = chooser.getByRole('button', { name: 'Routines, 3 saved', exact: true });
+    const plans = chooser.getByRole('button', { name: 'Plans, 3 saved', exact: true });
     const blank = chooser.getByRole('button', { name: 'Blank workout', exact: true });
+    const lower = chooser.getByRole('button', { name: 'Use Lower body routine, Strength' });
     await expect(start).toBeVisible();
-    await expect(chooser.getByText('Up next · Strength', { exact: true })).toBeVisible();
-    await expect(chooser.getByText(/^\d+ exercises?$/)).toHaveCount(0);
+    await expect(chooser.getByText('Suggested', { exact: true })).toBeVisible();
     await expect(blank).toBeVisible();
-    await expect.poll(() => chooser.evaluate((sheet) => {
-      const startBox = sheet.querySelector('[aria-label="Start suggested workout: Upper body"]')?.getBoundingClientRect();
-      const blankBox = sheet.querySelector('[aria-label="Blank workout"]')?.getBoundingClientRect();
-      return Boolean(startBox && blankBox && blankBox.top >= startBox.bottom);
-    })).toBe(true);
-    await expect(page.getByRole('tab', { name: 'Dashboard', selected: true })).toBeVisible();
     await expect(routines).toHaveAttribute('aria-expanded', 'false');
-    await expect(plans).toHaveAttribute('aria-expanded', 'false');
-    await expect(chooser.getByRole('button', { name: 'Use Lower body routine' })).toHaveCount(0);
-    if (info.project.use.isMobile) {
+    await expect(lower).toHaveCount(0);
+    const shot = async (name: string) => {
+      if (!info.project.use.isMobile) return;
       await expect(chooser).toBeInViewport({ ratio: 0.99 });
-      await chooser.screenshot({ animations: 'disabled', path: info.outputPath('start-picker-collapsed.png') });
-    }
+      await chooser.screenshot({ animations: 'disabled', path: info.outputPath(`start-picker-${name}.png`) });
+    };
+    await shot('suggestion');
 
+    // Three routines open in the suggestion's place, and the tile closes them again.
     await routines.click();
     await expect(routines).toHaveAttribute('aria-expanded', 'true');
-    await expect(chooser.getByRole('button', { name: 'Use Lower body routine' })).toBeVisible();
-    await plans.click();
-    await expect(plans).toHaveAttribute('aria-expanded', 'true');
-    await expect(chooser.getByRole('button', { name: 'Choose routine from Strength block' })).toBeVisible();
-    await expect(chooser.getByText('Empty plan', { exact: true })).toHaveCount(0);
-    if (info.project.use.isMobile) {
-      await chooser.screenshot({ animations: 'disabled', path: info.outputPath('start-picker-expanded.png') });
-    }
-    const lastPlan = chooser.getByRole('button', { name: 'Choose routine from Travel plan' });
-    await lastPlan.scrollIntoViewIfNeeded();
-    await expect(lastPlan).toBeInViewport({ ratio: 0.99 });
+    await expect(lower).toBeVisible();
+    await expect(start).toHaveCount(0);
+    await shot('few');
+    await routines.click();
+    await expect(routines).toHaveAttribute('aria-expanded', 'false');
+    await expect(start).toBeVisible();
 
-    await start.click();
+    // Three plans are too many for that: they get a section, which the back request leaves first.
+    await expect(plans).not.toHaveAttribute('aria-expanded');
+    const back = chooser.getByRole('button', { name: 'Back to workout sources' });
+    const planRoutines = chooser.getByRole('button', { name: 'Use Day 1 routine, Strength' });
+    await plans.click();
+    await expect(planRoutines).toHaveCount(3);
+    await expect(chooser.getByText('Empty plan', { exact: true })).toHaveCount(0);
+    await expect(blank).toHaveCount(0);
+    await shot('section');
+    await back.click();
+    await expect(start).toBeVisible();
+    await plans.click();
+    await page.keyboard.press('Escape');
+    await expect(start).toBeVisible();
+    await expect(chooser).toBeVisible();
+
+    // A pill starts that routine with its plan.
+    await plans.click();
+    await planRoutines.nth(1).click();
     await expect(page.getByRole('tab', { name: 'Workout', selected: true })).toBeVisible();
-    await expect.poll(() => page.evaluate(() =>
-      JSON.parse(localStorage.getItem('@forge/active-workout') ?? 'null')?.routineId,
-    )).toBe('upper');
+    await expect.poll(() => page.evaluate(() => {
+      const active = JSON.parse(localStorage.getItem('@forge/active-workout') ?? 'null');
+      return [active?.name, active?.routineId, active?.planId];
+    })).toEqual(['Weekend plan - Day 1', 'plan-routine-1', 'plan-1']);
   });
 
   test('opens a trained day from the week strip', async ({ page }) => {

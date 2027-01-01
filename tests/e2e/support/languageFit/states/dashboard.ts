@@ -164,18 +164,23 @@ function chooser(name: string, options: OpenOptions, after?: (app: FitApp) => Pr
   });
 }
 chooser('chooser', {});
-chooser('chooser-routines', {}, (app) => button(app.page, startsWith(`${app.t('dashboard.standalone')},`)).click());
-chooser('chooser-plans', {}, (app) => button(app.page, startsWith(`${app.t('common.plans')},`)).click());
-chooser('chooser-plan', {}, async (app) => {
-  await button(app.page, startsWith(`${app.t('common.plans')},`)).click();
-  await button(app.page, app.t('dashboard.chooseFromPlan', { name: PLAN_NAMES[0] })).click();
-});
-chooser('chooser-few', {
+const openMenu = (menu: 'common.routines' | 'common.plans') => (app: FitApp) =>
+  button(app.page, startsWith(`${app.t(menu)},`)).click();
+/** Few enough of both for each menu to open beside the tiles. */
+const few = (seed: Seed) => {
+  seed.plans = seed.plans.slice(0, 2).map((plan) => ({ ...plan, routines: plan.routines.slice(0, 2) }));
+  seed.standaloneRoutines = seed.standaloneRoutines.slice(0, 2);
+};
+chooser('chooser-routines', {}, openMenu('common.routines'));
+chooser('chooser-plans', {}, openMenu('common.plans'));
+chooser('chooser-many-routines', {
   seed: (seed) => {
-    seed.plans = seed.plans.slice(0, 2);
-    seed.standaloneRoutines = seed.standaloneRoutines.slice(0, 2);
+    seed.standaloneRoutines = [...seed.standaloneRoutines, ...seed.standaloneRoutines.map((item) => ({ ...item, id: `${item.id}-again` }))];
   },
-});
+}, openMenu('common.routines'));
+chooser('chooser-few', { seed: few });
+chooser('chooser-few-routines', { seed: few }, openMenu('common.routines'));
+chooser('chooser-few-plans', { seed: few }, openMenu('common.plans'));
 chooser('chooser-blank-only', { data: 'empty' });
 
 const inProgress = (seed: Seed) => {
