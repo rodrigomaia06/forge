@@ -28,7 +28,7 @@ Directory-level only; list contents with the file tools.
 - `.agents/docs/` — `product/` (accepted requirements), `decisions/` (ADRs), `research/`
   (non-canonical). Audits and history live in GitHub issues.
 - `.agents/skills/` — installed agent skills (`skills-lock.json`, `.claude/skills/` links); not app source.
-- `docs/` — app/developer documentation and product screenshots, not agent rules.
+- `docs/` — user guides, builds and releases, and README images, not agent rules.
 - `src/`
   - `components/` — shared UI; `components/ui/` holds the Forge primitives.
   - `screens/` — one file per screen, with feature folders for their sheets and parts.

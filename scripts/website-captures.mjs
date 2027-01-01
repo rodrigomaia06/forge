@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turns the PNG captures from tests/e2e/visual/capture-website.spec.ts into the
-// website and README assets. Requires ffmpeg with libwebp, libx264 and libvpx-vp9.
+// website assets. Requires ffmpeg with libwebp, libx264 and libvpx-vp9.
 // Run through `npm run website:captures` (it runs the capture spec first).
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -9,7 +9,6 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const captures = path.join(root, 'tests/results/website-captures');
 const site = path.join(root, 'website/assets');
-const readme = path.join(root, 'docs/screenshots');
 const themes = ['light', 'dark'];
 const gallery = ['dashboard', 'history', 'live-workout', 'plans', 'workout-details', 'exercises'];
 // The hero cycles the four primary tabs, cross-fading like the app's tab bar.
@@ -35,12 +34,10 @@ function webp(source, target, width) {
 }
 
 mkdirSync(site, { recursive: true });
-mkdirSync(readme, { recursive: true });
 
 for (const theme of themes) {
   for (const name of gallery) {
     webp(input(`${name}-${theme}`), path.join(site, `iphone-gallery-${name}-${theme}.webp`));
-    webp(input(`readme-${name}-${theme}`), path.join(readme, `${name}-${theme}.webp`));
   }
   webp(input(`dashboard-${theme}`), path.join(site, `hero-iphone-tabs-${theme}.webp`));
 
@@ -58,4 +55,4 @@ for (const theme of themes) {
   ffmpeg([...inputs, '-filter_complex', graph, '-map', '[v]', '-c:v', 'libvpx-vp9', '-crf', '42', '-b:v', '0', '-row-mt', '1', '-an', `${base}.webm`]);
 }
 
-console.log('Website and README captures written.');
+console.log('Website captures written.');
