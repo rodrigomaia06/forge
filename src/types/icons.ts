@@ -103,6 +103,7 @@ export type IconName =
   | 'drag'
   | 'git'
   | 'license'
+  | 'privacy'
   | 'location'
   | 'mood'
   | 'focus'

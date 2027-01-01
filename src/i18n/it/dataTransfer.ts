@@ -44,7 +44,7 @@ export const dataTransfer: Messages['dataTransfer'] = {
   weeklyBackup: 'Backup settimanale',
   iCloudCopy: 'Copia su iCloud',
   iCloudUnavailableTitle: 'iCloud non è disponibile',
-  iCloudUnavailableMessage: "Accedi a iCloud con iCloud Drive attivo nell'app Impostazioni di iPhone. Le versioni installate senza un account sviluppatore Apple a pagamento non possono usare iCloud.",
+  iCloudUnavailableMessage: "Accedi a iCloud con iCloud Drive attivo nell'app Impostazioni di iPhone.",
   iCloudOnTitle: 'Copia su iCloud attivata',
   iCloudOnMessage: 'Dal prossimo backup, Forge lo copia anche in una cartella nascosta di iCloud che solo Forge può leggere. Usa il tuo spazio iCloud.',
   manageBackups: 'Gestisci backup',
@@ -288,6 +288,7 @@ export const dataTransfer: Messages['dataTransfer'] = {
   issues: 'Segnalazioni',
   issuesDetail: 'Segnala un problema o suggerisci una funzione',
   license: 'Licenza: GPL v3.0',
+  privacyPolicy: 'Informativa sulla privacy',
   libraries: 'Librerie',
   manrope: 'Carattere Manrope',
 

@@ -108,6 +108,7 @@ import {
   IconClock,
   IconApple,
   IconLicense,
+  IconShieldLock,
 } from '@tabler/icons-react-native';
 import type { IconName, IconWeight } from '../../types';
 import {
@@ -226,6 +227,7 @@ const iconMap: Record<IconName, React.ComponentType<SvgProps>> = {
   drag: IconGripVertical,
   git: IconBrandGithub,
   license: IconLicense,
+  privacy: IconShieldLock,
   location: IconMapPin,
   mood: IconMoodSmile,
   focus: IconBrain,

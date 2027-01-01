@@ -43,7 +43,7 @@ export const dataTransfer = {
   weeklyBackup: 'Weekly backup',
   iCloudCopy: 'iCloud copy',
   iCloudUnavailableTitle: 'iCloud isn’t available',
-  iCloudUnavailableMessage: 'Sign in to iCloud with iCloud Drive turned on in the iPhone Settings app. Builds installed without a paid Apple developer account can’t use iCloud.',
+  iCloudUnavailableMessage: 'Sign in to iCloud with iCloud Drive turned on in the iPhone Settings app.',
   iCloudOnTitle: 'iCloud copy on',
   iCloudOnMessage: 'From the next backup, Forge also copies it to a hidden iCloud folder only Forge can read. It uses your iCloud storage.',
   manageBackups: 'Manage backups',
@@ -287,6 +287,7 @@ export const dataTransfer = {
   issues: 'Issues',
   issuesDetail: 'Report a problem or suggest a feature',
   license: 'License: GPL v3.0',
+  privacyPolicy: 'Privacy policy',
   libraries: 'Libraries',
   manrope: 'Manrope typeface',
 

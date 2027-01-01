@@ -890,10 +890,12 @@ const FORGE_LINKS = {
   source: 'https://github.com/rodrigomaia06/Forge',
   issues: 'https://github.com/rodrigomaia06/Forge/issues',
   license: 'https://github.com/rodrigomaia06/Forge/blob/main/LICENSE',
+  privacy: 'https://rodrigomaia06.github.io/forge/privacy.html',
   tabler: 'https://tabler.io/icons',
   manrope: 'https://fonts.google.com/specimen/Manrope',
   exercises3d: 'https://github.com/cihataykas/talktofit-3d-exercises/blob/main/LICENSE',
   gym3d: 'https://github.com/devteamdrew/gym3d/blob/main/LICENSE',
+  kinetic: 'https://github.com/kinetic-place/exercises-db',
 } as const;
 
 function About() {
@@ -965,7 +967,14 @@ function About() {
           title={t('dataTransfer.license')}
           icon="license"
           iconSize={26}
+          divider
           onPress={() => openExternal(FORGE_LINKS.license)}
+        />
+        <Action
+          title={t('dataTransfer.privacyPolicy')}
+          icon="privacy"
+          iconSize={26}
+          onPress={() => openExternal(FORGE_LINKS.privacy)}
         />
       </SettingsSection>
       <SettingsSection title={t('dataTransfer.libraries')}>
@@ -994,7 +1003,14 @@ function About() {
           title="gym3d"
           subtitle="MIT License"
           icon="weight"
+          divider
           onPress={() => openExternal(FORGE_LINKS.gym3d)}
+        />
+        <Action
+          title="Kinetic Exercises Database"
+          subtitle="MIT License"
+          icon="book"
+          onPress={() => openExternal(FORGE_LINKS.kinetic)}
         />
       </SettingsSection>
       <ForgeConfirmationDialog
