@@ -1044,13 +1044,7 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
     },
-    headerTitleWrap: { position: 'absolute', left: 74, right: 74, alignItems: 'center' },
-    // Edit mode's leading pill (Cancel + options) is wider than the trailing
-    // Save, so inset both sides equally to clear it — keeping the title centered
-    // on the screen instead of shifted toward the narrower side.
-    headerTitleWrapWide: { left: 112, right: 112 },
     pointerEventsNone: { pointerEvents: 'none' },
-    headerTitle: { ...typeScale.headerTitle, color: theme.ink },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     listViewport: { flex: 1, minHeight: 0 },
     content: { padding: 16, paddingBottom: 50 },
@@ -1102,9 +1096,6 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
       alignItems: 'flex-end',
       justifyContent: 'center',
     },
-    typePicker: { maxHeight: '84%', paddingBottom: 24 },
-    typePickerScroll: { flexShrink: 1, minHeight: 0 },
-    typePickerContent: { paddingBottom: 4 },
     addAttribute: {
       minHeight: 56,
       paddingHorizontal: 16,
@@ -1126,20 +1117,5 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     },
     addExercise: { minHeight: 52, borderStyle: 'dashed' },
     attributeSheet: { flexShrink: 1 },
-    attributeForm: { paddingHorizontal: 20, paddingTop: 8, gap: 12 },
-    attributeFields: { flexDirection: 'row', gap: 10 },
-    attributeInput: {
-      minHeight: 52,
-      paddingHorizontal: 14,
-      borderWidth: 1,
-      borderRadius: 14,
-      borderColor: theme.border,
-      backgroundColor: theme.input,
-      color: theme.textPrimary,
-      ...typeScale.body,
-      flex: 1,
-      flexBasis: 0,
-      minWidth: 0,
-    },
     pressed: { opacity: 0.55 },
   });

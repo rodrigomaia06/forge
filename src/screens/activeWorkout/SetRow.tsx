@@ -434,7 +434,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     textAlign: 'center',
   },
   inputColumn: { width: scaleUI(60) },
-  firstInputWithoutPrevious: { marginLeft: 'auto' },
   input: {
     minHeight: scaleUI(36),
     borderWidth: 1,

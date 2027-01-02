@@ -22,7 +22,6 @@ import {
   ForgeTextInput as TextInput,
   Icon,
 } from '../../components/ui';
-import { forgeSheetHeader } from '../../components/ui/ForgeBottomSheet';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
 import { ForgeListSpinner } from '../../components/ui/ForgeListSpinner';
 import { useForgeTheme } from '../../theme/ThemeProvider';
@@ -1037,12 +1036,6 @@ function ExerciseNoteView({ note }: { note: string }) {
 const createStyles = (theme: import('../../types').ForgeTheme) => {
   const dashboardTheme = theme;
   return StyleSheet.create({
-    pickerBackdrop: {
-      flex: 1,
-      justifyContent: 'flex-end',
-      backgroundColor: 'rgba(23,25,28,0.20)',
-    },
-    pickerKeyboardArea: { flex: 1, width: '100%', justifyContent: 'flex-end' },
     pickerSheet: {
       width: '100%',
       height: '92%',
@@ -1066,18 +1059,11 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
       backgroundColor: dashboardTheme.surface,
       position: 'relative',
     },
-    pickerHeader: {
-      height: forgeSheetHeader.height,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
     // Normal flow deliberately shares the Add Exercises header origin, which
     // keeps both X controls in the exact same screen position.
     // Counteract the sheet's own padding so the hugging filter rows span full
     // width and its docked Apply sits at the sheet's bottom edge, like the library.
     filterSheetHug: { alignSelf: 'stretch', marginHorizontal: -20, marginBottom: -12 },
-    pickerTitle: { color: dashboardTheme.ink, ...typeScale.headerTitle },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1105,23 +1091,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
       backgroundColor: dashboardTheme.selectionIndicator,
     },
     filterBadgeText: { color: dashboardTheme.surface, ...typeScale.caption },
-    filterPanel: {
-      marginTop: 8,
-      padding: 12,
-      borderRadius: 14,
-      backgroundColor: dashboardTheme.surfaceMuted,
-    },
-    filterPanelTitle: { marginBottom: 8, color: dashboardTheme.slate, ...typeScale.label },
-    filterChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-    filterChoice: {
-      paddingHorizontal: 11,
-      paddingVertical: 7,
-      borderRadius: 14,
-      backgroundColor: dashboardTheme.surface,
-    },
-    filterChoiceActive: { backgroundColor: dashboardTheme.selectionIndicator },
-    filterChoiceText: { color: dashboardTheme.slate, ...typeScale.label },
-    filterChoiceTextActive: { color: dashboardTheme.surface },
     pickerList: { flex: 1, marginTop: 10 },
     pickerListContent: { paddingBottom: 22 },
     categoryTitle: {
@@ -1152,18 +1121,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
     },
     groupRowDivider: { borderTopWidth: 1, borderTopColor: dashboardTheme.divider },
     groupRowPressed: { backgroundColor: dashboardTheme.surfaceMuted },
-    composerTrigger: {
-      minHeight: 58,
-      paddingHorizontal: 18,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: dashboardTheme.divider,
-      backgroundColor: dashboardTheme.surfaceMuted,
-    },
-    composerTriggerTitle: { color: dashboardTheme.ink, ...typeScale.label },
-    composerTriggerDetail: { color: dashboardTheme.slate, ...typeScale.caption },
     singleGroupRow: {
       backgroundColor: dashboardTheme.surface,
     },
@@ -1236,35 +1193,12 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
       color: dashboardTheme.ink,
       ...typeScale.body,
     },
-    exerciseOption: {
-      minHeight: 66,
-      marginBottom: 8,
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: dashboardTheme.divider,
-      borderRadius: 16,
-      backgroundColor: dashboardTheme.surface,
-    },
-    exerciseOptionSelected: {
-      borderColor: dashboardTheme.selectionIndicator,
-      backgroundColor: dashboardTheme.surfaceMuted,
-    },
     exerciseOptionPressed: { opacity: 0.72 },
     // Center the name/subtitle block within the row. alignSelf 'center' keeps the
     // copy hugging its own content (so a single-line name is centred, not pinned
     // to the top of the taller two-line rows); justifyContent centers it if a
     // platform stretches the flex child to the full row height.
     exerciseOptionCopy: { flex: 1, gap: 2, alignSelf: 'center', justifyContent: 'center' },
-    exerciseOptionName: { color: dashboardTheme.ink, ...typeScale.cardTitle },
-    exerciseOptionEquipment: { color: theme.textSecondary, ...typeScale.label },
-    // A reserved min-height (matching the settings/library duration sheets) gives
-    // the wheel a stable frame from the first render so it positions on the
-    // selected row rather than measuring mid-entrance.
-    restPickerContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 32, minHeight: 400 },
-    restChoiceCard: { overflow: 'hidden', borderRadius: 16 },
     exerciseNoteContent: { paddingHorizontal: 20, paddingBottom: scaleUI(32) },
     exerciseNoteCard: { paddingHorizontal: 14, paddingVertical: 12, minHeight: 156 },
     readOnlyExerciseNote: { color: theme.textPrimary, ...typeScale.body },
@@ -1283,18 +1217,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
       textAlign: 'center',
     },
     emptyState: { alignItems: 'center', paddingHorizontal: 20 },
-    composerContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 124, gap: 14 },
-    composerTitle: { color: dashboardTheme.ink, ...typeScale.sectionTitle },
-    composerDescription: { ...typeScale.body },
-    composerCard: { overflow: 'hidden', borderRadius: 16 },
-    composerFacetRow: { minHeight: 62, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' },
-    composerFacetDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: dashboardTheme.divider },
-    composerFacetLabel: { color: dashboardTheme.ink, ...typeScale.label },
-    composerFacetValue: { ...typeScale.body },
-    composerPreview: { padding: 14, gap: 3 },
-    composerPreviewLabel: { color: dashboardTheme.slate, ...typeScale.caption },
-    composerPreviewTitle: { color: dashboardTheme.ink, ...typeScale.cardTitle },
-    composerPreviewMeta: { ...typeScale.body },
     facetPicker: { padding: 14, gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: dashboardTheme.divider, backgroundColor: dashboardTheme.surfaceMuted },
     facetGroup: { gap: 6 },
     facetGroupTitle: { ...typeScale.label, color: dashboardTheme.slate, paddingHorizontal: 2 },

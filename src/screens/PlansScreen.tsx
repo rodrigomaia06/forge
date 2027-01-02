@@ -1004,7 +1004,6 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
       flexDirection: 'row',
       backgroundColor: theme.background,
     },
-    darkHeaderAction: { backgroundColor: theme.surfaceMuted },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     // Grab-rail for reordering — a generous, edit-only left zone like the dashboard tile handle.
     dragRail: { width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginLeft: -6 },
@@ -1012,7 +1011,6 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
     planMove: { width: 36, marginLeft: -2, marginRight: 6, alignItems: 'center', justifyContent: 'center' },
     planMoveButton: { height: 24, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
     flipUp: { transform: [{ rotate: '180deg' }] },
-    plansTitleEdit: { marginTop: 22, marginBottom: 12 },
     content: {
       paddingHorizontal: spacing.screen,
       paddingTop: 16,

@@ -172,18 +172,6 @@ const createStyles = (theme: import('../types').ForgeTheme) =>
       gap: scaleUI(12),
       backgroundColor: theme.background,
     },
-    headerCopy: {
-      // A flex middle column (not an absolute overlay) so the title truncates in
-      // the space between the back button and the action pill — its width scales
-      // with however many actions the pill holds, instead of a fixed reservation
-      // that a third action would overlap.
-      flex: 1,
-      minWidth: 0,
-      paddingHorizontal: 8,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    headerTitle: { color: theme.ink, ...typeScale.headerTitle, textAlign: 'center' },
     // Details are presented above the tab navigator, so they do not reserve
     // space for the floating primary dock.
     scroll: { flex: 1 },

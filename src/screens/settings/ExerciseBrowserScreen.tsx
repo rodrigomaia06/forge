@@ -1401,13 +1401,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     empty: { paddingTop: 60, paddingHorizontal: 28, alignItems: 'center' },
     emptyHint: { textAlign: 'center' },
     formSheet: { alignSelf: 'stretch', flexShrink: 1 },
-    restTimeDefaultAction: {
-      minWidth: 112,
-      paddingHorizontal: 12,
-    },
-    restTimeDefaultActionSelected: { borderColor: theme.success, backgroundColor: theme.successSurface },
-    restTimePickerContent: { paddingHorizontal: 20, paddingBottom: 24, gap: 10 },
-    restTimeChoiceCard: { overflow: 'hidden', borderRadius: 18 },
     // Hug-then-scroll (ADR 0005): size to content and top-align, only scrolling
     // once the wrapper's maxHeight cap is reached — so a short picker (e.g. a few
     // equipment options) hugs the header instead of filling a tall fixed height
@@ -1445,10 +1438,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     formChoice: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
     formChoiceDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
     formChoiceText: { flex: 1, ...typeScale.cardTitle, color: theme.textPrimary },
-    optionRow: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
-    optionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
-    optionLabel: { ...typeScale.controlLabel },
-    optionsList: { marginHorizontal: 20, marginTop: 4 },
     input: {
       minHeight: 48,
       paddingHorizontal: 14,

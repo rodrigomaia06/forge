@@ -734,9 +734,6 @@ const createStyles = (theme: import('../types').ForgeTheme) => StyleSheet.create
     paddingHorizontal: 20,
     backgroundColor: theme.background,
   },
-  // Dark Forge headers use a calm filled action surface rather than an
-  // outlined ring, which reads as visual noise against the dark background.
-  darkHeaderAction: { backgroundColor: theme.surfaceMuted },
   historyFilterSheet: { alignSelf: 'stretch', flexShrink: 1, maxHeight: 620 },
   // Cap, don't fix: the types/date views hug their content up to this height
   // and only scroll past it (ADR 0005), so a short workout-type list doesn't

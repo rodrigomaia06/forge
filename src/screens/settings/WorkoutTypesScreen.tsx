@@ -348,5 +348,4 @@ const styles = StyleSheet.create({
   swipeAction: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   swipeActionText: typeScale.caption,
   rowSurface: { zIndex: 1, flex: 1, alignSelf: 'stretch' },
-  hidden: typeScale.caption,
 });
