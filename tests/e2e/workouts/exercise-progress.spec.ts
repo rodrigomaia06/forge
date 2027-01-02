@@ -98,6 +98,45 @@ for (const appearance of ['light', 'dark']) {
   });
 }
 
+test('the first scroll after coming back from a session stays where it was left', async ({ page }) => {
+  await seedProgress(page, 'dark');
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'History' }).click();
+  await page.getByRole('button', { name: 'Open Session 1', exact: true }).click();
+  await page.getByRole('button', { name: 'More options for Barbell Bench Press' }).click();
+  await page.getByRole('button', { name: 'Previous sessions', exact: true }).click();
+  /** Scrolls the list by `distance` and returns its offset. */
+  const scrollBy = (distance: number) =>
+    page.getByTestId('exercise-info-screen').evaluate((element, by) => {
+      const list = [element, ...element.querySelectorAll('*')].find(
+        (node) =>
+          /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+          node.scrollHeight > node.clientHeight + 1,
+      );
+      if (by) list?.scrollBy(0, by);
+      return list?.scrollTop ?? 0;
+    }, distance);
+  const openSession = page
+    .getByTestId('previous-session-card-progress-2')
+    .getByRole('button', { name: 'Open Session 3', exact: true });
+  await expect(openSession).toBeVisible();
+  await scrollBy(300);
+  // react-native-web sends its last scroll event 100 ms after the scroll ends.
+  await page.waitForTimeout(300);
+  const left = await scrollBy(0);
+  expect(left).toBeGreaterThan(150);
+  await expect(openSession).toBeInViewport({ ratio: 1 });
+  await openSession.click();
+  await page.getByRole('button', { name: 'Back to exercise info', exact: true }).click();
+  await expect(openSession).toBeInViewport();
+  // The list goes back to its place 250 ms after the screen returns.
+  await page.waitForTimeout(600);
+  expect(Math.abs((await scrollBy(0)) - left)).toBeLessThanOrEqual(1);
+  await scrollBy(-150);
+  await page.waitForTimeout(400);
+  expect(Math.abs((await scrollBy(0)) - (left - 150))).toBeLessThanOrEqual(1);
+});
+
 async function seedProgress(page: Page, appearance: string, count = 45) {
   await page.addInitScript(
     ({ appearance, count }) => {

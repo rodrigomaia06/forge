@@ -105,21 +105,20 @@ export function ExerciseHistory({
         .reverse(),
     [exercise, workouts, excludeWorkoutId],
   );
+  const scrollList = (offset: number) => {
+    if (showAll) listRef.current?.scrollToOffset({ offset, animated: false });
+    else previewRef.current?.scrollTo({ y: offset, animated: false });
+  };
   const restore = () => {
     if (restored.current || !initialOffset.current) return;
-    // A hidden web route can reset FlatList's window while the browser retains
-    // its DOM offset. Move one pixel so restoration also refreshes that window.
-    if (showAll && Platform.OS === 'web') {
-      listRef.current?.scrollToOffset({
-        offset: Math.max(0, initialOffset.current - 1),
-        animated: false,
-      });
-    }
-    requestAnimationFrame(() => {
-      if (showAll)
-        listRef.current?.scrollToOffset({ offset: initialOffset.current, animated: false });
-      else previewRef.current?.scrollTo({ y: initialOffset.current, animated: false });
-    });
+    // A browser keeps the offset of a hidden route, and scrolling to the offset a list already has sends no
+    // event. Move one pixel, so the restoration is reported and FlatList refreshes its window.
+    if (Platform.OS === 'web') scrollList(Math.max(0, initialOffset.current - 1));
+    requestAnimationFrame(() => scrollList(initialOffset.current));
+  };
+  /** A finger on the list ends the restoration, even if the list was already in place and reported nothing. */
+  const endRestore = () => {
+    restored.current = true;
   };
   useEffect(() => {
     // Restore after sheet layout settles; early offsets can be clamped by the first list window.
@@ -268,6 +267,7 @@ export function ExerciseHistory({
             maxToRenderPerBatch={4}
             onContentSizeChange={restore}
             onLayout={restore}
+            onScrollBeginDrag={endRestore}
             onScroll={(event) => recordScroll(event.nativeEvent.contentOffset.y)}
             scrollEventThrottle={16}
           />
@@ -281,6 +281,7 @@ export function ExerciseHistory({
           contentContainerStyle={[styles.content, { paddingBottom: scaleUI(24) + bottomInset }]}
           onContentSizeChange={restore}
           onLayout={restore}
+          onScrollBeginDrag={endRestore}
           onScroll={(event) => recordScroll(event.nativeEvent.contentOffset.y)}
           scrollEventThrottle={16}
         >
