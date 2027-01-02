@@ -29,7 +29,8 @@ async function rect(page: Page, testId: string) {
     });
 }
 
-async function expectThemeBackgrounds(page: Page) {
+// The theme can still be changing when it is read, so read it again until all agree.
+const expectThemeBackgrounds = (page: Page) => expect(async () => {
   const expected = await page.evaluate(() => {
     const swatch = document.createElement('div');
     swatch.style.backgroundColor = 'var(--forge-background)';
@@ -38,10 +39,11 @@ async function expectThemeBackgrounds(page: Page) {
     swatch.remove();
     return color;
   });
-  await expect(page.locator('body')).toHaveCSS('background-color', expected);
-  await expect(page.getByTestId('app-root')).toHaveCSS('background-color', expected);
-  await expect(page.getByTestId('app-root').locator(':scope > div').first()).toHaveCSS('background-color', expected);
-}
+  const timeout = 500;
+  await expect(page.locator('body')).toHaveCSS('background-color', expected, { timeout });
+  await expect(page.getByTestId('app-root')).toHaveCSS('background-color', expected, { timeout });
+  await expect(page.getByTestId('app-root').locator(':scope > div').first()).toHaveCSS('background-color', expected, { timeout });
+}).toPass({ timeout: 10000 });
 
 test('captures primary Forge surfaces in Dark appearance', async ({ page }) => {
   await enableDark(page);

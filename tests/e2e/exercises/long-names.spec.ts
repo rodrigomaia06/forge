@@ -36,7 +36,11 @@ for (const appearance of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
     await page.getByRole('button', { name: /^All exercises, \d+ exercises$/ }).click();
     await expect(page.getByTestId('exercise-browser-loading')).toHaveCount(0);
-    await page.getByLabel('Search exercises', { exact: true }).fill('Long triceps');
+    // On web the list blurs the field while it fills in, and that can undo what was typed.
+    await expect(async () => {
+      await page.getByLabel('Search exercises', { exact: true }).fill('Long triceps');
+      await expect(page.getByRole('button', { name: 'Long triceps & 2 variations', exact: true })).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
     await page.getByRole('button', { name: 'Long triceps & 2 variations', exact: true }).click();
     const row = page.getByRole('button', { name: `Open ${title}`, exact: true });
     await expect(row).toBeVisible();
