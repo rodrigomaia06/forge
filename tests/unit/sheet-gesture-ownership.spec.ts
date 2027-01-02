@@ -229,7 +229,7 @@ test('sheet surface does not capture text-selection touches for keyboard dismiss
 });
 
 // An open sheet with moving values, measured at 600 points on a 900 point screen.
-const moving = () => {
+const moving = (extra: any = {}) => {
   const sheet = loadSheet(false);
   const view = { closes: 0, refuse: false, keepOpen: false };
   const mounted = sheet.mount({
@@ -242,6 +242,7 @@ const moving = () => {
     children: 'Content',
     dismissThreshold: 190,
     closeDistance: 300,
+    ...extra,
   });
   const surface = nodes(mounted.draw()).find((node) => node.props.onLayout);
   surface.props.onLayout({ nativeEvent: { layout: { height: 600 } } });
@@ -345,6 +346,26 @@ test('a sheet closed with the keyboard up leaves the whole screen before it unmo
   sheet.translateY.value = 900;
   sheet.reactions[0]();
   expect(sheet.isMounted()).toBe(false);
+});
+
+test('a sheet that waited for its content to open is still seen while it leaves', () => {
+  const sheet = moving({ waitForContentLayoutBeforeEnter: true });
+  const surface = () => nodes(sheet.mounted.draw()).find((node) => node.props.onLayout);
+  const opacity = () => Object.assign({}, ...surface().props.style.filter(Boolean)).opacity;
+  expect(opacity()).toBeUndefined();
+  sheet.mounted.set({ visible: false });
+  expect(opacity()).toBeUndefined();
+  // A layout during the exit must not put the sheet back at the start of its entrance.
+  sheet.translateY.value = 100;
+  surface().props.onLayout({ nativeEvent: { layout: { height: 500 } } });
+  expect(sheet.translateY.value).toBe(100);
+});
+
+test('a sheet keeps its size while it leaves, also when closing resets the view inside it', () => {
+  const sheet = moving({ style: { height: 600 } });
+  sheet.mounted.set({ visible: false, style: { height: 828 } });
+  const surface = nodes(sheet.mounted.draw()).find((node) => node.props.onLayout);
+  expect(Object.assign({}, ...surface.props.style.filter(Boolean)).height).toBe(600);
 });
 
 test('the native size transition holds its target, so the frame Reanimated drops at the end is not the last size', () => {

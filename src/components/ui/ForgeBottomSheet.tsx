@@ -172,6 +172,7 @@ export function ForgeBottomSheet({
   // surface. Snapshot it here, mirroring how ForgeConfirmationDialog retains its
   // `shown` copy through the fade-out.
   const lastChildrenRef = useRef<React.ReactNode>(null);
+  const lastStyleRef = useRef(style);
   // Read inside the entrance effect without adding it to the deps: it must be
   // sampled at the moment `visible` flips true, and toggling it afterwards must
   // never re-run (and thus re-animate) the entrance.
@@ -424,6 +425,8 @@ export function ForgeBottomSheet({
   const liveChildren = typeof children === 'function' ? children(() => close(false)) : children;
   if (visible && liveChildren != null && liveChildren !== false) lastChildrenRef.current = liveChildren;
   const renderedChildren = visible ? liveChildren : lastChildrenRef.current;
+  // A caller that resets its view on closing may also change the height it asks for.
+  if (visible) lastStyleRef.current = style;
   return (
     <Modal
       visible
@@ -491,7 +494,7 @@ export function ForgeBottomSheet({
                   if (keyboardVisible) return;
                   const height = event.nativeEvent.layout.height;
                   setNaturalSheetHeight(height);
-                  if (waitForContentLayoutBeforeEnter && !entryContentReady) {
+                  if (visible && waitForContentLayoutBeforeEnter && !entryContentReady) {
                     // A fixed entry offset can leave the lower half of a tall
                     // sheet visible before its first animation frame. Place the
                     // measured sheet entirely below the viewport first.
@@ -505,7 +508,7 @@ export function ForgeBottomSheet({
                   // The sheet is a base surface; elevated controls and nested cards
                   // (surfaceElevated) then separate from it by tone in both themes.
                   { backgroundColor: theme.surface, shadowColor: theme.shadow },
-                  style,
+                  lastStyleRef.current,
                   { maxHeight: maximumSheetHeight },
                   keyboardVisible && (compactSheetFitsAboveKeyboard
                     ? styles.keyboardRaisedSheet
@@ -517,7 +520,8 @@ export function ForgeBottomSheet({
                     top: insets.top,
                     bottom: keyboardHeight,
                   },
-                  waitForContentLayoutBeforeEnter && !entryContentReady && styles.preparingSheet,
+                  // Only before the entrance: a closing sheet is not ready either, and must be seen leaving.
+                  visible && waitForContentLayoutBeforeEnter && !entryContentReady && styles.preparingSheet,
                 ]}
               >
                 <ForgeControlSurface.Provider value={sheetSurface}>
