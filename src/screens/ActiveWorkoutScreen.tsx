@@ -132,10 +132,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const restEndAt = restTimer.endAt;
   const restDuration = restTimer.duration || preferences.defaultRestSeconds;
 
-  const startRestTimer = useCallback((duration: number): void => {
-    lightHaptic();
-    restTimer.start(duration);
-  }, [restTimer]);
+  // No haptic here: the set check that starts a rest already owns it. Manual starts add their own.
+  const startRestTimer = restTimer.start;
   const restDurationForExercise = useCallback((exercise: WorkoutExercise): number => {
     return exerciseRestSeconds(exercise, preferences.exerciseRestSeconds, catalogExercises) ?? preferences.defaultRestSeconds;
   }, [catalogExercises, preferences.defaultRestSeconds, preferences.exerciseRestSeconds]);
@@ -467,7 +465,10 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
               style={styles.timerReset}
               labelStyle={styles.timerLabel}
               onOpen={openRestTimer}
-              onRestart={() => startRestTimer(preferences.defaultRestSeconds)}
+              onRestart={() => {
+                lightHaptic();
+                startRestTimer(preferences.defaultRestSeconds);
+              }}
             />
           </> : null}
         </View>
@@ -558,7 +559,10 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
             setRestSheetOpen(false);
           }}
           onSelect={setRestSelection}
-          onStart={() => startRestTimer(restSelection)}
+          onStart={() => {
+            lightHaptic();
+            startRestTimer(restSelection);
+          }}
           onAdjust={adjustRestTimer}
           onStop={stopRestTimer}
         />

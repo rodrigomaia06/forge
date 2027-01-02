@@ -23,7 +23,7 @@ export const forgeMotion = {
   roll: 520,
   rollCurve: [0.23, 1, 0.32, 1] as const,
   // A completed check draws its stroke rather than fading in.
-  checkDraw: 300,
+  checkDraw: 200,
   // A selection shape stretches: its front edge arrives first and its back edge follows. The
   // switch's short travel needs the longer tail to show (about 4 pt).
   leadEdge: 140,

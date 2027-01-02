@@ -1,7 +1,8 @@
 import { ForgePressable as Pressable, centeredPressFeedback } from '../../components/ui/ForgePressable';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import { DrawnCheckIcon, Icon } from '../../components/ui';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { DrawnCheckIcon } from '../../components/ui';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { forgeMotion, forgeMotionDuration, useForgeReducedMotion } from '../../theme/motion';
@@ -14,6 +15,19 @@ const UNCHECKED_SCALE = 0.82;
 export function completionCheckFeedback(selected: boolean) {
   const size = scaleUI(30) * (selected ? 1 : UNCHECKED_SCALE);
   return centeredPressFeedback(size, size / 2);
+}
+
+/** Draws the tick when `shown` turns on; a check that is already on at mount is simply there. */
+function TracedCheck({ shown, color }: { shown: boolean; color: string }) {
+  const draw = useSharedValue(shown ? 1 : 0);
+  const reducedMotion = useForgeReducedMotion();
+  useEffect(() => {
+    draw.value = withTiming(shown ? 1 : 0, {
+      duration: forgeMotionDuration(reducedMotion, shown ? forgeMotion.checkDraw : forgeMotion.feedback),
+      easing: forgeMotion.easing,
+    });
+  }, [draw, reducedMotion, shown]);
+  return <DrawnCheckIcon progress={draw} size={scaleUI(17)} color={color} />;
 }
 
 export function CompletionCheck({
@@ -32,8 +46,6 @@ export function CompletionCheck({
   const dashboardTheme = theme;
   const styles = useThemedStyles(createStyles);
   const progress = useRef(new Animated.Value(selected ? 1 : 0)).current;
-  // SVG stroke props cannot use the native driver, so the trace runs on its own value.
-  const draw = useRef(new Animated.Value(selected ? 1 : 0)).current;
   const reducedMotion = useForgeReducedMotion();
 
   useEffect(() => {
@@ -43,13 +55,7 @@ export function CompletionCheck({
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     }).start();
-    Animated.timing(draw, {
-      toValue: selected ? 1 : 0,
-      duration: forgeMotionDuration(reducedMotion, selected ? forgeMotion.checkDraw : forgeMotion.feedback),
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [draw, progress, reducedMotion, selected]);
+  }, [progress, reducedMotion, selected]);
 
   return (
     <Animated.View
@@ -73,11 +79,7 @@ export function CompletionCheck({
         },
       ]}
     >
-      <DrawnCheckIcon
-        progress={draw}
-        size={scaleUI(17)}
-        color={tone === 'selection' ? dashboardTheme.success : dashboardTheme.surface}
-      />
+      <TracedCheck shown={selected} color={tone === 'selection' ? dashboardTheme.success : dashboardTheme.surface} />
       {partial && !selected ? <View style={styles.partialDash} /> : null}
     </Animated.View>
   );
@@ -121,7 +123,7 @@ export function SplitCompletionCheck({
       pressFeedbackStyle={styles.checkFeedback}
     >
       <View style={[styles.splitVisual, complete && styles.success, half && styles.sideProgress]}>
-        {complete ? <Icon name="check" size={scaleUI(17)} color={theme.surface} /> : null}
+        <TracedCheck shown={complete} color={theme.surface} />
         {half ? <View style={[styles.halfFill, leadSide === 'right' ? styles.halfFillRight : styles.halfFillLeft]} /> : null}
       </View>
     </Pressable>

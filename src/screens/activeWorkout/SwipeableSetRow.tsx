@@ -3,7 +3,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated as RNAnimated,
-  Easing,
   Platform,
   StyleSheet,
   View,
@@ -47,14 +46,15 @@ function SwipeableSetRowComponent({
   shortDistance = false,
   setTargetMode = 'next-session',
   layout,
-}: SwipeableSetRowProps) {
+  entering = false,
+}: SwipeableSetRowProps & { entering?: boolean }) {
   const theme = useForgeTheme();
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const deleteTranslateX = useSharedValue(deleteRevealed ? -DELETE_ACTION_WIDTH : 0);
   const deleteOpen = useSharedValue(deleteRevealed);
-  const entranceProgress = useRef(new RNAnimated.Value(0)).current;
-  const removalProgress = useRef(new RNAnimated.Value(0)).current;
+  // Only a row added while its card is on screen fades in; opening a workout shows its sets at once.
+  const entranceProgress = useRef(new RNAnimated.Value(entering ? 0 : 1)).current;
   const deleteFractionRef = useRef(deleteRevealed ? 1 : 0);
   const removalStartedRef = useRef(false);
   const touchStartRef = useRef<{ pageX: number; pageY: number } | null>(null);
@@ -81,19 +81,10 @@ function SwipeableSetRowComponent({
       : withSpring(deleteRevealed ? -DELETE_ACTION_WIDTH : 0, forgeMotion.swipeSpring);
   }, [deleteOpen, deleteRevealed, deleteTranslateX, reducedMotion]);
 
-  useEffect(() => () => removalProgress.stopAnimation(), [removalProgress]);
-
   const handleDelete = (): void => {
     if (removalStartedRef.current) return;
     removalStartedRef.current = true;
-    RNAnimated.timing(removalProgress, {
-      toValue: 1,
-      duration: forgeMotionDuration(reducedMotion, forgeMotion.feedback),
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: Platform.OS !== 'web',
-    }).start(({ finished }) => {
-      if (finished) onDelete();
-    });
+    onDelete();
   };
 
   const settleDelete = (shouldOpen: boolean): void => {
@@ -198,16 +189,6 @@ function SwipeableSetRowComponent({
       >
         <RNAnimated.View
           style={{
-            opacity: removalProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-            transform: [
-              {
-                translateX: removalProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }),
-              },
-            ],
-          }}
-        >
-        <RNAnimated.View
-          style={{
             opacity: entranceProgress,
             transform: [
               {
@@ -251,7 +232,6 @@ function SwipeableSetRowComponent({
               targetMode={setTargetMode}
             />
           ) : null}
-        </RNAnimated.View>
         </RNAnimated.View>
       </Animated.View>
       </View>

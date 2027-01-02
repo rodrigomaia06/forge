@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated } from 'react-native';
+import Animated, { useAnimatedProps, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path, type SvgProps } from 'react-native-svg';
 import {
   IconArrowRight,
@@ -282,17 +282,20 @@ const AnimatedCheckPath = Animated.createAnimatedComponent(Path);
 
 /**
  * The adapter's one animated glyph: the Tabler check, traced from its start
- * point to its end as `progress` runs 0 → 1. Static icons still use `Icon`.
+ * point to its end as `progress` runs 0 → 1, on the UI thread. Static icons still use `Icon`.
  */
 export function DrawnCheckIcon({
   progress,
   size = 20,
   color,
 }: {
-  progress: Animated.Value | Animated.AnimatedInterpolation<number>;
+  progress: SharedValue<number>;
   size?: number;
   color?: string;
 }) {
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: CHECK_LENGTH * (1 - progress.value),
+  }));
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <AnimatedCheckPath
@@ -302,7 +305,7 @@ export function DrawnCheckIcon({
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray={CHECK_LENGTH}
-        strokeDashoffset={progress.interpolate({ inputRange: [0, 1], outputRange: [CHECK_LENGTH, 0] })}
+        animatedProps={animatedProps}
       />
     </Svg>
   );

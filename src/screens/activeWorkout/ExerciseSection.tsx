@@ -89,6 +89,11 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   // stale pre-toggle state and starting the rest timer / recording a sample twice.
   const lastToggleAtRef = useRef<Record<string, number>>({});
   const [expanded, setExpanded] = useState(!collapsible);
+  // The sets of the last commit: a row that is not among them was just added.
+  const shownSetIds = useRef(new Set(exercise.sets.map((set) => set.id)));
+  useEffect(() => {
+    shownSetIds.current = new Set(exercise.sets.map((set) => set.id));
+  }, [exercise.sets]);
   const cardTranslateX = useSharedValue(deleteRevealed ? -deleteActionWidth : 0);
   const cardOpen = useSharedValue(deleteRevealed);
   const suppressDeletePress = useRef(false);
@@ -342,6 +347,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                     key={set.id}
                     set={set}
                     index={setIndex}
+                    entering={!shownSetIds.current.has(set.id)}
                     onDuplicate={duplicateSet ? () => duplicateSet(exercise.id, set.id) : undefined}
                     onChange={(changes) => updateSet(exercise.id, set.id, changes)}
                     onToggle={() => {
