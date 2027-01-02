@@ -87,12 +87,13 @@ test.describe('Exercise library', () => {
     const about = settings.getByRole('button', { name: 'About', exact: true });
     const dock = await page.getByTestId('dashboard-dock-cylinder').boundingBox();
     // The settings scroll does not always settle at its end from a single
-    // programmatic jump, so re-scroll until About clears the shared dock.
-    await expect.poll(async () => {
+    // programmatic jump, so re-scroll until About clears the shared dock. The
+    // tab fills in after its shell, so there can be nothing to scroll at first.
+    await expect(async () => {
       await scrollToEnd(settings);
       const aboutBox = await about.boundingBox();
-      return (aboutBox?.y ?? Infinity) + (aboutBox?.height ?? Infinity);
-    }, { timeout: 10000 }).toBeLessThan(dock?.y ?? 0);
+      expect((aboutBox?.y ?? Infinity) + (aboutBox?.height ?? Infinity)).toBeLessThan(dock?.y ?? 0);
+    }).toPass({ timeout: 10000 });
     await about.click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('button', { name: 'Exercises', exact: true }).click();
@@ -104,19 +105,23 @@ test.describe('Exercise library', () => {
     }).toBe(700); // The scroll viewport reaches the screen edge, including the safe area.
     const bounds = await browser.boundingBox();
     expect(bounds?.y).toBe(132); // 62 pt safe area + 70 pt header
-    await scrollToEnd(browser);
     const finalAction = browser.getByRole('button').last();
-    const finalBox = await finalAction.boundingBox();
     // The safe area belongs to the scroll extent, so the last action still
-    // clears the 34 pt home-indicator region after scrolling to the end.
-    expect((finalBox?.y ?? Infinity) + (finalBox?.height ?? Infinity)).toBeLessThanOrEqual(666);
+    // clears the 34 pt home-indicator region after scrolling to the end. The
+    // list renders in batches, so its end moves until the last one is there.
+    await expect(async () => {
+      const end = await scrollToEnd(browser);
+      expect(end.scrollTop).toBeGreaterThanOrEqual(end.maximumOffset - 1);
+      const finalBox = await finalAction.boundingBox();
+      expect((finalBox?.y ?? Infinity) + (finalBox?.height ?? Infinity)).toBeLessThanOrEqual(666);
+    }).toPass({ timeout: 10000 });
     await finalAction.click({ trial: true });
     if (testInfo.project.use.isMobile === true) {
       await page.screenshot({ path: testInfo.outputPath('exercise-browser-bottom-safe-area.png') });
     }
     // Place a card across the old 666 pt clipping boundary. It must remain
     // painted within the lower safe area while the list is between items.
-    await finalAction.evaluate((element) => {
+    await expect(() => finalAction.evaluate((element) => {
       for (let parent = element.parentElement; parent; parent = parent.parentElement) {
         if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) {
           parent.scrollTop += element.getBoundingClientRect().top - 650;
@@ -125,7 +130,7 @@ test.describe('Exercise library', () => {
         }
       }
       throw new Error('Expected a scrolling ancestor for the final action');
-    });
+    })).toPass({ timeout: 10000 });
     // The last card paints through the lower safe area (verified in the
     // screenshot above — no blank gap at the bottom). On web the exact button
     // does not reliably own the hit-test at a point inside its footer padding,
@@ -215,11 +220,11 @@ test.describe('Exercise library', () => {
     await expect(page.getByRole('button', { name: 'Open Flat' }).first()).toBeVisible();
 
     // The search is deferred and the list re-lays out with LayoutAnimation, which
-    // can lag under load. Type per-key, wait for the previously-expanded Bench
-    // Press rows to drop, then allow extra time for the new match to settle.
+    // can lag under load. Wait for the previously-expanded Bench Press rows to
+    // drop, then allow extra time for the new match to settle. Fill the field at
+    // once: on web any scroll, also the one of a list that shrinks, ends typing.
     const search = page.getByLabel('Search exercises');
-    await search.click();
-    await search.pressSequentially('Pec Deck');
+    await search.fill('Pec Deck');
     await expect(page.getByRole('button', { name: 'Open Flat' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Open Chest Fly' })).toBeVisible({ timeout: 10000 });
 
