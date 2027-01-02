@@ -16,6 +16,8 @@ export function createPreferencesQueue({ initial, load, save, publish }: {
 }) {
   let stored = initial;
   let shown = initial;
+  // Until storage was read there are only the defaults, and a change on top of them would replace every setting.
+  let loaded = false;
   let tail: Promise<unknown> = Promise.resolve();
   const pending: Change[] = [];
   const apply = (state: SettingsPreferences, change: Change): SettingsPreferences =>
@@ -27,6 +29,12 @@ export function createPreferencesQueue({ initial, load, save, publish }: {
     return done;
   };
 
+  const read = async (): Promise<void> => {
+    stored = await load();
+    loaded = true;
+    show(pending.reduce(apply, stored));
+  };
+
   return {
     /** Resolves when the write ends: true once it is stored. */
     update(change: Change): Promise<boolean> {
@@ -34,8 +42,11 @@ export function createPreferencesQueue({ initial, load, save, publish }: {
       pending.push(change);
       show(next);
       return enqueue(async () => {
-        const writing = apply(stored, change);
         try {
+          // Read again each time: an import or a restore may have replaced the settings since.
+          if (loaded) stored = await load();
+          else await read();
+          const writing = apply(stored, change);
           await save(writing);
           stored = writing;
           pending.shift();
@@ -48,10 +59,7 @@ export function createPreferencesQueue({ initial, load, save, publish }: {
       });
     },
     /** After the queued writes, so it never reads storage that one of them is about to change. */
-    reload: (): Promise<void> => enqueue(async () => {
-      stored = await load();
-      show(pending.reduce(apply, stored));
-    }),
+    reload: (): Promise<void> => enqueue(read),
     flush: (): Promise<unknown> => tail,
   };
 }

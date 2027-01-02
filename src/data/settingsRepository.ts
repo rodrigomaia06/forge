@@ -1,11 +1,13 @@
 import type { SettingsPreferences } from '../types';
-import { database, withDatabaseTransaction } from './database';
+import { withDatabaseMaintenance, withDatabaseTransaction } from './database';
 export { defaultSettingsPreferences } from './settingsDefaults';
 import { parseSettingsPreferences } from './settingsPreferences';
 import { uniqueById } from './uniqueById';
 
 export async function loadSettingsPreferences(): Promise<SettingsPreferences> {
-  const row = await (await database()).getFirstAsync<{ value_json: string }>('SELECT value_json FROM preferences WHERE id = 1');
+  // In the write queue: a change made during an import must not read the settings it is about to replace.
+  const row = await withDatabaseMaintenance((db) =>
+    db.getFirstAsync<{ value_json: string }>('SELECT value_json FROM preferences WHERE id = 1'));
   return parseSettingsPreferences(row?.value_json ?? null);
 }
 

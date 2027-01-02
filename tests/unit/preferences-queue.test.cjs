@@ -122,6 +122,43 @@ test('a reload waits for the pending write, and a change made during it stays on
   await app.queue.flush();
 });
 
+test('a change made while an import is replacing the settings keeps the imported ones', async () => {
+  // The real repository, over the serial queue that database.ts gives to every write.
+  let row = { ...initial, dailyMeasurementEntries: ['old'] };
+  let tail = Promise.resolve();
+  const db = {
+    getFirstAsync: async () => ({ value_json: JSON.stringify(row) }),
+    runAsync: async (sql, json) => { if (/INTO preferences/.test(sql)) row = JSON.parse(json); },
+  };
+  const inQueue = (work) => (tail = tail.then(() => work(db)));
+  const mocks = {
+    './database': { withDatabaseMaintenance: inQueue, withDatabaseTransaction: inQueue, database: async () => db },
+    './settingsDefaults': {},
+    './settingsPreferences': { parseSettingsPreferences: JSON.parse },
+    './uniqueById': { uniqueById: (items) => items ?? [] },
+  };
+  const source = ts.transpileModule(fs.readFileSync('src/data/settingsRepository.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  const repository = {};
+  new Function('exports', 'require', source)(repository, (name) => mocks[name]);
+  const queue = createPreferencesQueue({
+    initial,
+    load: repository.loadSettingsPreferences,
+    save: repository.saveSettingsPreferences,
+    publish: () => undefined,
+  });
+  await queue.reload();
+  const imported = inQueue(async () => {
+    await new Promise((done) => setTimeout(done, 20));
+    row = { ...row, dailyMeasurementEntries: ['imported'] };
+  });
+  assert.equal(await queue.update({ sound: false }), true);
+  await imported;
+  assert.equal(row.sound, false);
+  assert.deepEqual(row.dailyMeasurementEntries, ['imported']);
+});
+
 test('the weekly backup and iCloud switches give the selection haptic once', () => {
   const source = fs.readFileSync('src/screens/settings/SettingsDestinationScreen.tsx', 'utf8');
   for (const row of ['dataTransfer.weeklyBackup', 'dataTransfer.iCloudCopy']) {
@@ -129,4 +166,25 @@ test('the weekly backup and iCloud switches give the selection haptic once', () 
     assert.match(props, /haptic="none"/);
     assert.equal(props.match(/selectionHaptic\(\)/g)?.length, 1, row);
   }
+});
+
+test('a change after a failed load is written on top of the stored settings, never on the defaults', async () => {
+  const stored = { ...initial, entries: ['mine'] };
+  let broken = true;
+  const written = [];
+  let shown = initial;
+  const queue = createPreferencesQueue({
+    initial,
+    load: async () => { if (broken) throw new Error('locked'); return stored; },
+    save: async (next) => { written.push(next); },
+    publish: (next) => { shown = next; },
+  });
+  await assert.rejects(queue.reload());
+  assert.equal(await queue.update({ sound: false }), false);
+  assert.deepEqual(written, []);
+  assert.deepEqual(shown, initial);
+  broken = false;
+  assert.equal(await queue.update({ sound: false }), true);
+  assert.deepEqual(written, [{ ...stored, sound: false }]);
+  assert.deepEqual(shown, written[0]);
 });
