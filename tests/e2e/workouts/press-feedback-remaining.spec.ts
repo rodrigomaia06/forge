@@ -319,7 +319,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await expectAll(page, page.getByTestId('dashboard-empty'), ['Add widgets']);
     });
 
-    test(`${appearance} exercise options sheet and delete dialog`, async ({ page }) => {
+    test(`${appearance} exercise options sheet and the Undo bar`, async ({ page }) => {
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await page.getByRole('button', { name: 'Exercises', exact: true }).click();
       await page.getByRole('button', { name: /^All exercises,/ }).click();
@@ -334,8 +334,7 @@ for (const appearance of ['light', 'dark'] as const) {
         /^(Back|Exercise options$|Change|Info$|Progress$|History$)/,
       );
       await page.getByRole('button', { name: 'Delete exercise', exact: true }).first().click();
-      await expect(page.getByRole('alert')).toBeVisible();
-      await expectAll(page, page.getByRole('alert'), ['Cancel', 'Delete exercise']);
+      await expectAll(page, page.getByTestId('undo-notice'), ['Undo']);
     });
 
     test(`${appearance} Logs rows, actions and filter sheet`, async ({ page }) => {

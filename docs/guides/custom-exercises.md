@@ -28,4 +28,4 @@ Open the exercise's group in More > **Exercises** and tap **Add variation**. You
 1. Open the exercise and tap the … button at the top right.
 2. Tap **Edit exercise**, **Share exercise**, or the trash icon.
 
-Deleting an exercise does not remove it from workouts and routines that already use it.
+Deleting an exercise does not remove it from workouts and routines that already use it. To take it back, tap **Undo** in the bar at the bottom before it goes away.

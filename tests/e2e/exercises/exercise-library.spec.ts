@@ -473,9 +473,13 @@ test.describe('Exercise library', () => {
     await expect(page.getByRole('button', { name: 'Open Free Move' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Delete Used Move' }).dispatchEvent('click');
-    await expect(page.getByText('Delete exercise?')).toBeVisible();
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Open Used Move' })).toHaveCount(0);
+    const bar = page.getByTestId('undo-notice');
+    await expect(bar).toContainText('Used Move deleted');
+    await expect(bar).toContainText('Your workouts and routines keep it');
+    await bar.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByRole('button', { name: 'Open Used Move' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open Free Move' })).toHaveCount(0);
   });
 
   test('edits custom exercise sections and muscle targets', async ({ page }) => {

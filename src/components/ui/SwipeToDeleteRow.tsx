@@ -13,7 +13,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import { ForgeText as Text } from './ForgeText';
 import { Icon } from './Icon';
-import { mediumHaptic } from './haptics';
+import { errorHaptic } from './haptics';
 
 const DELETE_WIDTH = 88;
 
@@ -36,8 +36,6 @@ export function SwipeToDeleteRow({
   deleteIconSize = 18,
   insetDeleteButton = false,
   gestureEnabled = true,
-  deferCloseOnDelete = false,
-  closeSignal,
   onRevealChange,
 }: {
   children: React.ReactNode;
@@ -60,13 +58,6 @@ export function SwipeToDeleteRow({
    * changing the rendered tree, so a sibling drag can own the gesture without
    * remounting this row. Distinct from `enabled`, which gates the affordance. */
   gestureEnabled?: boolean;
-  /** Keep the row slid open when Delete is tapped and just fire `onDelete` (e.g.
-   * to raise a confirmation), instead of closing and collapsing immediately.
-   * The row then closes on `closeSignal` (cancel) or unmounts (confirmed). */
-  deferCloseOnDelete?: boolean;
-  /** A value the parent changes to slide an open row closed — used to dismiss
-   * the reveal when a deferred confirmation is cancelled. */
-  closeSignal?: number;
   /** Reports whether the Delete action is open so compound gestures can coordinate. */
   onRevealChange?: (revealed: boolean) => void;
 }) {
@@ -97,19 +88,6 @@ export function SwipeToDeleteRow({
     translateX.value = 0;
   }, [enabled, gestureEnabled, onRevealChange, open, translateX]);
 
-  // Slide an open row closed when the parent bumps `closeSignal` (e.g. a deferred
-  // delete confirmation was cancelled). Only acts when currently revealed, so it
-  // is a no-op on mount.
-  useEffect(() => {
-    if (closeSignal === undefined) return;
-    if (!open.value) return;
-    setRevealed(false);
-    onRevealChange?.(false);
-    open.value = false;
-    translateX.value = reducedMotion ? 0 : withSpring(0, forgeMotion.swipeSpring);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [closeSignal]);
-
   // When disabled (outside edit mode, or while a sibling drag owns the gesture)
   // render only the content: no destructive control exists at rest, and an open
   // reveal collapses closed — the reset effect above returns the shared values.
@@ -123,13 +101,7 @@ export function SwipeToDeleteRow({
   }
 
   const remove = (): void => {
-    // Deferred mode: keep the row slid open and let the caller confirm first.
-    // The dialog owns the haptic; the row closes on `closeSignal` or unmounts.
-    if (deferCloseOnDelete) {
-      onDelete();
-      return;
-    }
-    mediumHaptic();
+    errorHaptic();
     setRevealed(false);
     onRevealChange?.(false);
     open.value = false;

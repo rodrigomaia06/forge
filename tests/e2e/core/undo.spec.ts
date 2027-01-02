@@ -193,6 +193,23 @@ test.describe('plans and routines', () => {
   });
 });
 
+test.describe('custom exercises', () => {
+  test('from the list and from its page, also when a workout uses it', async ({ page }) => {
+    await open(page);
+    await tab(page, 'Settings');
+    await press(page, 'Exercises');
+    await press(page, /^Custom exercises/);
+    const without = await roundTrip(page, 'Zed Curl deleted', () => pressRevealed(page, 'Delete Zed Curl'));
+    expect(without[KEYS.custom]).toHaveLength(2);
+    await roundTrip(page, 'Your workouts and routines keep it', async () => {
+      await press(page, 'Open Zed Row');
+      await press(page, 'Exercise options');
+      await press(page, 'Delete exercise');
+    });
+    await expect(page.getByRole('button', { name: 'Open Zed Row' })).toBeVisible();
+  });
+});
+
 test.describe('settings', () => {
   const measurements = async (page: Page) => {
     await open(page);

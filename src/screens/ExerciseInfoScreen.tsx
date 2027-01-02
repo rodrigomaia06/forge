@@ -9,7 +9,6 @@ import {
   ForgeBackButton,
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
-  ForgeConfirmationDialog,
   ForgeDurationWheel,
   ForgeSheetHeader,
   ForgeText as Text,
@@ -36,6 +35,7 @@ import { useForgeTheme } from '../theme/ThemeProvider';
 import { scaleUI } from '../theme/scale';
 import { typeScale } from '../theme/tokens';
 import { exerciseRestSeconds } from '../domain/rest/exerciseRest';
+import { useRemoveExercise } from './useRemoveExercise';
 import { useShareItem } from '../utils/useShareItem';
 import type { RootStackParamList } from '../types';
 
@@ -73,7 +73,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
   const [restPicker, setRestPicker] = useState<'sets' | 'sides' | null>(null);
   const [restError, setRestError] = useState(false);
   const [options, setOptions] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const removeExercise = useRemoveExercise();
   const { share: shareItem } = useShareItem();
   const { runAfterClose, onClosed } = useAfterSheetClose();
   const rest = fromLibrary
@@ -267,22 +267,13 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
             label: t('exercises.deleteExercise'),
             icon: 'trash',
             tone: 'destructive',
-            onPress: () => runAfterClose(() => setConfirmDelete(true)),
+            onPress: () =>
+              runAfterClose(() => {
+                removeExercise(id);
+                navigation.goBack();
+              }),
           },
         ]}
-      />
-      <ForgeConfirmationDialog
-        visible={confirmDelete}
-        title={t('exercises.deleteTitle')}
-        message={t('exercises.deleteMessage', { name: displayName })}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('exercises.deleteExercise')}
-        onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => {
-          catalog.removeCustomExercise(id);
-          setConfirmDelete(false);
-          navigation.goBack();
-        }}
       />
     </AppScreen>
   );

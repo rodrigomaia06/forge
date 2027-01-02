@@ -102,9 +102,9 @@ browser('long-group', async (app) => {
 });
 browser('search-none', (app) => search(app, 'zzzz'));
 // The single-row swipe does not open with a mouse (the tap wins), so the hidden button is clicked as the specs do.
-browser('delete-confirm', async (app) => {
+browser('delete-undo', async (app) => {
   await button(app.page, app.t('exercises.deleteNamed', { name: CUSTOM.name })).dispatchEvent('click');
-  await wait(app, 'exercise-delete-confirm');
+  await wait(app, 'undo-notice');
 }, 'custom', {
   seed: (seed) => {
     // Deletion asks only for an exercise that saved workouts use.
@@ -270,10 +270,10 @@ info('custom-options', CUSTOM.id, async (app) => {
   await press(app, app.t('exercises.options'));
   await dialog(app);
 });
-info('custom-delete-confirm', CUSTOM.id, async (app) => {
+info('custom-delete-undo', CUSTOM.id, async (app) => {
   await press(app, app.t('exercises.options'));
   await press(app, app.t('exercises.deleteExercise'));
-  await app.page.getByText(app.t('exercises.deleteTitle'), { exact: true }).waitFor();
+  await wait(app, 'undo-notice');
 });
 /** The rest rows of the settings group, in order: between sets, then between sides. */
 async function openRest(app: FitApp, index: number) {

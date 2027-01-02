@@ -26,7 +26,6 @@ import {
   ForgeBottomSheetHandle,
   ForgeBackButton,
   ForgeCard,
-  ForgeConfirmationDialog,
   ForgeCatalogFilterSheet,
   ForgeFloatingCta,
   ForgeSearchField,
@@ -36,7 +35,6 @@ import {
   ForgeExerciseName,
   ForgeTextInput as TextInput,
   HeaderAction,
-  errorHaptic,
   Icon,
   lightHaptic,
   pressedFeedback,
@@ -60,7 +58,6 @@ import { useSettings } from '../../state/SettingsContext';
 import { useExerciseText, useLanguage, useT } from '../../state/LanguageContext';
 import { taxonomyText } from '../../i18n/taxonomy';
 import type { Language } from '../../i18n/languages';
-import { useWorkouts } from '../../state/WorkoutContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useForgeReducedMotion } from '../../theme/motion';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -76,6 +73,7 @@ import {
   groupCatalogByMovement,
 } from '../../domain/exercises/catalogSelectors';
 import { resolveTypedName } from '../../domain/exercises/typedNames';
+import { useRemoveExercise } from '../useRemoveExercise';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseBrowser'>;
@@ -137,8 +135,6 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const { preferences } = useSettings();
   const isFocused = useIsFocused();
   const catalog = useExerciseCatalog();
-  const { completedWorkouts } = useWorkouts();
-  const [pendingDelete, setPendingDelete] = useState<ExerciseCatalogItem | null>(null);
   const fixedTypeId = route.params?.workoutTypeId;
   const customOnly = route.params?.custom === true;
   const [query, setQuery] = useState('');
@@ -402,20 +398,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
     const without = { ...state, preloadedRoutes: [] };
     if (state.preloadedRoutes.length) navigation.dispatch(CommonActions.reset(without));
   }, [navigation]);
-  const handleRemoveExercise = useCallback(
-    // Swipe-delete is immediate (design.md); an exercise logged in workouts asks first.
-    (item: ExerciseCatalogItem) => {
-      const used = completedWorkouts.some((workout) =>
-        workout.exercises.some((exercise) => (exercise.exerciseId ?? exercise.exerciseSnapshot?.id) === item.id),
-      );
-      if (used) setPendingDelete(item);
-      else {
-        errorHaptic();
-        catalog.removeCustomExercise(item.id);
-      }
-    },
-    [catalog, completedWorkouts],
-  );
+  const handleRemoveExercise = useRemoveExercise();
   const openEdit = (item: ExerciseCatalogItem) => {
     lightHaptic();
     Keyboard.dismiss();
@@ -991,20 +974,6 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
           )}
         </ForgeBottomSheet>
       </View>
-      <ForgeConfirmationDialog
-        visible={pendingDelete !== null}
-        title={t('exercises.deleteTitle')}
-        message={t('exercises.deleteMessage', { name: pendingDelete ? exerciseText.catalogName(pendingDelete) : '' })}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('exercises.deleteExercise')}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => {
-          errorHaptic();
-          if (pendingDelete) catalog.removeCustomExercise(pendingDelete.id);
-          setPendingDelete(null);
-        }}
-        testID="exercise-delete-confirm"
-      />
     </AppScreen>
   );
 }
@@ -1162,7 +1131,7 @@ const Movement = React.memo(function Movement({
   onOpen: (item: ExerciseCatalogItem) => void;
   onAdd: (group: string) => void;
   isCustom: (item: ExerciseCatalogItem) => boolean;
-  onRemove: (item: ExerciseCatalogItem) => void;
+  onRemove: (id: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const theme = useForgeTheme();
@@ -1191,7 +1160,7 @@ const Movement = React.memo(function Movement({
           // Swipe the whole exercise — its row and the Add-variation button —
           // as one unit, using the shared delete reveal so it matches routines.
           <SwipeToDeleteRow
-            onDelete={() => onRemove(item)}
+            onDelete={() => onRemove(item.id)}
             deleteAccessibilityLabel={t('exercises.deleteNamed', { name: groupLabel })}
             contentBackgroundColor={theme.surface}
             borderRadius={24}
@@ -1309,7 +1278,7 @@ const Movement = React.memo(function Movement({
                 return isCustom(item) ? (
                   <SwipeToDeleteRow
                     key={item.id}
-                    onDelete={() => onRemove(item)}
+                    onDelete={() => onRemove(item.id)}
                     deleteAccessibilityLabel={t('exercises.deleteNamed', { name: label })}
                     contentBackgroundColor={theme.surface}
                     deleteWidth={64}
