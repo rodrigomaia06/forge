@@ -297,7 +297,6 @@ export const dataTransfer: Messages['dataTransfer'] = {
   clearLogs: 'Очистить журнал',
   logsCleared: 'Журнал очищен',
   closeLogFilter: 'Закрыть фильтр журнала',
-  clear: 'Очистить',
   exportLogsFailedTitle: 'Не удалось экспортировать журнал',
   exportLogsFailedMessage: 'Диагностика по-прежнему доступна на этом устройстве.',
 

@@ -262,7 +262,6 @@ export const dataTransfer: Messages['dataTransfer'] = {
   clearLogs: 'Cancella log',
   logsCleared: 'Log cancellati',
   closeLogFilter: 'Chiudi il filtro dei log',
-  clear: 'Cancella',
   exportLogsFailedTitle: 'Impossibile esportare i log',
   exportLogsFailedMessage: 'La diagnostica resta sul dispositivo.',
 

@@ -262,7 +262,6 @@ export const dataTransfer: Messages['dataTransfer'] = {
   clearLogs: 'Protokolle löschen',
   logsCleared: 'Protokolle gelöscht',
   closeLogFilter: 'Auswahl des Protokollfilters schließen',
-  clear: 'Löschen',
   exportLogsFailedTitle: 'Protokolle konnten nicht exportiert werden',
   exportLogsFailedMessage: 'Die lokale Diagnose ist weiterhin auf diesem Gerät verfügbar.',
 

@@ -261,7 +261,6 @@ export const dataTransfer = {
   clearLogs: 'Clear logs',
   logsCleared: 'Logs cleared',
   closeLogFilter: 'Close log filter picker',
-  clear: 'Clear',
   exportLogsFailedTitle: 'Could not export logs',
   exportLogsFailedMessage: 'Local diagnostics are still available on this device.',
 

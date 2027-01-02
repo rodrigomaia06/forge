@@ -262,7 +262,6 @@ export const dataTransfer: Messages['dataTransfer'] = {
   clearLogs: 'Limpar registos',
   logsCleared: 'Registos apagados',
   closeLogFilter: 'Fechar o filtro de registos',
-  clear: 'Limpar',
   exportLogsFailedTitle: 'Não foi possível exportar os registos',
   exportLogsFailedMessage: 'Os diagnósticos locais continuam disponíveis neste dispositivo.',
 

@@ -262,7 +262,6 @@ export const dataTransfer: Messages['dataTransfer'] = {
   clearLogs: 'Effacer les journaux',
   logsCleared: 'Journaux effacés',
   closeLogFilter: 'Fermer le choix du filtre des journaux',
-  clear: 'Effacer',
   exportLogsFailedTitle: 'Impossible d’exporter les journaux',
   exportLogsFailedMessage: 'Les diagnostics locaux restent disponibles sur cet appareil.',
 
