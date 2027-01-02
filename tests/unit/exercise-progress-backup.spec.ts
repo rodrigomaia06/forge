@@ -25,6 +25,7 @@ function repository() {
     './dataTransferPlans': { mergeImportedPlans: (current: unknown) => current },
     './sharedImport': {},
     './importDiff': { shareResolutionResult: () => undefined },
+    './importReview': {},
     './dataTransferNormalization': normalization,
     './plansRepository': {
       loadPlansState: async () => plans,

@@ -167,7 +167,7 @@ export const dataTransfer = {
   importSelectedData: 'Import selected data',
   reviewSelectedData: 'Review selected data',
   exportSelectedData: 'Export selected data',
-  everythingOnDevice: 'Everything here is already on this device — nothing new to import.',
+  everythingOnDevice: 'Everything here is already on this device. There is nothing new to import.',
   inFile: '{count} in file',
   onDeviceCount: '{count} on device',
   newCount: { one: '{count} new', other: '{count} new' },

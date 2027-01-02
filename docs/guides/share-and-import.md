@@ -23,7 +23,7 @@ Tap **Import selected data**. Forge adds it.
 
 ### You already have it, with no changes
 
-You can tap **Import selected data**, but Forge does not add it twice.
+Forge says that everything in the file is already on your phone. There is nothing to import, so close the sheet.
 
 ### You have one with the same name but different content
 

@@ -25,6 +25,7 @@ import {
   type ShareConflict,
   type ShareResolution,
 } from './importDiff';
+import { reviewImport, type ImportReview, type TransferState } from './importReview';
 import { normalizeDataTransfer, reconcileMeasurements } from './dataTransferNormalization';
 import type { PlansState, SettingsPreferences, WorkoutState } from '../types';
 import {
@@ -58,17 +59,8 @@ const REQUIRED_TABLES = [
   'workout_types',
 ];
 
-export type DataTransferCategorySummary = {
-  available: number;
-  newRecords: number;
-  existingRecords: number;
-  /** Only present for Plans & routines, whose parent/child hierarchy matters. */
-  planCount?: number;
-  routineCount?: number;
-};
-export type DataTransferInspection = {
+export type DataTransferInspection = ImportReview & {
   exportedAt: string;
-  categories: Record<DataTransferCategory, DataTransferCategorySummary>;
   activeWorkout: boolean;
   /** Present when a single-item share updates an existing item (same name, different content). */
   conflict?: ShareConflict;
@@ -270,85 +262,31 @@ export async function inspectDataTransfer(
   incoming: ForgeDataTransfer,
   selection = allDataTransferSelection(),
 ): Promise<DataTransferInspection> {
-  const [currentSettings, currentPlans, currentWorkouts, currentExercises] = await Promise.all([
-    loadSettingsPreferences(),
-    loadPlansState(),
-    loadWorkoutState(),
-    loadCustomExercises(),
-  ]);
-  const summary = <T extends { id: string }>(
-    incomingItems: T[],
-    currentItems: T[],
-  ): DataTransferCategorySummary => {
-    const currentIds = new Set(currentItems.map((item) => item.id));
-    const unique = uniqueById(incomingItems);
-    return {
-      available: unique.length,
-      newRecords: unique.filter((item) => !currentIds.has(item.id)).length,
-      existingRecords: unique.filter((item) => currentIds.has(item.id)).length,
-    };
-  };
-  const allRoutines = (plans: PlansState) => [
-    ...plans.plans.flatMap((plan) => plan.routines),
-    ...plans.standaloneRoutines,
-  ];
-  const incomingRoutines = allRoutines(incoming.plans);
-  const currentRoutines = allRoutines(currentPlans);
-  const incomingMeasures = [
-    ...incoming.settings.dailyMeasurementDefinitions,
-    ...incoming.settings.dailyMeasurementEntries,
-  ];
-  const currentMeasures = [
-    ...currentSettings.dailyMeasurementDefinitions,
-    ...currentSettings.dailyMeasurementEntries,
-  ];
+  const merge = await resolveTransfer(incoming, selection);
   return {
     exportedAt: incoming.exportedAt,
-    activeWorkout: Boolean(
-      selection.workouts && incoming.workouts.activeWorkout && !currentWorkouts.activeWorkout,
-    ),
+    activeWorkout: merge.result.activeWorkoutAdded,
     conflict:
-      detectShareConflict(incoming, {
-        plans: currentPlans,
-        workouts: currentWorkouts.completedWorkouts,
-        exercises: currentExercises,
+      detectShareConflict(merge.incoming, {
+        plans: merge.current.plans,
+        workouts: merge.current.workouts.completedWorkouts,
+        exercises: merge.current.exercises,
       }) ?? undefined,
-    categories: {
-      workouts: selection.workouts
-        ? summary(incoming.workouts.completedWorkouts, currentWorkouts.completedWorkouts)
-        : { available: 0, newRecords: 0, existingRecords: 0 },
-      plans: selection.plans
-        ? (() => {
-            const planSummary = summary(incoming.plans.plans, currentPlans.plans);
-            const routineSummary = summary(incomingRoutines, currentRoutines);
-            return {
-              available: planSummary.available + routineSummary.available,
-              newRecords: planSummary.newRecords + routineSummary.newRecords,
-              existingRecords: planSummary.existingRecords + routineSummary.existingRecords,
-              planCount: planSummary.available,
-              routineCount: routineSummary.available,
-            };
-          })()
-        : { available: 0, newRecords: 0, existingRecords: 0 },
-      exercises: selection.exercises
-        ? summary(incoming.customExercises, currentExercises)
-        : { available: 0, newRecords: 0, existingRecords: 0 },
-      workoutTypes: selection.workoutTypes
-        ? summary(incoming.settings.workoutTypes, currentSettings.workoutTypes)
-        : { available: 0, newRecords: 0, existingRecords: 0 },
-      measurements: selection.measurements
-        ? summary(incomingMeasures, currentMeasures)
-        : { available: 0, newRecords: 0, existingRecords: 0 },
-    },
+    ...reviewImport(merge.current, merge.next, merge.incoming, selection, merge.result.categories),
   };
 }
 
-export async function mergeDataTransfer(
+/** Everything an import leaves on the device. Writes nothing, so the review counts with it what the import adds. */
+async function resolveTransfer(
   incoming: ForgeDataTransfer,
-  selection = allDataTransferSelection(),
+  selection: DataTransferSelection,
   resolution?: ShareResolution,
-): Promise<DataTransferMergeResult> {
-  notifyPersistenceRewrite();
+): Promise<{
+  incoming: ForgeDataTransfer;
+  current: TransferState;
+  next: TransferState;
+  result: DataTransferMergeResult;
+}> {
   incoming = normalizeDataTransfer(incoming);
   const [currentSettings, currentPlans, currentWorkouts, currentExercises] = await Promise.all([
     loadSettingsPreferences(),
@@ -458,6 +396,54 @@ export async function mergeDataTransfer(
   const completedWithoutActive = active
     ? completed.filter((workout) => workout.id !== active.id)
     : completed;
+  return {
+    incoming,
+    current: {
+      settings: currentSettings,
+      plans: currentPlans,
+      workouts: currentWorkouts,
+      exercises: currentExercises,
+    },
+    next: {
+      settings,
+      plans: mergedPlanState,
+      workouts: { activeWorkout: active, completedWorkouts: completedWithoutActive },
+      exercises,
+    },
+    result: {
+      categories: {
+        workouts: completedWithoutActive.length - currentWorkouts.completedWorkouts.length,
+        plans:
+          plans.length +
+          allRoutineCount(plans, routines) -
+          (currentPlans.plans.length +
+            allRoutineCount(currentPlans.plans, currentPlans.standaloneRoutines)),
+        exercises: exercises.length - currentExercises.length,
+        workoutTypes: settings.workoutTypes.length - currentSettings.workoutTypes.length,
+        measurements:
+          settings.dailyMeasurementDefinitions.length +
+          settings.dailyMeasurementEntries.length -
+          currentSettings.dailyMeasurementDefinitions.length -
+          currentSettings.dailyMeasurementEntries.length,
+      },
+      activeWorkoutAdded: Boolean(!currentWorkouts.activeWorkout && importedActive),
+      renamed,
+      skipped,
+      resolution: resolutionResult,
+    },
+  };
+}
+
+export async function mergeDataTransfer(
+  incoming: ForgeDataTransfer,
+  selection = allDataTransferSelection(),
+  resolution?: ShareResolution,
+): Promise<DataTransferMergeResult> {
+  notifyPersistenceRewrite();
+  const { next, result } = await resolveTransfer(incoming, selection, resolution);
+  const { settings, exercises } = next;
+  const { plans, standaloneRoutines: routines } = next.plans;
+  const { activeWorkout: active, completedWorkouts } = next.workouts;
   await withDatabaseMaintenance(async (db) => {
     await db.withTransactionAsync(async () => {
       await db.runAsync(
@@ -499,7 +485,7 @@ export async function mergeDataTransfer(
           active.startedAt,
           JSON.stringify(active),
         );
-      for (const workout of completedWithoutActive)
+      for (const workout of completedWorkouts)
         await db.runAsync(
           'INSERT INTO workouts (id, is_active, completed_at, started_at, value_json) VALUES (?, 0, ?, ?, ?)',
           workout.id,
@@ -516,27 +502,7 @@ export async function mergeDataTransfer(
         );
     });
   });
-  return {
-    categories: {
-      workouts: completedWithoutActive.length - currentWorkouts.completedWorkouts.length,
-      plans:
-        plans.length +
-        allRoutineCount(plans, routines) -
-        (currentPlans.plans.length +
-          allRoutineCount(currentPlans.plans, currentPlans.standaloneRoutines)),
-      exercises: exercises.length - currentExercises.length,
-      workoutTypes: settings.workoutTypes.length - currentSettings.workoutTypes.length,
-      measurements:
-        settings.dailyMeasurementDefinitions.length +
-        settings.dailyMeasurementEntries.length -
-        currentSettings.dailyMeasurementDefinitions.length -
-        currentSettings.dailyMeasurementEntries.length,
-    },
-    activeWorkoutAdded: Boolean(!currentWorkouts.activeWorkout && importedActive),
-    renamed,
-    skipped,
-    resolution: resolutionResult,
-  };
+  return result;
 }
 
 function allRoutineCount(

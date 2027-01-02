@@ -158,8 +158,8 @@ function BackupExport() {
     // the picker to those rather than everything.
     const nextSelection = incoming.selection ?? allDataTransferSelection();
     setSelection(nextSelection);
+    const nextInspection = await inspectDataTransfer(incoming, nextSelection);
     if (incoming.share) {
-      const nextInspection = await inspectDataTransfer(incoming, nextSelection);
       if (nextInspection.conflict) {
         // A shared item that updates one already on device (same name, different
         // content) is the only "problem" case: resolve it on a dedicated full
@@ -176,7 +176,7 @@ function BackupExport() {
       setTransferStep('import-review');
     } else {
       // A full data dump opens the dedicated per-item selection screen.
-      setPendingImport(incoming);
+      setPendingImport({ transfer: incoming, newByItem: nextInspection.newByItem });
       setTransfer(null);
       setInspection(null);
       navigation.navigate('ImportSelection');

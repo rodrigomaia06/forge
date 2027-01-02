@@ -18,7 +18,7 @@ import { useNotice, useScreenNotice, type NoticeInput } from '../../state/Notice
 import { canRetry, localDataErrorMessage } from '../../state/noticeCopy';
 import { takePendingImport } from '../../state/pendingImport';
 import { emptyImportSelection, filterTransferToSelection, transferItems, type ImportSelectionKey } from '../../data/importSelection';
-import { mergeDataTransfer, type DataTransferMergeResult, type ForgeDataTransfer } from '../../data/backupRepository';
+import { mergeDataTransfer, type DataTransferMergeResult } from '../../data/backupRepository';
 import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
@@ -44,12 +44,13 @@ export function ImportSelectionScreen({ navigation }: Props) {
   const styles = useThemedStyles(createStyles);
   const { bottom: bottomInset } = useSafeAreaInsets();
   const clearance = useForgeFloatingCtaClearance();
-  const { reload: reloadSettings, preferences } = useSettings();
-  const { reload: reloadPlans, plans, standaloneRoutines } = usePlans();
-  const { reload: reloadWorkouts, completedWorkouts } = useWorkouts();
-  const { reload: reloadExercises, customExercises } = useExerciseCatalog();
+  const { reload: reloadSettings } = useSettings();
+  const { reload: reloadPlans } = usePlans();
+  const { reload: reloadWorkouts } = useWorkouts();
+  const { reload: reloadExercises } = useExerciseCatalog();
 
-  const [transfer] = useState<ForgeDataTransfer | null>(() => takePendingImport());
+  const [pending] = useState(() => takePendingImport());
+  const transfer = pending?.transfer ?? null;
   const items = useMemo(() => {
     if (!transfer) return null;
     const next = transferItems(transfer);
@@ -65,19 +66,12 @@ export function ImportSelectionScreen({ navigation }: Props) {
     () => (items ? CATEGORY_META.filter((meta) => items[meta.key].length > 0) : []),
     [items],
   );
-  // Records already on this device — used to flag them and default them off, so
-  // an import adds only what's genuinely new.
-  const onDevice = useMemo<Record<ImportSelectionKey, Set<string>>>(() => ({
-    workouts: new Set(completedWorkouts.map((w) => w.id)),
-    plans: new Set(plans.map((p) => p.id)),
-    routines: new Set(standaloneRoutines.map((r) => r.id)),
-    exercises: new Set(customExercises.map((e) => e.id)),
-    workoutTypes: new Set(preferences.workoutTypes.map((t) => t.id)),
-    measurements: new Set(preferences.dailyMeasurementDefinitions.map((d) => d.id)),
-  }), [completedWorkouts, plans, standaloneRoutines, customExercises, preferences]);
+  // An item that adds nothing is already on this device: flagged and off by default, so an import adds only what's
+  // genuinely new.
+  const added = (key: ImportSelectionKey, id: string): number => pending?.newByItem[key].get(id) ?? 0;
   const [selection, setSelection] = useState(() => {
     const next = emptyImportSelection();
-    if (items) for (const meta of CATEGORY_META) items[meta.key].forEach((item) => { if (!onDevice[meta.key].has(item.id)) next[meta.key].add(item.id); });
+    if (items) for (const meta of CATEGORY_META) items[meta.key].forEach((item) => { if (added(meta.key, item.id)) next[meta.key].add(item.id); });
     return next;
   });
   const [expanded, setExpanded] = useState<Set<ImportSelectionKey>>(() => new Set(categories.length ? [categories[0].key] : []));
@@ -96,7 +90,11 @@ export function ImportSelectionScreen({ navigation }: Props) {
   useEffect(() => { if (!transfer) navigation.goBack(); }, [transfer, navigation]);
   if (!transfer || !items) return null;
 
-  const totalSelected = CATEGORY_META.reduce((sum, meta) => sum + selection[meta.key].size, 0);
+  // Counts like the result after the import: a plan with its routines, a measure with its measurements.
+  const totalAdded = CATEGORY_META.reduce(
+    (sum, { key }) => [...selection[key]].reduce((count, id) => count + added(key, id), sum), 0);
+  const nothingNew = categories.length > 0
+    && categories.every(({ key }) => items[key].every(({ id }) => !added(key, id)));
 
   const toggleItem = (key: ImportSelectionKey, id: string): void => {
     selectionHaptic();
@@ -124,7 +122,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
     });
   };
   const runImport = (): void => {
-    if (importingRef.current || !totalSelected) return;
+    if (importingRef.current || !totalAdded) return;
     importingRef.current = true;
     failure.dismiss();
     setBusy(true);
@@ -183,6 +181,12 @@ export function ImportSelectionScreen({ navigation }: Props) {
               <Text style={[styles.emptyText, { color: theme.textSecondary }]}>{t('dataTransfer.noImportable')}</Text>
             </View>
           ) : null}
+          {nothingNew ? (
+            <ForgeCard style={styles.nothingNew}>
+              <Icon name="verified" size={20} color={theme.textSecondary} />
+              <Text style={[styles.nothingNewText, { color: theme.textSecondary }]}>{t('dataTransfer.everythingOnDevice')}</Text>
+            </ForgeCard>
+          ) : null}
           {categories.map((meta) => {
             const all = items[meta.key];
             const title = t(meta.title);
@@ -233,7 +237,7 @@ export function ImportSelectionScreen({ navigation }: Props) {
                         <ForgeEntityName style={styles.itemLabel} presentation="full">{item.label}</ForgeEntityName>
                         {item.sublabel ? <ForgeEntityName style={styles.itemSub} presentation="full">{item.sublabel}</ForgeEntityName> : null}
                       </View>
-                      {onDevice[meta.key].has(item.id) ? <Text style={[styles.onDeviceTag, { color: theme.textSecondary }]}>{t('dataTransfer.onDevice')}</Text> : null}
+                      {!added(meta.key, item.id) ? <Text style={[styles.onDeviceTag, { color: theme.textSecondary }]}>{t('dataTransfer.onDevice')}</Text> : null}
                     </Pressable>
                   );
                 }) : null}
@@ -242,9 +246,9 @@ export function ImportSelectionScreen({ navigation }: Props) {
           })}
         </ScrollView>
         <ForgeFloatingCta
-          label={busy ? t('dataTransfer.importing') : t('dataTransfer.importItems', { count: totalSelected })}
-          accessibilityLabel={t('dataTransfer.importItems', { count: totalSelected })}
-          disabled={!totalSelected || busy}
+          label={busy ? t('dataTransfer.importing') : t('dataTransfer.importItems', { count: totalAdded })}
+          accessibilityLabel={t('dataTransfer.importItems', { count: totalAdded })}
+          disabled={!totalAdded || busy}
           tone="success"
           icon="check"
           onPress={runImport}
@@ -273,6 +277,8 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
     intro: { ...typeScale.supporting, lineHeight: 20, paddingHorizontal: 6 },
     empty: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 },
     emptyText: { ...typeScale.supporting, textAlign: 'center' },
+    nothingNew: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+    nothingNewText: { ...typeScale.supporting, flex: 1 },
     categoryHeader: { minHeight: 60, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
     categoryExpand: { flex: 1, minHeight: 60, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
     categoryCopy: { flex: 1, minWidth: 0 },

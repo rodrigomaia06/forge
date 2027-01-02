@@ -16,6 +16,7 @@ import {
   type ShareConflict,
   type ShareResolution,
 } from './importDiff';
+import { reviewImport, type ImportReview, type TransferState } from './importReview';
 import { normalizeDataTransfer, reconcileMeasurements } from './dataTransferNormalization';
 import { loadPlansState, savePlansState } from './plansRepository';
 import { loadSettingsPreferences, saveSettingsPreferences } from './settingsRepository';
@@ -28,16 +29,8 @@ export const FORGE_TRANSFER_VERSION = 1;
 export type DataTransferCategory =
   'workouts' | 'plans' | 'exercises' | 'workoutTypes' | 'measurements';
 export type DataTransferSelection = Record<DataTransferCategory, boolean>;
-export type DataTransferCategorySummary = {
-  available: number;
-  newRecords: number;
-  existingRecords: number;
-  planCount?: number;
-  routineCount?: number;
-};
-export type DataTransferInspection = {
+export type DataTransferInspection = ImportReview & {
   exportedAt: string;
-  categories: Record<DataTransferCategory, DataTransferCategorySummary>;
   activeWorkout: boolean;
   /** Present when a single-item share updates an existing item (same name, different content). */
   conflict?: ShareConflict;
@@ -215,80 +208,31 @@ export async function inspectDataTransfer(
   incoming: ForgeDataTransfer,
   selection = allDataTransferSelection(),
 ): Promise<DataTransferInspection> {
-  const [settings, plans, workouts, exercises] = await Promise.all([
-    loadSettingsPreferences(),
-    loadPlansState(),
-    loadWorkoutState(),
-    loadCustomExercises(),
-  ]);
-  const summary = <T extends { id: string }>(
-    addition: T[],
-    current: T[],
-  ): DataTransferCategorySummary => {
-    const ids = new Set(current.map(({ id }) => id));
-    const unique = uniqueById(addition);
-    return {
-      available: unique.length,
-      newRecords: unique.filter(({ id }) => !ids.has(id)).length,
-      existingRecords: unique.filter(({ id }) => ids.has(id)).length,
-    };
-  };
-  const skipped = { available: 0, newRecords: 0, existingRecords: 0 };
+  const merge = await resolveTransfer(incoming, selection);
   return {
     exportedAt: incoming.exportedAt,
-    activeWorkout: Boolean(
-      selection.workouts && incoming.workouts.activeWorkout && !workouts.activeWorkout,
-    ),
+    activeWorkout: merge.result.activeWorkoutAdded,
     conflict:
-      detectShareConflict(incoming, {
-        plans,
-        workouts: workouts.completedWorkouts,
-        exercises,
+      detectShareConflict(merge.incoming, {
+        plans: merge.current.plans,
+        workouts: merge.current.workouts.completedWorkouts,
+        exercises: merge.current.exercises,
       }) ?? undefined,
-    categories: {
-      workouts: selection.workouts
-        ? summary(incoming.workouts.completedWorkouts, workouts.completedWorkouts)
-        : skipped,
-      plans: selection.plans
-        ? (() => {
-            const routines = (state: PlansState) => [
-              ...state.plans.flatMap((plan) => plan.routines),
-              ...state.standaloneRoutines,
-            ];
-            const planSummary = summary(incoming.plans.plans, plans.plans);
-            const routineSummary = summary(routines(incoming.plans), routines(plans));
-            return {
-              available: planSummary.available + routineSummary.available,
-              newRecords: planSummary.newRecords + routineSummary.newRecords,
-              existingRecords: planSummary.existingRecords + routineSummary.existingRecords,
-              planCount: planSummary.available,
-              routineCount: routineSummary.available,
-            };
-          })()
-        : skipped,
-      exercises: selection.exercises ? summary(incoming.customExercises, exercises) : skipped,
-      workoutTypes: selection.workoutTypes
-        ? summary(incoming.settings.workoutTypes, settings.workoutTypes)
-        : skipped,
-      measurements: selection.measurements
-        ? summary(
-            [
-              ...incoming.settings.dailyMeasurementDefinitions,
-              ...incoming.settings.dailyMeasurementEntries,
-            ],
-            [...settings.dailyMeasurementDefinitions, ...settings.dailyMeasurementEntries],
-          )
-        : skipped,
-    },
+    ...reviewImport(merge.current, merge.next, merge.incoming, selection, merge.result.categories),
   };
 }
 
-export async function mergeDataTransfer(
+/** Everything an import leaves in the browser, not written yet (see the native twin). */
+async function resolveTransfer(
   incoming: ForgeDataTransfer,
-  selection = allDataTransferSelection(),
+  selection: DataTransferSelection,
   resolution?: ShareResolution,
-): Promise<DataTransferMergeResult> {
-  notifyPersistenceRewrite();
+): Promise<{
+  incoming: ForgeDataTransfer;
+  current: TransferState;
+  next: TransferState;
+  result: DataTransferMergeResult;
+}> {
   incoming = normalizeDataTransfer(incoming);
   const [settings, plans, workouts, exercises] = await Promise.all([
     loadSettingsPreferences(),
@@ -378,38 +322,56 @@ export async function mergeDataTransfer(
     dailyMeasurementDefinitions: measurements.definitions,
     dailyMeasurementEntries: measurements.entries,
   };
-  await Promise.all([
-    saveSettingsPreferences(mergedSettings),
-    savePlansState({ plans: mergedPlans, standaloneRoutines: mergedStandaloneRoutines }),
-    saveCompletedWorkouts(completed),
-    saveCustomExercises(custom),
-    !workouts.activeWorkout && importedActive
-      ? saveActiveWorkout(importedActive)
-      : Promise.resolve(),
-  ]);
   return {
-    categories: {
-      workouts: completed.length - workouts.completedWorkouts.length,
-      plans:
-        mergedPlans.length +
-        mergedPlans.flatMap((plan) => plan.routines).length +
-        mergedStandaloneRoutines.length -
-        plans.plans.length -
-        plans.plans.flatMap((plan) => plan.routines).length -
-        plans.standaloneRoutines.length,
-      exercises: custom.length - exercises.length,
-      workoutTypes: mergedSettings.workoutTypes.length - settings.workoutTypes.length,
-      measurements:
-        mergedSettings.dailyMeasurementDefinitions.length +
-        mergedSettings.dailyMeasurementEntries.length -
-        settings.dailyMeasurementDefinitions.length -
-        settings.dailyMeasurementEntries.length,
+    incoming,
+    current: { settings, plans, workouts, exercises },
+    next: {
+      settings: mergedSettings,
+      plans: mergedPlanState,
+      workouts: { activeWorkout: workouts.activeWorkout ?? importedActive, completedWorkouts: completed },
+      exercises: custom,
     },
-    activeWorkoutAdded: Boolean(!workouts.activeWorkout && importedActive),
-    renamed,
-    skipped,
-    resolution: resolutionResult,
+    result: {
+      categories: {
+        workouts: completed.length - workouts.completedWorkouts.length,
+        plans:
+          mergedPlans.length +
+          mergedPlans.flatMap((plan) => plan.routines).length +
+          mergedStandaloneRoutines.length -
+          plans.plans.length -
+          plans.plans.flatMap((plan) => plan.routines).length -
+          plans.standaloneRoutines.length,
+        exercises: custom.length - exercises.length,
+        workoutTypes: mergedSettings.workoutTypes.length - settings.workoutTypes.length,
+        measurements:
+          mergedSettings.dailyMeasurementDefinitions.length +
+          mergedSettings.dailyMeasurementEntries.length -
+          settings.dailyMeasurementDefinitions.length -
+          settings.dailyMeasurementEntries.length,
+      },
+      activeWorkoutAdded: Boolean(!workouts.activeWorkout && importedActive),
+      renamed,
+      skipped,
+      resolution: resolutionResult,
+    },
   };
+}
+
+export async function mergeDataTransfer(
+  incoming: ForgeDataTransfer,
+  selection = allDataTransferSelection(),
+  resolution?: ShareResolution,
+): Promise<DataTransferMergeResult> {
+  notifyPersistenceRewrite();
+  const { next, result } = await resolveTransfer(incoming, selection, resolution);
+  await Promise.all([
+    saveSettingsPreferences(next.settings),
+    savePlansState({ plans: next.plans.plans, standaloneRoutines: next.plans.standaloneRoutines }),
+    saveCompletedWorkouts(next.workouts.completedWorkouts),
+    saveCustomExercises(next.exercises),
+    result.activeWorkoutAdded ? saveActiveWorkout(next.workouts.activeWorkout) : Promise.resolve(),
+  ]);
+  return result;
 }
 
 export async function importJson(): Promise<DataTransferMergeResult | null> {

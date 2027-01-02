@@ -367,7 +367,8 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: /Routines, 1 of 1 selected/ }).click();
     await page.getByRole('checkbox', { name: 'Deselect all Routines' }).click();
     await expect(page.getByRole('button', { name: /Routines, 0 of 1 selected/ })).toBeVisible();
-    await page.getByRole('button', { name: /Import 2 items/ }).click();
+    // Two plans with two routines each: the button counts what the result then reports.
+    await page.getByRole('button', { name: /Import 6 items/ }).click();
     const summary = page.getByTestId('import-selection-summary');
     await expect(summary).toBeVisible();
     await expect(summary).toContainText('6 items added');
@@ -378,6 +379,55 @@ test.describe('Settings', () => {
     await expect(page.getByText('Routine A', { exact: true })).toBeVisible();
     // Routine E was deselected, so it is not imported.
     await expect(page.getByText('Routine E', { exact: true })).toHaveCount(0);
+  });
+
+  test('a data dump with nothing new says so, whatever the ids in the file are', async ({ page }) => {
+    const open = async (ids: string, extraEntries: unknown[] = []) => {
+      const chooserPromise = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: 'Import data' }).click();
+      await (await chooserPromise).setFiles({
+        name: 'forge-import.forge',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify({
+          format: 'forge-data', version: 1, exportedAt: '2026-09-13T00:00:00.000Z',
+          settings: {
+            workoutTypes: [],
+            dailyMeasurementDefinitions: [{ id: `${ids}-waist`, name: 'Waist', unit: 'cm', icon: 'measure', color: '#888888' }],
+            dailyMeasurementEntries: [{ id: `${ids}-entry`, definitionId: `${ids}-waist`, date: '2026-09-01', value: 80 }, ...extraEntries],
+          },
+          plans: {
+            plans: [{ id: `${ids}-plan`, name: 'Plan A', createdAt: 0, updatedAt: 0, routines: [{ id: `${ids}-a`, name: 'Routine A', type: 'Strength', exercises: [], createdAt: 0, updatedAt: 0 }] }],
+            standaloneRoutines: [{ id: `${ids}-e`, name: 'Routine E', type: 'Strength', exercises: [], createdAt: 0, updatedAt: 0 }],
+          },
+          workouts: { activeWorkout: null, completedWorkouts: [] }, customExercises: [],
+        })),
+      });
+      await expect(page.getByTestId('settings-detail-title').last()).toHaveText('Import');
+    };
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Backup & export' }).click();
+    await open('one');
+    await expect(page.getByText(/Everything here is already on this device/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Import 5 items' }).click();
+    await expect(page.getByTestId('import-selection-summary')).toContainText('5 items added');
+
+    // The same records with other ids.
+    await open('two');
+    await expect(page.getByText(/Everything here is already on this device/)).toBeVisible();
+    await expect(page.getByText('On device', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Plans, 0 of 1 selected/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Measurements, 0 of 1 selected/ })).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Plan A' }).click();
+    await expect(page.getByRole('button', { name: 'Import 0 items' })).toBeDisabled();
+    await page.getByRole('button', { name: /^Back/ }).last().click();
+
+    // A new record of a measure on the device is still new.
+    await open('three', [{ id: 'later', definitionId: 'three-waist', date: '2026-09-02', value: 79 }]);
+    await expect(page.getByText(/Everything here is already on this device/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Measurements, 1 of 1 selected/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Import 1 item', exact: true }).click();
+    await expect(page.getByTestId('import-selection-summary')).toContainText('1 item added');
   });
 
   test('imports a shared single routine straight from a review, skipping the category grid', async ({ page }) => {
@@ -451,10 +501,14 @@ test.describe('Settings', () => {
     const first = page.getByTestId('data-merged-summary');
     await expect(first).toBeVisible();
     // A content-identical re-import is skipped, not duplicated as "Push Day 2".
+    // The review says so before anything is imported.
     const secondSheet = await openPushDayImport(page, []);
-    await secondSheet.getByRole('button', { name: 'Import selected data' }).click();
-    const second = page.getByTestId('data-merged-summary');
-    await expect(second).toContainText('already on this device');
+    await expect(secondSheet.getByText(/Everything here is already on this device/)).toBeVisible();
+    await expect(secondSheet.getByText('0 new', { exact: true })).toBeVisible();
+    await expect(secondSheet.getByText(/1 routine · 1 on device/)).toBeVisible();
+    await expect(secondSheet.getByRole('button', { name: 'Import selected data' })).toBeDisabled();
+    await secondSheet.getByRole('button', { name: /^Close/ }).last().click();
+    await expect(secondSheet).toHaveCount(0);
     // A same-named but genuinely different routine is now a conflict, which
     // routes to the dedicated review screen instead of the in-sheet popup. Keep
     // both preserves the on-device copy behaviour (a numbered "Push Day 2").

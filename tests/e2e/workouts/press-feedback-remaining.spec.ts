@@ -420,7 +420,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await expectAll(
         page,
         page,
-        ['Deselect all Plans', 'Plans, 1 of 1 selected', 'Import 1 item'],
+        ['Deselect all Plans', 'Plans, 1 of 1 selected', 'Import 2 items'],
         /^Back/,
       );
       await page.getByRole('button', { name: /Import \d+ item/ }).click();
