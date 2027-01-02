@@ -38,10 +38,11 @@ import { countWorkoutSets, formatCompactDuration, getWorkoutTypePresentation } f
 import { useWorkouts } from '../state/WorkoutContext';
 import { useStartWorkoutGuard } from './useStartWorkoutGuard';
 import { useSettings } from '../state/SettingsContext';
-import { animateLayout, animateSheetContent, errorHaptic, mediumHaptic } from './activeWorkout/activeWorkoutFeedback';
+import { animateLayout, errorHaptic, mediumHaptic } from './activeWorkout/activeWorkoutFeedback';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { spacing, typeScale } from '../theme/tokens';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
 import type { RootTabScreenProps, Workout } from '../types';
 import { useForgeDockScrollInset } from '../components/DockChrome';
@@ -369,14 +370,6 @@ function HistoryFilterSheet({
   const [draft, setDraft] = useState(filters);
   const [view, setView] = useState<'summary' | 'types' | 'dates' | 'from' | 'to'>('summary');
   const [query, setQuery] = useState('');
-  // Ease the surface height with LayoutAnimation when swapping sub-views. The
-  // sheet snaps (no reanimated layout), and a native Modal only reliably GROWS a
-  // raw re-render; LayoutAnimation drives the shrink back (e.g. the tall type
-  // list → the compact summary) so the shorter view doesn't sit low with a gap.
-  const changeView = (next: typeof view): void => {
-    animateSheetContent(reducedMotion);
-    setView(next);
-  };
   useEffect(() => {
     if (!visible) return;
     setDraft(filters);
@@ -400,7 +393,7 @@ function HistoryFilterSheet({
   const title = t(view === 'types' ? 'history.workoutType' : view === 'dates' ? 'history.dateRange' : view === 'from' ? 'history.fromDate' : view === 'to' ? 'history.toDate' : 'history.filterHistory');
   const goBack = (): void => {
     setQuery('');
-    changeView(view === 'from' || view === 'to' ? 'dates' : 'summary');
+    setView(view === 'from' || view === 'to' ? 'dates' : 'summary');
   };
   return (
     <ForgeBottomSheet
@@ -424,11 +417,13 @@ function HistoryFilterSheet({
               ? filterCount ? <Button label={t('history.clear')} variant="outline" tone="destructive" onPress={() => setDraft(emptyHistoryFilters())} style={styles.historyFilterClear} /> : undefined
               : <ForgeBackButton accessibilityLabel={t(view === 'from' || view === 'to' ? 'history.backToDateRange' : 'history.backToFilters')} onPress={goBack} />}
           />
+          {/* The sheet eases its height; a deeper view fades in. Its key remounts it for that. */}
+          <Animated.View key={view} entering={view === 'summary' || reducedMotion ? undefined : FadeIn.duration(forgeMotion.state)} style={styles.historyFilterScroll}>
           {view === 'summary' ? (
             <HistoryFilterSummary
               filters={draft}
-              onOpenTypes={() => { selectionHaptic(); changeView('types'); }}
-              onOpenDates={() => { selectionHaptic(); changeView('dates'); }}
+              onOpenTypes={() => { selectionHaptic(); setView('types'); }}
+              onOpenDates={() => { selectionHaptic(); setView('dates'); }}
             />
           ) : view === 'types' ? (
             <ScrollView style={styles.historyFilterScroll} contentContainerStyle={styles.historyFilterContent} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
@@ -462,8 +457,8 @@ function HistoryFilterSheet({
               onSetMode={setDateMode}
               onPreviousMonth={() => setDraft((current) => ({ ...current, month: new Date(new Date(current.month).getFullYear(), new Date(current.month).getMonth() - 1, 1).getTime() }))}
               onNextMonth={() => setDraft((current) => ({ ...current, month: new Date(new Date(current.month).getFullYear(), new Date(current.month).getMonth() + 1, 1).getTime() }))}
-              onOpenFrom={() => changeView('from')}
-              onOpenTo={() => changeView('to')}
+              onOpenFrom={() => setView('from')}
+              onOpenTo={() => setView('to')}
             />
           ) : (
             <ScrollView style={styles.historyFilterScroll} contentContainerStyle={styles.historyDatePickerContent} showsVerticalScrollIndicator={false}>
@@ -476,6 +471,7 @@ function HistoryFilterSheet({
               />
             </ScrollView>
           )}
+          </Animated.View>
           {view === 'summary' ? (
             <ForgeFloatingCta label={filterCount ? t('history.applyCount', { count: filterCount }) : t('common.apply')} accessibilityLabel={filterCount ? t('history.applyCount', { count: filterCount }) : t('history.applyFilters')} disabled={!changed} tone="success" onPress={() => { onApply(draft); close(); }} />
           ) : null}

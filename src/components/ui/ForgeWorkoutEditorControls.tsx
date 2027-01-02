@@ -8,7 +8,6 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { animateNextLayout } from '../../theme/layoutMotion';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import type { IconName, WorkoutTypePreference } from '../../types';
@@ -55,15 +54,10 @@ export function ForgeAttributeEditorSheet({
   onDelete?: () => void;
 }) {
   const theme = useForgeTheme();
-  const reducedMotion = useForgeReducedMotion();
   const [draft, setDraft] = useState(value);
   const [selectingIcon, setSelectingIcon] = useState(false);
   const t = useT();
   const valueInputRef = useRef<React.ComponentRef<typeof ForgeTextInput>>(null);
-  // Ease the sheet height with a classic LayoutAnimation as the icon grid expands
-  // and collapses. The host sheets disable the reanimated layout transition, which
-  // fails to shrink a native Modal surface back and left dead space beneath.
-  const easeIconGrid = (): void => animateNextLayout(reducedMotion);
   return (
     <>
       <ForgeBottomSheetHandle />
@@ -77,7 +71,7 @@ export function ForgeAttributeEditorSheet({
       <ForgeSheetScrollView style={styles.editorScroll} contentContainerStyle={styles.editorContent} keyboardShouldPersistTaps="handled">
         <View style={styles.attributeEditorLayout}>
           <ForgeCard variant="nested" style={styles.iconFieldCard}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('common.chooseAttributeIcon')} onPress={() => { lightHaptic(); easeIconGrid(); setSelectingIcon((current) => !current); }} style={styles.iconFieldButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.chooseAttributeIcon')} onPress={() => { lightHaptic(); setSelectingIcon((current) => !current); }} style={styles.iconFieldButton}>
               <View testID="attribute-editor-icon-preview" style={styles.iconFieldPreview}>
                 <View testID="attribute-editor-icon-glyph" style={styles.iconFieldGlyph}>
                   <Icon name={draft.icon} size={38} color={theme.textPrimary} />
@@ -100,7 +94,7 @@ export function ForgeAttributeEditorSheet({
         </View>
         {selectingIcon ? <ForgeCard variant="nested">
           <View style={styles.iconChoices} accessibilityRole="radiogroup">
-            {attributeIcons.map((icon) => <Pressable key={icon} testID={icon === draft.icon ? `attribute-icon-choice-${icon}-selected` : `attribute-icon-choice-${icon}`} accessibilityRole="radio" accessibilityLabel={t('common.useIcon', { icon: iconName(t, icon) })} accessibilityState={{ checked: icon === draft.icon }} onPress={() => { selectionHaptic(); easeIconGrid(); setDraft((current) => ({ ...current, icon })); setSelectingIcon(false); }} style={({ pressed }) => [styles.iconChoice, pressed && pressedFeedback]}><Icon name={icon} size={22} color={theme.textPrimary} />{icon === draft.icon ? <Icon name="check" size={16} color={theme.selectionIndicator} weight="bold" /> : null}</Pressable>)}
+            {attributeIcons.map((icon) => <Pressable key={icon} testID={icon === draft.icon ? `attribute-icon-choice-${icon}-selected` : `attribute-icon-choice-${icon}`} accessibilityRole="radio" accessibilityLabel={t('common.useIcon', { icon: iconName(t, icon) })} accessibilityState={{ checked: icon === draft.icon }} onPress={() => { selectionHaptic(); setDraft((current) => ({ ...current, icon })); setSelectingIcon(false); }} style={({ pressed }) => [styles.iconChoice, pressed && pressedFeedback]}><Icon name={icon} size={22} color={theme.textPrimary} />{icon === draft.icon ? <Icon name="check" size={16} color={theme.selectionIndicator} weight="bold" /> : null}</Pressable>)}
           </View>
         </ForgeCard> : null}
         <Button label={t('common.saveAttribute')} accessibilityLabel={t('common.saveAttribute')} icon="check" onPress={() => onSave(draft)} disabled={!draft.label.trim()} tone="success" variant="outline" style={styles.inlineSaveButton} />

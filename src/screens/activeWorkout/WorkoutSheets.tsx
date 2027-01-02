@@ -339,9 +339,6 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
       // immediately. Measure first so the complete card enters from below
       // rather than being visible before its Forge sheet animation begins.
       waitForContentLayoutBeforeEnter
-      // Ease the surface height when swapping the tall catalogue for the compact
-      // filter (and back), so the shrink is a smooth transition, not a jump.
-      animateContentLayout
       // The catalogue needs a tall fixed height for its virtualised list; the
       // in-place filter hugs its content so the sheet shrinks to it like the
       // library's own filter sheet instead of leaving a large empty gap.
@@ -883,8 +880,7 @@ export function ExerciseOptionsSheet({
   ): void => {
     // These destinations replace the action list in one Forge sheet. The
     // keyed-fragment remount cross-fades each view's content (its Animated root)
-    // while animateSheetContent eases the surface height.
-    animateSheetContent(reducedMotion);
+    // while the sheet eases its own height.
     setView(nextView);
   };
   const close = (): void => {
@@ -895,7 +891,6 @@ export function ExerciseOptionsSheet({
     navigation.push('ExerciseInfo', { exercise, initialTab, excludeWorkoutId, readOnly });
   const backToActions = (): void => {
     commitNote();
-    animateSheetContent(reducedMotion);
     setView('actions');
   };
 
@@ -911,11 +906,6 @@ export function ExerciseOptionsSheet({
       initialOffset={420}
       closeDistance={520}
       dismissThreshold={260}
-      // This sheet eases its own height with LayoutAnimation (animateSheetContent)
-      // as it swaps the action list for a taller sub-view, so it must NOT also run
-      // ForgeActionSheet's reanimated layout — the two fought and left a shorter
-      // view (e.g. back on the action list) sitting low with dead space.
-      animateContentLayout={false}
       sections={[
         {
           id: 'Log & setup',
@@ -1105,7 +1095,7 @@ const createStyles = (theme: import('../../types').ForgeTheme) => {
       position: 'relative',
     },
     // The in-place filter view hugs its content, so the sheet drops its fixed
-    // catalogue height and shrinks to fit (eased by animateContentLayout).
+    // catalogue height and shrinks to fit (the sheet eases it).
     pickerSheetAuto: {
       width: '100%',
       paddingTop: 12,

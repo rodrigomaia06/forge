@@ -13,7 +13,7 @@ export function animateLayout(reducedMotion = false): void {
   animateNextLayout(reducedMotion, forgeMotion.feedback);
 }
 
-/** A sheet body can change substantially in height when it replaces its action list. */
+/** Rows inside a sheet of fixed height. A sheet eases its own height (ADR 0005). */
 export function animateSheetContent(reducedMotion = false): void {
   animateNextLayout(reducedMotion, forgeMotion.transition);
 }

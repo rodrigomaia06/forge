@@ -69,19 +69,29 @@ children (`ForgeBottomSheet` accepts a plain `ReactNode`, not only a render
 function) and give the scroll body its bottom padding via the
 `contentContainerStyle`, not an outer wrapper.
 
-## In-sheet content transitions: animate the surface, not with LayoutAnimation
+## In-sheet content transitions: one mechanism, on the surface
 
-`animateSheetContent` uses RN `LayoutAnimation`, which does **not** ease the
-height change of the Reanimated `Animated.View` surface inside the native
-`Modal` — so the option-view swaps (`key={view}` remounts) snapped, regardless
-of the configured duration. Raising that duration does nothing; it is left in
-place only for the incidental opacity of mounting rows.
+Every sheet eases a change of height in `SheetSurface` (`ForgeBottomSheet.tsx`)
+with one Reanimated `layout` transition, `sheetResizeTransition`
+(`src/theme/motion.ts`): 180 ms, ease-out. The keyboard lifting the sheet goes
+through it too, in the time iOS reports for the keyboard. Nothing opts in or out. It starts after the entrance, so what a
+body measures as it mounts does not move, and Reduce Motion has none.
 
-The height change is instead eased with a **Reanimated `layout` transition on
-the sheet surface**, behind the `ForgeBottomSheet` prop `animateContentLayout`
-(off by default). `ForgeActionSheet` enables it — but only when it does *not*
-`waitForContentLayoutBeforeEnter`, because those sheets re-measure just after
-mount and that post-mount layout change would otherwise animate on open.
+**Callers never add a `LayoutAnimation` for a sheet's height or the keyboard.**
+Both mechanisms rewrite the same view's frames on native, so together they
+leave it at a wrong height. `LayoutAnimation` stays for rows inside a sheet of
+fixed height (`animateSheetContent` in the Add-exercise catalogue).
+
+History: sheets with views of very different heights used `LayoutAnimation`
+until January 2027, because the Reanimated transition left a shorter view
+sitting low over dead space. The cause found in the source of the native
+`LayoutAnimationsProxy` (Reanimated 4.5.1): the frame in which an animation ends
+is never mounted, so the surface kept the size of the frame before.
+`sheetResizeTransition` holds its target for 100 ms, so the target is mounted
+well before the end. Keep that hold in any change to it. Not yet confirmed on a phone.
+
+The drag and the exit move a separate outer view: a `transform` and a `layout`
+transition never share one view.
 
 Animate the **surface**, not the content wrapper: the surface hugs its content,
 so a `layout` transition on the content wrapper would let the surface jump to the
@@ -95,9 +105,8 @@ for a static body) via reduced-motion-aware `FadeIn`/`FadeOut`, **never on a
 wrapping `View`**: a wrapper would reintroduce the hugging intermediate that
 breaks the surface→scroll direct-child height chain below. The keyed
 `React.Fragment` already remounts each view, so its content root's `entering`/
-`exiting` fire on the swap while `animateContentLayout` eases the surface height.
-`ExerciseOptionsSheet`'s views (note / history / info / rest / warm-up) follow
-this. Warm-up is an in-place view of that sheet, not a separately presented
+`exiting` fire on the swap while the surface eases its height.
+`ExerciseOptionsSheet`'s views (tracking / note / warm-up) follow this. Warm-up is an in-place view of that sheet, not a separately presented
 sheet.
 
 ## `ForgeActionSheet` replacement views must render as direct children
@@ -145,6 +154,3 @@ static and only a genuinely tall one scrolls. `ExerciseInfoContent` does this.
   scrolls only when it overflows, so a new sheet does not repeat that code.
 - `ExerciseOptionsSheet` has three in-place views: note, warm-up and tracking. Exercise info and
   Previous sessions open the `ExerciseInfo` screen.
-- That sheet turns `animateContentLayout` off and eases its height with `animateSheetContent`
-  (`LayoutAnimation`), because the two together left shorter views sitting low with dead space. Other
-  `ForgeActionSheet` sheets keep the Reanimated transition.

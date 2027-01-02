@@ -795,7 +795,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           testID="routine-type-sheet"
         />
         {attributeSheet ? (
-          <ForgeBottomSheet visible onClose={() => setAttributeSheet(null)} accessibilityLabel={t('plans.closeAttributeEditor')} surfaceTestID="routine-attribute-sheet" style={styles.attributeSheet} animateContentLayout={false}>
+          <ForgeBottomSheet visible onClose={() => setAttributeSheet(null)} accessibilityLabel={t('plans.closeAttributeEditor')} surfaceTestID="routine-attribute-sheet" style={styles.attributeSheet}>
             {() => <ForgeAttributeEditorSheet value={attributeSheet} onClose={() => setAttributeSheet(null)} onSave={saveAttribute} onDelete={attributeSheet.original ? removeAttribute : undefined} />}
           </ForgeBottomSheet>
         ) : null}

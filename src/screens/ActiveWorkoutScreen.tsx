@@ -906,7 +906,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
         />
       ) : null}
       {attributeDraft ? (
-        <ForgeBottomSheet visible onClose={() => setAttributeDraft(null)} accessibilityLabel={t('live.closeAttributeEditor')} animateContentLayout={false}>
+        <ForgeBottomSheet visible onClose={() => setAttributeDraft(null)} accessibilityLabel={t('live.closeAttributeEditor')}>
           {() => <ForgeAttributeEditorSheet value={attributeDraft} onClose={() => setAttributeDraft(null)} onSave={saveLiveAttribute} onDelete={() => deleteLiveAttribute(attributeDraft.original ?? attributeDraft.label)} />}
         </ForgeBottomSheet>
       ) : null}

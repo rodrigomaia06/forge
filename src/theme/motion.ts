@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import {
   Easing,
   LinearTransition,
+  makeMutable,
   useReducedMotion,
+  withSequence,
   withTiming,
+  type LayoutAnimationsValues,
   type SharedValue,
 } from 'react-native-reanimated';
 
@@ -121,3 +125,52 @@ export function useRowReflow(paused = false) {
   }, [held, paused]);
   return reducedMotion || paused || held ? undefined : rowReflow;
 }
+
+const sheetResizeEasing = forgeMotion.easing;
+/** How long the sheet takes to a new size or place: the shared transition, or the keyboard's own time while it moves. */
+export const sheetResizeDuration = makeMutable<number>(forgeMotion.transition);
+/**
+ * Each value stays on its target for a few frames before it ends. Reanimated drops the frame in
+ * which a native layout animation finishes, so without them the sheet keeps the size of the frame
+ * before: higher than a shorter view, with dead space under it.
+ */
+const sheetResizeHold = 100;
+const resizeTo = (target: number) => {
+  'worklet';
+  return withSequence(
+    withTiming(target, { duration: sheetResizeDuration.value, easing: sheetResizeEasing }),
+    withTiming(target, { duration: sheetResizeHold }),
+  );
+};
+
+/** `layout` for the surface of every Forge sheet: the only thing that animates its size or place on the screen. */
+export const sheetResizeTransition =
+  Platform.OS === 'web'
+    ? // The web builder only takes a bezier; this one is the same ease-out cubic.
+      LinearTransition.duration(forgeMotion.transition).easing(Easing.bezier(0.215, 0.61, 0.355, 1))
+    : (values: LayoutAnimationsValues) => {
+        'worklet';
+        return {
+          initialValues: {
+            originX: values.currentOriginX,
+            originY: values.currentOriginY,
+            width: values.currentWidth,
+            height: values.currentHeight,
+          },
+          animations: {
+            originX: resizeTo(values.targetOriginX),
+            originY: resizeTo(values.targetOriginY),
+            width: resizeTo(values.targetWidth),
+            height: resizeTo(values.targetHeight),
+          },
+        };
+      };
+
+/** The keyboard's backing comes up with the sheet instead of showing above a short one. */
+export const sheetKeyboardFillEntering = (values: { targetHeight: number }) => {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateY: values.targetHeight }] },
+    animations: { transform: [{ translateY: resizeTo(0) }] },
+  };
+};

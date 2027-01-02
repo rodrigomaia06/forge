@@ -8,13 +8,11 @@ import Animated from 'react-native-reanimated';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
-  LayoutAnimation,
   Platform,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { animateNextLayout } from '../../theme/layoutMotion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppScreen,
@@ -59,7 +57,7 @@ import { useExerciseText, useLanguage, useT } from '../../state/LanguageContext'
 import { taxonomyText } from '../../i18n/taxonomy';
 import type { Language } from '../../i18n/languages';
 import { useForgeTheme } from '../../theme/ThemeProvider';
-import { useForgeReducedMotion, useRowReflow } from '../../theme/motion';
+import { useRowReflow } from '../../theme/motion';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { IconName, RootStackParamList } from '../../types';
@@ -132,7 +130,6 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const exerciseText = useExerciseText();
   const { interfaceLanguage } = useLanguage();
   const styles = useThemedStyles(createStyles);
-  const reducedMotion = useForgeReducedMotion();
   const { height: viewportHeight } = useWindowDimensions();
   const floatingCtaClearance = useForgeFloatingCtaClearance();
   const { preferences } = useSettings();
@@ -513,15 +510,11 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       ? current.filter((item) => item !== value)
       : [...current, value]);
   };
-  // The form sheet has no reanimated content layout, so it animates its own
-  // view swaps with LayoutAnimation.
   const transitionFormView = (nextView: ExerciseFormView) => {
-    animateNextLayout(reducedMotion);
     setSelectorQuery('');
     setFormView(nextView);
   };
   const toggleOptionalDetails = () => {
-    animateNextLayout(reducedMotion);
     selectionHaptic();
     setShowOptionalDetails((current) => !current);
   };

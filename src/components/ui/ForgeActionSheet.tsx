@@ -68,14 +68,6 @@ interface ForgeActionSheetProps {
   waitForContentLayoutBeforeEnter?: boolean;
   /** Present the next entrance already open (restore after a screen push). */
   enterInstant?: boolean;
-  /**
-   * Ease the surface height when the body swaps between views. Defaults on
-   * (except when measuring before entry). Turn off for multi-view sheets whose
-   * views differ a lot in height: the Reanimated `layout` transition can fail to
-   * shrink the surface back on a native Modal, leaving dead space under a
-   * shorter view.
-   */
-  animateContentLayout?: boolean;
 }
 
 /** Shared Forge presentation for bottom-attached action lists. */
@@ -101,7 +93,6 @@ export function ForgeActionSheet({
   replacement = null,
   waitForContentLayoutBeforeEnter = false,
   enterInstant = false,
-  animateContentLayout,
 }: ForgeActionSheetProps) {
   const theme = useForgeTheme();
   const grouped = sections;
@@ -144,12 +135,6 @@ export function ForgeActionSheet({
       backdropIntensity={backdropIntensity}
       enterInstant={enterInstant}
       waitForContentLayoutBeforeEnter={waitForContentLayoutBeforeEnter}
-      // Ease the sheet height when the body swaps between the action list and a
-      // replacement view (note / info / history / rest). Skipped for sheets that
-      // measure before entering, whose post-mount measurement would otherwise
-      // animate on open, or when a caller opts out (views too different in height
-      // for the Modal's layout transition to shrink back reliably).
-      animateContentLayout={animateContentLayout ?? !waitForContentLayoutBeforeEnter}
     >
       {(close) => (
         // A replacement view renders as a direct child of the sheet surface (no

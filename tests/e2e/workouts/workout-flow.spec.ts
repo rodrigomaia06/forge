@@ -783,8 +783,8 @@ test.describe('Active workout flow', () => {
     await expect(sheet.getByRole('button', { name: 'Back to Set 1' })).toBeVisible();
     const setTypes = sheet.getByRole('radiogroup', { name: 'Set type' });
     await expect(setTypes.getByRole('radio')).toHaveCount(4);
-    const warmUpBox = await setTypes.getByRole('radio', { name: 'Warm-up' }).boundingBox();
-    expect(warmUpBox?.height).toBeCloseTo(48, 0);
+    // The sheet eases to the height of each view.
+    await expect.poll(async () => (await setTypes.getByRole('radio', { name: 'Warm-up' }).boundingBox())?.height).toBeCloseTo(48, 0);
     const dropSet = setTypes.getByRole('radio', { name: 'Drop set' });
     await expect(dropSet).toHaveAttribute('aria-checked', 'false');
     await dropSet.click();
@@ -793,7 +793,7 @@ test.describe('Active workout flow', () => {
     await expect(clearKind).toBeVisible();
     const clearFace = clearKind.getByText('Clear', { exact: true }).locator('..');
     await expect(clearFace).toHaveCSS('background-color', 'rgb(246, 220, 221)');
-    expect((await clearKind.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect.poll(async () => (await clearKind.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     expect((await clearFace.boundingBox())?.height).toBeLessThan(44);
     if (testInfo.project.use.isMobile === true) {
       await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('set-kind-actions-iphone.png') });

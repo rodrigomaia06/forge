@@ -2,12 +2,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
-  LayoutAnimation,
   Modal,
   Platform,
   Pressable,
   StyleSheet,
-  UIManager,
   View,
   useWindowDimensions,
   type StyleProp,
@@ -15,7 +13,6 @@ import {
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  LinearTransition,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
@@ -26,7 +23,7 @@ import Animated, {
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { addForgeSheetKeyboardListener, dismissForgeKeyboard } from './forgeKeyboard';
 import { ForgeControlSurface } from './ForgeControlSurface';
-import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
+import { forgeMotion, sheetKeyboardFillEntering, sheetResizeDuration, sheetResizeTransition, useForgeReducedMotion } from '../../theme/motion';
 import { scaleUI } from '../../theme/scale';
 import { NoticeLayer } from '../../state/NoticeContext';
 import { lightHaptic } from './haptics';
@@ -82,12 +79,6 @@ interface ForgeBottomSheetProps {
    */
   waitForContentLayoutBeforeEnter?: boolean;
   /**
-   * Ease the surface height when its body changes size (e.g. an action sheet
-   * swapping to a taller replacement view). Off by default so ordinary sheets
-   * keep their instant sizing.
-   */
-  animateContentLayout?: boolean;
-  /**
    * Present the next entrance with no slide/fade — the sheet is simply already
    * there. Used when a sheet is restored after it was temporarily dismissed to
    * push a screen (previous sessions -> workout detail -> back): returning must
@@ -95,6 +86,22 @@ interface ForgeBottomSheetProps {
    */
   enterInstant?: boolean;
   testID?: string;
+}
+
+/**
+ * The sheet's surface. A body that changes height, and the keyboard that lifts
+ * the sheet, both ease it here (ADR 0005). Callers must not add a
+ * LayoutAnimation: two mechanisms on one view leave it at a wrong height.
+ */
+function SheetSurface(props: React.ComponentProps<typeof Animated.View>) {
+  const reducedMotion = useForgeReducedMotion();
+  // What a body measures as it mounts is not a change: it must not move during the entrance.
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setEntered(true), forgeMotion.sheetEnter);
+    return () => clearTimeout(timer);
+  }, []);
+  return <Animated.View {...props} layout={entered && !reducedMotion ? sheetResizeTransition : undefined} />;
 }
 
 /** Shared modal mechanics for Forge's bottom-attached sheets. */
@@ -118,7 +125,6 @@ export function ForgeBottomSheet({
   dragArea,
   dragEnabled = true,
   waitForContentLayoutBeforeEnter = false,
-  animateContentLayout = false,
   enterInstant = false,
   backdropIntensity = 'default',
   testID,
@@ -349,19 +355,22 @@ export function ForgeBottomSheet({
       setKeyboardHeight(0);
       return undefined;
     }
+    let restore: ReturnType<typeof setTimeout> | undefined;
     const subscription = addForgeSheetKeyboardListener((height, event) => {
-      if (!reducedMotion) {
-        if (Platform.OS === 'ios') Keyboard.scheduleLayoutAnimation(event);
-        else {
-          UIManager.setLayoutAnimationEnabledExperimental?.(true);
-          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        }
-      }
+      // iOS gives the keyboard's own duration: the sheet moves with it. Android reports 0.
+      const duration = event.duration || forgeMotion.transition;
+      sheetResizeDuration.value = duration;
+      clearTimeout(restore);
+      restore = setTimeout(() => { sheetResizeDuration.value = forgeMotion.transition; }, duration);
       setKeyboardVisible(height > 0);
       setKeyboardHeight(height);
     });
-    return () => subscription.remove();
-  }, [keyboardAvoiding, reducedMotion, visible]);
+    return () => {
+      subscription.remove();
+      clearTimeout(restore);
+      sheetResizeDuration.value = forgeMotion.transition;
+    };
+  }, [keyboardAvoiding, visible]);
 
   const createPan = useCallback(() => Gesture.Pan()
     .enabled(dragEnabled)
@@ -456,14 +465,15 @@ export function ForgeBottomSheet({
           style={StyleSheet.absoluteFill}
         />
         {keyboardVisible ? (
-          <Pressable
-            accessible={false}
-            onPress={dismissForgeKeyboard}
+          <Animated.View
+            entering={reducedMotion || Platform.OS === 'web' ? undefined : sheetKeyboardFillEntering}
             style={[
               styles.keyboardSurfaceFill,
               { height: keyboardSurfaceFillHeight, backgroundColor: sheetSurface },
             ]}
-          />
+          >
+            <Pressable accessible={false} onPress={dismissForgeKeyboard} style={StyleSheet.absoluteFill} />
+          </Animated.View>
         ) : null}
         <View style={[styles.keyboardArea, styles.pointerEventsBoxNone]} accessibilityViewIsModal={!overlay}
           accessibilityElementsHidden={Boolean(overlay)}
@@ -475,9 +485,8 @@ export function ForgeBottomSheet({
             <SheetKeyboardContext.Provider value={keyboardVisible}>
               {/* Moved by its own view: the surface inside animates its size (never both on one view). */}
               <Animated.View pointerEvents="box-none" style={[styles.keyboardArea, sheetStyle]}>
-              <Animated.View
+              <SheetSurface
                 testID={surfaceTestID}
-                layout={animateContentLayout && !reducedMotion ? LinearTransition.duration(240) : undefined}
                 onLayout={(event) => {
                   if (keyboardVisible) return;
                   const height = event.nativeEvent.layout.height;
@@ -514,7 +523,7 @@ export function ForgeBottomSheet({
                 <ForgeControlSurface.Provider value={sheetSurface}>
                   {dragArea ? dragArea(renderedChildren) : renderedChildren}
                 </ForgeControlSurface.Provider>
-              </Animated.View>
+              </SheetSurface>
               </Animated.View>
             </SheetKeyboardContext.Provider>
             </SheetDragContext.Provider>

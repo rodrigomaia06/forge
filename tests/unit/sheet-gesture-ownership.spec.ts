@@ -123,6 +123,7 @@ function loadSheet(reducedMotion = true) {
     '../../theme/ThemeProvider': { useForgeTheme: () => ({}) },
     '../../theme/motion': {
       useForgeReducedMotion: () => reducedMotion,
+      sheetResizeDuration: { value: 180 },
       forgeMotion: { sheetSpring: {}, sheetEnter: 0, sheetExit: 0 },
     },
     '../../theme/scale': { scaleUI: (value: unknown) => value },
@@ -346,3 +347,32 @@ test('a sheet closed with the keyboard up leaves the whole screen before it unmo
   expect(sheet.isMounted()).toBe(false);
 });
 
+test('the native size transition holds its target, so the frame Reanimated drops at the end is not the last size', () => {
+  const source = ts.transpileModule(readFileSync('src/theme/motion.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  }).outputText;
+  const exports: any = {};
+  runInNewContext(source, {
+    exports,
+    require: (name: string) =>
+      name === 'react-native'
+        ? { Platform: { OS: 'ios' } }
+        : {
+            Easing: { out: () => 'ease-out', cubic: 'cubic' },
+            LinearTransition: { duration: () => ({ easing: () => 'linear' }) },
+            makeMutable: (value: unknown) => ({ value }),
+            withTiming: (to: number, config: { duration: number }) => ({ to, duration: config.duration }),
+            withSequence: (...steps: unknown[]) => steps,
+          },
+  });
+  const { initialValues, animations } = exports.sheetResizeTransition({
+    currentOriginX: 0, currentOriginY: 100, currentWidth: 400, currentHeight: 700,
+    targetOriginX: 0, targetOriginY: 500, targetWidth: 400, targetHeight: 300,
+  });
+  expect(initialValues).toMatchObject({ originY: 100, height: 700 });
+  expect(animations.height).toHaveLength(2);
+  expect(animations.height[0]).toEqual({ to: 300, duration: 180 });
+  expect(animations.height[1].to).toBe(300);
+  expect(animations.height[1].duration).toBeGreaterThan(50);
+  expect(animations.originY.map(({ to }: { to: number }) => to)).toEqual([500, 500]);
+});

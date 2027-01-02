@@ -23,7 +23,8 @@ async function setSafeArea(page: import('@playwright/test').Page, top: number, b
 }
 
 async function waitForFilterSheet(page: import('@playwright/test').Page) {
-  await expect(page.getByTestId('exercise-filter-sheet-surface')).toHaveCSS(
+  // The surface's own view moves it; see ForgeBottomSheet.
+  await expect(page.getByTestId('exercise-filter-sheet-surface').locator('..')).toHaveCSS(
     'transform', 'matrix(1, 0, 0, 1, 0, 0)',
   );
 }
@@ -388,7 +389,7 @@ test.describe('Exercise library', () => {
     const equipmentScroll = page.getByTestId('exercise-equipment-selector-scroll');
     const apply = page.getByRole('button', { name: /Apply equipment/ });
     const viewportHeight = await page.evaluate(() => window.innerHeight);
-    expect((await formSurface.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
+    await expect.poll(async () => (await formSurface.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
       Math.min(viewportHeight * 0.72, 620) - 1,
     );
     await expect(equipmentScroll.getByRole('button', { name: /Apply equipment/ })).toHaveCount(0);
