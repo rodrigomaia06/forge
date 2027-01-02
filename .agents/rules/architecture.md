@@ -25,19 +25,22 @@ auxiliary state, lives in the shared SQLite database. Forge serializes all SQLit
 through the repository boundary because providers share one connection. Full backups drain
 pending provider writes before snapshotting and restore all persistent state; selective transfers
 stay independent. Automatic backups save a complete SQLite file on the device and, when iCloud copy
-is on, an incremental snapshot of every user-owned row to iCloud (ADR 0006); restores replace
-only user rows, so device-only rows (catalogue, diagnostics, timer, backup bookkeeping) stay. Browser adapters preserve behavior without browser SQLite.
+is on, an incremental snapshot of every user-owned row to iCloud
+([ADR 0006](../docs/decisions/0006-incremental-snapshot-backups.md)); restores replace only user
+rows, so device-only rows (catalogue, diagnostics, timer, backup bookkeeping) stay. Browser adapters
+preserve behavior without browser SQLite.
 
-Bundled exercise catalogues are immutable versioned snapshots seeded as Forge-owned baseline
-rows; seeding upgrades only those rows and never overwrites custom exercises, preferences,
-routines or history. Any change to bundled catalogue content (add, remove, rename, re-identify)
-must bump the catalogue version so the version-gated seed re-runs
-(devices already on the shipped version never reseed, as in the 2026-09 incident where eight added exercises never reached them). Renames and re-identifications
-also need a `legacyIdMap` entry and the versioned canonical-identity migration, which may update a
-recognised exercise's id, display name and snapshot across routines and history but preserves
-sets, notes, completion and order and never guesses for custom or unrecognised records — history
-progression and "Previous" values match by exercise id. When changing the catalogue, verify no
-seeded id is missing, every logged `exerciseId` resolves, and the counts agree.
+Bundled exercise catalogues are immutable versioned snapshots seeded as Forge-owned baseline rows;
+seeding upgrades only those rows and never overwrites custom exercises, preferences, routines or
+history. Any change to bundled catalogue content (add, remove, rename, re-identify) must bump
+`catalog.version` in `scripts/curate-kinetic-catalog.mjs` and `CATALOG_VERSION` in
+`src/data/catalog/loadCatalog.ts`, because devices already on the shipped version never reseed.
+Renames and re-identifications also need a `legacyIdMap` entry and the versioned canonical-identity
+migration, which may update a recognised exercise's id, display name and snapshot across routines
+and history but preserves sets, notes, completion and order and never guesses for custom or
+unrecognised records — history progression and "Previous" values match by exercise id. When changing
+the catalogue, verify no seeded id is missing, every logged `exerciseId` resolves, and the counts
+agree.
 
 ## Languages
 

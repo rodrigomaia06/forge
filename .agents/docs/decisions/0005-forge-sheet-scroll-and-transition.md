@@ -1,6 +1,7 @@
 # ADR 0005: Forge sheet scroll sizing and content transitions
 
-Status: Accepted
+Status: Accepted. The parts about `ExerciseOptionsSheet` and manual overflow measuring are superseded, see the
+update at the end.
 Date: 2026-09-17
 
 ## Context
@@ -30,9 +31,7 @@ the content exceeds the screen (Previous Sessions, the routine chooser).
   would exceed the surface cap, the surface is at a definite height, so
   `flexShrink` shrinks the list and it scrolls.
 
-Reference: `DashboardRoutineSourceContent` in `DashboardParts.tsx`
-(`sourceScroll: { flexShrink: 1 }`) and `PreviousSessionsContent` in
-`ExerciseOptionSheets.tsx` (`previousSessionsScroll: { flexShrink: 1 }`).
+Reference: `ForgeSheetScrollView` in `src/components/ui/`, used by the sheets of this kind.
 
 ### 2. Always-full (the sheet is a fixed tall card; the list fills it)
 
@@ -139,3 +138,13 @@ A `flexShrink: 1` scroll body that fits its viewport should not rubber-band. Set
 `scrollEnabled` from a measured comparison — `contentHeight > viewportHeight`
 via `onContentSizeChange` and `onLayout` — so a short Exercise-info card is
 static and only a genuinely tall one scrolls. `ExerciseInfoContent` does this.
+
+## Update (2027-01-02)
+
+- `ForgeSheetScrollView` is the shared scroll body. It sets `flexShrink: 1`, measures its content and
+  scrolls only when it overflows, so a new sheet does not repeat that code.
+- `ExerciseOptionsSheet` has three in-place views: note, warm-up and tracking. Exercise info and
+  Previous sessions open the `ExerciseInfo` screen.
+- That sheet turns `animateContentLayout` off and eases its height with `animateSheetContent`
+  (`LayoutAnimation`), because the two together left shorter views sitting low with dead space. Other
+  `ForgeActionSheet` sheets keep the Reanimated transition.
