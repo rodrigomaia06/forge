@@ -4,11 +4,11 @@ import { CommonActions, useIsFocused, type StackNavigationState } from '@react-n
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated from 'react-native-reanimated';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   LayoutAnimation,
-  FlatList,
   Platform,
   StyleSheet,
   useWindowDimensions,
@@ -59,7 +59,7 @@ import { useExerciseText, useLanguage, useT } from '../../state/LanguageContext'
 import { taxonomyText } from '../../i18n/taxonomy';
 import type { Language } from '../../i18n/languages';
 import { useForgeTheme } from '../../theme/ThemeProvider';
-import { useForgeReducedMotion } from '../../theme/motion';
+import { useForgeReducedMotion, useRowReflow } from '../../theme/motion';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import type { IconName, RootStackParamList } from '../../types';
@@ -188,6 +188,8 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
     : fixedType ? typeText(fixedType.name) : t('exercises.allTitle');
   const visibleTypes = preferences.workoutTypes.filter((item) => !item.hidden);
   const active = catalogFilterCount(filters);
+  // Groups glide when one opens, closes or goes; search and filter results just replace the list.
+  const reflow = useRowReflow(Boolean(query || deferredQuery || active));
   const filtered = useMemo(
     () =>
       filterCatalog(projectionSource, {
@@ -555,11 +557,12 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
             />
           }
         />
-        <FlatList
+        <Animated.FlatList
           testID="exercise-browser-scroll"
           style={styles.scroll}
           contentContainerStyle={[styles.content, { paddingBottom: styles.content.paddingBottom + bottomInset }]}
           data={groups}
+          itemLayoutAnimation={reflow}
           keyExtractor={([group]) => group}
           initialNumToRender={12}
           maxToRenderPerBatch={8}
@@ -1167,6 +1170,7 @@ const Movement = React.memo(function Movement({
           // Swipe the whole exercise — its row and the Add-variation button —
           // as one unit, using the shared delete reveal so it matches routines.
           <SwipeToDeleteRow
+            reflows
             onDelete={() => onRemove(item.id)}
             deleteAccessibilityLabel={t('exercises.deleteNamed', { name: groupLabel })}
             contentBackgroundColor={theme.surface}
@@ -1285,6 +1289,7 @@ const Movement = React.memo(function Movement({
                 return isCustom(item) ? (
                   <SwipeToDeleteRow
                     key={item.id}
+                    reflows
                     onDelete={() => onRemove(item.id)}
                     deleteAccessibilityLabel={t('exercises.deleteNamed', { name: label })}
                     contentBackgroundColor={theme.surface}

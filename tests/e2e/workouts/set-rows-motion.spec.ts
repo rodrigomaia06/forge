@@ -197,3 +197,12 @@ test('deleting and adding a set further down does not scroll the list', async ({
   await expect(page.getByTestId('set-row-3')).toHaveCount(6);
   expect(await list.evaluate((element) => element.scrollTop)).toBe(300);
 });
+
+test('library groups below an opened group glide down', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Exercises' }).click();
+  await page.getByRole('button', { name: /^All exercises, / }).click();
+  const groups = page.getByRole('button', { name: / & \d+ variations$/ });
+  expectGlide(await topsAfter(page, groups.nth(1), groups.nth(0)));
+});
