@@ -1,10 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
-
-async function scrollToFraction(list: Locator, fraction: number) {
-  await list.evaluate((element, value) => {
-    element.scrollTop = (element.scrollHeight - element.clientHeight) * value;
-  }, fraction);
-}
+import { expect, test } from '@playwright/test';
 
 for (const appearance of ['light', 'dark'] as const) {
   test(`virtualizes catalogue movements and preserves family selection (${appearance})`, async ({

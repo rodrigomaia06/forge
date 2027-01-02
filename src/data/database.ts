@@ -101,7 +101,4 @@ async function migrateCanonicalExerciseRecords(db: ForgeDatabase): Promise<void>
   await db.runAsync('INSERT OR REPLACE INTO forge_meta (key, value) VALUES (?, ?)', 'canonical-exercise-records-v5', '1');
 }
 
-export async function rows<T>(sql: string, ...params: SQLite.SQLiteBindValue[]): Promise<T[]> {
-  return (await openForgeDatabase()).getAllAsync<T>(sql, ...params);
-}
 export async function database(): Promise<ForgeDatabase> { return openForgeDatabase(); }

@@ -134,29 +134,6 @@ export function WarmupSetsContent({
   );
 }
 
-export function ExerciseInfoSheet({
-  visible,
-  exercise,
-  onClose,
-}: {
-  visible: boolean;
-  exercise: WorkoutExercise;
-  onClose: () => void;
-}) {
-  const theme = useForgeTheme();
-  const styles = useThemedStyles(createStyles);
-  const t = useT();
-  const detail = useMemo(() => catalogueDetail(exercise), [exercise]);
-  if (!detail) return null;
-  return (
-    <ForgeBottomSheet visible={visible} onClose={onClose} accessibilityLabel={t('live.closeExerciseInfo')}>
-      <ForgeBottomSheetHandle />
-      <ForgeSheetHeader title={t('live.exerciseInfo')} onClose={onClose} />
-      <ExerciseInfoContent exercise={exercise} />
-    </ForgeBottomSheet>
-  );
-}
-
 export function PreviousSessionsSheet({
   visible,
   exercise,

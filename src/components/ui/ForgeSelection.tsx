@@ -48,8 +48,6 @@ interface ForgeSingleSelectListProps<T extends SelectionValue> {
   embedded?: boolean;
   /** Anchored menus use compact inset rows rather than connected sheet choices. */
   appearance?: 'list' | 'menu';
-  /** Retained for callers; the connected group owns its outer corners. */
-  rounded?: boolean;
   /** Retained for callers; connected choices always have inset dividers. */
   showSeparators?: boolean;
   testID?: string;
