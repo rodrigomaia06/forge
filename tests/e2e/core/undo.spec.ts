@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { exerciseCatalogById } from '../../../src/data/exerciseCatalog';
 import { defaultSettingsPreferences } from '../../../src/data/settingsDefaults';
 import { createExerciseSnapshot } from '../../../src/domain/exercises/exerciseSnapshot';
@@ -120,6 +120,79 @@ async function roundTrip(page: Page, text: string, remove: () => Promise<unknown
   return without;
 }
 
+test.describe('plans and routines', () => {
+  const options = async (page: Page, name: string, action: string) => {
+    await press(page, name);
+    await press(page, action);
+  };
+
+  test('a routine, from its menu, its swipe and its editor', async ({ page }) => {
+    await open(page);
+    await tab(page, 'Plans');
+    await page.getByRole('button', { name: 'Edit plans' }).click();
+    const without = await roundTrip(page, 'Legs deleted', () => options(page, 'Routine actions for Legs', 'Delete'));
+    expect(JSON.stringify(without)).not.toContain('"Legs"');
+    await roundTrip(page, 'Shoulders deleted', () => pressRevealed(page, 'Delete Shoulders'));
+    await page.getByRole('button', { name: 'Done editing plans' }).click();
+    await roundTrip(page, 'Shoulders deleted', async () => {
+      await options(page, 'Routine actions for Shoulders', 'Edit');
+      await options(page, 'Routine options', 'Delete routine');
+    });
+    await expect(page.getByRole('button', { name: 'Routine actions for Shoulders' })).toBeVisible();
+  });
+
+  test('a plan, also after leaving the screen', async ({ page }) => {
+    await open(page);
+    await tab(page, 'Plans');
+    const without = await roundTrip(
+      page,
+      'Push plan deleted',
+      () => options(page, 'Options for Push plan', 'Delete'),
+      () => tab(page, 'History'),
+    );
+    expect(without[KEYS.plans].standaloneRoutines).toHaveLength(5);
+  });
+
+  test('a second delete ends the first Undo, and a reload keeps what was deleted', async ({ page }) => {
+    await open(page);
+    await tab(page, 'Plans');
+    await page.getByRole('button', { name: 'Edit plans' }).click();
+    await options(page, 'Routine actions for Legs', 'Delete');
+    await expect(bar(page)).toContainText('Legs deleted');
+    await options(page, 'Routine actions for Core', 'Delete');
+    await expect(bar(page)).toContainText('Core deleted');
+    // Two taps in the same frame restore once.
+    await undo(page).evaluate((element: HTMLElement) => { element.click(); element.click(); });
+    await expect.poll(async () => (await dump(page))[KEYS.plans].standaloneRoutines.map((item: { name: string }) => item.name)).toEqual(['Core']);
+    await options(page, 'Routine actions for Core', 'Delete');
+    await expect(bar(page)).toContainText('Core deleted');
+    await page.goto('/');
+    await tab(page, 'Plans');
+    await expect(page.getByRole('button', { name: 'Routine actions for Chest' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Routine actions for Core' })).toHaveCount(0);
+    await expect(bar(page)).toHaveCount(0);
+  });
+
+  test('a routine edited since its plan was deleted keeps the edit and its place', async ({ page }) => {
+    await open(page);
+    await tab(page, 'Plans');
+    await options(page, 'Options for Push plan', 'Delete');
+    await options(page, 'Routine actions for Chest', 'Edit');
+    const name = page.getByLabel('Routine name');
+    await name.press('End');
+    await name.pressSequentially(' day');
+    await expect(name).toHaveValue('Chest day');
+    await press(page, 'Save routine');
+    await press(page, 'Update routine');
+    await expect.poll(async () => JSON.stringify(await dump(page))).toContain('"Chest day"');
+    await undo(page).click();
+    await expect.poll(async () => {
+      const [plan] = (await dump(page))[KEYS.plans].plans;
+      return [plan.name, plan.routines.map((item: { name: string; planId: string }) => [item.name, item.planId])];
+    }).toEqual(['Push plan', [['Chest day', 'p1'], ['Shoulders', 'p1'], ['Triceps', 'p1']]]);
+  });
+});
+
 test.describe('settings', () => {
   const measurements = async (page: Page) => {
     await open(page);
@@ -168,4 +241,18 @@ test.describe('settings', () => {
       expect(JSON.stringify(without[KEYS.settings])).not.toContain('Yin');
       await roundTrip(page, 'Zumba hidden', remove('Zumba', 'Hide', 'Hide type'));
     });
+});
+
+test('a long name is cut and "deleted" and Undo stay on the bar', async ({ page }) => {
+  const name = 'A very long routine name that somebody typed for the whole training block of autumn';
+  await open(page, { [KEYS.plans]: { plans: [], standaloneRoutines: [routine('long', name)] } });
+  await tab(page, 'Plans');
+  await page.getByRole('button', { name: 'Edit plans' }).click();
+  await press(page, `Routine actions for ${name}`);
+  await press(page, 'Delete');
+  const text = bar(page).getByText(/… deleted$/);
+  await expect(text).toBeVisible();
+  const clipped = (locator: Locator) => locator.evaluate((node) => node.scrollHeight > node.clientHeight + 1);
+  expect(await clipped(text)).toBe(false);
+  await expect(undo(page)).toBeInViewport();
 });

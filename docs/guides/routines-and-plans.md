@@ -24,7 +24,7 @@ A routine is a workout you can start again. A plan is a group of routines. This 
 
 <img src="images/routines-and-plans-edit.webp" alt="Plans in edit mode, with handles to reorder and Add routine under each plan" width="280" />
 
-- Deleting a plan keeps its routines. Deleting a routine cannot be undone.
+- Deleting a plan keeps its routines. To take a delete back, tap **Undo** in the bar at the bottom before it goes away.
 - Changing a routine does not change workouts you already did with it.
 
 ## The suggested workout

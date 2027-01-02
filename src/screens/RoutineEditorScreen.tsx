@@ -337,17 +337,12 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     }
     setSaveChoice({ onAfter: () => navigation.goBack() });
   };
-  const confirmDelete = (): void =>
-    setConfirmation({
-      title: t('plans.deleteRoutineTitle'),
-      message: t('plans.deleteRoutineMessage', { name: draft.name.trim() || t('plans.untitledRoutine') }),
-      confirmLabel: t('plans.deleteRoutine'),
-      cancelLabel: t('common.cancel'),
-      onConfirm: () => leave(() => {
-        deleteRoutine(draft.id);
-        navigation.goBack();
-      }),
+  const removeRoutine = (): void => {
+    leave(() => {
+      deleteRoutine(draft.id);
+      navigation.goBack();
     });
+  };
   const openAttribute = (label?: string, value = ''): void => {
     setAttributeSheet({ original: label, label: label ?? '', value, icon: draft.attributeIcons?.[label ?? ''] ?? 'note' });
   };
@@ -739,9 +734,8 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                 },
               }] : []),
               { label: t('plans.shareRoutine'), icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: draft.id })) },
-              // Confirm only after the options sheet has dismissed; iOS drops a
-              // Modal presented while another is still closing.
-              { label: t('plans.deleteRoutine'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(confirmDelete) },
+              // Leave only after the options sheet has dismissed, so Undo shows on the screen behind it.
+              { label: t('plans.deleteRoutine'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(removeRoutine) },
             ]}
           />
         )}

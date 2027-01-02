@@ -480,7 +480,7 @@ test.describe('Plans and routines', () => {
     }
   });
 
-  test('confirms before deleting a routine and cancels without removing it', async ({ page }) => {
+  test('deletes a routine from its swipe at once', async ({ page }) => {
     await page.addInitScript(() => {
       const now = Date.now();
       localStorage.setItem('@forge/plans-v1', JSON.stringify({
@@ -499,27 +499,12 @@ test.describe('Plans and routines', () => {
     await page.getByRole('tab', { name: 'Plans' }).click();
     await page.getByRole('button', { name: 'Edit plans' }).click();
 
-    // Swipe reveals Delete; tapping it must ask before removing anything. The
-    // reveal stays open behind the confirmation (force click bypasses a
-    // web-only actionability quirk where the translated content over the inset
-    // button trips Playwright's hit-test; the button is on top on native).
+    // Swipe reveals Delete, which acts at once (force click bypasses a web-only
+    // actionability quirk where the translated content over the inset button trips
+    // Playwright's hit-test; the button is on top on native).
     await swipeLeftFrom(page, page.getByRole('button', { name: 'Reorder Warmup' }));
-    await page.waitForTimeout(400);
     await page.getByRole('button', { name: 'Delete Warmup' }).click({ force: true });
-    const confirm = page.getByTestId('plans-delete-routine-confirm');
-    await expect(confirm).toBeVisible();
-
-    // Cancel keeps the routine and dismisses the confirmation.
-    await confirm.getByRole('button', { name: 'Cancel' }).click();
-    await expect(confirm).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Routine actions for Warmup' })).toBeVisible();
-    await page.waitForTimeout(400);
-
-    // Confirming actually deletes it.
-    await swipeLeftFrom(page, page.getByRole('button', { name: 'Reorder Warmup' }));
-    await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Delete Warmup' }).click({ force: true });
-    await page.getByTestId('plans-delete-routine-confirm').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByTestId('undo-notice')).toContainText('Warmup deleted');
     await expect(page.getByRole('button', { name: 'Routine actions for Warmup' })).toHaveCount(0);
     const remaining = await page.evaluate(() => {
       const raw = localStorage.getItem('@forge/plans-v1');
@@ -557,9 +542,10 @@ test.describe('Plans and routines', () => {
     await expect(sheet.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
     await expect(sheet.getByRole('button', { name: 'View', exact: true })).toHaveCount(0);
 
-    // Delete from the popup routes through the shared confirmation.
+    // Delete from the popup acts like the swipe.
     await sheet.getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(page.getByTestId('plans-delete-routine-confirm')).toBeVisible();
+    await page.getByTestId('undo-notice').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('button', { name: 'Routine actions for Warmup' })).toBeVisible();
   });
 
   test('uses the shared action sheet for persisted routine-editor overflow actions', async ({

@@ -137,16 +137,16 @@ plans('plan-edit-discard', async (app) => {
 async function deleteFromOptions(app: FitApp) {
   await button(app.page, app.t('common.delete')).click();
 }
-plans('delete-routine-confirm', async (app) => {
+plans('delete-routine-undo', async (app) => {
   await edit(app);
   await routineOptions(app);
   await deleteFromOptions(app);
-  await sheet(app, 'plans-delete-routine-confirm');
+  await sheet(app, 'undo-notice');
 });
-plans('delete-plan-confirm', async (app) => {
+plans('delete-plan-undo', async (app) => {
   await app.page.getByTestId('plan-options-plan-0').click();
   await deleteFromOptions(app);
-  await sheet(app, 'plans-delete-plan-confirm');
+  await sheet(app, 'undo-notice');
 });
 plans('swipe-delete-plan', async (app) => {
   await edit(app);

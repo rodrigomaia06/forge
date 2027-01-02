@@ -10,9 +10,17 @@ import type {
 import { copyRoutineExercises, makeWorkoutId } from './workoutMutations';
 import { currentTranslate } from '../i18n/translate';
 import { useScreenNotice } from './NoticeContext';
+import { useT } from './LanguageContext';
+import { shortName, useUndo } from './undo';
+import { findDeletedRoutine, restorePlan, restoreRoutine, type DeletedPlan } from './undoMutations';
 
 const PlansContext = createContext<PlansContextValue | null>(null);
 const emptyState: PlansState = { plans: [], standaloneRoutines: [] };
+interface Change {
+  update: (current: PlansState) => PlansState;
+  /** Offered again when it cannot be saved. Not for a restore, or for the delete it takes back. */
+  reportFailure: boolean;
+}
 
 export function PlansProvider({ children }: ChildrenProps) {
   const [state, setState] = useState<PlansState>(emptyState);
@@ -21,44 +29,57 @@ export function PlansProvider({ children }: ChildrenProps) {
   // Mirrors `state` so commit can compute the next state outside a setState updater.
   const stateRef = useRef(emptyState);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  /** What storage holds, for when a failed write is followed by a failed read. */
+  const storedRef = useRef(emptyState);
   // Changes not yet in storage, so that a failed write can be applied again.
-  const unsaved = useRef<((current: PlansState) => PlansState)[]>([]);
+  const unsaved = useRef<Change[]>([]);
   const failure = useScreenNotice();
+  const t = useT();
+  const { offerUndo } = useUndo();
 
-  const reload = useCallback(async (): Promise<void> => {
-    // Stored plans changed from outside (import, restore, erase): an old change must not go back on them.
-    failure.dismiss();
+  const load = useCallback(async (): Promise<void> => {
     try {
-      const loaded = await loadPlansState();
-      stateRef.current = loaded;
-      setState(loaded);
+      storedRef.current = await loadPlansState();
       setLoadError(false);
     } catch {
       setLoadError(true);
     } finally {
+      stateRef.current = storedRef.current;
+      setState(storedRef.current);
       setReady(true);
     }
-  }, [failure]);
+  }, []);
+  // Behind the queued writes, so it never reads storage that a write is about to change.
+  const reload = useCallback((): Promise<void> => {
+    // Stored plans changed from outside (import, restore, erase): an old change must not go back on them.
+    failure.dismiss();
+    saveQueue.current = saveQueue.current.then(load);
+    return saveQueue.current;
+  }, [failure, load]);
   useEffect(() => { void reload(); }, [reload]);
-  const commit = useCallback((update: (current: PlansState) => PlansState): void => {
-    const next = update(stateRef.current);
-    if (next === stateRef.current) return;
+  const commitChange = useCallback((change: Change): Promise<boolean> => {
+    const next = change.update(stateRef.current);
+    if (next === stateRef.current) return saveQueue.current.then(() => true);
     // Retrying after a newer change could overwrite it.
     failure.dismiss();
-    unsaved.current.push(update);
+    unsaved.current.push(change);
     stateRef.current = next;
     setState(next);
     // Writes run in order and save the latest state, so a write queued behind a failed one is
     // a no-op after the failure's reload. A failed write reloads storage so state never keeps an unsaved change.
-    saveQueue.current = saveQueue.current
+    const saved = saveQueue.current
       .then(async () => {
         const count = unsaved.current.length;
-        await savePlansState(stateRef.current);
+        const saving = stateRef.current;
+        await savePlansState(saving);
+        storedRef.current = saving;
         unsaved.current.splice(0, count);
+        return true;
       })
       .catch(async () => {
-        await reload();
-        const lost = unsaved.current.splice(0);
+        await load();
+        const lost = unsaved.current.splice(0).filter((item) => item.reportFailure);
+        if (!lost.length) return false;
         const t = currentTranslate();
         failure.show({
           text: t('plans.notSavedTitle'),
@@ -66,12 +87,49 @@ export function PlansProvider({ children }: ChildrenProps) {
           tone: 'failure',
           action: {
             label: t('common.retry'),
-            onPress: () => commit((current) => lost.reduce((state, change) => change(state), current)),
+            onPress: () => void commitChange({
+              update: (current) => lost.reduce((state, item) => item.update(state), current),
+              reportFailure: true,
+            }),
           },
           testID: 'plans-save-error',
         });
+        return false;
       });
-  }, [failure, reload]);
+    saveQueue.current = saved.then(() => undefined);
+    return saved;
+  }, [failure, load]);
+  const commit = useCallback(
+    (update: Change['update']): Promise<boolean> => commitChange({ update, reportFailure: true }),
+    [commitChange],
+  );
+  /** Deletes a record and offers the way back; `isBack` tells when it is there. */
+  const deleteWithUndo = useCallback((
+    { name, detail, remove, isBack, restore }: {
+      name: string;
+      detail?: string;
+      remove: (current: PlansState) => PlansState;
+      isBack: (current: PlansState) => boolean;
+      restore: (current: PlansState) => PlansState;
+    },
+  ): void => {
+    const deletion: Change = { update: remove, reportFailure: true };
+    const saved = commitChange(deletion);
+    const offer = offerUndo({
+      name,
+      text: t('common.itemDeleted', { name: shortName(name) }),
+      detail,
+      restore: async () => {
+        // Taken back while its own write may still fail: Try again must not delete it a second time.
+        deletion.reportFailure = false;
+        return (await commitChange({ update: restore, reportFailure: false })) && isBack(stateRef.current);
+      },
+    });
+    // A failed write brought the record back and says so itself.
+    void saved.then(() => {
+      if (isBack(stateRef.current)) offer.end();
+    });
+  }, [commitChange, offerUndo, t]);
   const findRoutine = useCallback(
     (routineId: string): WorkoutRoutine | undefined => {
       const standalone = state.standaloneRoutines.find((routine) => routine.id === routineId);
@@ -128,22 +186,27 @@ export function PlansProvider({ children }: ChildrenProps) {
   );
   const deletePlan = useCallback(
     (planId: string): void => {
-      commit((current) => {
-        const plan = current.plans.find((item) => item.id === planId);
-        return {
+      const { plans } = stateRef.current;
+      const plan = plans.find((item) => item.id === planId);
+      if (!plan) return;
+      const now = Date.now();
+      const deleted: DeletedPlan = {
+        plan,
+        order: plans.map((item) => item.id),
+        detached: plan.routines.map((routine) => ({ ...routine, planId: undefined, updatedAt: now })),
+      };
+      deleteWithUndo({
+        name: plan.name,
+        detail: plan.routines.length ? t('plans.routinesKept') : undefined,
+        remove: (current) => ({
           plans: current.plans.filter((item) => item.id !== planId),
-          standaloneRoutines: [
-            ...current.standaloneRoutines,
-            ...(plan?.routines.map((routine) => ({
-              ...routine,
-              planId: undefined,
-              updatedAt: Date.now(),
-            })) ?? []),
-          ],
-        };
+          standaloneRoutines: [...current.standaloneRoutines, ...deleted.detached],
+        }),
+        isBack: (current) => current.plans.some((item) => item.id === planId),
+        restore: (current) => restorePlan(current, deleted),
       });
     },
-    [commit],
+    [deleteWithUndo, t],
   );
   const createRoutine = useCallback(
     (options: Partial<WorkoutRoutine> = {}): WorkoutRoutine => {
@@ -178,14 +241,19 @@ export function PlansProvider({ children }: ChildrenProps) {
   );
   const updateRoutine = useCallback(
     (routineId: string, update: (routine: WorkoutRoutine) => WorkoutRoutine): void => {
+      // The list that holds the routine owns its plan: an editor's copy can be older than a move or an Undo.
       commit((current) => ({
         standaloneRoutines: current.standaloneRoutines.map((routine) =>
-          routine.id === routineId ? { ...update(routine), updatedAt: Date.now() } : routine,
+          routine.id === routineId
+            ? { ...update(routine), planId: undefined, updatedAt: Date.now() }
+            : routine,
         ),
         plans: current.plans.map((plan) => ({
           ...plan,
           routines: plan.routines.map((routine) =>
-            routine.id === routineId ? { ...update(routine), updatedAt: Date.now() } : routine,
+            routine.id === routineId
+              ? { ...update(routine), planId: plan.id, updatedAt: Date.now() }
+              : routine,
           ),
         })),
       }));
@@ -311,17 +379,24 @@ export function PlansProvider({ children }: ChildrenProps) {
   );
   const deleteRoutine = useCallback(
     (routineId: string): void => {
-      commit((current) => ({
-        standaloneRoutines: current.standaloneRoutines.filter(
-          (routine) => routine.id !== routineId,
-        ),
-        plans: current.plans.map((plan) => ({
-          ...plan,
-          routines: plan.routines.filter((routine) => routine.id !== routineId),
-        })),
-      }));
+      const deleted = findDeletedRoutine(stateRef.current, routineId);
+      if (!deleted) return;
+      deleteWithUndo({
+        name: deleted.routine.name || t('plans.untitledRoutine'),
+        remove: (current) => ({
+          standaloneRoutines: current.standaloneRoutines.filter(
+            (routine) => routine.id !== routineId,
+          ),
+          plans: current.plans.map((plan) => ({
+            ...plan,
+            routines: plan.routines.filter((routine) => routine.id !== routineId),
+          })),
+        }),
+        isBack: (current) => findDeletedRoutine(current, routineId) !== null,
+        restore: (current) => restoreRoutine(current, deleted),
+      });
     },
-    [commit],
+    [deleteWithUndo, t],
   );
   const duplicateRoutine = useCallback(
     (routineId: string): WorkoutRoutine | null => {

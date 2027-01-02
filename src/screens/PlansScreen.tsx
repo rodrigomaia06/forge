@@ -23,7 +23,6 @@ import {
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
   ForgeCard,
-  ForgeConfirmationDialog,
   ForgeSheetHeader,
   ForgeText as Text,
   ForgeTextInput,
@@ -103,11 +102,6 @@ export function PlansScreen({ navigation, route }: Props) {
   const [planEditTarget, setPlanEditTarget] = useState<WorkoutPlan | null>(null);
   const planEditDirty = useRef(false);
   const planEditGuard = useSheetDiscardGuard(() => planEditDirty.current, () => setPlanEditTarget(null));
-  const [routinePendingDelete, setRoutinePendingDelete] = useState<WorkoutRoutine | null>(null);
-  const [planPendingDelete, setPlanPendingDelete] = useState<WorkoutPlan | null>(null);
-  // Bumped to slide an open swipe row closed when its delete confirmation is
-  // cancelled; the row stays open behind the confirmation until then.
-  const [swipeCloseSignal, setSwipeCloseSignal] = useState(0);
   const [moveMode, setMoveMode] = useState(false);
   const [editing, setEditing] = useState(false);
   const [headerElevated, setHeaderElevated] = useState(false);
@@ -304,7 +298,7 @@ export function PlansScreen({ navigation, route }: Props) {
           tone: 'destructive' as const,
           // Confirm only after the options sheet has dismissed; iOS drops a Modal
           // presented while another is mid-dismiss.
-          onPress: () => { const target = routine; runAfterClose(() => requestDeleteRoutine(target)); },
+          onPress: () => { const target = routine; runAfterClose(() => removeRoutine(target)); },
         },
       ];
     }
@@ -319,25 +313,11 @@ export function PlansScreen({ navigation, route }: Props) {
     reflowRows();
     createPlan();
   };
-  // Deletion is destructive, so both the swipe reveal and the options-sheet
-  // Delete route through a confirmation card rather than removing immediately.
-  const requestDeleteRoutine = (routine: WorkoutRoutine): void => {
-    setRoutinePendingDelete(routine);
-  };
-  const confirmDeleteRoutine = (): void => {
-    const routine = routinePendingDelete;
-    setRoutinePendingDelete(null);
-    if (!routine) return;
+  const removeRoutine = (routine: WorkoutRoutine): void => {
     reflowRows();
     deleteRoutine(routine.id);
   };
-  const requestDeletePlan = (plan: WorkoutPlan): void => {
-    setPlanPendingDelete(plan);
-  };
-  const confirmDeletePlan = (): void => {
-    const plan = planPendingDelete;
-    setPlanPendingDelete(null);
-    if (!plan) return;
+  const removePlan = (plan: WorkoutPlan): void => {
     reflowRows();
     deletePlan(plan.id);
   };
@@ -439,10 +419,9 @@ export function PlansScreen({ navigation, route }: Props) {
                             dragGesture={dragGesture}
                             canReorder={standaloneRoutines.length > 1}
                             reorderActions={reorderAccessibility(index, standaloneRoutines.length, moveBy)}
-                            closeSignal={swipeCloseSignal}
                             onStart={() => startRoutine(item)}
                             onOpenOptions={() => routineActions(item)}
-                            onDelete={() => requestDeleteRoutine(item)}
+                            onDelete={() => removeRoutine(item)}
                           />
                         )}
                       />
@@ -460,7 +439,6 @@ export function PlansScreen({ navigation, route }: Props) {
                   workoutTypes={preferences.workoutTypes}
                   editing={editing}
                   coordination={coordination}
-                  swipeCloseSignal={swipeCloseSignal}
                   canMoveUp={index > 0}
                   canMoveDown={index < plans.length - 1}
                   onMoveUp={() => movePlan(index, -1)}
@@ -469,9 +447,9 @@ export function PlansScreen({ navigation, route }: Props) {
                   onAddRoutine={() => addRoutine(plan.id)}
                   onOpenRoutineOptions={routineActions}
                   onStartRoutine={startRoutine}
-                  onDeleteRoutine={(routine) => requestDeleteRoutine(routine)}
+                  onDeleteRoutine={(routine) => removeRoutine(routine)}
                   onOpenOptions={() => { lightHaptic(); setPlanTarget(plan); }}
-                  onDelete={() => requestDeletePlan(plan)}
+                  onDelete={() => removePlan(plan)}
                 />
               </View>
             )}
@@ -536,7 +514,7 @@ export function PlansScreen({ navigation, route }: Props) {
               tone: 'destructive' as const,
               // Confirm only after the options sheet has dismissed; iOS drops a
               // Modal presented while another is mid-dismiss.
-              onPress: () => { const target = planTarget; runAfterClose(() => requestDeletePlan(target)); },
+              onPress: () => { const target = planTarget; runAfterClose(() => removePlan(target)); },
             },
           ] : []}
         />
@@ -564,28 +542,6 @@ export function PlansScreen({ navigation, route }: Props) {
             ) : null
           }
         </ForgeBottomSheet>
-        <ForgeConfirmationDialog
-          visible={routinePendingDelete !== null}
-          title={t('plans.deleteRoutineTitle')}
-          message={t('plans.deleteRoutineMessage', { name: routinePendingDelete?.name ?? '' })}
-          cancelLabel={t('common.cancel')}
-          confirmLabel={t('plans.deleteRoutine')}
-          confirmTone="destructive"
-          onCancel={() => { setRoutinePendingDelete(null); setSwipeCloseSignal((n) => n + 1); }}
-          onConfirm={confirmDeleteRoutine}
-          testID="plans-delete-routine-confirm"
-        />
-        <ForgeConfirmationDialog
-          visible={planPendingDelete !== null}
-          title={t('plans.deletePlanTitle')}
-          message={t('plans.deletePlanMessage', { name: planPendingDelete?.name ?? '' })}
-          cancelLabel={t('common.cancel')}
-          confirmLabel={t('plans.deletePlan')}
-          confirmTone="destructive"
-          onCancel={() => { setPlanPendingDelete(null); setSwipeCloseSignal((n) => n + 1); }}
-          onConfirm={confirmDeletePlan}
-          testID="plans-delete-plan-confirm"
-        />
       </View>
     </AppScreen>
   );
@@ -730,7 +686,6 @@ function PlanCard({
   workoutTypes,
   editing,
   coordination,
-  swipeCloseSignal,
   onReorderRoutines,
   canMoveUp,
   canMoveDown,
@@ -747,7 +702,6 @@ function PlanCard({
   workoutTypes: WorkoutTypePreference[];
   editing: boolean;
   coordination: RoutineReorderCoordination;
-  swipeCloseSignal: number;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   onMoveUp?: () => void;
@@ -836,8 +790,6 @@ function PlanCard({
       <SwipeToDeleteRow
         enabled={editing}
         gestureEnabled={!coordination.dragging}
-        deferCloseOnDelete
-        closeSignal={swipeCloseSignal}
         onDelete={onDelete}
         deleteAccessibilityLabel={t('plans.deleteNamed', { name: plan.name })}
         contentBackgroundColor={theme.surface}
@@ -869,7 +821,6 @@ function PlanCard({
                 dragGesture={dragGesture}
                 canReorder={plan.routines.length > 1}
                 reorderActions={reorderAccessibility(index, plan.routines.length, moveBy)}
-                closeSignal={swipeCloseSignal}
                 onStart={() => onStartRoutine(item)}
                 onOpenOptions={() => onOpenRoutineOptions(item)}
                 onDelete={() => onDeleteRoutine(item)}
@@ -910,7 +861,6 @@ function RoutineRow({
   dragGesture,
   canReorder,
   reorderActions,
-  closeSignal,
   onStart,
   onOpenOptions,
   onDelete,
@@ -923,7 +873,6 @@ function RoutineRow({
   dragGesture?: PanGesture;
   canReorder: boolean;
   reorderActions: ReturnType<typeof reorderAccessibility>;
-  closeSignal: number;
   onStart: () => void;
   onOpenOptions: () => void;
   onDelete: () => void;
@@ -948,8 +897,6 @@ function RoutineRow({
     <SwipeToDeleteRow
       enabled={editing}
       gestureEnabled={!dragging}
-      deferCloseOnDelete
-      closeSignal={closeSignal}
       onDelete={onDelete}
       deleteAccessibilityLabel={t('plans.deleteNamed', { name: routine.name })}
       contentBackgroundColor={theme.surface}
