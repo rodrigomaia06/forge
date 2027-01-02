@@ -371,5 +371,4 @@ const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   tileLabel: { color: theme.slate, ...typeScale.caption },
   tileDetail: { color: theme.slate, ...typeScale.label },
   tileEmpty: { color: theme.muted, ...typeScale.supporting, marginTop: 2 },
-  deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
 });
