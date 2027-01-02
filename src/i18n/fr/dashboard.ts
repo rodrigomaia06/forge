@@ -48,8 +48,6 @@ export const dashboard: Messages['dashboard'] = {
   noTrainingWeek: 'Aucun entraînement cette semaine',
   openNamed: 'Ouvrir {name}',
   noWorkouts: 'Aucune séance',
-  nothingLastWeek: 'Rien pour l’instant · semaine dernière {volume}',
-  noTrainingYet: 'Aucun entraînement enregistré',
   avgRest: 'repos moyen',
   restSummary: { one: '{time} de repos · {count} séance', other: '{time} de repos · {count} séances' },
   noRest: 'Aucun repos enregistré',

@@ -46,8 +46,6 @@ export const dashboard = {
   noTrainingWeek: 'No training logged this week',
   openNamed: 'Open {name}',
   noWorkouts: 'No workouts yet',
-  nothingLastWeek: 'Nothing yet · last week {volume}',
-  noTrainingYet: 'No training logged yet',
   avgRest: 'avg rest',
   restSummary: { one: '{time} resting · {count} workout', other: '{time} resting · {count} workouts' },
   noRest: 'No rest logged yet',

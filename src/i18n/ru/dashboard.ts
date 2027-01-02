@@ -48,8 +48,6 @@ export const dashboard: Messages['dashboard'] = {
   noTrainingWeek: 'На этой неделе тренировок нет',
   openNamed: 'Открыть «{name}»',
   noWorkouts: 'Тренировок пока нет',
-  nothingLastWeek: 'Пока ничего · на прошлой неделе: {volume}',
-  noTrainingYet: 'Записей о тренировках пока нет',
   avgRest: 'средний отдых',
   restSummary: {
     one: '{time} отдыха · {count} тренировка',
