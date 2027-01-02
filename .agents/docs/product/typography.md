@@ -2,7 +2,7 @@
 
 Status: accepted by explicit implementation request, 2026-10-20.
 
-Forge preserves original entity names and semantic font sizes across exercises, workouts, plans, routines and workout types. Automatic name shrinking (beyond the header step below) and the former 1.5× text-size cap are superseded. Text and inputs support the complete operating-system accessibility text-size range without fitting away enlargement.
+Forge preserves original entity names and semantic font sizes across exercises, workouts, plans, routines and workout types. Names never shrink to fit, beyond the header step below. Text and inputs support the complete operating-system accessibility text-size range without fitting away enlargement.
 
 - Preview names occupy up to two lines with tail ellipsis only when activation reveals the complete value. Names without that destination wrap in place; do not add Show full name controls or separate name-only sheets.
 - Full names wrap without a line limit in record headings, active workouts, selection options and import-matching candidates. Equipment and variation qualifiers remain visible before selection.
@@ -16,8 +16,6 @@ Forge preserves original entity names and semantic font sizes across exercises, 
 - Badges fit content. Wheels derive sufficient stable row height from scaled text. Dropdown placement and sheet overflow recalculate after layout or text-size changes.
 
 Validation includes ordinary and long names, identical prefixes with distinct suffixes, unbroken strings, emoji, CJK, RTL and expanded labels. Check both themes on iPhone Air and Galaxy S24 and web enlargement through 200%. Verify actual iOS accessibility categories and Android maximum text size in native builds; browser emulation cannot establish native scaling support.
-
-This policy changes presentation only, without changing storage, identities or navigation routes. Exercise Info retains its accepted grouped layout; wrapping is now the app-wide full-heading behavior rather than a page-specific exception.
 
 - Prose entry, including notes, comments and editable names, permits system autocorrection and spelling suggestions. Numeric inputs and catalogue searches disable correction; individual fields can override the shared defaults. Selecting text, moving the caret and accepting suggestions preserve focus and the keyboard. Prose cursors are not forced to the end. Root tab headings and exercise names/metadata inside workout cards retain leading alignment, as do browsing and selection lists. Detail-page/editor titles and sheet titles are centered while they fit that way on one line; a longer title takes all the room between the real controls before it wraps.
 

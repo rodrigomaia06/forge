@@ -20,4 +20,3 @@ Load the minimum useful context for a task.
 
 - `.agents/docs/product/` — read only the files for product behavior the task touches.
 - `.agents/docs/decisions/` — read the ADRs covering an architectural boundary being changed.
-- `.agents/docs/research/` is context, never requirements. Audits and history live in GitHub issues, not in the repository.
