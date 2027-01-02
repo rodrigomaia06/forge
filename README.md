@@ -74,11 +74,12 @@ Forge is written in TypeScript with React Native and Expo. You need Node.js 22.1
 
 ```sh
 npm ci
-npm run ios       # needs macOS, Xcode and CocoaPods
-npm run android   # needs the Android SDK and a JDK
+npm start         # scan the code with Expo Go on your phone
+npm run ios       # iOS simulator, needs macOS and Xcode
+npm run android   # Android emulator, needs the Android SDK
 ```
 
-Expo Go won't work, because Forge has its own native modules.
+These open Forge in Expo Go, without the Lock Screen rest timer and the iCloud and Files backups. Expo Go has to be for the same Expo SDK as Forge, and the one on the App Store may be for a newer one. If it doesn't open, use a [test build](docs/releasing.md#test-builds).
 
 Before you send a change, run `npm run typecheck` and the tests that cover it. The [test guide](tests/README.md) has the commands. Keyboards, files, backups and the rest timer also need a check on a real phone.
 
