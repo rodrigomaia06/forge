@@ -1,11 +1,11 @@
 import { ForgeEntityName } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { AppScreen, Button, ForgeConfirmationDialog, ForgeFloatingCta, ForgeText as Text, Icon, pressedFeedback, selectionHaptic } from '../../components/ui';
+import { AppScreen, Button, ForgeFloatingCta, ForgeText as Text, Icon, pressedFeedback, selectionHaptic } from '../../components/ui';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -19,7 +19,9 @@ import { takePendingConflict } from '../../state/pendingConflict';
 import { mergeDataTransfer, type DataTransferMergeResult } from '../../data/backupRepository';
 import { recordDiagnostic } from '../../data/diagnosticsRepository';
 import type { ShareChange, ShareConflict, ShareResolution } from '../../data/importDiff';
-import { localDataErrorMessage, mergeSummaryMessage } from './SettingsDestinationScreen';
+import { mergeSummaryNotice } from './SettingsDestinationScreen';
+import { useNotice, useScreenNotice } from '../../state/NoticeContext';
+import { canRetry, localDataErrorMessage } from '../../state/noticeCopy';
 import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
@@ -60,13 +62,19 @@ export function ImportConflictScreen({ navigation }: Props) {
   const [pending] = useState(() => takePendingConflict());
   const [headerElevated, setHeaderElevated] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
-  const [summary, setSummary] = useState<DataTransferMergeResult | null>(null);
+  const { showNotice } = useNotice();
+  const failure = useScreenNotice();
+  const importingRef = useRef(false);
+  // "Try again" runs the import of the latest render.
+  const retryRef = useRef(() => {});
   // Every change unit defaults to CHECKED: all-checked "Update" == a full replace.
   const [checked, setChecked] = useState<Set<string>>(
     () => new Set(pending ? pending.conflict.changes.map((change) => change.id) : []),
   );
   const [expanded, setExpanded] = useState<Set<Group['key']>>(() => new Set(['details', 'children']));
+
+  // What is ticked is what "Try again" would apply; a change makes that stale.
+  useEffect(() => failure.dismiss, [checked, failure]);
 
   // Re-entry without a stashed conflict (e.g. a back swipe that re-mounts) has
   // nothing to resolve.
@@ -118,25 +126,43 @@ export function ImportConflictScreen({ navigation }: Props) {
   };
 
   const resolve = (resolution: ShareResolution): void => {
-    if (busy) return;
+    if (importingRef.current) return;
+    importingRef.current = true;
+    failure.dismiss();
     setBusy(true);
     void (async () => {
       let result: DataTransferMergeResult;
       try {
         result = await mergeDataTransfer(pending.transfer, pending.selection, resolution);
       } catch (error) {
-        setFailure({ title: t('dataTransfer.importFailed'), message: localDataErrorMessage(error) });
+        retryRef.current = () => resolve(resolution);
+        failure.show({
+          text: t('dataTransfer.importFailed'),
+          detail: localDataErrorMessage(error),
+          tone: 'failure',
+          action: canRetry(error) ? { label: t('common.retry'), onPress: () => retryRef.current() } : undefined,
+          testID: 'import-conflict-failed',
+        });
+        importingRef.current = false;
         setBusy(false);
         return;
       }
       try {
         await Promise.all([reloadSettings(), reloadPlans(), reloadWorkouts(), reloadExercises()]);
         await recordDiagnostic('data-imported');
-        setSummary(result);
+        showNotice({ ...mergeSummaryNotice(result), testID: 'import-conflict-summary' });
+        navigation.goBack();
       } catch {
         // The merge already succeeded; only the refresh failed.
-        setFailure({ title: t('dataTransfer.importComplete'), message: t('dataTransfer.refreshFailed') });
+        showNotice({
+          text: t('dataTransfer.importComplete'),
+          detail: t('dataTransfer.refreshFailed'),
+          tone: 'warning',
+          sticky: true,
+          testID: 'import-conflict-failed',
+        });
       } finally {
+        importingRef.current = false;
         setBusy(false);
       }
     })();
@@ -246,30 +272,6 @@ export function ImportConflictScreen({ navigation }: Props) {
           tone="success"
           icon="check"
           onPress={() => resolve({ kind: 'update', selectedIds: [...checked] })}
-        />
-        <ForgeConfirmationDialog
-          visible={Boolean(failure)}
-          title={failure?.title ?? ''}
-          message={failure?.message ?? ''}
-          cancelLabel={t('common.ok')}
-          confirmLabel={t('common.ok')}
-          confirmTone="neutral"
-          showCancel={false}
-          onCancel={() => setFailure(null)}
-          onConfirm={() => setFailure(null)}
-          testID="import-conflict-failed"
-        />
-        <ForgeConfirmationDialog
-          visible={Boolean(summary)}
-          title={t('dataTransfer.importComplete')}
-          message={summary ? mergeSummaryMessage(summary) : ''}
-          cancelLabel={t('common.done')}
-          confirmLabel={t('common.done')}
-          confirmTone="success"
-          showCancel={false}
-          onCancel={() => { setSummary(null); navigation.goBack(); }}
-          onConfirm={() => { setSummary(null); navigation.goBack(); }}
-          testID="import-conflict-summary"
         />
       </View>
     </AppScreen>

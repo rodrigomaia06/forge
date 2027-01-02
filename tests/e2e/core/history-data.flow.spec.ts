@@ -50,7 +50,7 @@ test.describe('Core flow: history and data', () => {
     });
     await expect(page.getByTestId('settings-detail-title').last()).toHaveText('Import');
     await page.getByRole('button', { name: /Import \d+ item/ }).click();
-    await page.getByTestId('import-selection-summary').getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByTestId('import-selection-summary')).toBeVisible();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
     // The plan lists its routines inline on the card; there is no options popup.

@@ -5,13 +5,13 @@ import { subscribePersistenceReset } from '../../data/persistenceLifecycle';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React from 'react';
-import { Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { setPendingImport } from '../../state/pendingImport';
 import { setPendingConflict } from '../../state/pendingConflict';
 import * as Clipboard from 'expo-clipboard';
-import { AppScreen, ForgeBackButton, ForgeBottomSheet, ForgeBottomSheetHandle, ForgeCard, ForgeConfirmationDialog, ForgeFloatingCta, ForgeSelectionSheet, ForgeSheetHeader, ForgeSwitch, ForgeText as Text, Icon, errorHaptic, pressedFeedback, successHaptic, useAfterSheetClose } from '../../components/ui';
+import { AppScreen, ForgeBackButton, ForgeBottomSheet, ForgeBottomSheetHandle, ForgeCard, ForgeConfirmationDialog, ForgeFloatingCta, ForgeSelectionSheet, ForgeSheetHeader, ForgeSwitch, ForgeText as Text, Icon, errorHaptic, pressedFeedback, successHaptic } from '../../components/ui';
 import type { ForgeSingleSelectOption } from '../../components/ui';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
 import { ForgeHoldButton } from '../../components/ui/ForgeHoldButton';
@@ -28,13 +28,15 @@ import { freshenSharedIds } from '../../data/sharedImport';
 import { readForgeTransferFromUri } from '../../data/readForgeTransferFile';
 import { takePendingFileImport, subscribePendingFileImport } from '../../state/pendingFileImport';
 import { relativeTime } from '../../utils/relativeTime';
-import { backupFolderSupported, chooseBackupFolder, clearCloudStatus, createSnapshot, isBackupFolderReachable, isICloudAvailable, refreshCloudStatus, type BackupState, type SnapshotRunResult } from '../../data/snapshotRepository';
+import { backupFolderSupported, chooseBackupFolder, clearCloudStatus, createSnapshot, isBackupFolderReachable, isICloudAvailable, refreshCloudStatus, type BackupState } from '../../data/snapshotRepository';
 import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useRestTimer } from '../../state/RestTimerContext';
 import { currentTranslate } from '../../i18n/translate';
+import { useNotice, useScreenNotice, type NoticeInput } from '../../state/NoticeContext';
+import { backupFailedNotice, backupSavedNotice, canRetry, localDataErrorMessage } from '../../state/noticeCopy';
 import { useExerciseText, useT } from '../../state/LanguageContext';
 import type { ExerciseText } from '../../domain/exercises/exerciseText';
 
@@ -91,11 +93,10 @@ function BackupExport() {
   const [selection, setSelection] = React.useState<DataTransferSelection>(allDataTransferSelection);
   const [inspection, setInspection] = React.useState<DataTransferInspection | null>(null);
   const [deleteConfirmationOpen, setDeleteConfirmationOpen] = React.useState(false);
-  const [deleteCompleteOpen, setDeleteCompleteOpen] = React.useState(false);
-  const [notice, setNotice] = React.useState<{ title: string; message: string; tone?: 'neutral' | 'success' } | null>(null);
-  const [mergeSummary, setMergeSummary] = React.useState<DataTransferMergeResult | null>(null);
-  // Present the merge-summary dialog only after the transfer sheet has fully closed.
-  const { runAfterClose: runAfterTransferClose, onClosed: onTransferSheetClosed } = useAfterSheetClose();
+  const { showNotice, dismissNotice } = useNotice();
+  const failure = useScreenNotice();
+  const backupFailure = React.useRef('');
+  const [backingUp, setBackingUp] = React.useState(false);
   const [history, setHistory] = React.useState<BackupHistory>({});
   const reloadHistory = React.useCallback(() => { void loadBackupHistory().then(setHistory); }, []);
   React.useEffect(() => { reloadHistory(); return subscribePersistenceReset(reloadHistory); }, [reloadHistory]);
@@ -126,22 +127,27 @@ function BackupExport() {
   // immune to a batched state update or a stale `run` closure. `busy` state is
   // only the "Working…" hint.
   const busyRef = React.useRef(false);
-  const reportFailure = React.useCallback(async (error: unknown) => {
+  const reportFailure = React.useCallback(async (error: unknown, retry?: () => void) => {
     await recordDiagnostic('operation-failed', error instanceof Error && /compatible|valid|SQLite/.test(error.message) ? 'invalid-file' : 'unknown');
-    setNotice({
-      // Read at call time: the warm file-open listener keeps the first render's callbacks.
-      title: currentTranslate()('dataTransfer.actionFailedTitle'),
-      message: localDataErrorMessage(error),
+    // Read at call time: the warm file-open listener keeps the first render's callbacks.
+    const translate = currentTranslate();
+    failure.show({
+      text: translate('dataTransfer.actionFailedTitle'),
+      detail: localDataErrorMessage(error),
+      tone: 'failure',
+      action: retry && canRetry(error) ? { label: translate('common.retry'), onPress: retry } : undefined,
+      testID: 'backup-export-notice',
     });
-  }, []);
-  const run = React.useCallback(async (work: () => Promise<void>) => {
+  }, [failure]);
+  const run = React.useCallback(async (work: () => Promise<void>, retryable = true) => {
     if (busyRef.current) return;
     busyRef.current = true;
+    failure.dismiss();
     setBusy(true);
     try { await work(); }
-    catch (error) { await reportFailure(error); }
+    catch (error) { await reportFailure(error, retryable ? () => void run(work) : undefined); }
     finally { busyRef.current = false; setBusy(false); }
-  }, [reportFailure]);
+  }, [failure, reportFailure]);
   const openTransfer = async (picked: ForgeDataTransfer): Promise<void> => {
     // A shared item always imports as a copy — freshen its ids so the review
     // shows it as new and the merge reconciles it (skip identical, copy the rest).
@@ -221,9 +227,7 @@ function BackupExport() {
       const result = await mergeDataTransfer(transfer, selection);
       await refresh();
       await recordDiagnostic('data-imported');
-      // Present the "Data merged" summary only after the transfer sheet has fully
-      // closed; presenting it in the same batch drops it on iOS.
-      runAfterTransferClose(() => setMergeSummary(result));
+      showNotice({ ...mergeSummaryNotice(result), testID: 'data-merged-summary' });
       setTransferStep(null);
       setTransfer(null);
       setInspection(null);
@@ -232,25 +236,26 @@ function BackupExport() {
   const erase = (): void => {
     setDeleteConfirmationOpen(true);
   };
-  // Back up now shows its own decision card: working, then saved or failed, with haptics.
-  const [backupDialog, setBackupDialog] = React.useState<{ phase: 'working' | 'saved' | 'failed'; message: string } | null>(null);
+  // Back up now works on its own row, then says how it went in the notice bar.
   const backUpNow = (): void => {
     if (busyRef.current) return;
     busyRef.current = true;
+    dismissNotice(backupFailure.current);
     setBusy(true);
-    setBackupDialog({ phase: 'working', message: t('dataTransfer.savingCopy') });
+    setBackingUp(true);
     void createSnapshot('manual')
       .then((result) => {
         successHaptic();
-        setBackupDialog({ phase: 'saved', message: backupSavedMessage(result.cloud) });
+        showNotice({ ...backupSavedNotice(result.cloud), testID: 'backup-now-result' });
       })
       .catch((error: unknown) => {
         errorHaptic();
-        setBackupDialog({ phase: 'failed', message: localDataErrorMessage(error) });
+        backupFailure.current = showNotice({ ...backupFailedNotice(error, backUpNow), testID: 'backup-now-result' });
       })
       .finally(() => {
         busyRef.current = false;
         setBusy(false);
+        setBackingUp(false);
         reloadBackupState();
       });
   };
@@ -262,8 +267,8 @@ function BackupExport() {
       stopRestTimer();
       await eraseAllForgeData();
       await Promise.all([reloadSettings(), reloadPlans(), reloadWorkouts(), reloadExercises()]);
-      setDeleteCompleteOpen(true);
-    }).finally(() => setErasing(false));
+      showNotice({ text: t('dataTransfer.deletedTitle'), tone: 'success', testID: 'delete-all-data-complete' });
+    }, false).finally(() => setErasing(false));
   };
   return (
     <View style={styles.stack}>
@@ -274,7 +279,8 @@ function BackupExport() {
       >
         <Action
           title={t('dataTransfer.backUpNow')}
-          subtitle={backUpSubtitle(backupState)}
+          subtitle={backingUp ? t('dataTransfer.backingUp') : backUpSubtitle(backupState)}
+          busy={backingUp}
           icon="save"
           divider
           disclosure={false}
@@ -292,10 +298,11 @@ function BackupExport() {
             const folder = await chooseBackupFolder();
             if (!folder) return;
             reloadBackupState();
-            setNotice({
-              title: t('dataTransfer.folderChosenTitle'),
-              message: t('dataTransfer.folderChosenMessage', { folder: folder.name }),
+            showNotice({
+              text: t('dataTransfer.folderChosenTitle'),
+              detail: t('dataTransfer.folderChosenMessage', { folder: folder.name }),
               tone: 'success',
+              testID: 'backup-export-notice',
             });
           })}
         /> : null}
@@ -316,7 +323,7 @@ function BackupExport() {
           accessibilityState={{ checked: preferences.iCloudBackupEnabled }}
           haptic="none"
           disabled={busy}
-          onPress={() => void run(async () => {
+          onPress={() => void run(async function toggleICloud() {
             if (preferences.iCloudBackupEnabled) {
               await updatePreferences({ iCloudBackupEnabled: false });
               await clearCloudStatus();
@@ -324,17 +331,21 @@ function BackupExport() {
               return;
             }
             if (!(await isICloudAvailable())) {
-              setNotice({
-                title: t('dataTransfer.iCloudUnavailableTitle'),
-                message: t('dataTransfer.iCloudUnavailableMessage'),
+              failure.show({
+                text: t('dataTransfer.iCloudUnavailableTitle'),
+                detail: t('dataTransfer.iCloudUnavailableMessage'),
+                tone: 'failure',
+                action: { label: t('common.retry'), onPress: () => void run(toggleICloud) },
+                testID: 'backup-export-notice',
               });
               return;
             }
             await updatePreferences({ iCloudBackupEnabled: true });
-            setNotice({
-              title: t('dataTransfer.iCloudOnTitle'),
-              message: t('dataTransfer.iCloudOnMessage'),
+            showNotice({
+              text: t('dataTransfer.iCloudOnTitle'),
+              detail: t('dataTransfer.iCloudOnMessage'),
               tone: 'success',
+              testID: 'backup-export-notice',
             });
           })}
           subtitle={preferences.iCloudBackupEnabled ? cloudSubtitle(backupState) : undefined}
@@ -372,10 +383,9 @@ function BackupExport() {
         selection={selection}
         inspection={inspection}
         share={transferStep?.startsWith('import') ? transfer?.share : undefined}
-        onChangeSelection={setSelection}
-        onClose={() => { setTransferStep(null); setInspection(null); setTransfer(null); }}
-        onClosed={onTransferSheetClosed}
-        onBack={() => { setInspection(null); setTransferStep('import-selection'); }}
+        onChangeSelection={(next) => { failure.dismiss(); setSelection(next); }}
+        onClose={() => { failure.dismiss(); setTransferStep(null); setInspection(null); setTransfer(null); }}
+        onBack={() => { failure.dismiss(); setInspection(null); setTransferStep('import-selection'); }}
         onExportJson={() => void run(async () => { await exportJson(selection); await recordBackupEvent('data-export'); await recordDiagnostic('data-exported'); setTransferStep(null); reloadHistory(); })}
         onExportText={() => void run(async () => { await exportText(selection); await recordBackupEvent('data-export'); setTransferStep(null); reloadHistory(); })}
         onReviewImport={reviewImport}
@@ -391,55 +401,6 @@ function BackupExport() {
         onCancel={() => setDeleteConfirmationOpen(false)}
         onConfirm={confirmErase}
         testID="delete-all-data-confirmation"
-      />
-      <ForgeConfirmationDialog
-        visible={Boolean(backupDialog)}
-        busy={backupDialog?.phase === 'working'}
-        title={backupDialog?.phase === 'working' ? t('dataTransfer.backingUp') : backupDialog?.phase === 'failed' ? t('dataTransfer.backupFailed') : t('dataTransfer.backupSaved')}
-        message={backupDialog?.message ?? ''}
-        cancelLabel={t(backupDialog?.phase === 'failed' ? 'common.ok' : 'common.done')}
-        confirmLabel={t(backupDialog?.phase === 'failed' ? 'common.ok' : 'common.done')}
-        confirmTone={backupDialog?.phase === 'failed' ? 'neutral' : 'success'}
-        showCancel={false}
-        onCancel={() => setBackupDialog(null)}
-        onConfirm={() => setBackupDialog(null)}
-        testID="backup-now-dialog"
-      />
-      <ForgeConfirmationDialog
-        visible={Boolean(notice)}
-        title={notice?.title ?? ''}
-        message={notice?.message ?? ''}
-        cancelLabel={t('common.ok')}
-        confirmLabel={t('common.ok')}
-        confirmTone={notice?.tone ?? 'neutral'}
-        showCancel={false}
-        onCancel={() => setNotice(null)}
-        onConfirm={() => setNotice(null)}
-        testID="backup-export-notice"
-      />
-      <ForgeConfirmationDialog
-        visible={Boolean(mergeSummary)}
-        title={t('dataTransfer.importComplete')}
-        message={mergeSummary ? mergeSummaryMessage(mergeSummary) : ''}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
-        confirmTone="success"
-        showCancel={false}
-        onCancel={() => { setMergeSummary(null); setInspection(null); setTransfer(null); setTransferStep(null); }}
-        onConfirm={() => { setMergeSummary(null); setInspection(null); setTransfer(null); setTransferStep(null); }}
-        testID="data-merged-summary"
-      />
-      <ForgeConfirmationDialog
-        visible={deleteCompleteOpen}
-        title={t('dataTransfer.deletedTitle')}
-        message={t('dataTransfer.deletedMessage')}
-        cancelLabel={t('common.done')}
-        confirmLabel={t('common.done')}
-        confirmTone="success"
-        showCancel={false}
-        onCancel={() => setDeleteCompleteOpen(false)}
-        onConfirm={() => setDeleteCompleteOpen(false)}
-        testID="delete-all-data-complete"
       />
     </View>
   );
@@ -496,54 +457,28 @@ function cloudSubtitle(state: BackupState): string {
   return t('dataTransfer.cloudNext');
 }
 
-function backupSavedMessage(cloud: SnapshotRunResult['cloud']): string {
-  const t = currentTranslate();
-  if (cloud === 'pending') return t('dataTransfer.savedPending');
-  if (cloud === 'no-space') return t('dataTransfer.savedNoSpace');
-  if (cloud === 'error' || cloud === 'unavailable') return t('dataTransfer.savedCloudFailed');
-  return t('dataTransfer.savedPhone');
-}
-
-export function localDataErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : '';
-  if (/\.forge/i.test(message)) return message;
-  // Matched against the data layer's messages, which stay English; only what is returned is translated.
-  const t = currentTranslate();
-  if (/unable to open database|prepareAsync|SQLiteError/i.test(message))
-    return t('dataTransfer.errorSqliteOpen');
-  if (/compatible|integrity|header/i.test(message))
-    return t('dataTransfer.errorSqliteInvalid');
-  return t('dataTransfer.errorUnchanged');
-}
-
-export function mergeSummaryMessage(result: DataTransferMergeResult): string {
+export function mergeSummaryNotice(result: DataTransferMergeResult): NoticeInput {
   const t = currentTranslate();
   // A resolved single-item conflict leads with the applied decision — an update
   // and a skip both net zero new records, so the generic tally would misread.
   if (result.resolution?.action === 'updated') {
-    return t('dataTransfer.updatedInPlace', { name: result.resolution.name });
+    return { text: t('dataTransfer.updatedInPlace', { name: result.resolution.name }), tone: 'success' };
   }
   if (result.resolution?.action === 'skipped') {
-    return t('dataTransfer.skippedShared', { name: result.resolution.name });
+    return { text: t('dataTransfer.skippedShared', { name: result.resolution.name }) };
   }
-  const labels = {
-    workouts: 'workoutsPhrase', plans: 'plansAndRoutinesPhrase', exercises: 'customExercisesPhrase', workoutTypes: 'workoutTypesPhrase', measurements: 'measurementsPhrase',
-  } as const satisfies Record<DataTransferCategory, string>;
-  const added = (Object.entries(result.categories) as Array<[DataTransferCategory, number]>)
-    .filter(([, count]) => count > 0)
-    .map(([key, count]) => t(`dataTransfer.${labels[key]}`, { count }));
-  if (result.activeWorkoutAdded) added.push(t('dataTransfer.currentWorkoutPhrase'));
-  const parts = [
-    added.length ? t('dataTransfer.added', { items: added.join(', ') }) : t('dataTransfer.nothingNewToAdd'),
-  ];
-  if (result.skipped.length) {
-    parts.push(t('dataTransfer.itemsSkipped', { count: result.skipped.length }));
-  }
-  if (result.renamed.length) {
-    const renames = result.renamed.map(({ from, to }) => `“${from}” → “${to}”`).join(', ');
-    parts.push(t('dataTransfer.keptSeparate', { names: renames }));
-  }
-  return parts.join('\n\n');
+  const added = Object.values(result.categories).reduce((sum, count) => sum + count, 0)
+    + (result.activeWorkoutAdded ? 1 : 0);
+  const renames = result.renamed.map(({ from, to }) => `“${from}” → “${to}”`).join(', ');
+  return {
+    text: added ? t('dataTransfer.itemsAdded', { count: added }) : t('dataTransfer.allAlreadyOnDevice'),
+    detail: renames
+      ? t('dataTransfer.keptSeparate', { names: renames })
+      : result.skipped.length
+        ? t('dataTransfer.itemsSkipped', { count: result.skipped.length })
+        : undefined,
+    tone: 'success',
+  };
 }
 
 function shareKindLabel(kind: ShareDescriptor['kind']): string {
@@ -578,7 +513,7 @@ function transferCategories(): Array<{ key: DataTransferCategory; title: string;
 }
 
 function DataTransferSheet({
-  step, selection, inspection, share, onChangeSelection, onClose, onClosed, onBack, onExportJson, onExportText, onReviewImport, onImport, busy,
+  step, selection, inspection, share, onChangeSelection, onClose, onBack, onExportJson, onExportText, onReviewImport, onImport, busy,
 }: {
   step: 'export-json' | 'export-text' | 'import-selection' | 'import-review' | null;
   selection: DataTransferSelection;
@@ -586,7 +521,6 @@ function DataTransferSheet({
   share?: ShareDescriptor;
   onChangeSelection: (selection: DataTransferSelection) => void;
   onClose: () => void;
-  onClosed?: () => void;
   onBack: () => void;
   onExportJson: () => void;
   onExportText: () => void;
@@ -621,7 +555,6 @@ function DataTransferSheet({
     <ForgeBottomSheet
       visible={step !== null}
       onClose={onClose}
-      onClosed={onClosed}
       accessibilityLabel={title}
       closeDistance={680}
       dragEnabled={false}
@@ -769,7 +702,9 @@ function Logs() {
   const [filter, setFilter] = React.useState<DiagnosticKind | 'all'>('all');
   const [copied, setCopied] = React.useState<string | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = React.useState(false);
-  const [exportFailed, setExportFailed] = React.useState(false);
+  const { showNotice, dismissNotice } = useNotice();
+  const exportFailure = React.useRef('');
+  const exporting = React.useRef(false);
   const [clearOpen, setClearOpen] = React.useState(false);
   const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const refresh = React.useCallback(() => {
@@ -792,11 +727,24 @@ function Logs() {
     void Clipboard.setStringAsync(payload).then(() => flagCopied('all'));
   };
   const exportLogs = (): void => {
-    void exportDiagnostics().catch(async () => {
-      await recordDiagnostic('operation-failed', 'unavailable');
-      setExportFailed(true);
-      refresh();
-    });
+    if (exporting.current) return;
+    exporting.current = true;
+    dismissNotice(exportFailure.current);
+    void exportDiagnostics()
+      .catch(async () => {
+        await recordDiagnostic('operation-failed', 'unavailable');
+        exportFailure.current = showNotice({
+          text: t('dataTransfer.exportLogsFailedTitle'),
+          detail: t('dataTransfer.exportLogsFailedMessage'),
+          tone: 'failure',
+          action: { label: t('common.retry'), onPress: exportLogs },
+          testID: 'logs-export-notice',
+        });
+        refresh();
+      })
+      .finally(() => {
+        exporting.current = false;
+      });
   };
   const visible = filter === 'all' ? entries : entries.filter((entry) => entry.kind === filter);
   const filterOptions = logFilterOptions();
@@ -868,18 +816,6 @@ function Logs() {
       onConfirm={() => { setClearOpen(false); void clearDiagnostics().then(refresh); }}
       testID="clear-logs-confirmation"
     />
-    <ForgeConfirmationDialog
-      visible={exportFailed}
-      title={t('dataTransfer.exportLogsFailedTitle')}
-      message={t('dataTransfer.exportLogsFailedMessage')}
-      cancelLabel={t('common.ok')}
-      confirmLabel={t('common.ok')}
-      confirmTone="neutral"
-      showCancel={false}
-      onCancel={() => setExportFailed(false)}
-      onConfirm={() => setExportFailed(false)}
-      testID="logs-export-notice"
-    />
   </View>;
 }
 function kindIcon(kind: DiagnosticKind): IconName {
@@ -920,23 +856,36 @@ function About() {
   const { preferences, updatePreferences } = useSettings();
   const logoPresses = React.useRef(0);
   const togglingLogs = React.useRef(false);
-  const [notice, setNotice] = React.useState<{ title: string; message: string } | null>(null);
+  const { showNotice } = useNotice();
+  const failure = useScreenNotice();
   const toggleLogs = async (): Promise<void> => {
-    if (togglingLogs.current || notice) return;
+    if (togglingLogs.current) return;
     logoPresses.current += 1;
     if (logoPresses.current < 3) return;
     logoPresses.current = 0;
+    await setLogs(!preferences.logsEnabled);
+  };
+  const setLogs = async (enabled: boolean): Promise<void> => {
+    if (togglingLogs.current) return;
     togglingLogs.current = true;
+    failure.dismiss();
     try {
-      const enabled = !preferences.logsEnabled;
-      const saved = await updatePreferences({ logsEnabled: enabled });
-      setNotice(saved ? {
-        title: enabled ? t('dataTransfer.logsEnabled') : t('dataTransfer.logsDisabled'),
-        message: enabled ? t('dataTransfer.logsShown') : t('dataTransfer.logsHidden'),
-      } : {
-        title: t('dataTransfer.logsUpdateFailed'),
-        message: t('dataTransfer.logsUpdateFailedMessage'),
-      });
+      if (await updatePreferences({ logsEnabled: enabled })) {
+        showNotice({
+          text: enabled ? t('dataTransfer.logsEnabled') : t('dataTransfer.logsDisabled'),
+          detail: enabled ? t('dataTransfer.logsShown') : t('dataTransfer.logsHidden'),
+          tone: 'success',
+          testID: 'logs-toggle-notice',
+        });
+      } else {
+        failure.show({
+          text: t('dataTransfer.logsUpdateFailed'),
+          detail: t('dataTransfer.logsUpdateFailedMessage'),
+          tone: 'failure',
+          action: { label: t('common.retry'), onPress: () => void setLogs(enabled) },
+          testID: 'logs-toggle-notice',
+        });
+      }
     } finally {
       togglingLogs.current = false;
     }
@@ -1029,18 +978,6 @@ function About() {
           onPress={() => openExternal(FORGE_LINKS.kinetic)}
         />
       </SettingsSection>
-      <ForgeConfirmationDialog
-        visible={!!notice}
-        title={notice?.title ?? ''}
-        message={notice?.message ?? ''}
-        cancelLabel={t('common.ok')}
-        confirmLabel={t('common.ok')}
-        showCancel={false}
-        onCancel={() => setNotice(null)}
-        onConfirm={() => setNotice(null)}
-        testID="logs-toggle-notice"
-        confirmTone="neutral"
-      />
     </View>
   );
 }
@@ -1055,6 +992,7 @@ function Action({
   destructive = false,
   disabled = false,
   disclosure = !destructive,
+  busy = false,
   style,
 }: {
   title: string;
@@ -1067,8 +1005,10 @@ function Action({
   destructive?: boolean;
   disabled?: boolean;
   disclosure?: boolean;
+  busy?: boolean;
   style?: import('react-native').StyleProp<import('react-native').ViewStyle>;
 }) {
+  const theme = useForgeTheme();
   return (
     <SettingsRow
       title={title}
@@ -1080,6 +1020,7 @@ function Action({
       disabled={!onPress || disabled}
       onPress={onPress ?? (() => undefined)}
       disclosure={disclosure}
+      trailing={busy ? <ActivityIndicator size="small" color={theme.textSecondary} /> : undefined}
       showDivider={divider}
       style={style}
     />

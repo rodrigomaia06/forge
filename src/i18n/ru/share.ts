@@ -10,7 +10,6 @@ export const share: Messages['share'] = {
   standard: 'Обычно',
   detailed: 'Подробно',
   shareImage: 'Поделиться',
-  failedMessage: 'Не удалось поделиться. Попробуйте ещё раз.',
   couldNotShare: 'Не удалось поделиться',
   dialogTitle: 'Поделиться тренировкой',
   notRecorded: 'Не записано',

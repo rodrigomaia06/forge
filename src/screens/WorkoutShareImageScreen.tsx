@@ -6,7 +6,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppScreen,
   Button,
-  ForgeConfirmationDialog,
   ForgeSegmentedSwitch,
   ForgeText as Text,
   MissingRecordScreen,
@@ -28,6 +27,7 @@ import {
   type ShareDetailLevel,
 } from './workoutShare/shareSummary';
 import { canShareWorkoutImage, shareWorkoutImage } from './workoutShare/shareWorkoutImage';
+import { useScreenNotice } from '../state/NoticeContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WorkoutShareImage'>;
 
@@ -47,7 +47,8 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
   const [headerElevated, setHeaderElevated] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [shareFailure, setShareFailure] = useState<string | null>(null);
+  const sharingRef = useRef(false);
+  const failure = useScreenNotice();
   const cardRef = useRef<View>(null);
   const workout = completedWorkouts.find((item) => item.id === route.params.workoutId);
   // The card keeps its image width; a narrower phone shows it scaled down.
@@ -64,6 +65,26 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
   const header = (
     <SettingsDetailHeader title={t('share.title')} navigation={navigation} backAccessibilityLabel={t('share.back')} elevated={headerElevated} />
   );
+
+  const shareImage = (): void => {
+    if (sharingRef.current) return;
+    sharingRef.current = true;
+    failure.dismiss();
+    setSharing(true);
+    shareWorkoutImage(cardRef)
+      .catch(() =>
+        failure.show({
+          text: t('share.couldNotShare'),
+          tone: 'failure',
+          action: { label: t('common.retry'), onPress: shareImage },
+          testID: 'share-image-failed-notice',
+        }),
+      )
+      .finally(() => {
+        sharingRef.current = false;
+        setSharing(false);
+      });
+  };
 
   if (ready && !workout)
     return (
@@ -132,26 +153,11 @@ export function WorkoutShareImageScreen({ navigation, route }: Props) {
             disabled={sharing}
             onPress={() => {
               selectionHaptic();
-              setSharing(true);
-              shareWorkoutImage(cardRef)
-                .catch(() => setShareFailure(t('share.failedMessage')))
-                .finally(() => setSharing(false));
+              shareImage();
             }}
           />
         ) : null}
       </ScrollView>
-      <ForgeConfirmationDialog
-        visible={shareFailure !== null}
-        title={t('share.couldNotShare')}
-        message={shareFailure ?? ''}
-        cancelLabel={t('common.ok')}
-        confirmLabel={t('common.ok')}
-        confirmTone="neutral"
-        showCancel={false}
-        onCancel={() => setShareFailure(null)}
-        onConfirm={() => setShareFailure(null)}
-        testID="share-image-failed-notice"
-      />
     </AppScreen>
   );
 }

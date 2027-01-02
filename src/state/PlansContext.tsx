@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ForgeConfirmationDialog } from '../components/ui';
 import { loadPlansState, savePlansState } from '../data/plansRepository';
 import type {
   ChildrenProps,
@@ -10,7 +9,7 @@ import type {
 } from '../types';
 import { copyRoutineExercises, makeWorkoutId } from './workoutMutations';
 import { currentTranslate } from '../i18n/translate';
-import { useT } from './LanguageContext';
+import { useScreenNotice } from './NoticeContext';
 
 const PlansContext = createContext<PlansContextValue | null>(null);
 const emptyState: PlansState = { plans: [], standaloneRoutines: [] };
@@ -19,13 +18,16 @@ export function PlansProvider({ children }: ChildrenProps) {
   const [state, setState] = useState<PlansState>(emptyState);
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
-  const [saveError, setSaveError] = useState(false);
   // Mirrors `state` so commit can compute the next state outside a setState updater.
   const stateRef = useRef(emptyState);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  const t = useT();
+  // Changes not yet in storage, so that a failed write can be applied again.
+  const unsaved = useRef<((current: PlansState) => PlansState)[]>([]);
+  const failure = useScreenNotice();
 
   const reload = useCallback(async (): Promise<void> => {
+    // Stored plans changed from outside (import, restore, erase): an old change must not go back on them.
+    failure.dismiss();
     try {
       const loaded = await loadPlansState();
       stateRef.current = loaded;
@@ -36,22 +38,40 @@ export function PlansProvider({ children }: ChildrenProps) {
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [failure]);
   useEffect(() => { void reload(); }, [reload]);
   const commit = useCallback((update: (current: PlansState) => PlansState): void => {
     const next = update(stateRef.current);
     if (next === stateRef.current) return;
+    // Retrying after a newer change could overwrite it.
+    failure.dismiss();
+    unsaved.current.push(update);
     stateRef.current = next;
     setState(next);
     // Writes run in order and save the latest state, so a write queued behind a failed one is
     // a no-op after the failure's reload. A failed write reloads storage so state never keeps an unsaved change.
     saveQueue.current = saveQueue.current
-      .then(() => savePlansState(stateRef.current))
-      .catch(() => {
-        setSaveError(true);
-        return reload();
+      .then(async () => {
+        const count = unsaved.current.length;
+        await savePlansState(stateRef.current);
+        unsaved.current.splice(0, count);
+      })
+      .catch(async () => {
+        await reload();
+        const lost = unsaved.current.splice(0);
+        const t = currentTranslate();
+        failure.show({
+          text: t('plans.notSavedTitle'),
+          detail: t('plans.notSavedMessage'),
+          tone: 'failure',
+          action: {
+            label: t('common.retry'),
+            onPress: () => commit((current) => lost.reduce((state, change) => change(state), current)),
+          },
+          testID: 'plans-save-error',
+        });
       });
-  }, [reload]);
+  }, [failure, reload]);
   const findRoutine = useCallback(
     (routineId: string): WorkoutRoutine | undefined => {
       const standalone = state.standaloneRoutines.find((routine) => routine.id === routineId);
@@ -356,21 +376,7 @@ export function PlansProvider({ children }: ChildrenProps) {
     ],
   );
   return (
-    <PlansContext.Provider value={value}>
-      {children}
-      <ForgeConfirmationDialog
-        visible={saveError}
-        title={t('plans.notSavedTitle')}
-        message={t('plans.notSavedMessage')}
-        cancelLabel={t('common.ok')}
-        confirmLabel={t('common.ok')}
-        confirmTone="neutral"
-        showCancel={false}
-        onCancel={() => setSaveError(false)}
-        onConfirm={() => setSaveError(false)}
-        testID="plans-save-error"
-      />
-    </PlansContext.Provider>
+    <PlansContext.Provider value={value}>{children}</PlansContext.Provider>
   );
 }
 

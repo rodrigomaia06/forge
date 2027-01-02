@@ -19,7 +19,7 @@ For a picture of a workout, choose **Share as image** instead. Pick **Compact**,
 
 ### It is new
 
-Tap **Import selected data**, then **Done**. Forge adds it.
+Tap **Import selected data**. Forge adds it.
 
 ### You already have it, with no changes
 

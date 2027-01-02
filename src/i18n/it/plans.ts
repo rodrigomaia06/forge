@@ -46,7 +46,7 @@ export const plans: Messages['plans'] = {
   emptyTitle: 'Crea la tua prima scheda',
   emptySubtitle: 'Usa il pulsante Aggiungi in alto per creare una scheda o un programma di allenamento.',
   notSavedTitle: 'Programmi non salvati',
-  notSavedMessage: "Forge non è riuscito a salvare l'ultima modifica, quindi è stata annullata. Riprova.",
+  notSavedMessage: 'L\'ultima modifica è stata annullata.',
   editRoutine: 'Modifica scheda',
   routineNotFound: 'Scheda non trovata',
   discardTitle: 'Scartare le modifiche?',

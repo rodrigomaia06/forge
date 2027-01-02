@@ -46,7 +46,7 @@ export const plans: Messages['plans'] = {
   emptyTitle: 'Crée ta première routine',
   emptySubtitle: 'Utilise le bouton d’ajout ci-dessus pour créer une routine ou un programme.',
   notSavedTitle: 'Programmes non enregistrés',
-  notSavedMessage: 'Forge n’a pas pu enregistrer ta dernière modification, elle a donc été annulée. Réessaie.',
+  notSavedMessage: 'Ta dernière modification a été annulée.',
   editRoutine: 'Modifier',
   routineNotFound: 'Routine introuvable',
   discardTitle: 'Abandonner les modifications ?',

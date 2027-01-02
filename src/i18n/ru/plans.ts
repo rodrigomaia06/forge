@@ -46,7 +46,7 @@ export const plans: Messages['plans'] = {
   emptyTitle: 'Создайте первый шаблон',
   emptySubtitle: 'Нажмите «+» вверху, чтобы создать шаблон или план тренировок.',
   notSavedTitle: 'Планы не сохранены',
-  notSavedMessage: 'Не удалось сохранить последнее изменение, поэтому оно отменено. Попробуйте ещё раз.',
+  notSavedMessage: 'Последнее изменение отменено.',
   editRoutine: 'Изменить',
   routineNotFound: 'Шаблон не найден',
   discardTitle: 'Не сохранять изменения?',

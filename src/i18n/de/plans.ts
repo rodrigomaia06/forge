@@ -46,7 +46,7 @@ export const plans: Messages['plans'] = {
   emptyTitle: 'Erstelle deine erste Routine',
   emptySubtitle: 'Erstelle oben über die Hinzufügen-Taste eine Routine oder einen Trainingsplan.',
   notSavedTitle: 'Pläne nicht gespeichert',
-  notSavedMessage: 'Forge konnte deine letzte Änderung nicht speichern und hat sie rückgängig gemacht. Versuche es erneut.',
+  notSavedMessage: 'Deine letzte Änderung wurde verworfen.',
   editRoutine: 'Bearbeiten',
   routineNotFound: 'Routine nicht gefunden',
   discardTitle: 'Änderungen verwerfen?',

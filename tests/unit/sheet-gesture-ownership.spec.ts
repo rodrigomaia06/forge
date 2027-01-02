@@ -83,6 +83,7 @@ function loadSheet() {
     },
     '../../theme/scale': { scaleUI: (value: unknown) => value },
     './haptics': { lightHaptic: () => undefined },
+    '../../state/NoticeContext': { NoticeLayer: 'NoticeLayer' },
     './forgeKeyboard': {
       dismissForgeKeyboard: () => undefined,
     },

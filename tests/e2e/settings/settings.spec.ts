@@ -133,7 +133,6 @@ test.describe('Settings', () => {
       await expect(notice).toContainText('Logs enabled');
       await page.waitForTimeout(300);
       await page.screenshot({ path: testInfo.outputPath('logs-enabled-notice.png') });
-      await notice.getByRole('button', { name: 'OK', exact: true }).click();
       await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
       await page.getByRole('button', { name: 'Logs', exact: true }).click();
       await expect(page.getByTestId('settings-detail-title')).toHaveText('Logs');
@@ -148,7 +147,6 @@ test.describe('Settings', () => {
       await expect(notice).toContainText('Logs disabled');
       await page.waitForTimeout(300);
       await page.screenshot({ path: testInfo.outputPath('logs-disabled-notice.png') });
-      await notice.getByRole('button', { name: 'OK', exact: true }).click();
       await page.goto('/');
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Logs', exact: true })).toHaveCount(0);
@@ -372,9 +370,8 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: /Import 2 items/ }).click();
     const summary = page.getByTestId('import-selection-summary');
     await expect(summary).toBeVisible();
-    await expect(summary).toContainText('plans and routines');
-    await summary.getByRole('button', { name: 'Done' }).click();
-    // Done returns to Backup & export (a full-screen detail); step back to the
+    await expect(summary).toContainText('6 items added');
+    // The import is back on Backup & export (a full-screen detail); step back to the
     // Settings root before reaching for the Plans tab.
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
@@ -413,7 +410,6 @@ test.describe('Settings', () => {
     await expect(sheet.getByText('Workouts', { exact: true })).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Import selected data' }).click();
     await expect(page.getByTestId('data-merged-summary')).toBeVisible();
-    await page.getByTestId('data-merged-summary').getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
     await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day', { exact: true })).toBeVisible();
@@ -454,13 +450,11 @@ test.describe('Settings', () => {
     await firstSheet.getByRole('button', { name: 'Import selected data' }).click();
     const first = page.getByTestId('data-merged-summary');
     await expect(first).toBeVisible();
-    await first.getByRole('button', { name: 'Done' }).click();
     // A content-identical re-import is skipped, not duplicated as "Push Day 2".
     const secondSheet = await openPushDayImport(page, []);
     await secondSheet.getByRole('button', { name: 'Import selected data' }).click();
     const second = page.getByTestId('data-merged-summary');
     await expect(second).toContainText('already on this device');
-    await second.getByRole('button', { name: 'Done' }).click();
     // A same-named but genuinely different routine is now a conflict, which
     // routes to the dedicated review screen instead of the in-sheet popup. Keep
     // both preserves the on-device copy behaviour (a numbered "Push Day 2").
@@ -470,7 +464,6 @@ test.describe('Settings', () => {
     const third = page.getByTestId('import-conflict-summary');
     await expect(third).toContainText('Kept as a separate copy');
     await expect(third).toContainText('Push Day 2');
-    await third.getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
     await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day', { exact: true })).toBeVisible();
@@ -487,7 +480,6 @@ test.describe('Settings', () => {
       { id: 'e2', name: 'Squat', sets: [] },
     ]);
     await seedSheet.getByRole('button', { name: 'Import selected data' }).click();
-    await page.getByTestId('data-merged-summary').getByRole('button', { name: 'Done' }).click();
     // Import a same-named routine that keeps Bench Press, drops Squat and adds
     // Overhead Press: the conflict opens the dedicated per-change review screen.
     await openPushDayImport(page, [
@@ -513,7 +505,6 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Update' }).click();
     const updated = page.getByTestId('import-conflict-summary');
     await expect(updated).toContainText('Updated');
-    await updated.getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
     // In place (no "Push Day 2"); only Bench Press remains — Squat removed,
@@ -532,7 +523,6 @@ test.describe('Settings', () => {
     await expect(page.getByTestId('settings-detail-title').last()).toHaveText('Review update');
     await page.getByRole('button', { name: 'Update' }).click();
     await expect(page.getByTestId('import-conflict-summary')).toContainText('Updated');
-    await page.getByTestId('import-conflict-summary').getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
     await expect(page.locator('[data-testid^="routine-row-"]').getByText('Push Day', { exact: true })).toHaveCount(1);
@@ -545,13 +535,12 @@ test.describe('Settings', () => {
     await expect(page.getByTestId('settings-detail-title').last()).toHaveText('Review update');
     await page.getByRole('button', { name: 'Keep both' }).click();
     await expect(page.getByTestId('import-conflict-summary')).toContainText('Push Day 2');
-    await page.getByTestId('import-conflict-summary').getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Back to Settings' }).click();
     await page.getByRole('tab', { name: 'Plans' }).click();
     await expect(page.getByText('Push Day 2', { exact: true })).toBeVisible();
   });
 
-  test('uses a Forge decision card when data transfer cannot complete', async ({ page }, testInfo) => {
+  test('says in the notice bar why data transfer could not complete', async ({ page }, testInfo) => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Backup & export' }).click();
@@ -566,12 +555,13 @@ test.describe('Settings', () => {
     const notice = page.getByTestId('backup-export-notice');
     await expect(notice).toBeVisible();
     await expect(notice).toContainText('Could not complete this action');
-    await expect(notice.getByRole('button', { name: 'OK' })).toBeVisible();
+    // A file that cannot be read offers no retry.
+    await expect(notice.getByRole('button', { name: 'Try again' })).toHaveCount(0);
     if (testInfo.project.use.isMobile === true) {
       await page.waitForTimeout(250);
       await page.screenshot({ path: testInfo.outputPath('backup-export-error-forge-iphone.png') });
     }
-    await notice.getByRole('button', { name: 'OK' }).click();
+    await notice.getByRole('button', { name: 'Close' }).click();
     await expect(notice).toBeHidden();
   });
 
@@ -587,9 +577,9 @@ test.describe('Settings', () => {
     await confirmation.getByRole('button', { name: 'Delete all data' }).click();
     const complete = page.getByTestId('delete-all-data-complete');
     await expect(complete).toBeVisible();
-    await expect(complete.getByRole('button', { name: 'Done' })).toBeVisible();
-    await complete.getByRole('button', { name: 'Done' }).click();
-    await expect(complete).toBeHidden();
+    // It says so and leaves by itself.
+    await expect(complete.getByRole('button')).toHaveCount(0);
+    await expect(complete).toBeHidden({ timeout: 10_000 });
   });
 
   test('persists the first day of the week and applies it to the Calendar', async ({ page }) => {

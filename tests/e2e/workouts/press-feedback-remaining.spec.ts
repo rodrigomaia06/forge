@@ -425,11 +425,7 @@ for (const appearance of ['light', 'dark'] as const) {
       );
       await page.getByRole('button', { name: /Import \d+ item/ }).click();
       await page.waitForTimeout(600);
-      await expectAll(page, page.getByTestId('import-selection-summary'), ['Done']);
-      await page
-        .getByTestId('import-selection-summary')
-        .getByRole('button', { name: 'Done' })
-        .click();
+      await expect(page.getByTestId('import-selection-summary')).toBeVisible();
       await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
       await page.getByRole('button', { name: 'Backup & export', exact: true }).click();
       await pickFile(page, 'Import data', {
@@ -440,8 +436,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await page.waitForTimeout(600);
       await expectAll(page, page.getByRole('dialog'), ['Import selected data']);
       await page.getByRole('button', { name: 'Import selected data', exact: true }).click();
-      await expectAll(page, page.getByTestId('data-merged-summary'), ['Done']);
-      await page.getByTestId('data-merged-summary').getByRole('button', { name: 'Done' }).click();
+      await expect(page.getByTestId('data-merged-summary')).toBeVisible();
       await page.waitForTimeout(600);
       await pickFile(page, 'Import data', {
         name: 'push2.forge',

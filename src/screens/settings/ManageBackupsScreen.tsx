@@ -3,7 +3,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppScreen, ForgeBottomSheet, ForgeBottomSheetDragArea, ForgeBottomSheetHandle, ForgeConfirmationDialog, ForgeSheetHeader, ForgeSheetScrollView, ForgeText as Text, Icon, lightHaptic, pressedFeedback, useAfterSheetClose } from '../../components/ui';
+import { AppScreen, ForgeBottomSheet, ForgeBottomSheetDragArea, ForgeBottomSheetHandle, ForgeConfirmationDialog, ForgeSheetHeader, ForgeSheetScrollView, ForgeText as Text, Icon, lightHaptic, pressedFeedback } from '../../components/ui';
 import { ForgeHoldButton } from '../../components/ui/ForgeHoldButton';
 import { pickedBackupDate } from '../../data/snapshots/snapshotCore';
 import { formatNumber, withUnit } from '../../utils/numberFormat';
@@ -13,7 +13,8 @@ import type { ForgeTheme } from '../../types';
 import { downloadBackup, listBackups, restoreBackup, restoreBackupFile, type BackupEntry as Backup } from '../../data/snapshotRepository';
 import { notifyPersistenceReset } from '../../data/persistenceLifecycle';
 import { pickSqliteBackup, type BackupInspection } from '../../data/backupRepository';
-import { localDataErrorMessage } from './SettingsDestinationScreen';
+import { useNotice, useScreenNotice } from '../../state/NoticeContext';
+import { localDataErrorMessage } from '../../state/noticeCopy';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
 import type { RootStackParamList } from '../../types';
@@ -162,7 +163,9 @@ export function ManageBackupsScreen({ navigation }: Props) {
   const [confirmRestore, setConfirmRestore] = React.useState<Backup | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [fileRestore, setFileRestore] = React.useState<BackupInspection | null>(null);
-  const [notice, setNotice] = React.useState<{ title: string; message: string; tone?: 'neutral' | 'success' } | null>(null);
+  const { showNotice } = useNotice();
+  const failure = useScreenNotice();
+  const busyRef = React.useRef(false);
   const { reload: reloadSettings } = useSettings();
   const { reload: reloadPlans } = usePlans();
   const { reload: reloadWorkouts } = useWorkouts();
@@ -173,8 +176,6 @@ export function ManageBackupsScreen({ navigation }: Props) {
   const [asking, setAsking] = React.useState(false);
   const [restoreError, setRestoreError] = React.useState<string | null>(null);
   const [sheetBody, setSheetBody] = React.useState({ height: 0, content: 0 });
-  // The result is presented only after the restore sheet has fully closed.
-  const { runAfterClose, onClosed: onSheetClosed } = useAfterSheetClose();
 
   const load = React.useCallback(() => {
     void listBackups()
@@ -184,13 +185,22 @@ export function ManageBackupsScreen({ navigation }: Props) {
   React.useEffect(load, [load]);
 
   const run = async (work: () => Promise<void>): Promise<void> => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
+    failure.dismiss();
     setBusy(true);
     try {
       await work();
     } catch (error) {
-      setNotice({ title: t('dataTransfer.actionFailedTitle'), message: localDataErrorMessage(error) });
+      failure.show({
+        text: t('dataTransfer.actionFailedTitle'),
+        detail: localDataErrorMessage(error),
+        tone: 'failure',
+        action: { label: t('common.retry'), onPress: () => void run(work) },
+        testID: 'manage-backups-notice',
+      });
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -203,8 +213,10 @@ export function ManageBackupsScreen({ navigation }: Props) {
   };
 
   /** Restores with the sheet still open, so progress and a failure show where the button was held. */
-  const runRestore = (work: () => Promise<void>, done: () => void): void => {
-    if (busy) return;
+  const runRestore = (work: () => Promise<void>): void => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    failure.dismiss();
     setAsking(false);
     setRestoreError(null);
     setBusy(true);
@@ -214,25 +226,23 @@ export function ManageBackupsScreen({ navigation }: Props) {
         await work();
         await reloadAll();
         load();
-        runAfterClose(done);
         closeSheet();
+        showNotice({
+          text: t('dataTransfer.backupRestoredTitle'),
+          detail: t('dataTransfer.restoredDetail'),
+          tone: 'success',
+          testID: 'manage-backups-notice',
+        });
       } catch (error) {
         setRestoreError(localDataErrorMessage(error));
       } finally {
+        busyRef.current = false;
         setBusy(false);
       }
     })();
   };
 
-  const restore = (listing: Backup): void => {
-    runRestore(() => restoreBackup(listing), () => {
-      setNotice({
-        title: t('dataTransfer.backupRestoredTitle'),
-        message: t('dataTransfer.restoredMessage', { date: snapshotTitle(listing) }),
-        tone: 'success',
-      });
-    });
-  };
+  const restore = (listing: Backup): void => runRestore(() => restoreBackup(listing));
 
   const reloadAll = async (): Promise<void> => {
     await Promise.all([reloadSettings(), reloadPlans(), reloadWorkouts(), reloadExercises()]);
@@ -245,21 +255,11 @@ export function ManageBackupsScreen({ navigation }: Props) {
     if (busy) return;
     void pickSqliteBackup()
       .then((inspection) => { if (inspection) setFileRestore(inspection); })
-      .catch((error: unknown) => setNotice({ title: t('dataTransfer.couldNotOpenFile'), message: localDataErrorMessage(error) }));
+      .catch((error: unknown) => failure.show({ text: t('dataTransfer.couldNotOpenFile'), detail: localDataErrorMessage(error), tone: 'failure', testID: 'manage-backups-notice' }));
   };
 
   const restoreFile = (inspection: BackupInspection): void => {
-    runRestore(() => restoreBackupFile(inspection), () => {
-      setNotice({
-        title: t('dataTransfer.backupRestoredTitle'),
-        message: t('dataTransfer.restoredFileMessage', {
-          workouts: t('dataTransfer.workoutsPhrase', { count: inspection.workoutCount }),
-          plans: t('dataTransfer.plansPhrase', { count: inspection.planCount }),
-          exercises: t('dataTransfer.customExercisesPhrase', { count: inspection.customExerciseCount }),
-        }),
-        tone: 'success',
-      });
-    });
+    runRestore(() => restoreBackupFile(inspection));
   };
 
   return (
@@ -314,7 +314,6 @@ export function ManageBackupsScreen({ navigation }: Props) {
         accessibilityLabel={t('common.closeNamed', { name: t('dataTransfer.restoreBackupAction') })}
         onClose={closeSheet}
         onBeforeClose={() => !busy}
-        onClosed={onSheetClosed}
         testID="restore-backup-sheet"
         overlay={asking && confirmRestore ? (
           <ForgeConfirmationDialog
@@ -384,18 +383,6 @@ export function ManageBackupsScreen({ navigation }: Props) {
           </>
         )}
       </ForgeBottomSheet>
-      <ForgeConfirmationDialog
-        visible={Boolean(notice)}
-        title={notice?.title ?? ''}
-        message={notice?.message ?? ''}
-        cancelLabel={t('common.ok')}
-        confirmLabel={t('common.ok')}
-        confirmTone={notice?.tone ?? 'neutral'}
-        showCancel={false}
-        onCancel={() => setNotice(null)}
-        onConfirm={() => setNotice(null)}
-        testID="manage-backups-notice"
-      />
     </AppScreen>
   );
 }

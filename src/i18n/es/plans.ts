@@ -46,7 +46,7 @@ export const plans: Messages['plans'] = {
   emptyTitle: 'Crea tu primera rutina',
   emptySubtitle: 'Usa el botón de añadir de arriba para crear una rutina o un plan de entrenamiento.',
   notSavedTitle: 'Planes no guardados',
-  notSavedMessage: 'Forge no ha podido guardar tu último cambio, así que se ha deshecho. Inténtalo de nuevo.',
+  notSavedMessage: 'Se deshizo tu último cambio.',
   editRoutine: 'Editar rutina',
   routineNotFound: 'Rutina no encontrada',
   discardTitle: '¿Descartar cambios?',

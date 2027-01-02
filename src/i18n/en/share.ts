@@ -8,7 +8,6 @@ export const share = {
   standard: 'Standard',
   detailed: 'Detailed',
   shareImage: 'Share image',
-  failedMessage: 'Forge could not share this. Try again.',
   couldNotShare: 'Could not share',
   dialogTitle: 'Share workout',
   notRecorded: 'Not recorded',

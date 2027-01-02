@@ -10,7 +10,6 @@ export const share: Messages['share'] = {
   standard: 'Standard',
   detailed: 'Detailliert',
   shareImage: 'Bild teilen',
-  failedMessage: 'Forge konnte das nicht teilen. Versuche es erneut.',
   couldNotShare: 'Teilen nicht möglich',
   dialogTitle: 'Training teilen',
   notRecorded: 'Nicht erfasst',

@@ -44,7 +44,7 @@ export const plans = {
   emptyTitle: 'Build your first routine',
   emptySubtitle: 'Use the add button above to create a routine or workout plan.',
   notSavedTitle: 'Plans not saved',
-  notSavedMessage: 'Forge could not save your last change, so it was undone. Try again.',
+  notSavedMessage: 'Your last change was undone.',
   editRoutine: 'Edit routine',
   routineNotFound: 'Routine not found',
   discardTitle: 'Discard changes?',

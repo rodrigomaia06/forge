@@ -1,11 +1,11 @@
 import { ForgeEntityName } from '../../components/ui';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { AppScreen, ForgeCard, ForgeConfirmationDialog, ForgeFloatingCta, ForgeText as Text, Icon, pressedFeedback, selectionHaptic } from '../../components/ui';
+import { AppScreen, ForgeCard, ForgeFloatingCta, ForgeText as Text, Icon, pressedFeedback, selectionHaptic } from '../../components/ui';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -14,7 +14,8 @@ import type { IconName, RootStackParamList } from '../../types';
 import { CompletionCheck, completionCheckFeedback } from '../activeWorkout/CompletionCheck';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { SettingsSection, settingsLayout } from './SettingsRow';
-import { localDataErrorMessage } from './SettingsDestinationScreen';
+import { useNotice, useScreenNotice, type NoticeInput } from '../../state/NoticeContext';
+import { canRetry, localDataErrorMessage } from '../../state/noticeCopy';
 import { takePendingImport } from '../../state/pendingImport';
 import { emptyImportSelection, filterTransferToSelection, transferItems, type ImportSelectionKey } from '../../data/importSelection';
 import { mergeDataTransfer, type DataTransferMergeResult, type ForgeDataTransfer } from '../../data/backupRepository';
@@ -82,8 +83,14 @@ export function ImportSelectionScreen({ navigation }: Props) {
   const [expanded, setExpanded] = useState<Set<ImportSelectionKey>>(() => new Set(categories.length ? [categories[0].key] : []));
   const [headerElevated, setHeaderElevated] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
-  const [summary, setSummary] = useState<DataTransferMergeResult | null>(null);
+  const { showNotice } = useNotice();
+  const failure = useScreenNotice();
+  const importingRef = useRef(false);
+  // "Try again" runs the import of the latest render.
+  const retryRef = useRef(() => {});
+
+  // What is ticked is what "Try again" would import; a change makes that stale.
+  useEffect(() => failure.dismiss, [selection, failure]);
 
   // Re-entry without a pending file (e.g. after a back swipe) has nothing to show.
   useEffect(() => { if (!transfer) navigation.goBack(); }, [transfer, navigation]);
@@ -117,28 +124,46 @@ export function ImportSelectionScreen({ navigation }: Props) {
     });
   };
   const runImport = (): void => {
-    if (busy || !totalSelected) return;
+    if (importingRef.current || !totalSelected) return;
+    importingRef.current = true;
+    failure.dismiss();
     setBusy(true);
     void (async () => {
       let result: DataTransferMergeResult;
       try {
         result = await mergeDataTransfer(filterTransferToSelection(transfer, selection));
       } catch (error) {
-        setFailure({ title: t('dataTransfer.importFailed'), message: localDataErrorMessage(error) });
+        failure.show({
+          text: t('dataTransfer.importFailed'),
+          detail: localDataErrorMessage(error),
+          tone: 'failure',
+          action: canRetry(error) ? { label: t('common.retry'), onPress: () => retryRef.current() } : undefined,
+          testID: 'import-selection-failed',
+        });
+        importingRef.current = false;
         setBusy(false);
         return;
       }
       try {
         await Promise.all([reloadSettings(), reloadPlans(), reloadWorkouts(), reloadExercises()]);
-        setSummary(result);
+        showNotice({ ...importSummaryNotice(result), testID: 'import-selection-summary' });
+        navigation.goBack();
       } catch {
         // The merge already succeeded; only the refresh failed.
-        setFailure({ title: t('dataTransfer.importComplete'), message: t('dataTransfer.refreshFailed') });
+        showNotice({
+          text: t('dataTransfer.importComplete'),
+          detail: t('dataTransfer.refreshFailed'),
+          tone: 'warning',
+          sticky: true,
+          testID: 'import-selection-failed',
+        });
       } finally {
+        importingRef.current = false;
         setBusy(false);
       }
     })();
   };
+  retryRef.current = runImport;
 
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
@@ -224,49 +249,20 @@ export function ImportSelectionScreen({ navigation }: Props) {
           icon="check"
           onPress={runImport}
         />
-        <ForgeConfirmationDialog
-          visible={Boolean(failure)}
-          title={failure?.title ?? ''}
-          message={failure?.message ?? ''}
-          cancelLabel={t('common.ok')}
-          confirmLabel={t('common.ok')}
-          confirmTone="neutral"
-          showCancel={false}
-          onCancel={() => setFailure(null)}
-          onConfirm={() => setFailure(null)}
-          testID="import-selection-failed"
-        />
-        <ForgeConfirmationDialog
-          visible={Boolean(summary)}
-          title={t('dataTransfer.importComplete')}
-          message={summary ? importSummaryMessage(summary) : ''}
-          cancelLabel={t('common.done')}
-          confirmLabel={t('common.done')}
-          confirmTone="success"
-          showCancel={false}
-          onCancel={() => { setSummary(null); navigation.goBack(); }}
-          onConfirm={() => { setSummary(null); navigation.goBack(); }}
-          testID="import-selection-summary"
-        />
       </View>
     </AppScreen>
   );
 }
 
-function importSummaryMessage(result: DataTransferMergeResult): string {
+function importSummaryNotice(result: DataTransferMergeResult): NoticeInput {
   const t = currentTranslate();
-  const labels = {
-    workouts: 'workoutsPhrase', plans: 'plansAndRoutinesPhrase', exercises: 'customExercisesPhrase', workoutTypes: 'workoutTypesPhrase', measurements: 'measurementsPhrase',
-  } as const;
-  const added = (Object.entries(result.categories) as Array<[keyof typeof labels, number]>)
-    .filter(([, n]) => n > 0)
-    .map(([key, count]) => t(`dataTransfer.${labels[key]}`, { count }));
-  const base = added.length ? t('dataTransfer.selectionAdded', { items: added.join(', ') }) : t('dataTransfer.allAlreadyOnDevice');
-  if (result.renamed.length) {
-    const names = result.renamed.map(({ from, to }) => `“${from}” → “${to}”`).join(', ');
-    return `${base}\n\n${t('dataTransfer.renamed', { names })}`;
-  }
-  return base;
+  const added = Object.values(result.categories).reduce((sum, count) => sum + count, 0);
+  const renames = result.renamed.map(({ from, to }) => `“${from}” → “${to}”`).join(', ');
+  return {
+    text: added ? t('dataTransfer.itemsAdded', { count: added }) : t('dataTransfer.allAlreadyOnDevice'),
+    detail: renames ? t('dataTransfer.renamed', { names: renames }) : undefined,
+    tone: 'success',
+  };
 }
 
 const createStyles = (theme: import('../../types').ForgeTheme) =>

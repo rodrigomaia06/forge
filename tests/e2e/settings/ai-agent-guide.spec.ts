@@ -17,7 +17,7 @@ async function importFile(page: Page, contents: unknown): Promise<void> {
 test('the guide’s files add a routine and a workout, and a shared file updates the routine', async ({ page }) => {
   await importFile(page, { ...file, workouts: { activeWorkout: null, completedWorkouts: [workout] } });
   await page.getByRole('button', { name: 'Import 2 items' }).click();
-  await page.getByTestId('import-selection-summary').getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByTestId('import-selection-summary')).toBeVisible();
 
   // The shape of a routine shared from Plans: the same file with a `share` block and one changed value.
   const changed = structuredClone(file);
