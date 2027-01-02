@@ -82,7 +82,6 @@ export function SettingsDetailHeader({
 
 const createStyles = (theme: import('../../types').ForgeTheme) =>
   StyleSheet.create({
-    pointerEventsNone: { pointerEvents: 'none' },
     header: {
       position: 'relative',
       zIndex: 2,

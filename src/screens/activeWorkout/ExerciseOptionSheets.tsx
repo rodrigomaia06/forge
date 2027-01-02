@@ -304,14 +304,10 @@ function normalizeName(value: string): string {
 
 const createStyles = (theme: import('../../types').ForgeTheme) => StyleSheet.create({
   compactContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 32, gap: 14 },
-  // Warm-up editing needs room above its final confirmation control; static
-  // Exercise info only keeps the normal short-sheet safe trailing clearance.
-  infoContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 },
   // The warm-up body must retain its height across content swaps while yielding
   // scrolling to the sheet; a zero-height remount collapses native layout.
   infoScrollView: { flexShrink: 1, minHeight: 400 },
   infoScroll: { paddingTop: 4, paddingBottom: 30 },
-  supporting: { ...typeScale.body },
   sectionLabel: { marginTop: 8, marginLeft: 6, color: theme.textPrimary, ...typeScale.sectionTitle },
   workingCard: { overflow: 'hidden', borderRadius: 16 },
   workingRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 10 },
@@ -344,8 +340,4 @@ const createStyles = (theme: import('../../types').ForgeTheme) => StyleSheet.cre
   // no working-set state has to lift into the host options sheet.
   warmupAddButton: { marginTop: 2, alignSelf: 'stretch', minHeight: 48, borderRadius: 14 },
   emptyMessage: { padding: 16, ...typeScale.body },
-  infoCard: { overflow: 'hidden', borderRadius: 16 },
-  infoRow: { minHeight: 54, paddingHorizontal: 16, paddingVertical: 10, gap: 2 },
-  infoLabel: { ...typeScale.caption },
-  infoValue: { color: theme.ink, ...typeScale.label },
 });

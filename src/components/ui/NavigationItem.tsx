@@ -172,8 +172,6 @@ const styles = StyleSheet.create({
   emphasisItem: { width: '100%', marginHorizontal: 2 },
   activeIconFrame: { width: 44, height: 44, borderRadius: 22 },
   activeIconFrameCompact: { width: 44, height: 44, borderRadius: 22 },
-  inactiveLabel: { opacity: 0.68 },
-  activeLabel: { color: colors.selectionIndicator, fontWeight: '700' },
   badge: {
     position: 'absolute',
     top: -4,

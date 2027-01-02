@@ -350,8 +350,6 @@ function MiniMonth({ label, year, month, weekStart, colorFor, onPress, theme, st
 
 const createStyles = (theme: ForgeTheme) => StyleSheet.create({
   screen: { flex: 1 },
-  dropdownItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 12, height: 44, borderRadius: 12 },
-  dropdownText: { ...typeScale.controlLabel, color: theme.textPrimary },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 4 },
   loading: { paddingVertical: 80, alignItems: 'center', justifyContent: 'center' },

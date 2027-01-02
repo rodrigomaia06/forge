@@ -479,8 +479,6 @@ function SetKindPicker({
                 {...type}
                 label={setTagText(type.label)}
                 selected={value === type.label}
-                first={typeIndex === 0}
-                last={typeIndex === SET_TYPES.length - 1}
                 showSeparator={typeIndex < SET_TYPES.length - 1}
                 onPress={() => onChange(value === type.label ? '' : type.label)}
               />
@@ -496,16 +494,12 @@ function SetTypeOption({
   label,
   color,
   selected,
-  first,
-  last,
   showSeparator,
   onPress,
 }: {
   label: string;
   color: string;
   selected: boolean;
-  first: boolean;
-  last: boolean;
   showSeparator: boolean;
   onPress: () => void;
 }) {
@@ -520,7 +514,6 @@ function SetTypeOption({
       : withTiming(selected ? 1 : 0, { duration: forgeMotion.state });
   }, [progress, reducedMotion, selected]);
 
-  const selectedStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const radioDotStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [{ scale: 0.7 + progress.value * 0.3 }],
@@ -994,19 +987,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       paddingHorizontal: scaleUI(20),
       gap: scaleUI(14),
     },
-    selectedTypeOverlay: {
-      ...StyleSheet.absoluteFill,
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      borderWidth: 1,
-      borderColor: theme.marker ?? theme.success,
-      backgroundColor: theme.successSurface,
-      borderRadius: scaleUI(8),
-    },
-    firstTypeSelection: { borderTopLeftRadius: scaleUI(15), borderTopRightRadius: scaleUI(15) },
-    lastTypeSelection: { borderBottomLeftRadius: scaleUI(15), borderBottomRightRadius: scaleUI(15) },
     typeSeparator: {
       position: 'absolute',
       right: 0,
@@ -1102,7 +1082,6 @@ const createStyles = (theme: import('../../types').ForgeTheme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    effortValue: { color: theme.ink, ...typeScale.label },
     pairedTargets: {
       flexDirection: 'row',
       flexWrap: 'wrap',
