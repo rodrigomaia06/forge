@@ -81,6 +81,7 @@ test('native import saves routines, workouts and mappings together, rolls back a
         }
       },
     },
+    './persistenceLifecycle': { notifyPersistenceRewrite: () => undefined },
     './exerciseCatalog': { exerciseCatalog: [exercise] },
     './workoutRepository': { completedWorkoutUpsert: 'INSERT INTO workouts' },
     './workoutNormalization': { normalizePersistedWorkout: (value: unknown) => value },

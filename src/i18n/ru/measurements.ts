@@ -29,8 +29,7 @@ export const measurements: Messages['measurements'] = {
   showAllRecords: 'Показать все замеры ({count})',
   showLess: 'Свернуть',
   showMore: { one: 'Показать ещё {count}', few: 'Показать ещё {count}', many: 'Показать ещё {count}', other: 'Показать ещё {count}' },
-  deleteTitle: 'Удалить показатель?',
-  deleteConfirm: 'Удалить показатель',
+  recordsDeleted: { one: 'И {count} замер', few: 'И {count} замера', many: 'И {count} замеров', other: 'И {count} замера' },
   closeRecord: 'Закрыть запись замера',
   recordValue: 'Записать значение',
   todayDate: 'Сегодня · {date}',
@@ -50,10 +49,4 @@ export const measurements: Messages['measurements'] = {
   measureColor: 'Цвет показателя',
   deleteRecord: 'Удалить замер: {date}',
   editRecord: 'Изменить: {date}, {value}',
-  deleteMessage: {
-    one: 'Показатель и все его замеры ({count}) будут удалены. Это действие нельзя отменить.',
-    few: 'Показатель и все его замеры ({count}) будут удалены. Это действие нельзя отменить.',
-    many: 'Показатель и все его замеры ({count}) будут удалены. Это действие нельзя отменить.',
-    other: 'Показатель и все его замеры ({count}) будут удалены. Это действие нельзя отменить.',
-  },
 };

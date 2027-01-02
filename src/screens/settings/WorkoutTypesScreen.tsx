@@ -9,9 +9,9 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import {
   AppScreen,
   ForgeText as Text,
-  ForgeConfirmationDialog,
   HeaderAction,
   Icon,
+  errorHaptic,
   lightHaptic,
   mediumHaptic,
   pressedFeedback,
@@ -19,11 +19,12 @@ import {
 import { taxonomyText } from '../../i18n/taxonomy';
 import { useT } from '../../state/LanguageContext';
 import { usePlans } from '../../state/PlansContext';
+import { mustHideWorkoutType, useRemoveWorkoutType } from '../../state/settingsUndo';
 import { useSettings } from '../../state/SettingsContext';
 import { useActiveWorkout, useWorkouts } from '../../state/WorkoutContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
-import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
+import { forgeMotion, useForgeReducedMotion, useRowReflow } from '../../theme/motion';
 import { swipeRevealSettle, swipeRevealShouldOpen } from '../../components/ui/swipeReveal';
 import type { RootStackParamList, WorkoutTypePreference } from '../../types';
 import { SettingsDetailHeader, SettingsSaveError } from './SettingsScreenChrome';
@@ -37,7 +38,7 @@ const spring = forgeMotion.swipeSpring;
 export function WorkoutTypesScreen({ navigation }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
-  const { preferences, updatePreferences } = useSettings();
+  const { preferences } = useSettings();
   const t = useT();
   const activeWorkout = useActiveWorkout();
   const { completedWorkouts } = useWorkouts();
@@ -45,10 +46,7 @@ export function WorkoutTypesScreen({ navigation }: Props) {
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [headerElevated, setHeaderElevated] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [pendingRemoval, setPendingRemoval] = useState<{
-    type: WorkoutTypePreference;
-    hide: boolean;
-  } | null>(null);
+  const removeType = useRemoveWorkoutType();
   const orderedTypes = useMemo(
     () =>
       [...preferences.workoutTypes].sort((left, right) =>
@@ -78,8 +76,10 @@ export function WorkoutTypesScreen({ navigation }: Props) {
     });
   };
   const remove = (type: WorkoutTypePreference) => {
-    const hide = type.source === 'builtIn' || type.hasReferencedData || isReferenced(type);
-    setPendingRemoval({ type, hide });
+    if (mustHideWorkoutType(type, isReferenced(type))) lightHaptic();
+    else errorHaptic();
+    setRevealedId(null);
+    void removeType(type, isReferenced(type)).then((saved) => setSaveFailed(!saved));
   };
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
@@ -144,43 +144,6 @@ export function WorkoutTypesScreen({ navigation }: Props) {
             />
           )}
         </ScrollView>
-        <ForgeConfirmationDialog
-          visible={pendingRemoval !== null}
-          title={pendingRemoval?.hide ? t('workoutTypeEditor.hideTitle') : t('workoutTypeEditor.deleteTitle')}
-          message={
-            pendingRemoval?.hide
-              ? t('workoutTypeEditor.hideMessage')
-              : t('workoutTypeEditor.cannotUndo')
-          }
-          cancelLabel={t('common.cancel')}
-          confirmLabel={pendingRemoval?.hide ? t('workoutTypeEditor.hideType') : t('workoutTypeEditor.deleteType')}
-          confirmTone={pendingRemoval?.hide ? 'neutral' : 'destructive'}
-          onCancel={() => {
-            setPendingRemoval(null);
-            setRevealedId(null);
-          }}
-          onConfirm={() => {
-            if (!pendingRemoval) return;
-            const { type, hide } = pendingRemoval;
-            lightHaptic();
-            void updatePreferences({
-              workoutTypes: hide
-                ? preferences.workoutTypes.map((item) =>
-                    item.id === type.id
-                      ? {
-                          ...item,
-                          hidden: true,
-                          hasReferencedData: item.hasReferencedData || isReferenced(type),
-                        }
-                      : item,
-                  )
-                : preferences.workoutTypes.filter((item) => item.id !== type.id),
-            }).then((saved) => setSaveFailed(!saved));
-            setPendingRemoval(null);
-            setRevealedId(null);
-          }}
-          testID="workout-type-removal-confirmation"
-        />
       </View>
     </AppScreen>
   );
@@ -205,27 +168,28 @@ function TypeList({
   isReferenced: (type: WorkoutTypePreference) => boolean;
   hidden?: boolean;
 }) {
+  const reflow = useRowReflow();
   return (
-    <SettingsSection title={title}>
-      {types.map((type, index) => (
-        <React.Fragment key={type.id}>
-          <SwipeTypeRow
-            type={type}
-            hidden={hidden}
-            revealed={revealedId === type.id}
-            onReveal={(show) => setRevealedId(show ? type.id : null)}
-            onOpen={() => onOpen(type)}
-            onRemove={() => onRemove(type)}
-            actionLabel={
-              type.source === 'builtIn' || type.hasReferencedData || isReferenced(type)
-                ? 'Hide'
-                : 'Delete'
-            }
-            divider={index < types.length - 1}
-          />
-        </React.Fragment>
-      ))}
-    </SettingsSection>
+    <Animated.View layout={reflow}>
+      <SettingsSection title={title}>
+        {types.map((type, index) => (
+          <Animated.View key={type.id} layout={reflow}>
+            <SwipeTypeRow
+              type={type}
+              hidden={hidden}
+              revealed={revealedId === type.id}
+              onReveal={(show) => setRevealedId(show ? type.id : null)}
+              onOpen={() => onOpen(type)}
+              onRemove={() => onRemove(type)}
+              actionLabel={
+                mustHideWorkoutType(type, isReferenced(type)) ? 'Hide' : 'Delete'
+              }
+              divider={index < types.length - 1}
+            />
+          </Animated.View>
+        ))}
+      </SettingsSection>
+    </Animated.View>
   );
 }
 

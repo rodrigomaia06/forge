@@ -22,13 +22,14 @@ import type { IconName, RootStackParamList } from '../../types';
 import { SettingsDetailHeader } from './SettingsScreenChrome';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 import { allDataTransferSelection, databaseStatus, eraseAllForgeData, exportJson, exportText, inspectDataTransfer, mergeDataTransfer, pickJsonTransfer, type DataTransferCategory, type DataTransferInspection, type DataTransferMergeResult, type DataTransferSelection, type ForgeDataTransfer, type ShareDescriptor } from '../../data/backupRepository';
-import { clearDiagnostics, exportDiagnostics, loadDiagnostics, recordDiagnostic, type DiagnosticEntry, type DiagnosticKind } from '../../data/diagnosticsRepository';
+import { exportDiagnostics, loadDiagnostics, recordDiagnostic, subscribeDiagnostics, type DiagnosticEntry, type DiagnosticKind } from '../../data/diagnosticsRepository';
 import { loadBackupHistory, recordBackupEvent, type BackupHistory } from '../../data/backupHistory';
 import { freshenSharedIds } from '../../data/sharedImport';
 import { readForgeTransferFromUri } from '../../data/readForgeTransferFile';
 import { takePendingFileImport, subscribePendingFileImport } from '../../state/pendingFileImport';
 import { relativeTime } from '../../utils/relativeTime';
 import { backupFolderSupported, chooseBackupFolder, clearCloudStatus, createSnapshot, isBackupFolderReachable, isICloudAvailable, refreshCloudStatus, type BackupState } from '../../data/snapshotRepository';
+import { useClearLogs } from '../../state/settingsUndo';
 import { useSettings } from '../../state/SettingsContext';
 import { usePlans } from '../../state/PlansContext';
 import { useWorkouts } from '../../state/WorkoutContext';
@@ -705,14 +706,14 @@ function Logs() {
   const { showNotice, dismissNotice } = useNotice();
   const exportFailure = React.useRef('');
   const exporting = React.useRef(false);
-  const [clearOpen, setClearOpen] = React.useState(false);
+  const clearLogs = useClearLogs();
   const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const refresh = React.useCallback(() => {
     void Promise.all([loadDiagnostics(), databaseStatus()]).then(([next, database]) => {
       setEntries(next); setStatus(database);
     }).catch(() => setStatus('unavailable'));
   }, []);
-  React.useEffect(() => { refresh(); }, [refresh]);
+  React.useEffect(() => { refresh(); return subscribeDiagnostics(refresh); }, [refresh]);
   React.useEffect(() => () => { if (copiedTimer.current) clearTimeout(copiedTimer.current); }, []);
   const flagCopied = (id: string): void => {
     setCopied(id);
@@ -792,7 +793,7 @@ function Logs() {
     <SettingsSection>
       <Action title={copied === 'all' ? t('dataTransfer.copied') : t('dataTransfer.copyAllLogs')} icon={copied === 'all' ? 'check' : 'copy'} iconColor={copied === 'all' ? theme.success : undefined} disabled={!entries.length} disclosure={false} divider onPress={copyAll} />
       <Action title={t('dataTransfer.exportLogs')} icon="database-export" disclosure={false} divider onPress={exportLogs} />
-      <Action title={t('dataTransfer.clearLogs')} icon="trash" disclosure={false} destructive onPress={() => setClearOpen(true)} />
+      <Action title={t('dataTransfer.clearLogs')} icon="trash" disclosure={false} destructive onPress={() => { errorHaptic(); void clearLogs(); }} />
     </SettingsSection>
     <ForgeSelectionSheet
       visible={filterSheetOpen}
@@ -805,16 +806,6 @@ function Logs() {
       selectedValue={filter}
       onSelect={(value) => setFilter(value)}
       testID="logs-filter-sheet"
-    />
-    <ForgeConfirmationDialog
-      visible={clearOpen}
-      title={t('dataTransfer.clearLogsTitle')}
-      message={t('dataTransfer.clearLogsMessage')}
-      cancelLabel={t('common.cancel')}
-      confirmLabel={t('dataTransfer.clear')}
-      onCancel={() => setClearOpen(false)}
-      onConfirm={() => { setClearOpen(false); void clearDiagnostics().then(refresh); }}
-      testID="clear-logs-confirmation"
     />
   </View>;
 }

@@ -7,7 +7,7 @@ import { loadAppState, updateAppState } from './appStateRepository';
 import { cacheFile, inspectBytes, shareFile, withTemporaryBackupDatabase, type BackupInspection } from './backupRepository';
 import { withDatabaseMaintenance, type ForgeDatabase } from './database';
 import { recordDiagnostic } from './diagnosticsRepository';
-import { flushPersistence } from './persistenceLifecycle';
+import { flushPersistence, notifyPersistenceRewrite } from './persistenceLifecycle';
 import { loadSettingsPreferences } from './settingsRepository';
 import {
   appBackupFiles,
@@ -384,6 +384,7 @@ function withRestoredCopy<T>(rows: Rows, work: (candidate: SQLite.SQLiteDatabase
  */
 async function restoreRows(rows: Rows): Promise<void> {
   await createSnapshot('pre-restore');
+  notifyPersistenceRewrite();
   await flushPersistence();
   await withRestoredCopy(rows, (candidate, live) => SQLite.backupDatabaseAsync({ sourceDatabase: candidate, destDatabase: live }));
   await recordDiagnostic('backup-restored');

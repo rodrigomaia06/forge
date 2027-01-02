@@ -28,8 +28,7 @@ export const measurements: Messages['measurements'] = {
   showAllRecords: 'Alle {count} Einträge anzeigen',
   showLess: 'Weniger anzeigen',
   showMore: { one: '{count} weiteren anzeigen', other: '{count} weitere anzeigen' },
-  deleteTitle: 'Messgröße löschen?',
-  deleteConfirm: 'Messgröße löschen',
+  recordsDeleted: { one: 'Auch {count} Messwert gelöscht', other: 'Auch {count} Messwerte gelöscht' },
   closeRecord: 'Messwerterfassung schließen',
   recordValue: 'Wert erfassen',
   todayDate: 'Heute · {date}',
@@ -49,5 +48,4 @@ export const measurements: Messages['measurements'] = {
   measureColor: 'Farbe der Messgröße',
   deleteRecord: 'Eintrag vom {date} löschen',
   editRecord: '{date} bearbeiten, {value}',
-  deleteMessage: { one: 'Dadurch werden die Messgröße und ihr Messwert gelöscht. Das kann nicht rückgängig gemacht werden.', other: 'Dadurch werden die Messgröße und alle {count} Messwerte gelöscht. Das kann nicht rückgängig gemacht werden.' },
 };

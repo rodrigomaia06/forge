@@ -1,5 +1,5 @@
 import { queueWebWrite } from './webWriteQueue';
-import { flushPersistence, notifyPersistenceReset } from './persistenceLifecycle';
+import { flushPersistence, notifyPersistenceReset, notifyPersistenceRewrite } from './persistenceLifecycle';
 import { mergeProgressOverrides } from '../domain/exercises/progress';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -288,6 +288,7 @@ export async function mergeDataTransfer(
   selection = allDataTransferSelection(),
   resolution?: ShareResolution,
 ): Promise<DataTransferMergeResult> {
+  notifyPersistenceRewrite();
   incoming = normalizeDataTransfer(incoming);
   const [settings, plans, workouts, exercises] = await Promise.all([
     loadSettingsPreferences(),
@@ -429,6 +430,7 @@ export async function restoreSqliteBackup(): Promise<void> {
 }
 
 export async function eraseAllForgeData(): Promise<void> {
+  notifyPersistenceRewrite();
   await flushPersistence();
   await queueWebWrite(() => AsyncStorage.multiRemove([
     '@forge/diagnostics-v1',

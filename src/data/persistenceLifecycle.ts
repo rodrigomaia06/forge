@@ -23,3 +23,17 @@ export function subscribePersistenceReset(listener: () => void): () => void {
 export function notifyPersistenceReset(): void {
   listeners.forEach((listener) => listener());
 }
+
+const rewriteListeners = new Set<() => void>();
+
+/** Runs before an import, a restored backup or Delete all data rewrites what is stored. */
+export function subscribePersistenceRewrite(listener: () => void): () => void {
+  rewriteListeners.add(listener);
+  return () => {
+    rewriteListeners.delete(listener);
+  };
+}
+
+export function notifyPersistenceRewrite(): void {
+  rewriteListeners.forEach((listener) => listener());
+}

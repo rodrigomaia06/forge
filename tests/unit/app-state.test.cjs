@@ -12,7 +12,7 @@ function load(file, mocks = {}) {
   return exports;
 }
 const { appStateKeys, migrateAppState, prepareRestoredAppState } = load('src/data/appStateMigration.ts');
-const { registerPersistenceFlush, flushPersistence, subscribePersistenceReset, notifyPersistenceReset } = load('src/data/persistenceLifecycle.ts');
+const { registerPersistenceFlush, flushPersistence, subscribePersistenceReset, notifyPersistenceReset, notifyPersistenceRewrite } = load('src/data/persistenceLifecycle.ts');
 function fixture() {
   const connection = new DatabaseSync(':memory:');
   connection.exec('CREATE TABLE forge_meta (key TEXT PRIMARY KEY, value TEXT);');
@@ -155,7 +155,7 @@ test('full backup drains edits, restores every auxiliary value and preferences, 
   });
   const repository = load('src/data/backupRepository.ts', {
     './database': { withDatabaseMaintenance: operation => operation(live) },
-    './persistenceLifecycle': { flushPersistence, notifyPersistenceReset },
+    './persistenceLifecycle': { flushPersistence, notifyPersistenceReset, notifyPersistenceRewrite },
     './appStateMigration': { prepareRestoredAppState },
     '../i18n/translate': { currentTranslate: () => key => key },
     'expo-file-system': { File, Paths: { cache: { uri: 'cache' } } },

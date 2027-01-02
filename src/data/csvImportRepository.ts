@@ -8,6 +8,7 @@ import { prepareCsvCommit } from './csvImport/review';
 import { remapRetiredCsvMappings } from './exerciseCanonicalization';
 import type { CsvImportRequest, CsvImportResult, CsvMappings } from './csvImport/types';
 import { currentTranslate } from '../i18n/translate';
+import { notifyPersistenceRewrite } from './persistenceLifecycle';
 
 const MAPPINGS_KEY = 'csv-exercise-mappings-v1';
 export async function loadCsvMappings(): Promise<CsvMappings> {
@@ -30,6 +31,7 @@ export function parseCsvMappings(value: string | null): CsvMappings {
 }
 export async function commitCsvImport(request: CsvImportRequest): Promise<CsvImportResult> {
   let result: CsvImportResult | undefined;
+  notifyPersistenceRewrite();
   await withDatabaseTransaction(async (db) => {
     const workoutRows = await db.getAllAsync<{ value_json: string }>(
       'SELECT value_json FROM workouts WHERE is_active = 0',

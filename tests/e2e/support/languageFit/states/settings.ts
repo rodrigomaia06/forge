@@ -402,9 +402,9 @@ logs('-copied', KINDS, async (app) => {
   await app.page.getByText(t(app, 'dataTransfer.copied'), { exact: true }).waitFor();
   await app.capture({ scroll: 'current' });
 });
-logs('-clear-confirm', KINDS, async (app) => {
+logs('-clear-undo', KINDS, async (app) => {
   await pressText(app, 'dataTransfer.clearLogs');
-  await wait(app, 'clear-logs-confirmation');
+  await wait(app, 'undo-notice');
 });
 logs('-export-failed', KINDS, async (app) => {
   await app.page.evaluate(() => {
@@ -469,10 +469,10 @@ measurements('-edit', async (app) => {
   await press(app, 'measurements.edit');
   await button(app.page, t(app, 'measurements.deleteNamed', { name: MEASUREMENTS[0].name })).waitFor();
 });
-measurements('-delete-confirm', async (app) => {
+measurements('-delete-undo', async (app) => {
   await press(app, 'measurements.edit');
   await press(app, 'measurements.deleteNamed', { name: MEASUREMENTS[1].name });
-  await app.page.getByText(t(app, 'measurements.deleteTitle'), { exact: true }).waitFor();
+  await wait(app, 'undo-notice');
 });
 async function record(app: FitApp) {
   await press(app, 'measurements.record');
@@ -533,11 +533,11 @@ for (const [name, key, type] of [
     await reveal(app);
     await app.capture({ scroll: 'current' });
   }, unused);
-  types(`-${name}-confirm`, async (app) => {
+  types(`-${name}-undo`, async (app) => {
     await reveal(app);
     // WebKit never reports the revealed button as stable.
     await button(app.page, t(app, key, { name: type })).dispatchEvent('click');
-    await wait(app, 'workout-type-removal-confirmation');
+    await wait(app, 'undo-notice');
   }, unused);
 }
 const openType = (app: FitApp, name: string) => press(app, 'workoutTypeEditor.rowLabel', { name });
@@ -560,10 +560,10 @@ types('-new-save-failed', async (app) => {
 });
 types('-builtin', (app) => openType(app, builtIn(app)));
 types('-unused', (app) => openType(app, UNUSED), unused);
-types('-editor-hide-confirm', async (app) => {
+types('-editor-hide-undo', async (app) => {
   await openType(app, CUSTOM);
   await press(app, 'workoutTypeEditor.hideType');
-  await wait(app, 'workout-type-editor-removal-confirmation');
+  await wait(app, 'undo-notice');
 });
 types('-color', async (app) => {
   await openType(app, builtIn(app));

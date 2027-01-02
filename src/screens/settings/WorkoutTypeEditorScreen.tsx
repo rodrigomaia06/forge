@@ -15,6 +15,7 @@ import {
   HeaderAction,
   HeaderEdge,
   Icon,
+  errorHaptic,
   lightHaptic,
   selectionHaptic,
   successHaptic,
@@ -22,6 +23,7 @@ import {
 import { taxonomyText } from '../../i18n/taxonomy';
 import { useT } from '../../state/LanguageContext';
 import { usePlans } from '../../state/PlansContext';
+import { mustHideWorkoutType, useRemoveWorkoutType } from '../../state/settingsUndo';
 import { useSettings } from '../../state/SettingsContext';
 import { useActiveWorkout, useWorkouts } from '../../state/WorkoutContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
@@ -79,7 +81,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [headerElevated, setHeaderElevated] = useState(false);
   const [discardConfirmationOpen, setDiscardConfirmationOpen] = useState(false);
-  const [removalConfirmationOpen, setRemovalConfirmationOpen] = useState(false);
+  const removeType = useRemoveWorkoutType();
   const pendingDiscardActionRef = useRef<NavigationAction | null>(null);
   const referenced = useMemo(() => {
     if (!type) return false;
@@ -175,12 +177,20 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
           ),
     );
   };
-  const mustHide = type.source === 'builtIn' || type.hasReferencedData || referenced;
+  const mustHide = mustHideWorkoutType(type, referenced);
   const destructiveLabel = type.hidden
     ? t('workoutTypeEditor.unhideType')
     : mustHide ? t('workoutTypeEditor.hideType') : t('workoutTypeEditor.deleteType');
-  const removeOrHide = (): void => {
-    setRemovalConfirmationOpen(true);
+  const removeOrHide = async (): Promise<void> => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    if (mustHide) lightHaptic();
+    else errorHaptic();
+    const name = type.name.trim();
+    const saved = await removeType(type, referenced, name ? { ...type, name } : {});
+    savingRef.current = false;
+    setSaveFailed(!saved);
+    if (saved) leave(() => navigation.goBack());
   };
 
   return (
@@ -389,7 +399,7 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
                 if (type.hidden) {
                   lightHaptic();
                   change({ hidden: false });
-                } else removeOrHide();
+                } else void removeOrHide();
               }}
               theme={dashboardTheme}
               style={styles.destructive}
@@ -431,26 +441,6 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
             });
           }}
           testID="discard-workout-type-confirmation"
-        />
-        <ForgeConfirmationDialog
-          visible={removalConfirmationOpen}
-          title={mustHide ? t('workoutTypeEditor.hideTitle') : t('workoutTypeEditor.deleteTitle')}
-          message={
-            mustHide
-              ? t('workoutTypeEditor.hideMessage')
-              : t('workoutTypeEditor.cannotUndo')
-          }
-          cancelLabel={t('common.cancel')}
-          confirmLabel={mustHide ? t('workoutTypeEditor.hideType') : t('workoutTypeEditor.deleteType')}
-          confirmTone={mustHide ? 'neutral' : 'destructive'}
-          onCancel={() => setRemovalConfirmationOpen(false)}
-          onConfirm={() => {
-            setRemovalConfirmationOpen(false);
-            lightHaptic();
-            if (mustHide) saveDraft({ hidden: true });
-            else void commit((current) => current.workoutTypes.filter((item) => item.id !== type.id));
-          }}
-          testID="workout-type-editor-removal-confirmation"
         />
       </View>
     </AppScreen>

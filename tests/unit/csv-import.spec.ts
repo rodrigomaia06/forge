@@ -555,6 +555,7 @@ test('native CSV import uses one transaction and rolls back when a mapping write
         }
       },
     },
+    './persistenceLifecycle': { notifyPersistenceRewrite: () => undefined },
     './exerciseCatalog': { exerciseCatalog: [bench] },
     './workoutRepository': { completedWorkoutUpsert: 'INSERT INTO workouts' },
     './workoutNormalization': { normalizePersistedWorkout: (value: unknown) => value },

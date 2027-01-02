@@ -1,4 +1,4 @@
-import { Easing, useReducedMotion } from 'react-native-reanimated';
+import { Easing, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
 /**
  * Forge's shared motion vocabulary. Motion is reserved for causal feedback,
@@ -59,4 +59,11 @@ export function useForgeReducedMotion(): boolean {
 /** Resolve a timed animation to an immediate state when motion is reduced. */
 export function forgeMotionDuration(reducedMotion: boolean, duration: number): number {
   return reducedMotion ? 0 : duration;
+}
+
+/** `layout` for plain rows that close or open the space of a deleted or restored one, on both platforms. */
+export function useRowReflow() {
+  return useForgeReducedMotion()
+    ? undefined
+    : LinearTransition.duration(forgeMotion.transition).easing(forgeMotion.easing);
 }

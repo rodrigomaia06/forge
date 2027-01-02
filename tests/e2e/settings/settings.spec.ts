@@ -765,20 +765,22 @@ test.describe('Settings', () => {
     await expect(confirmation).toHaveCount(0);
   });
 
-  test('confirms Clear logs with a Forge decision card instead of a platform alert', async ({ page }) => {
-    await page.addInitScript(() => {
+  test('clears the logs at once and brings them back with Undo', async ({ page }) => {
+    const log = JSON.stringify([{ id: 'log', at: 5, kind: 'operation-failed', detail: 'unavailable' }]);
+    await page.addInitScript((value) => {
       localStorage.setItem('@forge/settings-preferences', JSON.stringify({ logsEnabled: true }));
-    });
+      localStorage.setItem('@forge/diagnostics-v1', value);
+    }, log);
+    const stored = () => page.evaluate(() => localStorage.getItem('@forge/diagnostics-v1'));
     await page.goto('/');
     await page.getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Logs', exact: true }).click();
     await page.getByRole('button', { name: 'Clear logs' }).click();
-    const confirmation = page.getByTestId('clear-logs-confirmation');
-    await expect(confirmation).toContainText('Clear diagnostic logs?');
-    await confirmation.getByRole('button', { name: 'Cancel' }).click();
-    await expect(confirmation).toHaveCount(0);
-    await page.getByRole('button', { name: 'Clear logs' }).click();
-    await confirmation.getByRole('button', { name: 'Clear', exact: true }).click();
-    await expect(confirmation).toHaveCount(0);
+    const bar = page.getByTestId('undo-notice');
+    await expect(bar).toContainText('Logs cleared');
+    expect(await stored()).toBeNull();
+    await bar.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(stored).toBe(log);
+    await expect(bar).toHaveCount(0);
   });
 });

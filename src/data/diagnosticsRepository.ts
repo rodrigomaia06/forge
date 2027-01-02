@@ -1,4 +1,4 @@
-import { appStateKeys, loadAppState, saveAppState, updateAppState } from './appStateRepository';
+import { appStateKeys, loadAppState, updateAppState } from './appStateRepository';
 import { Share } from 'react-native';
 import { currentTranslate } from '../i18n/translate';
 
@@ -94,8 +94,38 @@ export async function recordDiagnostic(
     return JSON.stringify(next);
   });
 }
-export async function clearDiagnostics(): Promise<void> {
-  await saveAppState(KEY, null);
+const clearListeners = new Set<() => void>();
+
+/** Runs after the log is cleared or put back. */
+export function subscribeDiagnostics(listener: () => void): () => void {
+  clearListeners.add(listener);
+  return () => {
+    clearListeners.delete(listener);
+  };
+}
+
+/** Empties the log and returns what was stored, for `restoreDiagnostics`. */
+export async function clearDiagnostics(): Promise<string | null> {
+  let cleared: string | null = null;
+  await updateAppState(KEY, (raw) => {
+    cleared = raw;
+    return null;
+  });
+  clearListeners.forEach((listener) => listener());
+  return cleared;
+}
+
+/** Puts a cleared log back, under the events recorded since then. */
+export async function restoreDiagnostics(cleared: string): Promise<void> {
+  await updateAppState(KEY, (raw) => {
+    if (raw === null) return cleared;
+    try {
+      return JSON.stringify([...JSON.parse(raw), ...JSON.parse(cleared)].slice(0, LIMIT));
+    } catch {
+      return raw; // A malformed log has no events to keep.
+    }
+  });
+  clearListeners.forEach((listener) => listener());
 }
 export async function exportDiagnostics(): Promise<void> {
   const entries = await loadDiagnostics();

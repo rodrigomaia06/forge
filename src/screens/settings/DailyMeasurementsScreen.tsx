@@ -16,7 +16,6 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
   Button,
   AppScreen,
-  ForgeConfirmationDialog,
   ForgeBottomSheet,
   useSheetDiscardGuard,
   ForgeBottomSheetHandle,
@@ -40,11 +39,12 @@ import { upsertDailyMeasurement } from '../../domain/workouts/dailyMeasurements'
 import { parseDecimalEntry } from '../../domain/exercises/tracking';
 import { useT } from '../../state/LanguageContext';
 import { iconName } from '../../components/ui/iconNames';
+import { useMeasurementUndo } from '../../state/settingsUndo';
 import { useSettings } from '../../state/SettingsContext';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
-import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
+import { forgeMotion, useForgeReducedMotion, useRowReflow } from '../../theme/motion';
 import { TREND_DAY_OPTIONS, trendDayLabel, trendWindow, type TrendDays } from '../../domain/trends';
 import type { DailyMeasurementDefinition, DailyMeasurementEntry, IconName, RootStackParamList } from '../../types';
 import { dateFormatter, formatDay, monthHeading } from '../../utils/dateFormatters';
@@ -107,6 +107,8 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const styles = useThemedStyles(createStyles);
   const floatingCtaClearance = useForgeFloatingCtaClearance();
   const { preferences, updatePreferences } = useSettings();
+  const { deleteMeasure, deleteRecord } = useMeasurementUndo();
+  const reflow = useRowReflow();
   const t = useT();
   const [range, setRange] = useState<Range>(30);
   const [headerElevated, setHeaderElevated] = useState(false);
@@ -124,7 +126,6 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const [recordError, setRecordError] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [metricMenu, setMetricMenu] = useState<DailyMeasurementDefinition | null>(null);
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [recordDateKey, setRecordDateKey] = useState<string>(() => localDateKey());
   const [metricOpen, setMetricOpen] = useState(false);
@@ -238,22 +239,14 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
   const openRecord = () => openRecordFor(localDateKey());
   const editRecord = (entry: DailyMeasurementEntry) => openRecordFor(entry.date);
 
-  const deleteEntry = (id: string) => {
-    errorHaptic();
-    updatePreferences({
-      dailyMeasurementEntries: preferences.dailyMeasurementEntries.filter((entry) => entry.id !== id),
-    });
-  };
+  const deleteEntry = useCallback((entry: DailyMeasurementEntry) => {
+    void deleteRecord(entry, `${selected?.name ?? t('measurements.measure')}, ${displayDate(entry.date)}`);
+  }, [deleteRecord, selected?.name, t]);
 
-  const deleteMetric = (id: string) => {
+  // `selectedId` stays, so that Undo also brings the selection back.
+  const deleteMetric = (definition: DailyMeasurementDefinition) => {
     errorHaptic();
-    const remaining = preferences.dailyMeasurementDefinitions.filter((def) => def.id !== id);
-    updatePreferences({
-      dailyMeasurementDefinitions: remaining,
-      dailyMeasurementEntries: preferences.dailyMeasurementEntries.filter((entry) => entry.definitionId !== id),
-    });
-    setMetricMenu(null);
-    if (selectedId === id) setSelectedId(remaining[0]?.id);
+    void deleteMeasure(definition);
   };
 
   const saveRecord = async () => {
@@ -376,44 +369,45 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
               accessibilityLabel={t('measurements.measure')}
             >
               {preferences.dailyMeasurementDefinitions.map((definition) => (
-                <Pressable
-                  key={definition.id}
-                  accessibilityRole="radio"
-                  accessibilityLabel={`${definition.name}${definition.unit ? `, ${definition.unit}` : ''}`}
-                  accessibilityState={{ checked: definition.id === selected?.id }}
-                  aria-checked={definition.id === selected?.id}
-                  onPress={() => {
-                    if (definition.id === selected?.id) return;
-                    selectionHaptic();
-                    setAnimateMetricChange(true);
-                    setSelectedId(definition.id);
-                  }}
-                  style={({ pressed }) => [
-                    styles.metricPickerCard,
-                    definition.id === selected?.id && { borderColor: definition.color, backgroundColor: `${definition.color}18` },
-                    pressed && pressedFeedback,
-                  ]}
-                >
-                  <View style={styles.metricPickerCopy}>
-                    <ForgeEntityName style={styles.metricPickerName}>{definition.name}</ForgeEntityName>
-                    {definition.unit ? <Text numberOfLines={1} style={styles.metricPickerUnit}>{definition.unit}</Text> : null}
-                  </View>
-                  {editing ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('measurements.deleteNamed', { name: definition.name })}
-                      hitSlop={8}
-                      onPress={() => { selectionHaptic(); setMetricMenu(definition); }}
-                      style={({ pressed }) => [styles.metricPickerDelete, pressed && pressedFeedback]}
-                    >
-                      <Icon name="trash" size={16} color={theme.textDestructive} />
-                    </Pressable>
-                  ) : (
-                    <View style={[styles.metricPickerIcon, { backgroundColor: `${definition.color}24` }]}>
-                      <Icon name={definition.icon} size={20} color={definition.color} />
+                <Animated.View key={definition.id} layout={reflow}>
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${definition.name}${definition.unit ? `, ${definition.unit}` : ''}`}
+                    accessibilityState={{ checked: definition.id === selected?.id }}
+                    aria-checked={definition.id === selected?.id}
+                    onPress={() => {
+                      if (definition.id === selected?.id) return;
+                      selectionHaptic();
+                      setAnimateMetricChange(true);
+                      setSelectedId(definition.id);
+                    }}
+                    style={({ pressed }) => [
+                      styles.metricPickerCard,
+                      definition.id === selected?.id && { borderColor: definition.color, backgroundColor: `${definition.color}18` },
+                      pressed && pressedFeedback,
+                    ]}
+                  >
+                    <View style={styles.metricPickerCopy}>
+                      <ForgeEntityName style={styles.metricPickerName}>{definition.name}</ForgeEntityName>
+                      {definition.unit ? <Text numberOfLines={1} style={styles.metricPickerUnit}>{definition.unit}</Text> : null}
                     </View>
-                  )}
-                </Pressable>
+                    {editing ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('measurements.deleteNamed', { name: definition.name })}
+                        hitSlop={8}
+                        onPress={() => deleteMetric(definition)}
+                        style={({ pressed }) => [styles.metricPickerDelete, pressed && pressedFeedback]}
+                      >
+                        <Icon name="trash" size={16} color={theme.textDestructive} />
+                      </Pressable>
+                    ) : (
+                      <View style={[styles.metricPickerIcon, { backgroundColor: `${definition.color}24` }]}>
+                        <Icon name={definition.icon} size={20} color={definition.color} />
+                      </View>
+                    )}
+                  </Pressable>
+                </Animated.View>
               ))}
             </ScrollView>
           </View>
@@ -571,16 +565,6 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
           </Pressable>
         ) : null
         }
-      />
-      <ForgeConfirmationDialog
-        visible={metricMenu !== null}
-        title={t('measurements.deleteTitle')}
-        message={`${metricMenu?.name ?? t('measurements.measure')}\n\n${t('measurements.deleteMessage', { count: metricMenu ? preferences.dailyMeasurementEntries.filter((e) => e.definitionId === metricMenu.id).length : 0 })}`}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('measurements.deleteConfirm')}
-        confirmTone="destructive"
-        onCancel={() => setMetricMenu(null)}
-        onConfirm={() => { if (metricMenu) deleteMetric(metricMenu.id); }}
       />
       <ForgeBottomSheet
         visible={recordOpen}
@@ -743,7 +727,7 @@ function MeasurementRecordRow({
   row: { entry: DailyMeasurementEntry; month: string; first: boolean; last: boolean };
   editing: boolean;
   unit: string;
-  onDelete: (id: string) => void;
+  onDelete: (entry: DailyMeasurementEntry) => void;
   onEdit: (entry: DailyMeasurementEntry) => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -769,7 +753,7 @@ function MeasurementRecordRow({
           enabled={editing}
           deleteAccessibilityLabel={t('measurements.deleteRecord', { date: displayHistoryDate(entry.date) })}
           onRevealChange={onRevealChange}
-          onDelete={() => onDelete(entry.id)}
+          onDelete={() => onDelete(entry)}
           showDivider={!last}
         >
           <Pressable

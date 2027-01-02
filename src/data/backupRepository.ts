@@ -1,4 +1,4 @@
-import { flushPersistence, notifyPersistenceReset } from './persistenceLifecycle';
+import { flushPersistence, notifyPersistenceReset, notifyPersistenceRewrite } from './persistenceLifecycle';
 import { prepareRestoredAppState } from './appStateMigration';
 import { mergeProgressOverrides } from '../domain/exercises/progress';
 import * as DocumentPicker from 'expo-document-picker';
@@ -348,6 +348,7 @@ export async function mergeDataTransfer(
   selection = allDataTransferSelection(),
   resolution?: ShareResolution,
 ): Promise<DataTransferMergeResult> {
+  notifyPersistenceRewrite();
   incoming = normalizeDataTransfer(incoming);
   const [currentSettings, currentPlans, currentWorkouts, currentExercises] = await Promise.all([
     loadSettingsPreferences(),
@@ -641,6 +642,7 @@ export async function pickSqliteBackup(): Promise<BackupInspection | null> {
 
 /** Replaces the database only after validating an in-memory copy and retaining an in-app safety copy. */
 export async function restoreSqliteBackup(inspection: BackupInspection): Promise<void> {
+  notifyPersistenceRewrite();
   await flushPersistence();
   await withDatabaseMaintenance(async (live) => {
     await inspectBytes(inspection.bytes);
@@ -657,6 +659,7 @@ export async function restoreSqliteBackup(inspection: BackupInspection): Promise
  * exercise catalogue needed to start a fresh local installation.
  */
 export async function eraseAllForgeData(): Promise<void> {
+  notifyPersistenceRewrite();
   await flushPersistence();
   await withDatabaseMaintenance(async (db) => {
     await db.withTransactionAsync(async () => {

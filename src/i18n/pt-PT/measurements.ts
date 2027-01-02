@@ -28,8 +28,7 @@ export const measurements: Messages['measurements'] = {
   showAllRecords: 'Mostrar os {count} registos',
   showLess: 'Mostrar menos',
   showMore: { one: 'Mostrar mais ({count})', other: 'Mostrar mais ({count})' },
-  deleteTitle: 'Eliminar medida?',
-  deleteConfirm: 'Eliminar medida',
+  recordsDeleted: { one: 'Também {count} medição', other: 'Também {count} medições' },
   closeRecord: 'Fechar o registo da medição',
   recordValue: 'Registar valor',
   todayDate: 'Hoje · {date}',
@@ -49,5 +48,4 @@ export const measurements: Messages['measurements'] = {
   measureColor: 'Cor da medida',
   deleteRecord: 'Eliminar o registo de {date}',
   editRecord: 'Editar {date}, {value}',
-  deleteMessage: { one: 'Isto elimina a medida e {count} medição. Não é possível anular.', other: 'Isto elimina a medida e todas as {count} medições. Não é possível anular.' },
 };

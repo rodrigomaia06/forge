@@ -26,8 +26,7 @@ export const measurements = {
   showAllRecords: 'Show all {count} records',
   showLess: 'Show less',
   showMore: { one: 'Show {count} more', other: 'Show {count} more' },
-  deleteTitle: 'Delete measure?',
-  deleteConfirm: 'Delete measure',
+  recordsDeleted: { one: '{count} record deleted with it', other: '{count} records deleted with it' },
   closeRecord: 'Close record measurement',
   recordValue: 'Record value',
   todayDate: 'Today · {date}',
@@ -47,5 +46,4 @@ export const measurements = {
   measureColor: 'Measure color',
   deleteRecord: 'Delete {date} record',
   editRecord: 'Edit {date}, {value}',
-  deleteMessage: { one: 'This deletes the measure and its {count} measurement. This cannot be undone.', other: 'This deletes the measure and all {count} measurements. This cannot be undone.' },
 } as const;
