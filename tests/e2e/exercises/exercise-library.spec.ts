@@ -524,4 +524,56 @@ test.describe('Exercise library', () => {
     await page.getByRole('button', { name: 'Open Rows', exact: true }).click();
     await expect(page.getByTestId('exercise-info-name')).toHaveText('Updated Custom Row');
   });
+
+  test('a new custom exercise keeps its primary muscle empty until one is chosen', async ({ page }) => {
+    const saved = (id: string, name: string, group: string, primaryMuscle: string) => ({
+      id, name, group, variation: name, equipment: 'Barbell', equipmentIds: ['Barbell'], category: 'Full Body',
+      primaryMuscle, secondaryMuscles: [], aliases: [], workoutTypeIds: ['strength'],
+    });
+    const stored = () => page.evaluate(() =>
+      Object.fromEntries((JSON.parse(localStorage.getItem('@forge/custom-exercises') ?? '[]') as { name: string; primaryMuscle: string }[])
+        .map(({ name, primaryMuscle }) => [name, primaryMuscle])));
+    await page.goto('/');
+    await page.evaluate((exercises) => {
+      localStorage.setItem('@forge/custom-exercises', JSON.stringify(exercises));
+    }, [saved('old', 'Old Move', 'Old Move', 'Accessories'), saved('csv', 'Csv Move', 'Csv Move', ''), saved('sled', 'Sled Push', 'Sled Push', 'Quads')]);
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Exercises' }).click();
+    await page.getByRole('button', { name: /^Custom exercises/ }).click();
+
+    await page.getByRole('button', { name: 'Create custom exercise' }).click();
+    await page.getByLabel('Exercise name').fill('Sandbag Carry');
+    await page.getByRole('button', { name: 'Optional details' }).click();
+    const primary = page.getByRole('button', { name: 'Primary muscle' });
+    await expect(primary).toContainText('Choose');
+    // The choices are muscles only: neither an old default nor an empty value saved in another exercise.
+    await primary.click();
+    await expect(page.getByRole('radio', { name: 'Primary Lats' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Primary Accessories' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Primary', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back to exercise form' }).click();
+    await page.getByRole('button', { name: 'Save variation' }).click();
+    await expect.poll(stored).toMatchObject({ 'Sandbag Carry': '', 'Old Move': 'Accessories' });
+
+    // The page of an exercise without muscles names none and draws no body.
+    await page.getByRole('button', { name: 'Open Sandbag Carry' }).click();
+    await expect(page.getByTestId('exercise-stage')).toBeVisible();
+    await expect(page.getByTestId('exercise-legend')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Back/ }).last().click();
+
+    // An exercise saved with the old default still opens with it.
+    await page.getByRole('button', { name: 'Open Old Move' }).click();
+    await expect(page.getByLabel('Primary muscle: Accessories', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /^Back/ }).last().click();
+
+    // A variation inherits a muscle its parent has, and not the old default.
+    for (const [group, name, muscle] of [['Sled Push', 'Low Handles', 'Quads'], ['Old Move', 'Wide Grip', '']]) {
+      await page.getByRole('button', { name: `Add variation to ${group}` }).click();
+      await page.getByLabel('Exercise name').fill(name);
+      await page.getByRole('button', { name: 'Save variation' }).click();
+      await expect.poll(stored).toMatchObject({ [name]: muscle });
+    }
+  });
 });

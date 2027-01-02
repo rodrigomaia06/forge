@@ -19,6 +19,7 @@ export const exercises = {
   tracking: 'Tracking',
   movementFamily: 'Movement family',
   primaryMuscle: 'Primary muscle',
+  chooseMuscle: 'Choose',
   secondaryMuscles: 'Secondary muscles',
   workoutTypes: 'Workout types',
   settingsTitle: 'Exercise settings',

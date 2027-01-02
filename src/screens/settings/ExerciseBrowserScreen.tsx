@@ -122,6 +122,9 @@ function infoParams(item: ExerciseCatalogItem): RootStackParamList['ExerciseInfo
 }
 // Limit the first picker render so its shell can open before longer lists fill in.
 const FORM_OPTION_INITIAL_RENDER = 40;
+// The form stored this as the primary muscle when none was chosen. It is not a muscle: saved exercises keep it,
+// and nothing new gets it.
+const OLD_DEFAULT_MUSCLE = 'Accessories';
 export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const theme = useForgeTheme();
@@ -153,7 +156,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const [categorySource, setCategorySource] = useState<CatalogSource | null>(null);
   const [equipmentValues, setEquipmentValues] = useState<string[]>(['Bodyweight']);
   const [equipmentDraft, setEquipmentDraft] = useState<string[]>(['Bodyweight']);
-  const [primaryMuscle, setPrimaryMuscle] = useState('Accessories');
+  const [primaryMuscle, setPrimaryMuscle] = useState('');
   const [exerciseCategory, setExerciseCategory] = useState('Full Body');
   const [secondaryMuscles, setSecondaryMuscles] = useState<string[]>([]);
   const [workoutTypeIds, setWorkoutTypeIds] = useState<string[]>(['strength']);
@@ -177,9 +180,8 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const forgeCatalogSource = bodyReady ? catalog.exercises : EMPTY_ITEMS;
   const typeText = (value: string) => taxonomyText(t, 'workoutTypes', value);
   const categoryText = (value: string) => taxonomyText(t, 'categories', value);
-  // Accessories is the form's starting muscle and is not in the muscle taxonomy.
   const muscleText = (value: string) =>
-    value === 'Accessories' ? t('exercises.accessories') : taxonomyText(t, 'muscles', value);
+    value === OLD_DEFAULT_MUSCLE ? t('exercises.accessories') : taxonomyText(t, 'muscles', value);
   const fixedType = preferences.workoutTypes.find((item) => item.id === fixedTypeId);
   const title = customOnly
     ? t('exercises.customTitle')
@@ -202,7 +204,12 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
   const { equipment } = catalogFacets(projectionSource);
   const { equipment: forgeEquipment } = catalogFacets(forgeCatalogSource);
   const { categories: muscleValues } = catalogFacets(forgeCatalogSource);
-  const muscles = onePerLabel(muscleValues, muscleText, [primaryMuscle, ...secondaryMuscles]);
+  const chosenMuscles = [primaryMuscle, ...secondaryMuscles];
+  const muscles = onePerLabel(
+    muscleValues.filter((value) => value && (value !== OLD_DEFAULT_MUSCLE || chosenMuscles.includes(value))),
+    muscleText,
+    chosenMuscles,
+  );
   const filterFacets = useMemo<CatalogFilterFacet[]>(() => {
     const scoped = (draft: CatalogFilterState, includeEquipment: boolean) =>
       filterCatalog(projectionSource, {
@@ -358,7 +365,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
       : [inherited?.primaryEquipment ?? inherited?.equipment ?? 'Bodyweight'];
     setEquipmentValues(nextEquipment);
     setEquipmentDraft(nextEquipment);
-    setPrimaryMuscle(inherited?.primaryMuscle ?? 'Accessories');
+    setPrimaryMuscle(!inherited || inherited.primaryMuscle === OLD_DEFAULT_MUSCLE ? '' : inherited.primaryMuscle);
     setExerciseCategory(inherited?.category ?? 'Full Body');
     setSecondaryMuscles(inherited?.secondaryMuscles ?? []);
     setWorkoutTypeIds(inherited?.workoutTypeIds ?? (fixedTypeId ? [fixedTypeId] : ['strength']));
@@ -781,7 +788,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
                           />
                           <SettingsRow
                             title={t('exercises.primaryMuscle')}
-                            trailing={<Text style={styles.formValue}>{muscleText(primaryMuscle)}</Text>}
+                            trailing={<Text style={styles.formValue}>{primaryMuscle ? muscleText(primaryMuscle) : t('exercises.chooseMuscle')}</Text>}
                             disclosure
                             showDivider
                             onPress={() => transitionFormView('primaryMuscle')}

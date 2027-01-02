@@ -80,6 +80,7 @@ export function ExerciseStage({
   const shares = columnShares(shown.map(({ value }) => value));
   const animation =
     state === 'failed' || canvas.number > MOST_RESTARTS ? undefined : exercise3dClips[detail.id];
+  const hasLegend = Boolean(animation || muscles.primary.value || muscles.secondary.value);
   return (
     <ForgeCard testID="exercise-stage" style={styles.stage}>
       {animation ? (
@@ -99,39 +100,43 @@ export function ExerciseStage({
       ) : (
         <Figures heat={heat} />
       )}
-      <View style={styles.legend}>
-        <View testID="exercise-legend" style={styles.muscles}>
-          <View style={styles.muscle}>
-            <View
-              style={[styles.dot, { marginTop: (typeScale.sectionTitle.lineHeight - DOT) / 2 }]}
-            />
-            <Fact fact={muscles.primary} style={styles.primary} />
+      {hasLegend ? (
+        <View style={styles.legend}>
+          <View testID="exercise-legend" style={styles.muscles}>
+            {muscles.primary.value ? (
+              <View style={styles.muscle}>
+                <View
+                  style={[styles.dot, { marginTop: (typeScale.sectionTitle.lineHeight - DOT) / 2 }]}
+                />
+                <Fact fact={muscles.primary} style={styles.primary} />
+              </View>
+            ) : null}
+            {muscles.secondary.value ? (
+              <View style={styles.muscle}>
+                <View
+                  style={[
+                    styles.dot,
+                    {
+                      marginTop: (typeScale.body.lineHeight - DOT) / 2,
+                      opacity: animation ? SECONDARY : FIGURE_SECONDARY,
+                    },
+                  ]}
+                />
+                <Fact fact={muscles.secondary} style={styles.secondary} />
+              </View>
+            ) : null}
           </View>
-          {muscles.secondary.value ? (
-            <View style={styles.muscle}>
-              <View
-                style={[
-                  styles.dot,
-                  {
-                    marginTop: (typeScale.body.lineHeight - DOT) / 2,
-                    opacity: animation ? SECONDARY : FIGURE_SECONDARY,
-                  },
-                ]}
-              />
-              <Fact fact={muscles.secondary} style={styles.secondary} />
-            </View>
+          {animation ? (
+            <HeaderAction
+              icon={playing ? 'pause' : 'play'}
+              iconOnly
+              accessibilityLabel={t(playing ? 'exercises.pauseAnimation' : 'exercises.playAnimation')}
+              onPress={() => setPlaying(!playing)}
+            />
           ) : null}
         </View>
-        {animation ? (
-          <HeaderAction
-            icon={playing ? 'pause' : 'play'}
-            iconOnly
-            accessibilityLabel={t(playing ? 'exercises.pauseAnimation' : 'exercises.playAnimation')}
-            onPress={() => setPlaying(!playing)}
-          />
-        ) : null}
-      </View>
-      <View style={styles.facts}>
+      ) : null}
+      <View style={[styles.facts, hasLegend && styles.factsBelowLegend]}>
         {shown.map((fact, index) => (
           <View
             key={fact.id}
@@ -257,9 +262,8 @@ const createStyles = (theme: ForgeTheme) =>
       flexDirection: 'row',
       marginHorizontal: scaleUI(16),
       paddingVertical: scaleUI(14),
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.divider,
     },
+    factsBelowLegend: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.divider },
     fact: {
       flexBasis: 0,
       minWidth: 0,

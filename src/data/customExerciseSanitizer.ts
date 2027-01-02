@@ -26,7 +26,7 @@ export function sanitizeCustomExercise(item: unknown): ExerciseCatalogItem | und
     aliases: Array.isArray(exercise.aliases) ? exercise.aliases.filter((value): value is string => typeof value === 'string') : [],
     searchTerms: stringList(exercise.searchTerms),
     workoutTypeIds: Array.isArray(exercise.workoutTypeIds) ? exercise.workoutTypeIds.filter((value): value is string => typeof value === 'string') : ['strength'],
-    primaryMuscle: typeof exercise.primaryMuscle === 'string' ? exercise.primaryMuscle : (typeof exercise.category === 'string' ? exercise.category : 'Accessories'),
+    primaryMuscle: typeof exercise.primaryMuscle === 'string' ? exercise.primaryMuscle : '',
     secondaryMuscles: Array.isArray(exercise.secondaryMuscles) ? exercise.secondaryMuscles.filter((value): value is string => typeof value === 'string') : [],
     trackingType: trackingType(exercise.trackingType),
     bodyRegion: typeof exercise.bodyRegion === 'string' ? exercise.bodyRegion : undefined,

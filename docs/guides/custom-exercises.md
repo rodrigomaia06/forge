@@ -7,7 +7,7 @@ How to add an exercise that is not in the library.
 3. Enter the **Name**.
 4. Tap **Equipment** and tick what you use. Bodyweight is already ticked, so untick it if it does not apply. Tap the button at the bottom to apply.
 5. Tap **Category** and choose one.
-6. Under **Optional details**, choose the **Primary muscle** and **Secondary muscles**.
+6. Under **Optional details**, choose the **Primary muscle** and **Secondary muscles**. You can leave them empty. An exercise with no muscles does not count in the muscle charts.
 7. Turn on **Unilateral** if you train one side at a time.
 8. Tap the check at the top right to save.
 

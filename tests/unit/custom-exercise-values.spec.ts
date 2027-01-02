@@ -6,6 +6,7 @@ import {
   trackingChoices,
 } from '../../src/domain/exercises/tracking';
 import { createExerciseSnapshot } from '../../src/domain/exercises/exerciseSnapshot';
+import { sanitizeCustomExercise } from '../../src/data/customExerciseSanitizer';
 import { exerciseCatalog, type ExerciseCatalogItem } from '../../src/data/exerciseCatalog';
 
 test('a custom Cardio exercise created without a tracking type offers Distance tracking', () => {
@@ -45,6 +46,13 @@ test('short-distance entries keep what was typed in m and yd', () => {
   }
   const stored = canonicalMeasurementText('12.34', 'distance', 'metric', true);
   expect(displayMeasurementText(stored, 'distance', 'metric', true, true)).toBe('12.3');
+});
+
+test('a stored custom exercise without a muscle gets none, and a saved "Accessories" is kept', () => {
+  const stored = { id: 'c1', name: 'Sled', group: 'Sled', category: 'Full Body' };
+  expect(sanitizeCustomExercise(stored)?.primaryMuscle).toBe('');
+  expect(sanitizeCustomExercise({ ...stored, category: undefined })?.primaryMuscle).toBe('');
+  expect(sanitizeCustomExercise({ ...stored, primaryMuscle: 'Accessories' })?.primaryMuscle).toBe('Accessories');
 });
 
 test('web custom-exercise reader fills the same defaults as native', async () => {

@@ -21,6 +21,7 @@ export const exercises: Messages['exercises'] = {
   tracking: 'Erfassung',
   movementFamily: 'Bewegungsfamilie',
   primaryMuscle: 'Hauptmuskel',
+  chooseMuscle: 'Auswählen',
   secondaryMuscles: 'Weitere Muskeln',
   workoutTypes: 'Trainingsarten',
   settingsTitle: 'Übungseinstellungen',
