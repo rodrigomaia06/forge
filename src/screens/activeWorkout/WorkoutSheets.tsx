@@ -1037,43 +1037,6 @@ function ExerciseNoteView({ note }: { note: string }) {
   );
 }
 
-export function WorkoutOptionsSheet({
-  visible,
-  workoutName,
-  onClose,
-  onDelete,
-  onEdit,
-}: {
-  visible: boolean;
-  workoutName: string;
-  onClose: () => void;
-  onDelete: () => void;
-  onEdit?: () => void;
-}) {
-  const t = useT();
-  return (
-    <ForgeActionSheet
-      visible={visible}
-      onClose={onClose}
-      accessibilityLabel={t('live.closeWorkoutOptions')}
-      title={t('live.workoutOptions')}
-      initialOffset={320}
-      closeDistance={320}
-      dismissThreshold={160}
-      actions={[
-        ...(onEdit ? [{ icon: 'note' as const, label: t('live.editWorkout'), onPress: onEdit }] : []),
-        {
-          icon: 'trash',
-          label: t('live.deleteWorkout'),
-          accessibilityLabel: t('live.deleteNamed', { name: workoutName }),
-          tone: 'destructive' as const,
-          onPress: onDelete,
-        },
-      ]}
-    />
-  );
-}
-
 const createStyles = (theme: import('../../types').ForgeTheme) => {
   const dashboardTheme = theme;
   return StyleSheet.create({

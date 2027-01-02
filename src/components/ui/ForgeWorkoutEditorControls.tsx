@@ -234,47 +234,6 @@ export function ForgeAttributeRow({
   );
 }
 
-/** A type list with semantic icons and a current hidden type retained for editing. */
-export function ForgeWorkoutTypePicker({
-  selectedType,
-  workoutTypes,
-  onBack,
-  onClose,
-  onSelect,
-  iconForType,
-}: {
-  selectedType: string;
-  workoutTypes: WorkoutTypePreference[];
-  onBack: () => void;
-  onClose: () => void;
-  onSelect: (type: string) => void;
-  iconForType: (type: WorkoutTypePreference) => IconName;
-}) {
-  const theme = useForgeTheme();
-  const t = useT();
-  return (
-    <>
-      <ForgeBottomSheetHandle />
-      <ForgeSheetHeader title={t('common.workoutType')} onClose={onClose} closeAccessibilityLabel={t('common.closeWorkoutTypePicker')} leading={<ForgeEditorBackButton onPress={onBack} />} />
-      <ForgeSheetScrollView style={styles.editorScroll} contentContainerStyle={styles.typePickerContent} showsVerticalScrollIndicator={false}>
-        <View accessibilityRole="radiogroup">
-          <ForgeCard variant="nested">
-            {workoutTypes.map((type, index) => {
-              const selected = type.name === selectedType;
-              const label = taxonomyText(t, 'workoutTypes', type.name);
-              return <Pressable key={type.id} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected }} onPress={() => { selectionHaptic(); onSelect(type.name); }} style={[styles.typeChoice, selected && { backgroundColor: theme.successSurface }, index > 0 ? { borderTopColor: theme.divider } : { borderTopWidth: 0 }]}>
-                <Icon name={iconForType(type)} size={20} color={theme.textPrimary} />
-                <ForgeEntityName style={[styles.rowLabel, { color: theme.textPrimary }]}>{label}</ForgeEntityName>
-                {selected ? <Icon name="check" size={20} color={theme.selectionIndicator} weight="bold" /> : null}
-              </Pressable>;
-            })}
-          </ForgeCard>
-        </View>
-      </ForgeSheetScrollView>
-    </>
-  );
-}
-
 export function ForgeEditorBackButton({ onPress, accessibilityLabel, disabled = false }: { onPress: () => void; accessibilityLabel?: string; disabled?: boolean }) {
   const t = useT();
   return <ForgeBackButton accessibilityLabel={accessibilityLabel ?? t('common.backToEditWorkout')} onPress={onPress} disabled={disabled} />;

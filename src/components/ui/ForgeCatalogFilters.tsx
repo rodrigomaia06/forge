@@ -361,65 +361,6 @@ function FilterFacetSummary({
   );
 }
 
-export function ForgeCatalogFilterTokens({
-  filters,
-  facets,
-  onRemove,
-  onClear,
-}: {
-  filters: CatalogFilterState;
-  facets: CatalogFilterFacet[];
-  onRemove: (key: CatalogFilterKey, value: string) => void;
-  onClear: () => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const t = useT();
-  const tokens = useMemo(
-    () => facets.flatMap((facet) => filters[facet.key].flatMap((value) => {
-      const label = facet.options.find((option) => option.value === value)?.label;
-      return label ? [{ key: facet.key, value, label, readOnly: facet.readOnly === true }] : [];
-    })),
-    [facets, filters],
-  );
-  if (!tokens.length) return null;
-  return (
-    <View style={styles.tokenBar}>
-      <ScrollView
-        horizontal
-        style={styles.tokenScroll}
-        accessibilityRole="toolbar"
-        accessibilityLabel={t('common.appliedExerciseFilters')}
-        contentContainerStyle={styles.tokens}
-        showsHorizontalScrollIndicator={false}
-      >
-        {tokens.map((token) => token.readOnly ? (
-          <View key={`${token.key}-${token.value}`} accessibilityLabel={t('common.fixedFilter', { name: token.label })} style={styles.lockedToken}>
-            <Text style={styles.lockedTokenText}>{token.label}</Text>
-          </View>
-        ) : (
-          <Button
-            key={`${token.key}-${token.value}`}
-            accessibilityLabel={t('common.removeFilter', { name: token.label })}
-            label={token.label}
-            icon="close"
-            iconSize={scaleUI(14)}
-            variant="ghost"
-            onPress={() => onRemove(token.key, token.value)}
-            style={styles.token}
-          />
-        ))}
-      </ScrollView>
-      <Button
-        accessibilityLabel={t('common.clearAllFilters')}
-        label={t('common.clearAll')}
-        variant="secondary"
-        onPress={onClear}
-        style={styles.clearAll}
-      />
-    </View>
-  );
-}
-
 const createStyles = (theme: ReturnType<typeof useForgeTheme>) => StyleSheet.create({
   sheetTall: { alignSelf: 'stretch' },
   // The root has a little presentation room; only an open choice list owns a

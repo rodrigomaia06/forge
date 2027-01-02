@@ -512,11 +512,6 @@ function allRoutineCount(
   return plans.reduce((count, plan) => count + plan.routines.length, standalone.length);
 }
 
-export async function importJson(): Promise<DataTransferMergeResult | null> {
-  const incoming = await pickJsonTransfer();
-  return incoming ? mergeDataTransfer(incoming) : null;
-}
-
 export async function createSqliteBackup(): Promise<void> {
   await flushPersistence();
   await withDatabaseMaintenance(async (db) => {

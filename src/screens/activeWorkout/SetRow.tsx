@@ -84,11 +84,6 @@ export function SetRow({
     }).start();
   };
 
-  const updateField = (field: 'weight' | 'reps', value: string): void => {
-    animateInvalidField(field, 0, forgeMotion.transition);
-    onChange({ [field]: value });
-  };
-
   const validateForCompletion = (): boolean => {
     const missing = missingTrackingFields(trackingType, set);
     const missingWeight =

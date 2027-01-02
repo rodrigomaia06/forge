@@ -11,7 +11,3 @@ export function formatElapsed(seconds: number): string {
 
 /** The one MM:SS rest format (shared with the pickers). */
 export const formatRest = formatDurationValue;
-
-export function formatRestDisplay(seconds: number): string {
-  return seconds < 0 ? `+${formatRest(seconds)}` : formatRest(seconds);
-}

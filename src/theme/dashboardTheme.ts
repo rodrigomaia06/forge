@@ -1,5 +1,3 @@
-/** Legacy names remain as imports during the staged screen migration. */
-export { lightTheme as lightDashboardTheme, darkTheme as darkDashboardTheme } from './tokens';
 import type { ForgeTheme } from '../types';
 import { lightTheme } from './tokens';
 import { Platform } from 'react-native';

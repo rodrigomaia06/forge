@@ -43,7 +43,6 @@ import { useRowReflow } from '../theme/motion';
 import {
   formatElapsed,
   formatRest,
-  formatRestDisplay,
 } from './activeWorkout/activeWorkoutFormatters';
 import { ExerciseOptionsController } from './activeWorkout/ExerciseOptionsController';
 import { ExerciseSection as ExtractedExerciseSection } from './activeWorkout/ExerciseSection';
@@ -66,7 +65,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const theme = useForgeTheme();
   const styles = useThemedStyles(createActiveWorkoutStyles);
   const t = useT();
-  const exerciseText = useExerciseText();
   const dockScrollInset = useForgeDockScrollInset();
   const currentWorkout = useActiveWorkout();
   const [finishSnapshot, setFinishSnapshot] = useState<Workout | null>(null);

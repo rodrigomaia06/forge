@@ -374,11 +374,6 @@ export async function mergeDataTransfer(
   return result;
 }
 
-export async function importJson(): Promise<DataTransferMergeResult | null> {
-  const incoming = await pickJsonTransfer();
-  return incoming ? mergeDataTransfer(incoming) : null;
-}
-
 export async function createSqliteBackup(): Promise<void> {
   throw new Error('Full SQLite backups are available in iOS and Android builds, not on web.');
 }

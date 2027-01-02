@@ -68,7 +68,6 @@ export function TrackingChoices({
       <ForgeCard variant="nested" size="compact">
         <ForgeSingleSelectList
           embedded
-          showSeparators={false}
           options={trackingChoices(exercise).map((value) => ({
             value,
             label: trackingModeLabel(value),

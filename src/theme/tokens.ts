@@ -203,8 +203,6 @@ const baseTypeScale = {
   },
 } as const satisfies Record<string, TextStyle>;
 
-export type ForgeTextRole = keyof typeof baseTypeScale;
-
 // The exported scale is the base metrics run through the responsive UI scale, so
 // every `typeScale.role` consumer tightens on smaller canvases automatically.
 export const typeScale = Object.fromEntries(

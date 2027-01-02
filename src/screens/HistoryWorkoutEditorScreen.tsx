@@ -151,7 +151,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   const exerciseListRef = useRef<GestureHandlerFlatList<WorkoutExercise>>(null);
   const { onSetInputFocus, onScrollOffsetChange } = useFocusedSetKeyboardLift(exerciseListRef);
 
-  const leaveEditor = (completedAt?: number): void => {
+  const leaveEditor = (): void => {
     // Every mode is now guarded (see usePreventRemove below), so a deliberate
     // leave (Save, or a confirmed discard) must flag itself as allowed or the
     // guard would re-prompt on the way out.
@@ -195,7 +195,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       : JSON.stringify(initialDraftRef.current) !== JSON.stringify(current);
   };
   const discard = (): void => {
-    if (!hasUnsavedChanges()) return leaveEditor(draftRef.current?.completedAt ?? draftRef.current?.startedAt);
+    if (!hasUnsavedChanges()) return leaveEditor();
     setDiscardConfirmationOpen(true);
   };
   // Read the allow-navigation ref inside the callback rather than folding it into
@@ -260,7 +260,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
       return setError(t('history.saveFailed'));
     }
     successHaptic();
-    leaveEditor(completedAt);
+    leaveEditor();
   };
 
   const { headerTitle: recordHeaderTitle, contentTitle } = useForgeDetailHeading(
@@ -865,7 +865,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             allowNavigationRef.current = true;
             pendingNavigation();
           } else {
-            leaveEditor(draft.completedAt ?? draft.startedAt);
+            leaveEditor();
           }
         }}
         testID={isActive ? 'discard-active-workout-editor-confirmation' : 'discard-history-workout-confirmation'}

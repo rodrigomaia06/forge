@@ -262,20 +262,6 @@ export interface WorkoutContextValue extends Omit<WorkoutState, 'activeWorkout'>
   deleteCompletedWorkout: (workoutId: string) => void;
   updateCompletedWorkout: (workoutId: string, update: (workout: Workout) => Workout) => Promise<void>;
 }
-export interface WorkoutSummary {
-  name: string;
-  type: WorkoutType;
-  duration?: string;
-  summary?: string;
-  exercises?: WorkoutExercise[];
-  durationSeconds?: number;
-  startedAt?: number;
-  completedAt?: number | null;
-  id?: string;
-  note?: string;
-  averageRestSeconds?: number;
-}
-export type WorkoutMap = Record<string, WorkoutSummary[]>;
 
 export type FinishRoutineChoice =
   { kind: 'keep' } | { kind: 'update' } | { kind: 'new'; name: string; };
