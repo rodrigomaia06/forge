@@ -1,14 +1,12 @@
 import { centeredPressFeedback, ForgePressable as Pressable } from './ForgePressable';
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { I18nManager, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 
-import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
+import { forgeMotion, stretchEdges, useForgeReducedMotion } from '../../theme/motion';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import type { IconName } from '../../types';
 import { ForgeText as Text } from './ForgeText';
@@ -42,12 +40,12 @@ export type ForgeSegmentedOption<T> = {
 };
 
 /**
- * A compact icon pill whose selection is marked by a ring that springs between
- * options — the sliding-indicator pattern. Each option is a fixed circular
- * button, so the indicator can slide by a constant step without measuring.
+ * A compact icon pill whose selection is marked by a ring that moves between
+ * options, its front edge first (`stretchEdges`). Each option is a fixed circular
+ * button, so the indicator moves by a constant step without measuring.
  *
- * With `showLabels` it is a text segmented control whose filled pill slides
- * between segments: `standard` fills its row (equal shares while every label fits one), `compact` hugs its
+ * With `showLabels` it is a text segmented control whose filled pill moves the
+ * same way between segments: `standard` fills its row (equal shares while every label fits one), `compact` hugs its
  * labels (each segment as wide as the widest label) for card headers while
  * keeping the 15 pt control label and a 44 pt touch target.
  */
@@ -73,17 +71,6 @@ export function ForgeSegmentedSwitch<T extends string | number>({
     options.findIndex((option) => option.value === value),
   );
 
-  const translateX = useSharedValue(index * SIZE);
-  useEffect(() => {
-    const target = index * SIZE;
-    translateX.value = reducedMotion
-      ? target
-      : withSpring(target, forgeMotion.dockSpring);
-  }, [index, reducedMotion, translateX]);
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-  }));
-
   // Compact labelled segments size to the widest label; standard segments share the
   // measured row, equally while every label fits its share and by label width otherwise.
   const compactLabels = showLabels && size === 'compact';
@@ -106,22 +93,27 @@ export function ForgeSegmentedSwitch<T extends string | number>({
     ? options.map(() => segmentWidth)
     : segmentWidths(textWidths, rowWidth, options.length);
   const uneven = labelledStandard && widths.some((width) => width !== widths[0]);
-  const left = widths.slice(0, index).reduce((sum, width) => sum + width, 0);
-  const width = widths[index] ?? 0;
-  const pillLeft = useSharedValue(left);
-  const pillWidth = useSharedValue(width);
+  // The selection shape as its two edges, from the first option's side.
+  const left = showLabels ? widths.slice(0, index).reduce((sum, width) => sum + width, 0) : index * SIZE;
+  const right = left + (showLabels ? (widths[index] ?? 0) : SIZE);
+  const pillStart = useSharedValue(left);
+  const pillEnd = useSharedValue(right);
   const shownIndex = useRef(index);
   useEffect(() => {
     // Only a new selection slides; a measurement moves the pill at once.
     const slide = shownIndex.current !== index && !reducedMotion;
     shownIndex.current = index;
-    const timing = { duration: forgeMotion.state, easing: forgeMotion.easing };
-    pillLeft.set(slide ? withTiming(left, timing) : left);
-    pillWidth.set(slide ? withTiming(width, timing) : width);
-  }, [index, left, width, pillLeft, pillWidth, reducedMotion]);
-  const labelIndicatorStyle = useAnimatedStyle(() => ({
-    width: pillWidth.get(),
-    transform: [{ translateX: pillLeft.get() }],
+    if (slide) stretchEdges(pillStart, pillEnd, left, right, forgeMotion.trailEdge);
+    else {
+      pillStart.set(left);
+      pillEnd.set(right);
+    }
+  }, [index, left, right, pillStart, pillEnd, reducedMotion]);
+  // `left` mirrors in a right-to-left layout; the translation must mirror with it.
+  const direction = I18nManager.isRTL ? -1 : 1;
+  const indicatorStyle = useAnimatedStyle(() => ({
+    width: pillEnd.get() - pillStart.get(),
+    transform: [{ translateX: direction * pillStart.get() }],
   }));
 
   if (showLabels)
@@ -150,7 +142,7 @@ export function ForgeSegmentedSwitch<T extends string | number>({
             style={[
               styles.labelIndicator,
               { backgroundColor: theme.actionPrimary },
-              labelIndicatorStyle,
+              indicatorStyle,
             ]}
           />
           {options.map((option, segment) => (
@@ -216,6 +208,7 @@ export function ForgeSegmentedSwitch<T extends string | number>({
         />
       ) : null}
       <Animated.View
+        testID="forge-segmented-indicator"
         pointerEvents="none"
         style={[
           styles.indicator,
@@ -302,7 +295,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: PAD,
     left: PAD,
-    width: SIZE,
     height: SIZE,
     borderRadius: 999,
     borderWidth: 1.5,

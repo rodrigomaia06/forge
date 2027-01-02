@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -7,7 +7,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
+import { forgeMotion, stretchEdges, useForgeReducedMotion } from '../../theme/motion';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 
 interface ForgeSwitchProps {
@@ -26,10 +26,8 @@ const THUMB_TRAVEL = TRACK_WIDTH - TRACK_PADDING * 2 - THUMB_SIZE;
 
 /**
  * Presentational switch; the containing row owns interaction and accessibility.
- * The thumb slides and the track colour cross-fades on toggle, matching the
- * sliding-indicator motion of the shared segmented switch. Rest states are
- * identical to the static endpoints, so every existing usage just looks
- * smoother.
+ * On toggle the track colour cross-fades and the thumb stretches toward its new
+ * side (`stretchEdges`, as the segmented pills do), never leaving the track.
  */
 export function ForgeSwitch({ value, disabled = false, testID, style }: ForgeSwitchProps) {
   const theme = useForgeTheme();
@@ -43,6 +41,19 @@ export function ForgeSwitch({ value, disabled = false, testID, style }: ForgeSwi
       : withTiming(target, { duration: forgeMotion.state, easing: forgeMotion.easing });
   }, [value, reducedMotion, progress]);
 
+  // The thumb's two edges, measured from the off side.
+  const off = value ? THUMB_TRAVEL : 0;
+  const thumbStart = useSharedValue(off);
+  const thumbEnd = useSharedValue(off + THUMB_SIZE);
+  useEffect(() => {
+    if (reducedMotion) {
+      thumbStart.set(off);
+      thumbEnd.set(off + THUMB_SIZE);
+    } else stretchEdges(thumbStart, thumbEnd, off, off + THUMB_SIZE, forgeMotion.switchTrailEdge);
+  }, [off, reducedMotion, thumbStart, thumbEnd]);
+  // `left` mirrors in a right-to-left layout; the translation must mirror with it.
+  const direction = I18nManager.isRTL ? -1 : 1;
+
   const trackStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
       progress.value,
@@ -51,7 +62,8 @@ export function ForgeSwitch({ value, disabled = false, testID, style }: ForgeSwi
     ),
   }));
   const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progress.value * THUMB_TRAVEL }],
+    width: thumbEnd.get() - thumbStart.get(),
+    transform: [{ translateX: direction * thumbStart.get() }],
   }));
 
   return (
@@ -59,7 +71,10 @@ export function ForgeSwitch({ value, disabled = false, testID, style }: ForgeSwi
       testID={testID}
       style={[styles.track, styles.pointerEventsNone, trackStyle, disabled && styles.disabled, style]}
     >
-      <Animated.View style={[styles.thumb, { backgroundColor: theme.surface }, thumbStyle]} />
+      <Animated.View
+        testID="forge-switch-thumb"
+        style={[styles.thumb, { backgroundColor: theme.surface }, thumbStyle]}
+      />
     </Animated.View>
   );
 }
@@ -70,9 +85,13 @@ const styles = StyleSheet.create({
     width: TRACK_WIDTH,
     height: TRACK_HEIGHT,
     borderRadius: 14,
-    padding: TRACK_PADDING,
-    justifyContent: 'center',
   },
-  thumb: { width: THUMB_SIZE, height: THUMB_SIZE, borderRadius: 12 },
+  thumb: {
+    position: 'absolute',
+    top: TRACK_PADDING,
+    left: TRACK_PADDING,
+    height: THUMB_SIZE,
+    borderRadius: 12,
+  },
   disabled: { opacity: 0.55 },
 });

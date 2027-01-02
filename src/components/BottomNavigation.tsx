@@ -16,7 +16,7 @@ import { NavigationItem, selectionHaptic } from './ui';
 import { centeredPressFeedback } from './ui/ForgePressable';
 import { getWorkoutTypePresentation } from '../domain/workouts/presentation';
 import { colors, radii } from '../theme/tokens';
-import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
+import { forgeMotion, stretchEdges, useForgeReducedMotion } from '../theme/motion';
 import { useSettings } from '../state/SettingsContext';
 import { useActiveWorkout } from '../state/WorkoutContext';
 import {
@@ -66,7 +66,11 @@ export function BottomNavigation({
   const activeWorkout = useActiveWorkout();
   const { preferences } = useSettings();
   const indicatorOpacity = useSharedValue(0);
-  const activeIndex = useSharedValue(0);
+  // The pill's two edges in tab slots; equal at rest and under a dragging finger.
+  const pillStart = useSharedValue(0);
+  const pillEnd = useSharedValue(0);
+  // The slot the pill is already moving to, so a landed drag does not restart it.
+  const pillTarget = useSharedValue(0);
   const dragIndex = useSharedValue(0);
   const lastScrubIndex = useSharedValue(-1);
   // Grows the selection pill a touch while scrubbing, easing back on release.
@@ -99,31 +103,37 @@ export function BottomNavigation({
   const activeRoute = state.routes[state.index]?.name as BottomNavigationScreen;
   const currentActiveIndex = items.findIndex(([, , screen]) => screen === activeRoute);
 
-  const pillInitialized = useRef(false);
+  // The screen the pill last showed; null until it is first placed.
+  const pillScreen = useRef<BottomNavigationScreen | null>(null);
   useEffect(() => {
     const next = Math.max(0, currentActiveIndex);
     // A screen with no tab of its own in the dock shows no pill.
     const shown = currentActiveIndex < 0 ? 0 : 1;
-    // On first mount, place the pill on the active tab without animating — otherwise
-    // a cold launch onto a non-Dashboard tab (e.g. a workout in progress) shows the
-    // pill sliding in from the Dashboard slot.
-    if (!pillInitialized.current) {
-      pillInitialized.current = true;
-      activeIndex.value = next;
+    // Only a new selection moves the pill. It is placed at once on first mount (a cold launch
+    // onto another tab must not slide in from Dashboard) and when a workout adds or removes
+    // a tab under the selected screen.
+    const selected = pillScreen.current !== null && pillScreen.current !== activeRoute;
+    const first = pillScreen.current === null;
+    pillScreen.current = activeRoute;
+    if (!selected || reducedMotion) {
+      pillStart.value = next;
+      pillEnd.value = next;
+    } else if (pillTarget.get() !== next) {
+      stretchEdges(pillStart, pillEnd, next, next, forgeMotion.trailEdge);
+    }
+    pillTarget.value = next;
+    if (first) {
       indicatorOpacity.value = shown;
       setPreviewIndex(null);
       return;
     }
-    activeIndex.value = reducedMotion
-      ? next
-      : withTiming(next, { duration: forgeMotion.state, easing: forgeMotion.easing });
     indicatorOpacity.value = reducedMotion
       ? shown
       : withTiming(shown, { duration: forgeMotion.state, easing: forgeMotion.easing });
     // Once a navigation lands (from a tap or a committed scrub), the real active
     // tab is authoritative again, so drop any scrub preview.
     setPreviewIndex(null);
-  }, [activeIndex, currentActiveIndex, indicatorOpacity, reducedMotion]);
+  }, [activeRoute, currentActiveIndex, indicatorOpacity, pillEnd, pillStart, pillTarget, reducedMotion]);
 
   const selectionIndicatorStyle = useAnimatedStyle(() => {
     const slot = getDockSlotGeometry(
@@ -131,11 +141,12 @@ export function BottomNavigation({
       surfaceHeight.get(),
       canvasWidth,
       items.length,
-      activeIndex.get(),
+      pillStart.get(),
     );
+    const stretch = Math.max(0, pillEnd.get() - pillStart.get()) * slot.slotWidth;
     return {
       opacity: indicatorOpacity.value,
-      width: slot.indicatorWidth,
+      width: slot.indicatorWidth + stretch,
       height: slot.indicatorHeight,
       transform: [
         { translateX: slot.indicatorLeft },
@@ -180,7 +191,9 @@ export function BottomNavigation({
     .onUpdate((event) => {
       const index = dockIndexAtPosition(event.x, surfaceWidth.get(), canvasWidth, itemCount);
       // Glide the pill toward the slot under the finger rather than teleporting.
-      activeIndex.value = reducedMotion ? index : withSpring(index, forgeMotion.dockSpring);
+      pillStart.value = reducedMotion ? index : withSpring(index, forgeMotion.dockSpring);
+      pillEnd.value = reducedMotion ? index : withSpring(index, forgeMotion.dockSpring);
+      pillTarget.value = index;
       if (index !== lastScrubIndex.value) {
         lastScrubIndex.value = index;
         dragIndex.value = index;
@@ -191,9 +204,10 @@ export function BottomNavigation({
     .onEnd(() => {
       // Settle on the committed slot; the preview highlight holds there until the
       // navigation lands and the real active tab takes over (see the effect).
-      activeIndex.value = reducedMotion
-        ? dragIndex.value
-        : withSpring(dragIndex.value, forgeMotion.dockSpring);
+      const index = dragIndex.value;
+      pillStart.value = reducedMotion ? index : withSpring(index, forgeMotion.dockSpring);
+      pillEnd.value = reducedMotion ? index : withSpring(index, forgeMotion.dockSpring);
+      pillTarget.value = index;
       scheduleOnRN(commitScrub, dragIndex.value);
     })
     .onFinalize((_event, success) => {

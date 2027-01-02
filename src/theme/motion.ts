@@ -1,4 +1,10 @@
-import { Easing, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import {
+  Easing,
+  LinearTransition,
+  useReducedMotion,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 /**
  * Forge's shared motion vocabulary. Motion is reserved for causal feedback,
@@ -18,6 +24,11 @@ export const forgeMotion = {
   rollCurve: [0.23, 1, 0.32, 1] as const,
   // A completed check draws its stroke rather than fading in.
   checkDraw: 300,
+  // A selection shape stretches: its front edge arrives first and its back edge follows. The
+  // switch's short travel needs the longer tail to show (about 4 pt).
+  leadEdge: 140,
+  trailEdge: 220,
+  switchTrailEdge: 230,
   // A list that loads faster than this never flashes a spinner.
   spinnerDelay: 150,
   // Modal-sheet timings (per Material/HIG: ~300ms enter, slightly quicker exit,
@@ -67,6 +78,23 @@ export function useForgeReducedMotion(): boolean {
 /** Resolve a timed animation to an immediate state when motion is reduced. */
 export function forgeMotionDuration(reducedMotion: boolean, duration: number): number {
   return reducedMotion ? 0 : duration;
+}
+
+/**
+ * Moves a selection shape held as its two edges: the one in the direction of travel leads, so the
+ * shape stretches and settles without overshoot. A retarget mid-move continues from where each is.
+ */
+export function stretchEdges(
+  start: SharedValue<number>,
+  end: SharedValue<number>,
+  nextStart: number,
+  nextEnd: number,
+  trail: number,
+): void {
+  const forward = nextStart + nextEnd > start.get() + end.get();
+  const edge = (duration: number) => ({ duration, easing: forgeMotion.easing });
+  start.set(withTiming(nextStart, edge(forward ? trail : forgeMotion.leadEdge)));
+  end.set(withTiming(nextEnd, edge(forward ? forgeMotion.leadEdge : trail)));
 }
 
 /** `layout` for plain rows that close or open the space of a deleted or restored one, on both platforms. */
