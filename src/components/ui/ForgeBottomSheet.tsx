@@ -16,6 +16,7 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   LinearTransition,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -132,6 +133,8 @@ export function ForgeBottomSheet({
   const backdropOpacity = useSharedValue(0);
   const closing = useSharedValue(false);
   const dragStart = useSharedValue(0);
+  /** How far down the surface has to go to be off the screen. */
+  const hiddenAt = useSharedValue(windowHeight);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [naturalSheetHeight, setNaturalSheetHeight] = useState(0);
@@ -177,6 +180,8 @@ export function ForgeBottomSheet({
   }, []);
 
   const completeExit = useCallback(() => {
+    // A sheet opened again meanwhile keeps its new state.
+    if (!closingRef.current) return;
     clearExitTimer();
     closing.value = false;
     setExiting(false);
@@ -200,10 +205,26 @@ export function ForgeBottomSheet({
     }
   }, [clearExitTimer, closing]);
 
+  const offscreen = keyboardVisible || !naturalSheetHeight ? windowHeight : naturalSheetHeight + 16;
+  useEffect(() => {
+    // The keyboard goes with the sheet: a mark that came closer during the exit would end it half-way.
+    if (visible) hiddenAt.value = offscreen;
+  }, [hiddenAt, offscreen, visible]);
+
+  // Either exit ends here, as soon as the surface is out of sight: a spring's
+  // last points take longer than the rest of its way.
+  useAnimatedReaction(
+    () => closing.value && translateY.value >= hiddenAt.value,
+    (gone, before) => {
+      if (gone && !before) scheduleOnRN(completeExit);
+    },
+  );
+
   // Bounded internal exit. An interrupted or dropped Reanimated completion must
   // never leave the native Modal mounted and swallowing touches on the screen
   // below, so a JS fallback always unmounts within a fixed budget.
-  const beginExit = useCallback(() => {
+  // `flung`: the finger's spring is already taking the sheet away.
+  const beginExit = useCallback((flung = false) => {
     if (closingRef.current) return;
     closingRef.current = true;
     dismissForgeKeyboard();
@@ -220,23 +241,34 @@ export function ForgeBottomSheet({
       completeExit();
       return;
     }
-    translateY.value = withTiming(closeDistance, { duration: forgeMotion.sheetExit, easing: forgeMotion.sheetExitEasing }, (finished) => {
-      if (finished) scheduleOnRN(completeExit);
-    });
-    backdropOpacity.value = withTiming(0, { duration: forgeMotion.state, easing: forgeMotion.sheetExitEasing });
+    if (!flung) {
+      translateY.value = withTiming(Math.max(closeDistance, offscreen), { duration: forgeMotion.sheetExit, easing: forgeMotion.sheetExitEasing });
+      backdropOpacity.value = withTiming(0, { duration: forgeMotion.state, easing: forgeMotion.sheetExitEasing });
+    }
     exitTimerRef.current = setTimeout(completeExit, forgeMotion.sheetExit + 160);
-  }, [backdropOpacity, clearExitTimer, closeDistance, closing, completeExit, reducedMotion, translateY]);
+  }, [backdropOpacity, clearExitTimer, closeDistance, closing, completeExit, offscreen, reducedMotion, translateY]);
 
-  const close = useCallback((withHaptic = false) => {
-    if (closingRef.current || onBeforeClose?.() === false) return;
-    onCloseStart?.();
-    if (withHaptic) lightHaptic();
-    // Notify the parent synchronously on every close intent (close button,
-    // backdrop, drag, Android Back). The exit animation is a local courtesy;
-    // parent close state must never wait on Reanimated completing.
-    onCloseRef.current();
-    beginExit();
-  }, [beginExit, onBeforeClose, onCloseStart]);
+  const close = useCallback((withHaptic = false, flung = false) => {
+    if (closingRef.current) return;
+    if (onBeforeClose?.() === false) {
+      if (flung) {
+        // The sheet was already leaving: bring it back to rest, usable.
+        closing.value = false;
+        translateY.value = reducedMotion ? 0 : withSpring(0, forgeMotion.sheetSpring);
+      }
+      return;
+    }
+    try {
+      onCloseStart?.();
+      if (withHaptic) lightHaptic();
+      // Notify the parent synchronously on every close intent (close button,
+      // backdrop, drag, Android Back). The exit animation is a local courtesy;
+      // parent close state must never wait on Reanimated completing.
+      onCloseRef.current();
+    } finally {
+      beginExit(flung);
+    }
+  }, [beginExit, closing, onBeforeClose, onCloseStart, reducedMotion, translateY]);
 
   useEffect(() => {
     if (!visible) {
@@ -297,6 +329,18 @@ export function ForgeBottomSheet({
     if (!visible && rendered && !closingRef.current) beginExit();
   }, [beginExit, rendered, visible]);
 
+  // A parent that kept `visible` after the exit would leave an invisible Modal
+  // over the app, taking its touches: show the sheet again instead.
+  useEffect(() => {
+    if (!visible || rendered || !closingRef.current) return;
+    closingRef.current = false;
+    closing.value = false;
+    closedFiredRef.current = false;
+    translateY.value = 0;
+    backdropOpacity.value = 1;
+    setRendered(true);
+  }, [backdropOpacity, closing, rendered, translateY, visible]);
+
   useEffect(() => clearExitTimer, [clearExitTimer]);
 
   useEffect(() => {
@@ -325,20 +369,32 @@ export function ForgeBottomSheet({
     .activeOffsetY([-6, 6])
     .failOffsetX([-24, 24])
     .onStart(() => { dragStart.value = translateY.value; })
-    .onUpdate((event) => { translateY.value = Math.max(0, dragStart.value + event.translationY); })
-    .onEnd((event) => {
+    .onUpdate((event) => {
+      if (!closing.value) translateY.value = Math.max(0, dragStart.value + event.translationY);
+    })
+    // `completed` is false when the system takes the touch away: never a dismissal.
+    .onEnd((event, completed) => {
       if (closing.value) return;
+      const spring = { ...forgeMotion.sheetSpring, velocity: event.velocityY };
       const projected = Math.max(0, dragStart.value + event.translationY + event.velocityY * 0.12);
-      if (projected >= dismissThreshold || event.velocityY > 900) {
-        // Keep drag dismissal on the same JS path as the close button and backdrop.
-        // It avoids web gesture callbacks bypassing parent state updates.
-        scheduleOnRN(close, false);
+      if (completed && (projected >= dismissThreshold || event.velocityY > 900)) {
+        // Leave with the finger's speed at once, on this thread; the target is a
+        // little past the edge so that the sheet is still fast when it gets there.
+        closing.value = true;
+        translateY.value = withSpring(Math.max(closeDistance, hiddenAt.value) + 44, spring);
+        // The rest is the same JS path as the close button and backdrop.
+        scheduleOnRN(close, false, true);
       } else {
-        translateY.value = reducedMotion ? 0 : withSpring(0, forgeMotion.sheetSpring);
+        translateY.value = reducedMotion || translateY.value <= 0 ? 0 : withSpring(0, spring);
       }
-    }), [dragEnabled, dragStart, translateY, closing, dismissThreshold, close, reducedMotion]);
+    }), [dragEnabled, dragStart, translateY, closing, closeDistance, dismissThreshold, close, hiddenAt, reducedMotion]);
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: reducedMotion ? 0 : translateY.value }] }));
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
+  // The dimmer follows the sheet: wherever a finger, an opening or an exit puts it.
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: reducedMotion
+      ? backdropOpacity.value
+      : backdropOpacity.value * Math.max(0, 1 - translateY.value / hiddenAt.value),
+  }));
   const keyboardBreathingRoom = 16;
   const compactSheetFitsAboveKeyboard =
     keyboardVisible &&
@@ -417,6 +473,8 @@ export function ForgeBottomSheet({
           <NoticeLayer active={!exiting} surface={naturalSheetHeight}>
             <SheetDragContext.Provider value={dragEnabled ? createPan : null}>
             <SheetKeyboardContext.Provider value={keyboardVisible}>
+              {/* Moved by its own view: the surface inside animates its size (never both on one view). */}
+              <Animated.View pointerEvents="box-none" style={[styles.keyboardArea, sheetStyle]}>
               <Animated.View
                 testID={surfaceTestID}
                 layout={animateContentLayout && !reducedMotion ? LinearTransition.duration(240) : undefined}
@@ -451,12 +509,12 @@ export function ForgeBottomSheet({
                     bottom: keyboardHeight,
                   },
                   waitForContentLayoutBeforeEnter && !entryContentReady && styles.preparingSheet,
-                  sheetStyle,
                 ]}
               >
                 <ForgeControlSurface.Provider value={sheetSurface}>
                   {dragArea ? dragArea(renderedChildren) : renderedChildren}
                 </ForgeControlSurface.Provider>
+              </Animated.View>
               </Animated.View>
             </SheetKeyboardContext.Provider>
             </SheetDragContext.Provider>

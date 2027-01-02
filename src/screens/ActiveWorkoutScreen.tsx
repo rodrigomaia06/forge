@@ -541,9 +541,9 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         }}
         testID="discard-live-workout-confirmation"
       />
-      {preferences.showRestTimer && restSheetOpen && (
+      {preferences.showRestTimer && (
         <RestTimerSheet
-          visible
+          visible={restSheetOpen}
           selectedDuration={restSelection}
           endAt={restEndAt}
           remaining={restRemaining}

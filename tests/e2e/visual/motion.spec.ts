@@ -30,7 +30,8 @@ test.describe('Forge motion contract', () => {
     const chooser = page.getByTestId('historical-workout-source-chooser');
     await expect(chooser).toBeVisible({ timeout: 100 });
     await expect.poll(async () => chooser.evaluate((element) => {
-      const transform = getComputedStyle(element).transform;
+      // The surface's own view moves it; see ForgeBottomSheet.
+      const transform = getComputedStyle(element.parentElement!).transform;
       const matrix = transform === 'none' ? new DOMMatrix() : new DOMMatrix(transform);
       return Math.abs(matrix.m42) < 0.1 && Math.abs(matrix.m41) < 0.1;
     }), { timeout: 100 }).toBe(true);
