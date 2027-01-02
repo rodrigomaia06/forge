@@ -141,7 +141,12 @@ test('signed workflow decodes secrets, isolates artifacts and always cleans cred
   assert.match(cleanup.run, /security delete-keychain/);
   const upload = steps.find(step => step.name === 'Upload signed IPA');
   assert.equal(upload.with.path, 'artifacts/${{ env.IPA_NAME }}.ipa');
-  assert.equal(signed.on.workflow_dispatch.inputs.distribution.default, 'ad-hoc');
+  // Run by hand it has no choice to make: it is the Ad Hoc build. Only the TestFlight workflow asks for app-store.
+  assert.ok('workflow_dispatch' in signed.on && !signed.on.workflow_dispatch);
+  assert.equal(signed.env.FORGE_DISTRIBUTION, "${{ inputs.distribution || 'ad-hoc' }}");
+  const appStore = yaml.parse(fs.readFileSync('.github/workflows/build-ipa-appstore.yml', 'utf8')).jobs['app-store'];
+  assert.equal(appStore.uses, './.github/workflows/build-ipa-signed.yml');
+  assert.equal(appStore.with.distribution, 'app-store');
   const store = steps.find(step => step.name === 'Upload to App Store Connect');
   assert.equal(store.if, "${{ inputs.distribution == 'app-store' }}");
   assert.ok(steps.indexOf(store) < steps.indexOf(cleanup));

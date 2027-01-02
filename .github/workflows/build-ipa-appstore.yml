@@ -1,0 +1,15 @@
+name: Upload iOS build to TestFlight
+
+# Uploads to App Store Connect (TestFlight). It never submits the app for review.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app-store:
+    uses: ./.github/workflows/build-ipa-signed.yml
+    with:
+      distribution: app-store
+    secrets: inherit

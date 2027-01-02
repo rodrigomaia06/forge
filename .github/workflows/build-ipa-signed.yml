@@ -1,13 +1,14 @@
-name: Build signed iOS IPA
+name: Build signed Apple Ad Hoc IPA
 
+# Run it by hand for the Ad Hoc build. build-ipa-appstore.yml calls it with `app-store`, so both
+# builds share every step.
 on:
   workflow_dispatch:
+  workflow_call:
     inputs:
       distribution:
-        description: ad-hoc installs on registered iPhones; app-store uploads to App Store Connect (TestFlight), without submitting for review
-        type: choice
-        options: [ad-hoc, app-store]
-        default: ad-hoc
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -17,7 +18,7 @@ env:
   # Signed builds carry the hidden iCloud container that mirrors backups
   # (modules/forge-backup-storage/app.plugin.js and scripts/ios-signing.cjs).
   FORGE_ICLOUD: '1'
-  FORGE_DISTRIBUTION: ${{ inputs.distribution }}
+  FORGE_DISTRIBUTION: ${{ inputs.distribution || 'ad-hoc' }}
   # App Store Connect refuses a build number it has already seen for the same version.
   FORGE_BUILD_NUMBER: ${{ github.run_number }}
 
@@ -27,7 +28,7 @@ concurrency:
 
 jobs:
   build-ipa:
-    name: Build signed iOS IPA (${{ inputs.distribution }})
+    name: Build signed iOS IPA (${{ inputs.distribution || 'ad-hoc' }})
     # Xcode is necessary for a device IPA. This direct macOS build avoids the
     # EAS iOS-build quota; the EXPO_TOKEN secret may remain configured but is
     # intentionally not required by this workflow.

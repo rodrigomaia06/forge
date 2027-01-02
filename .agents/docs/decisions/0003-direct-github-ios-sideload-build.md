@@ -69,8 +69,9 @@ macOS archive/export and installation remain native verification steps.
 
 ## App Store distribution (2027-01-01)
 
-For the 1.0.0 release, the signed workflow takes a `distribution` input. `ad-hoc`
-(default) is unchanged. `app-store` reads App Store profiles from
+`build-ipa-signed.yml` stays the Ad Hoc build, run by hand with nothing to choose. For the
+1.0.0 release, `build-ipa-appstore.yml` is a separate workflow that calls it with
+`distribution: app-store`, so both share every step. `app-store` reads App Store profiles from
 `APP_STORE_APP_PROFILE_BASE64` and `APP_STORE_WIDGET_PROFILE_BASE64`, skips the
 registered-device check, exports with the `app-store-connect` method and uploads
 the archive with the API key in `ASC_KEY_ID`, `ASC_ISSUER_ID` and
