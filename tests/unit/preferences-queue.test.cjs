@@ -121,3 +121,12 @@ test('a reload waits for the pending write, and a change made during it stays on
   assert.deepEqual(app.stored(), app.shown());
   await app.queue.flush();
 });
+
+test('the weekly backup and iCloud switches give the selection haptic once', () => {
+  const source = fs.readFileSync('src/screens/settings/SettingsDestinationScreen.tsx', 'utf8');
+  for (const row of ['dataTransfer.weeklyBackup', 'dataTransfer.iCloudCopy']) {
+    const props = source.slice(source.indexOf(`title={t('${row}')}`)).split('<ForgeSwitch')[0];
+    assert.match(props, /haptic="none"/);
+    assert.equal(props.match(/selectionHaptic\(\)/g)?.length, 1, row);
+  }
+});

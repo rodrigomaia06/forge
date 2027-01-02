@@ -11,15 +11,15 @@ import { useNavigation } from '@react-navigation/native';
 import { setPendingImport } from '../../state/pendingImport';
 import { setPendingConflict } from '../../state/pendingConflict';
 import * as Clipboard from 'expo-clipboard';
-import { AppScreen, ForgeBackButton, ForgeBottomSheet, ForgeBottomSheetHandle, ForgeCard, ForgeConfirmationDialog, ForgeFloatingCta, ForgeSelectionSheet, ForgeSheetHeader, ForgeSwitch, ForgeText as Text, Icon, errorHaptic, pressedFeedback, successHaptic } from '../../components/ui';
+import { AppScreen, ForgeBackButton, ForgeBottomSheet, ForgeBottomSheetHandle, ForgeCard, ForgeConfirmationDialog, ForgeFloatingCta, ForgeSelectionSheet, ForgeSheetHeader, ForgeSwitch, ForgeText as Text, Icon, errorHaptic, pressedFeedback, selectionHaptic, successHaptic } from '../../components/ui';
 import type { ForgeSingleSelectOption } from '../../components/ui';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
 import { ForgeHoldButton } from '../../components/ui/ForgeHoldButton';
 import { dashboardTheme } from '../../theme/dashboardTheme';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { typeScale } from '../../theme/tokens';
-import type { IconName, RootStackParamList } from '../../types';
-import { SettingsDetailHeader } from './SettingsScreenChrome';
+import type { IconName, RootStackParamList, SettingsPreferences } from '../../types';
+import { SettingsDetailHeader, SettingsSaveError } from './SettingsScreenChrome';
 import { SettingsRow, SettingsSection, settingsLayout } from './SettingsRow';
 import { allDataTransferSelection, databaseStatus, eraseAllForgeData, exportJson, exportText, inspectDataTransfer, mergeDataTransfer, pickJsonTransfer, type DataTransferCategory, type DataTransferInspection, type DataTransferMergeResult, type DataTransferSelection, type ForgeDataTransfer, type ShareDescriptor } from '../../data/backupRepository';
 import { exportDiagnostics, loadDiagnostics, recordDiagnostic, subscribeDiagnostics, type DiagnosticEntry, type DiagnosticKind } from '../../data/diagnosticsRepository';
@@ -103,6 +103,12 @@ function BackupExport() {
   React.useEffect(() => { reloadHistory(); return subscribePersistenceReset(reloadHistory); }, [reloadHistory]);
   const theme = useForgeTheme();
   const { reload: reloadSettings, preferences, updatePreferences } = useSettings();
+  const [saveFailed, setSaveFailed] = React.useState(false);
+  const write = async (changes: Partial<SettingsPreferences>): Promise<boolean> => {
+    const saved = await updatePreferences(changes);
+    setSaveFailed(!saved);
+    return saved;
+  };
   const [backupState, setBackupState] = React.useState<BackupState>({});
   const [folderReachable, setFolderReachable] = React.useState(true);
   const reloadBackupState = React.useCallback(() => {
@@ -273,6 +279,7 @@ function BackupExport() {
   };
   return (
     <View style={styles.stack}>
+      <SettingsSaveError visible={saveFailed} />
       {Platform.OS === 'web' ? null : <SettingsSection
         title={t('dataTransfer.backups')}
         icon="cloud"
@@ -313,7 +320,8 @@ function BackupExport() {
           accessibilityRole="switch"
           accessibilityState={{ checked: preferences.autoBackupEnabled }}
           haptic="none"
-          onPress={() => void updatePreferences({ autoBackupEnabled: !preferences.autoBackupEnabled })}
+          disabled={busy}
+          onPress={() => { selectionHaptic(); void write({ autoBackupEnabled: !preferences.autoBackupEnabled }); }}
           trailing={<ForgeSwitch value={preferences.autoBackupEnabled} testID="auto-backup-switch" />}
           showDivider
         />
@@ -324,9 +332,9 @@ function BackupExport() {
           accessibilityState={{ checked: preferences.iCloudBackupEnabled }}
           haptic="none"
           disabled={busy}
-          onPress={() => void run(async function toggleICloud() {
+          onPress={() => { selectionHaptic(); void run(async function toggleICloud() {
             if (preferences.iCloudBackupEnabled) {
-              if (!(await updatePreferences({ iCloudBackupEnabled: false }))) return;
+              if (!(await write({ iCloudBackupEnabled: false }))) return;
               await clearCloudStatus();
               reloadBackupState();
               return;
@@ -341,14 +349,14 @@ function BackupExport() {
               });
               return;
             }
-            if (!(await updatePreferences({ iCloudBackupEnabled: true }))) return;
+            if (!(await write({ iCloudBackupEnabled: true }))) return;
             showNotice({
               text: t('dataTransfer.iCloudOnTitle'),
               detail: t('dataTransfer.iCloudOnMessage'),
               tone: 'success',
               testID: 'backup-export-notice',
             });
-          })}
+          }); }}
           subtitle={preferences.iCloudBackupEnabled ? cloudSubtitle(backupState) : undefined}
           trailing={<ForgeSwitch value={preferences.iCloudBackupEnabled} testID="icloud-backup-switch" />}
           showDivider
