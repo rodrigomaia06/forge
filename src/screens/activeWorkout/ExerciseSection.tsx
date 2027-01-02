@@ -3,7 +3,7 @@ import { ForgePressable as Pressable } from '../../components/ui/ForgePressable'
 import { effectiveTracking } from '../../domain/exercises/tracking';
 import { scheduleOnRN } from 'react-native-worklets';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, StyleSheet, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { runWhenIdle } from '../../utils/idle';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -19,7 +19,7 @@ import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { scaleUI } from '../../theme/scale';
-import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
+import { forgeMotion, useForgeReducedMotion, useRowReflow } from '../../theme/motion';
 import { swipeRevealSettle, swipeRevealShouldOpen } from '../../components/ui/swipeReveal';
 import {
   animateLayout,
@@ -75,9 +75,17 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   setTargetMode = 'next-session',
   showWarmupSets = false,
   onSetInputFocus,
+  glide = false,
 }: ExerciseSectionProps) {
   const theme = useForgeTheme();
   const reducedMotion = useForgeReducedMotion();
+  const reflow = useRowReflow();
+  // Every view between the card and its rows takes the same transition, or a clip edge or the red
+  // behind the card would jump ahead of them. Elsewhere iOS keeps its layout animation.
+  const glideLayout = glide ? reflow : undefined;
+  // Web measures a transition in page coordinates, so the card's nested boxes would add theirs up.
+  const boxLayout = Platform.OS === 'web' ? undefined : glideLayout;
+  const animateRows = (): void => { if (!glide) animateLayout(reducedMotion); };
   const styles = useThemedStyles(createStyles);
   const t = useT();
   const exerciseText = useExerciseText();
@@ -208,7 +216,8 @@ export const ExerciseSection = React.memo(function ExerciseSection({
       {/* The whole revealed surface (rounded corners included) tints on press,
           matching the dashboard tile / live-workout delete, rather than only the
           fixed-width button filling part of the red. */}
-      <View
+      <Animated.View
+        layout={boxLayout}
         testID={testID}
         style={[styles.exerciseSwipe, deletePressed && { backgroundColor: theme.destructiveSurfacePressed }]}
       >
@@ -226,7 +235,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
             onPress={() => {
               if (suppressDeletePress.current) return;
               errorHaptic();
-              animateLayout(reducedMotion);
+              animateRows();
               removeExercise(exercise.id);
               onDeleteRevealChange(exercise.id, false);
             }}
@@ -237,12 +246,14 @@ export const ExerciseSection = React.memo(function ExerciseSection({
           </Pressable>
         </View>
         <Animated.View
+          layout={boxLayout}
           style={[
             styles.exerciseSwipeContent,
             swipeContentStyle,
           ]}
         >
-          <View
+          <Animated.View
+            layout={boxLayout}
             style={[
               styles.exerciseCard,
               collapsible && styles.collapsibleExerciseCard,
@@ -257,7 +268,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                 unstable_pressDelay={80}
                 onPress={() => {
                   selectionHaptic();
-                  animateLayout(reducedMotion);
+                  animateRows();
                   setExpanded((current) => !current);
                 }}
                 style={({ pressed }) => [
@@ -343,8 +354,8 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                   {showSetCompletion ? <View style={styles.checkColumn} /> : null}
                 </View> : null}</View>
                 {exercise.sets.map((set, setIndex) => (
+                  <Animated.View key={set.id} layout={glideLayout}>
                   <SwipeableSetRow
-                    key={set.id}
                     set={set}
                     index={setIndex}
                     entering={!shownSetIds.current.has(set.id)}
@@ -378,7 +389,7 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                     }}
                     onDelete={() => {
                       errorHaptic();
-                      animateSetRemoval(reducedMotion);
+                      if (!glide) animateSetRemoval(reducedMotion);
                       removeSet(exercise.id, set.id);
                     }}
                     deleteRevealed={openSetId === set.id}
@@ -391,7 +402,9 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                     layout={{ stacked, widths }}
                     onInputFocus={onSetInputFocus}
                   />
+                  </Animated.View>
                 ))}
+                <Animated.View layout={glideLayout}>
                 <Button
                   accessibilityLabel={t('live.addSetTo', { name: exerciseName })}
                   label={t('live.addSet')}
@@ -403,11 +416,12 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                     lightHaptic();
                     // Ease the new row in, mirroring the animated set removal so
                     // the list does not jump when a set is added.
-                    animateLayout(reducedMotion);
+                    animateRows();
                     addSet(exercise.id);
                   }}
                   style={[styles.addSet, size === 'large' && styles.addSetLarge]}
                 />
+                </Animated.View>
               </View>
             )}
             {showMoreOptions && !onOpenExerciseOptions && optionsRequest > 0 ? (
@@ -419,11 +433,12 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                 removeExercise={removeExercise}
                 addWarmupSets={showWarmupSets ? addWarmupSets : undefined}
                 onReplaceExercise={onReplaceExercise}
+                glide={glide}
               />
             ) : null}
-          </View>
+          </Animated.View>
         </Animated.View>
-      </View>
+      </Animated.View>
     </GestureDetector>
   );
 });

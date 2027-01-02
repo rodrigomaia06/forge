@@ -38,8 +38,8 @@ import { useThemedStyles } from '../theme/useThemedStyles';
 import { hasLongWord } from '../utils/longWord';
 import type { ForgeAttributeDraft } from '../components/ui';
 import type { RootTabScreenProps, Workout, WorkoutExercise, WorkoutSetChanges } from '../types';
-import { animateLayout, lightHaptic, successHaptic } from './activeWorkout/activeWorkoutFeedback';
-import { useForgeReducedMotion } from '../theme/motion';
+import { lightHaptic, successHaptic } from './activeWorkout/activeWorkoutFeedback';
+import { useRowReflow } from '../theme/motion';
 import {
   formatElapsed,
   formatRest,
@@ -65,7 +65,6 @@ const exerciseKeyExtractor = (exercise: WorkoutExercise): string => exercise.id;
 export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenProps) {
   const theme = useForgeTheme();
   const styles = useThemedStyles(createActiveWorkoutStyles);
-  const reducedMotion = useForgeReducedMotion();
   const t = useT();
   const exerciseText = useExerciseText();
   const dockScrollInset = useForgeDockScrollInset();
@@ -249,11 +248,10 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const handleAddExercises = useCallback(
     (exercises: import('../data/exerciseCatalog').ExerciseCatalogItem[]) => {
       lightHaptic();
-      animateLayout(reducedMotion);
       addExercises(exercises.map((exercise) => ({ exerciseId: exercise.id, name: exercise.name, trackingType: exercise.trackingType, exerciseSnapshot: createExerciseSnapshot(exercise) })));
       setSheetOpen(false);
     },
-    [addExercises, reducedMotion],
+    [addExercises],
   );
   const replaceWith = (exercises: import('../data/exerciseCatalog').ExerciseCatalogItem[]) => {
     const replacement = exercises[0];
@@ -751,6 +749,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
     }));
   }, [updateActiveWorkout]);
   const { changeTracking } = useWorkouts();
+  const reflow = useRowReflow();
   const renderExercise = useCallback(
     ({ item, index }: { item: WorkoutExercise; index: number }) => (
       <ExtractedExerciseSection
@@ -771,6 +770,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
         onReplaceExercise={onReplaceExercise}
         showCatalogMetadata
         showWarmupSets
+        glide
         onSetInputFocus={onSetInputFocus}
         deleteRevealed={openExerciseId === item.id}
         onDeleteRevealChange={handleExerciseDeleteReveal}
@@ -807,6 +807,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
         ref={workoutListRef}
         testID="active-workout-list"
         data={workout.exercises}
+        itemLayoutAnimation={reflow}
         renderItem={renderExercise}
         keyExtractor={exerciseKeyExtractor}
         initialNumToRender={5}
@@ -859,15 +860,17 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
         }
         ListFooterComponent={
           workout.exercises.length ? (
-            <Button
-              accessibilityLabel={t('live.addExercise')}
-              label={t('live.addExercise')}
-              icon="add"
-              iconSize={17}
-              variant="outline"
-              onPress={onOpenAddExercise}
-              style={styles.addExercise}
-            />
+            <Animated.View layout={reflow}>
+              <Button
+                accessibilityLabel={t('live.addExercise')}
+                label={t('live.addExercise')}
+                icon="add"
+                iconSize={17}
+                variant="outline"
+                onPress={onOpenAddExercise}
+                style={styles.addExercise}
+              />
+            </Animated.View>
           ) : (
             <EmptyState
               testID="live-workout-empty"
@@ -899,6 +902,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
           removeExercise={removeExercise}
           addWarmupSets={addWarmupSets}
           onReplaceExercise={onReplaceExercise}
+          glide
         />
       ) : null}
       {attributeDraft ? (

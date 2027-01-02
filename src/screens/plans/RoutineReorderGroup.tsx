@@ -1,6 +1,6 @@
 import { scheduleOnRN } from 'react-native-worklets';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, type PanGesture } from 'react-native-gesture-handler';
 import Animated, {
   type SharedValue,
@@ -43,6 +43,8 @@ type Props<T> = {
   dragPointerY: SharedValue<number | null>;
   onDragBoundsChange: (canMoveUp: boolean, canMoveDown: boolean) => void;
   renderItem: (info: RoutineReorderRenderItem<T>) => React.ReactNode;
+  /** Glides rows when one appears or goes. Leave out while a drag owns their positions. */
+  itemLayoutAnimation?: React.ComponentProps<typeof Animated.FlatList>['itemLayoutAnimation'];
 };
 
 function sameKeys<T>(before: T[], after: T[], keyExtractor: (item: T) => string): boolean {
@@ -65,6 +67,7 @@ export function RoutineReorderGroup<T>({
   dragPointerY,
   onDragBoundsChange,
   renderItem,
+  itemLayoutAnimation,
 }: Props<T>) {
   // Controlled local order so the transformed rows and their reordered data
   // settle in the same React commit. The Reanimated transform stays applied at
@@ -198,7 +201,8 @@ export function RoutineReorderGroup<T>({
   );
 
   return (
-    <FlatList
+    <Animated.FlatList
+      itemLayoutAnimation={itemLayoutAnimation}
       data={renderedData}
       keyExtractor={keyExtractor}
       scrollEnabled={false}

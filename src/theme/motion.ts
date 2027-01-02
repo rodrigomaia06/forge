@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Easing,
   LinearTransition,
@@ -97,9 +98,26 @@ export function stretchEdges(
   end.set(withTiming(nextEnd, edge(forward ? forgeMotion.leadEdge : trail)));
 }
 
-/** `layout` for plain rows that close or open the space of a deleted or restored one, on both platforms. */
-export function useRowReflow() {
-  return useForgeReducedMotion()
-    ? undefined
-    : LinearTransition.duration(forgeMotion.transition).easing(forgeMotion.easing);
+// One instance: a new builder on every render would register the transition again on every row.
+const rowReflow = LinearTransition.duration(forgeMotion.transition).easing(forgeMotion.easing);
+
+/**
+ * `layout` for a view that glides to its place when rows or cards appear or go, on both platforms.
+ * A view that has it must not also be reached by `animateNextLayout`: iOS would run both.
+ * `paused` is for a change that must not glide, such as a drag. It lasts a little longer than asked,
+ * because native draws two renders in a row as one: the glide would catch the change before it.
+ */
+export function useRowReflow(paused = false) {
+  const reducedMotion = useForgeReducedMotion();
+  const [held, setHeld] = useState(paused);
+  useEffect(() => {
+    if (paused) {
+      setHeld(true);
+      return undefined;
+    }
+    if (!held) return undefined;
+    const timer = setTimeout(() => setHeld(false), forgeMotion.feedback);
+    return () => clearTimeout(timer);
+  }, [held, paused]);
+  return reducedMotion || paused || held ? undefined : rowReflow;
 }

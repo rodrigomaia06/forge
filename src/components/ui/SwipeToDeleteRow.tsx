@@ -37,6 +37,7 @@ export function SwipeToDeleteRow({
   insetDeleteButton = false,
   gestureEnabled = true,
   onRevealChange,
+  reflows = false,
 }: {
   children: React.ReactNode;
   onDelete: () => void;
@@ -60,6 +61,8 @@ export function SwipeToDeleteRow({
   gestureEnabled?: boolean;
   /** Reports whether the Delete action is open so compound gestures can coordinate. */
   onRevealChange?: (revealed: boolean) => void;
+  /** The list around this row glides it (`useRowReflow`), so no layout animation is configured here. */
+  reflows?: boolean;
 }) {
   const t = useT();
   const theme = useForgeTheme();
@@ -107,7 +110,7 @@ export function SwipeToDeleteRow({
     open.value = false;
     translateX.value = 0;
     // Collapse the row's height and fade siblings up rather than letting them jump.
-    animateNextLayout(reducedMotion, forgeMotion.feedback);
+    if (!reflows) animateNextLayout(reducedMotion, forgeMotion.feedback);
     onDelete();
   };
 

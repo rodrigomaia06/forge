@@ -10,7 +10,6 @@ import {
 } from '../components/ui/ForgePressable';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { animateNextLayout } from '../theme/layoutMotion';
 import type { PanGesture } from 'react-native-gesture-handler';
 import Animated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useFrameCallback, useSharedValue, type SharedValue, type FrameInfo } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -44,7 +43,7 @@ import { useForgeTheme } from '../theme/ThemeProvider';
 import { scaleUI } from '../theme/scale';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { spacing, typeScale } from '../theme/tokens';
-import { useForgeReducedMotion } from '../theme/motion';
+import { useForgeReducedMotion, useRowReflow } from '../theme/motion';
 import { usePlans } from '../state/PlansContext';
 import { useSettings } from '../state/SettingsContext';
 import { useT } from '../state/LanguageContext';
@@ -119,8 +118,8 @@ export function PlansScreen({ navigation, route }: Props) {
   const headerElevatedOnUi = useSharedValue(false);
   const hasContent = plans.length > 0 || standaloneRoutines.length > 0;
   const reducedMotion = useForgeReducedMotion();
-  // Animate the list reflow when a plan/routine row is created or deleted.
-  const reflowRows = (): void => animateNextLayout(reducedMotion);
+  // A drag moves rows with their own transforms; the drop must not glide them a second time.
+  const glide = useRowReflow(routineDragging);
   const plansScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       const offset = event.contentOffset.y;
@@ -262,11 +261,9 @@ export function PlansScreen({ navigation, route }: Props) {
     setRoutineTarget(routine);
   };
   const duplicate = (routine: WorkoutRoutine): void => {
-    reflowRows();
     duplicateRoutine(routine.id);
   };
   const move = (routine: WorkoutRoutine, planId?: string): void => {
-    reflowRows();
     moveRoutine(routine.id, planId);
   };
   // Destinations a routine can move to: out to standalone (when it's in a plan)
@@ -310,15 +307,12 @@ export function PlansScreen({ navigation, route }: Props) {
     ];
   };
   const addPlan = (): void => {
-    reflowRows();
     createPlan();
   };
   const removeRoutine = (routine: WorkoutRoutine): void => {
-    reflowRows();
     deleteRoutine(routine.id);
   };
   const removePlan = (plan: WorkoutPlan): void => {
-    reflowRows();
     deletePlan(plan.id);
   };
   // Plans can't drag-reorder (that would re-nest the routine lists and break
@@ -329,7 +323,6 @@ export function PlansScreen({ navigation, route }: Props) {
     const next = [...plans];
     [next[index], next[target]] = [next[target], next[index]];
     selectionHaptic();
-    reflowRows();
     reorderPlans(next);
   };
   const startBlankWorkout = (): void => {
@@ -380,6 +373,7 @@ export function PlansScreen({ navigation, route }: Props) {
             testID="plans-scroll"
             style={styles.scrollView}
             data={plans}
+            itemLayoutAnimation={glide}
             keyExtractor={(plan) => plan.id}
             extraData={{ editing, routineDragging, standaloneRoutines, workoutTypes: preferences.workoutTypes }}
             contentContainerStyle={[styles.content, !hasContent && styles.contentEmpty, { paddingBottom: dockScrollInset }]}
@@ -400,6 +394,7 @@ export function PlansScreen({ navigation, route }: Props) {
                     <ForgeCard testID="standalone-routines-card" variant="base" style={styles.groupedCard}>
                       <RoutineReorderGroup
                         data={standaloneRoutines}
+                        itemLayoutAnimation={glide}
                         enabled={editing}
                         rowHeight={ROUTINE_ROW_HEIGHT}
                         reducedMotion={reducedMotion}
@@ -428,7 +423,9 @@ export function PlansScreen({ navigation, route }: Props) {
                     </ForgeCard>
                   </Section>
                 ) : null}
-                {plans.length > 0 ? <Text style={styles.sectionTitle}>{t('common.plans')}</Text> : null}
+                {plans.length > 0 ? (
+                  <Animated.View layout={glide}><Text style={styles.sectionTitle}>{t('common.plans')}</Text></Animated.View>
+                ) : null}
               </View>
             ) : null}
             ListEmptyComponent={standaloneRoutines.length === 0 ? <EmptyPlans /> : null}
@@ -717,6 +714,7 @@ function PlanCard({
   const theme = useForgeTheme();
   const styles = useThemedStyles(createStyles);
   const t = useT();
+  const glide = useRowReflow(coordination.dragging);
   const description = plan.description?.trim();
   const header = editing ? (
     <View style={[styles.planHeader, styles.planOptions]}>
@@ -789,6 +787,7 @@ function PlanCard({
           own swipe inside; the inner gesture wins when a row is swiped. */}
       <SwipeToDeleteRow
         enabled={editing}
+        reflows
         gestureEnabled={!coordination.dragging}
         onDelete={onDelete}
         deleteAccessibilityLabel={t('plans.deleteNamed', { name: plan.name })}
@@ -802,6 +801,7 @@ function PlanCard({
           {plan.routines.length > 0 ? <View style={styles.planHeaderDivider} /> : null}
           <RoutineReorderGroup
             data={plan.routines}
+            itemLayoutAnimation={glide}
             enabled={editing}
             rowHeight={ROUTINE_ROW_HEIGHT}
             reducedMotion={coordination.reducedMotion}
@@ -828,6 +828,7 @@ function PlanCard({
             )}
           />
           {editing ? (
+            <Animated.View layout={glide}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('plans.addRoutineTo', { name: plan.name })}
@@ -838,6 +839,7 @@ function PlanCard({
               <Icon name="add" size={16} color={theme.textPrimary} />
               <Text style={styles.addToPlanText}>{t('plans.addRoutine')}</Text>
             </Pressable>
+            </Animated.View>
           ) : null}
         </View>
       </SwipeToDeleteRow>
@@ -896,6 +898,7 @@ function RoutineRow({
   return (
     <SwipeToDeleteRow
       enabled={editing}
+      reflows
       gestureEnabled={!dragging}
       onDelete={onDelete}
       deleteAccessibilityLabel={t('plans.deleteNamed', { name: routine.name })}

@@ -417,6 +417,8 @@ test.describe('Plans and routines', () => {
     await page.goto('/');
     await page.getByRole('tab', { name: 'Plans' }).click();
     await page.getByRole('button', { name: 'Edit plans' }).click();
+    // The cards glide into edit mode; measure them once they are there.
+    await page.waitForTimeout(250);
 
     const standaloneCard = page.getByTestId('standalone-routines-card');
     const planCard = page.getByTestId('plan-card-push');

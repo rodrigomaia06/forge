@@ -19,6 +19,7 @@ type Props = Pick<
   | 'removeExercise'
   | 'addWarmupSets'
   | 'onReplaceExercise'
+  | 'glide'
 > & { openRequest: number };
 
 export function ExerciseOptionsController({
@@ -29,6 +30,7 @@ export function ExerciseOptionsController({
   removeExercise,
   addWarmupSets,
   onReplaceExercise,
+  glide,
 }: Props) {
   const [visible, setVisible] = useState(false);
   const [restorePreviousSessions, setRestorePreviousSessions] = useState(false);
@@ -104,7 +106,7 @@ export function ExerciseOptionsController({
       }}
       onRemove={() =>
         runAfterClose(() => {
-          animateLayout(reducedMotion);
+          if (!glide) animateLayout(reducedMotion);
           removeExercise(exercise.id);
         })
       }

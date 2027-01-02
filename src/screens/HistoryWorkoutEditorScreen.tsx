@@ -23,6 +23,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { usePreventRemove } from '@react-navigation/native';
 import { ScrollView as GestureScrollView, type FlatList as GestureHandlerFlatList } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 
 import {
@@ -57,7 +58,7 @@ import { ExerciseSection } from './activeWorkout/ExerciseSection';
 import { AddExerciseSheet } from './activeWorkout/WorkoutSheets';
 import { useFocusedSetKeyboardLift } from './activeWorkout/useFocusedSetKeyboardLift';
 import { useForgeTheme } from '../theme/ThemeProvider';
-import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
+import { forgeMotion, useForgeReducedMotion, useRowReflow } from '../theme/motion';
 import { animateLayout } from './activeWorkout/activeWorkoutFeedback';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { radii, typeScale } from '../theme/tokens';
@@ -93,6 +94,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
   const t = useT();
   const exerciseText = useExerciseText();
   const reducedMotion = useForgeReducedMotion();
+  const reflow = useRowReflow();
   const activeWorkout = useActiveWorkout();
   const {
     completedWorkouts,
@@ -401,6 +403,8 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         forceCollapsed={false}
         showMoreOptions
         showSetCompletion={!isActive}
+        // The live draft reorders by drag, and that list cannot glide its cells.
+        glide={!isActive}
         onSetInputFocus={isActive ? onSetInputFocus : undefined}
         deleteRevealed={openExerciseId === exercise.id}
         onDeleteRevealChange={(exerciseId, revealed) =>
@@ -642,7 +646,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             <Text style={styles.sectionTitle}>{t('common.exercises')}</Text>
             <View style={styles.exerciseList}>
               {draft.exercises.map((exercise, index) => renderExercise(exercise, index))}
-              {addExerciseButton}
+              <Animated.View layout={reflow}>{addExerciseButton}</Animated.View>
             </View>
           </GestureScrollView>
         )}
@@ -652,7 +656,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         workoutType={draft.type}
         onClose={() => setAddExerciseOpen(false)}
         onSubmit={(exercises) => {
-          animateLayout(reducedMotion);
+          if (isActive) animateLayout(reducedMotion);
           updateDraft((current) => {
             const next = exercises.reduce<Workout>(
               (workout, exercise) => addExerciseToWorkout(workout, { exerciseId: exercise.id, name: exercise.name, trackingType: exercise.trackingType, exerciseSnapshot: createExerciseSnapshot(exercise) }) as Workout,

@@ -55,6 +55,8 @@ export interface ExerciseSectionProps {
   showWarmupSets?: boolean;
   /** Lets an owning editor keep a focused set input clear of its keyboard. */
   onSetInputFocus?: (measure: MeasureSetInput) => void;
+  /** The list around this card glides its rows (`useRowReflow`); a draggable list cannot. */
+  glide?: boolean;
 }
 
 export interface SwipeableSetRowProps {
