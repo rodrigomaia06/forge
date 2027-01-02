@@ -6,8 +6,8 @@ each source field maps, and what is not imported.
 
 ## Evidence levels
 
-- **User sample**: the anonymized files in `tests/fixtures/csv-import/` (supplied 2026-10-09;
-  producing app versions unknown) and `tests/fixtures/import-compat/strive-real-anonymized.sql`
+- **User sample**: the files in `tests/fixtures/csv-import/` (supplied 2026-10-09 from a set
+  downloaded from the internet; source and producing app versions unknown) and `tests/fixtures/import-compat/strive-real-anonymized.sql`
   (derived from a Strive backup exported 2026-10-09).
 - **Public export**: a real export published in an open-source repository and imported through
   the real pipeline. Files under an open licence are committed in `tests/fixtures/import-compat/`
