@@ -4,7 +4,7 @@ import { ForgePressable as Pressable } from '../../components/ui/ForgePressable'
 import { scaleUI } from '../../theme/scale';
 import { TrackingChoices } from './TrackingChoices';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
   Button,
@@ -13,7 +13,6 @@ import {
   ForgeBottomSheetHandle,
   ForgeCard,
   ForgeCatalogFilterContent,
-  ForgeDurationWheel,
   ForgeEditorBackButton,
   ForgeFloatingCta,
   ForgeSearchField,
@@ -21,7 +20,6 @@ import {
   ForgeText as Text,
   ForgeExerciseName,
   ForgeTextInput as TextInput,
-  HeaderAction,
   Icon,
 } from '../../components/ui';
 import { forgeSheetHeader } from '../../components/ui/ForgeBottomSheet';
@@ -32,12 +30,11 @@ import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
-import { exerciseCatalogById } from '../../data/exerciseCatalog';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useSettings } from '../../state/SettingsContext';
 import { CompletionCheck } from './CompletionCheck';
 
-import { animateLayout, animateSheetContent, lightHaptic, mediumHaptic, selectionHaptic } from './activeWorkoutFeedback';
+import { animateSheetContent, lightHaptic, mediumHaptic, selectionHaptic } from './activeWorkoutFeedback';
 import type { RootStackParamList, Workout, WorkoutExercise } from '../../types';
 import { WarmupSetsContent } from './ExerciseOptionSheets';
 import { catalogFacets, filterCatalog, groupCatalogByPrimaryEquipment } from '../../domain/exercises/catalogSelectors';

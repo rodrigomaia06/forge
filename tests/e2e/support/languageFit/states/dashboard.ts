@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test';
 
 import type { DashboardTileConfig, DashboardTileKind, DashboardTileSettings } from '../../../../../src/state/dashboardLayout';
-import { daysAgo, LONG_WORKOUT, MEASUREMENTS, PLAN_NAMES, workout, type Seed } from '../seed';
+import { daysAgo, LONG_WORKOUT, MEASUREMENTS, workout, type Seed } from '../seed';
 import { failWrites, state, type FitApp, type OpenOptions } from '../state';
 
 let copies = 0;

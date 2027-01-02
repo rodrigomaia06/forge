@@ -1,5 +1,5 @@
 import { inputText, localNumbers } from '../../utils/numberFormat';
-import { previousText, useSetRowLayout, type SetRowLayout } from './useSetRowLayout';
+import { previousText } from './useSetRowLayout';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';

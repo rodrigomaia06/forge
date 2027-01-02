@@ -17,7 +17,6 @@ import { useWorkouts } from '../state/WorkoutContext';
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import { scaleUI } from '../theme/scale';
 import { typeScale } from '../theme/tokens';
 import type { ForgeTheme, RootStackParamList } from '../types';
 import { SHARE_CARD_WIDTH, WorkoutShareCard } from './workoutShare/WorkoutShareCard';

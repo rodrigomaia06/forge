@@ -9,7 +9,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -72,7 +71,6 @@ import type {
   WorkoutExercise,
   WorkoutRoutine,
   WorkoutSetChanges,
-  WorkoutTypePreference,
 } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RoutineEditor'>;

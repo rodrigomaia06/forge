@@ -3,7 +3,7 @@
  * states, its dialogs, the exercise options sheet and its views, set details, the Add exercise picker, the rest
  * timer, the duration sheet and finishing. `history.ts` reuses the workout data and helpers exported here.
  */
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 import { exerciseCatalog, type ExerciseCatalogItem } from '../../../../../src/data/exerciseCatalog';
 import { createExerciseSnapshot } from '../../../../../src/domain/exercises/exerciseSnapshot';

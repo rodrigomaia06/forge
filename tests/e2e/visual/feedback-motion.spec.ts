@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addBarbellBenchPressFromPicker, startBlankWorkout } from '../support/workoutFlow';
+import { startBlankWorkout } from '../support/workoutFlow';
 
 /** Press timing, the busy button, the delayed list spinner and the even rest bar. */
 async function freeze(page: Page): Promise<void> {

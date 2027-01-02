@@ -86,7 +86,6 @@ export function SettingsDestinationScreen({ navigation, route }: Props) {
 
 function BackupExport() {
   const t = useT();
-  const exerciseText = useExerciseText();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [busy, setBusy] = React.useState(false);
   const [transferStep, setTransferStep] = React.useState<'export-json' | 'export-text' | 'import-selection' | 'import-review' | null>(null);
@@ -101,7 +100,6 @@ function BackupExport() {
   const [history, setHistory] = React.useState<BackupHistory>({});
   const reloadHistory = React.useCallback(() => { void loadBackupHistory().then(setHistory); }, []);
   React.useEffect(() => { reloadHistory(); return subscribePersistenceReset(reloadHistory); }, [reloadHistory]);
-  const theme = useForgeTheme();
   const { reload: reloadSettings, preferences, updatePreferences } = useSettings();
   const [saveFailed, setSaveFailed] = React.useState(false);
   const write = async (changes: Partial<SettingsPreferences>): Promise<boolean> => {

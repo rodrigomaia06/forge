@@ -7,7 +7,6 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as SQLite from 'expo-sqlite';
 import forgeFileType from './forgeFileType.json';
-import type { ExerciseCatalogItem } from './exerciseCatalog';
 import { loadCustomExercises } from './exerciseRepository';
 import { withDatabaseMaintenance } from './database';
 import { loadPlansState } from './plansRepository';
@@ -27,7 +26,7 @@ import {
 } from './importDiff';
 import { reviewImport, type ImportReview, type TransferState } from './importReview';
 import { normalizeDataTransfer, reconcileMeasurements } from './dataTransferNormalization';
-import type { PlansState, SettingsPreferences, WorkoutState } from '../types';
+import type { PlansState, SettingsPreferences } from '../types';
 import {
   FORGE_TRANSFER_VERSION,
   allDataTransferSelection,

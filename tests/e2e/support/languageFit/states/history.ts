@@ -6,7 +6,7 @@ import type { Locator } from '@playwright/test';
 
 import { exerciseCatalog } from '../../../../../src/data/exerciseCatalog';
 import type { Workout } from '../../../../../src/types';
-import { daysAgo, LONG_WORKOUT, plan, ROUTINE_NAMES, SEEDED_NAMES, workout, type Seed } from '../seed';
+import { LONG_WORKOUT, plan, ROUTINE_NAMES, SEEDED_NAMES, workout, type Seed } from '../seed';
 import { failWrites, state, type FitApp, type OpenOptions } from '../state';
 import {
   ATTRIBUTE_ICONS,

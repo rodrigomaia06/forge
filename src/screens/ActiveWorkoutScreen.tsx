@@ -4,7 +4,7 @@ import { FinishWorkoutSheet } from './activeWorkout/FinishWorkoutSheet';
 import { workoutNeedsFinishReview } from '../domain/workouts/finishWorkout';
 import { implausibleSetValues } from '../domain/workouts/setPlausibility';
 import { scheduleOnRN } from 'react-native-worklets';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import {
@@ -42,7 +42,6 @@ import { lightHaptic, successHaptic } from './activeWorkout/activeWorkoutFeedbac
 import { useRowReflow } from '../theme/motion';
 import {
   formatElapsed,
-  formatRest,
 } from './activeWorkout/activeWorkoutFormatters';
 import { ExerciseOptionsController } from './activeWorkout/ExerciseOptionsController';
 import { ExerciseSection as ExtractedExerciseSection } from './activeWorkout/ExerciseSection';
@@ -54,10 +53,9 @@ import { useFocusedSetKeyboardLift } from './activeWorkout/useFocusedSetKeyboard
 import { calendarDateKey } from '../domain/workouts/calendarDate';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
 import { EmptyState, WorkoutArt } from '../components/EmptyState';
-import { withPreviousRefreshed } from '../domain/workouts/nextSessionTargets';
 import { duplicateWorkoutSet, recordRestTimerSample, setWorkoutStartedAt } from '../state/workoutMutations';
 import { useSynchronizedNow } from '../domain/rest/synchronizedClock';
-import { useExerciseText, useT } from '../state/LanguageContext';
+import { useT } from '../state/LanguageContext';
 
 type ActiveWorkoutScreenProps = RootTabScreenProps<'ActiveWorkout'>;
 const exerciseKeyExtractor = (exercise: WorkoutExercise): string => exercise.id;

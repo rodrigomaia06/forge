@@ -28,7 +28,6 @@ import {
   HeaderActionGroup,
   joinedHeaderAction,
   Icon,
-  lightHaptic,
   ScreenTitle,
   selectionHaptic,
 } from '../components/ui';

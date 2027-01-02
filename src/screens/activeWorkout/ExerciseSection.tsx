@@ -29,7 +29,6 @@ import {
   mediumHaptic,
   selectionHaptic,
 } from './activeWorkoutFeedback';
-import { CompletionCheck } from './CompletionCheck';
 import { SwipeableSetRow } from './SwipeableSetRow';
 import { setFieldText, sideCompletionChanges } from './SetRow';
 import { SetDetailsCard } from './SetDetailsCard';
@@ -37,12 +36,11 @@ import { ExerciseOptionsSheet } from './WorkoutSheets';
 import { ExerciseOptionsController } from './ExerciseOptionsController';
 import { useSettings } from '../../state/SettingsContext';
 import type { ExerciseSectionProps } from './activeWorkoutTypes';
-import type { RootNavigationProp, WorkoutExercise, WorkoutSet } from '../../types';
-import { measurementText, previousMeasurementSummary, trackingFieldLabel, trackingFields, usesShortDistance } from '../../domain/exercises/tracking';
+import type { RootNavigationProp, WorkoutExercise } from '../../types';
+import { previousMeasurementSummary, trackingFieldLabel, trackingFields, usesShortDistance } from '../../domain/exercises/tracking';
 import { isUnilateralExercise } from '../../domain/exercises/laterality';
 import { exerciseCatalogById } from '../../data/exerciseCatalog';
 import { useWorkouts } from '../../state/WorkoutContext';
-import { hasNextSessionTarget, setTagPresentation } from '../../domain/workouts/setPresentation';
 import { HistorySetRow, recordedFieldText } from './HistorySetRow';
 import { useExerciseText, useT } from '../../state/LanguageContext';
 
@@ -109,7 +107,6 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   const catalogMetadata = showCatalogMetadata
     ? exerciseText.metadata(exercise.exerciseSnapshot)
     : null;
-  const { completedWorkouts } = useWorkouts();
   const trackingType = effectiveTracking(exercise);
   const shortDistance = usesShortDistance(exercise);
   const { preferences } = useSettings();

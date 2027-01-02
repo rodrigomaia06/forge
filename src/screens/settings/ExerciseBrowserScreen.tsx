@@ -19,7 +19,6 @@ import {
   Button,
   ForgeBottomSheet,
   useSheetDiscardGuard,
-  ForgeBottomSheetDragArea,
   ForgeBottomSheetHandle,
   ForgeBackButton,
   ForgeCard,
@@ -49,7 +48,6 @@ import {
   type CatalogFilterFacet,
   type CatalogFilterState,
 } from '../../components/ui';
-import { forgeSheetHeader } from '../../components/ui/ForgeBottomSheet';
 import { catalogTaxonomies, taxonomyLabel, type ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import { useExerciseCatalog } from '../../state/ExerciseCatalogContext';
 import { useSettings } from '../../state/SettingsContext';
