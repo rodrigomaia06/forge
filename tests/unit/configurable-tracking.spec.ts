@@ -184,15 +184,17 @@ for (const side of [false, true])
       side ? 1 : 0,
     );
   });
-test('active editor retypes the one block even with a completed set, after confirmation', () => {
+test('active editor retypes the one block even with a completed set, and returns what Undo needs', () => {
   const before = exercise();
   before.sets[0].completed = true;
   const live = { ...workout(), exercises: [before] };
-  const ask = applyLiveTrackingChange(live, before.id, 'duration-weight', false, ['a', 'b', 'c'], []);
-  expect(ask.result.status).toBe('confirmation');
-  const done = applyLiveTrackingChange(live, before.id, 'duration-weight', true, ['a', 'b', 'c'], []);
+  const done = applyLiveTrackingChange(live, before.id, 'duration-weight', ['a', 'b', 'c'], []);
   expect(done.workout!.exercises).toHaveLength(1);
   expect(done.workout!.exercises[0].id).toBe(before.id);
+  expect(done.result).toMatchObject({
+    status: 'applied',
+    cleared: { before, after: done.workout!.exercises[0] },
+  });
 });
 test('routine editor asks exactly when switching would clear data', () => {
   const before = exercise();

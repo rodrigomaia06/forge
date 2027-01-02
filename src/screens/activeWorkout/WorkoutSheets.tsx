@@ -2,15 +2,13 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { scaleUI } from '../../theme/scale';
-import { trackingModeLabel } from '../../domain/exercises/tracking';
-import { TrackingChoices, type TrackingConfirmation } from './TrackingChoices';
+import { TrackingChoices } from './TrackingChoices';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
   Button,
   ForgeActionSheet,
-  ForgeConfirmationDialog,
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
   ForgeCard,
@@ -812,7 +810,6 @@ function AnimatedCount({ count }: { count: number }) {
 
 export function ExerciseOptionsSheet({
   onTrackingChange,
-  resolveTrackingSelection = false,
   visible,
   exercise,
   onClose,
@@ -830,8 +827,7 @@ export function ExerciseOptionsSheet({
   onToggleOffSession,
   enterInstant = false,
 }: {
-  onTrackingChange?: (mode: import('../../types').TrackingType, confirmed?: boolean) => void | Promise<import('../../domain/exercises/trackingChanges').TrackingChangeResult>;
-  resolveTrackingSelection?: boolean;
+  onTrackingChange?: (mode: import('../../types').TrackingType) => Promise<import('../../domain/exercises/trackingChanges').TrackingChangeResult>;
   visible: boolean;
   exercise: WorkoutExercise;
   onClose: () => void;
@@ -866,7 +862,6 @@ export function ExerciseOptionsSheet({
   // .agents/rules/design Motion): a hierarchical drill-in, never a lateral slide.
   const viewEntering = reducedMotion ? undefined : FadeIn.duration(forgeMotion.state);
   const viewExiting = reducedMotion ? undefined : FadeOut.duration(forgeMotion.feedback);
-  const [trackingConfirmation, setTrackingConfirmation] = useState<TrackingConfirmation | null>(null);
   const [noteDraft, setNoteDraft] = useState(exercise.note ?? '');
   const [noteHeight, setNoteHeight] = useState(156);
   const pendingInfo = useRef<RootStackParamList['ExerciseInfo'] | null>(null);
@@ -921,27 +916,6 @@ export function ExerciseOptionsSheet({
       accessibilityLabel={t('live.closeOptions')}
       title={t('live.exerciseOptions')}
       appearance="compact"
-      dragEnabled={!trackingConfirmation}
-      onBackRequest={() => {
-        if (!trackingConfirmation) return false;
-        trackingConfirmation.onCancel();
-        return true;
-      }}
-      overlay={trackingConfirmation ? (
-        <ForgeConfirmationDialog
-          presentation="embedded"
-          visible
-          title={t('live.discardSetsTitle')}
-          message={t('live.discardSetsMessage', { mode: trackingModeLabel(trackingConfirmation.mode) })}
-          cancelLabel={t('live.keepTracking')}
-          confirmLabel={t('live.discardSets')}
-          busy={trackingConfirmation.busy}
-          error={trackingConfirmation.error}
-          onCancel={trackingConfirmation.onCancel}
-          onConfirm={trackingConfirmation.onConfirm}
-          testID="discard-tracking-confirmation"
-        />
-      ) : undefined}
       initialOffset={420}
       closeDistance={520}
       dismissThreshold={260}
@@ -1018,8 +992,6 @@ export function ExerciseOptionsSheet({
                     exercise={exercise}
                     onSelect={onTrackingChange}
                     onApplied={closeSheet}
-                    resolveSelection={resolveTrackingSelection}
-                    onConfirmationChange={resolveTrackingSelection ? setTrackingConfirmation : undefined}
                   />
                 ) : null}
                 {view === 'warmup' && addWarmupSets ? (

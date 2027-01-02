@@ -18,7 +18,6 @@ type Action =
       id: string;
       blockId: string;
       mode: TrackingType;
-      confirmed: boolean;
       ids: string[];
       history: Workout[];
     };
@@ -35,7 +34,6 @@ export function reduceActiveWorkout(state: ActiveWorkoutState, action: Action): 
       state.workout,
       action.blockId,
       action.mode,
-      action.confirmed,
       action.ids,
       action.history,
     );
@@ -56,7 +54,7 @@ export function useActiveWorkoutState() {
     dispatch({ kind: 'update', update });
   }, []);
   const requestTrackingChange = useCallback(
-    (blockId: string, mode: TrackingType, confirmed: boolean, history: Workout[]) => {
+    (blockId: string, mode: TrackingType, history: Workout[]) => {
       if (pending.current) return pending.current.promise;
       const id = makeWorkoutId('tracking-request');
       let resolve!: (result: TrackingChangeResult) => void;
@@ -66,7 +64,7 @@ export function useActiveWorkoutState() {
       pending.current = { id, promise, resolve };
       // Allocate outside the reducer so Strict Mode replay produces identical IDs.
       const ids = Array.from({ length: 3 }, () => makeWorkoutId('tracking'));
-      dispatch({ kind: 'tracking', id, blockId, mode, confirmed, ids, history });
+      dispatch({ kind: 'tracking', id, blockId, mode, ids, history });
       return promise;
     },
     [],

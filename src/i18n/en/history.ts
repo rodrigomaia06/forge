@@ -79,8 +79,6 @@ export const history = {
   closeShare: 'Close share workout',
   shareImage: 'Share as image',
   shareFile: 'Share Forge file',
-  deleteTitle: 'Delete workout?',
-  deleteMessage: 'This permanently removes this workout and its sets. This cannot be undone.',
   duration: 'Duration',
   avgRest: 'Avg rest',
   showDetails: 'Show session details',

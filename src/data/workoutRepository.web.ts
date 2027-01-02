@@ -2,7 +2,7 @@ import { hasSavedId } from './savedRecordValidation';
 import { queueWebWrite } from './webWriteQueue';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Workout, WorkoutState } from '../types';
-import { uniqueById } from './uniqueById';
+import { putBack, uniqueById } from './uniqueById';
 import { normalizePersistedWorkout } from './workoutNormalization';
 
 const ACTIVE_KEY = '@forge/active-workout';
@@ -83,9 +83,27 @@ export function updateCompletedWorkoutRecord(workout: Workout): Promise<void> {
     await writeCompleted(next);
   });
 }
-export function deleteCompletedWorkoutRecord(workoutId: string): Promise<void> {
+export interface DeletedWorkout {
+  workout: Workout;
+  /** Every stored id in order before the delete. */
+  order: string[];
+}
+export function deleteCompletedWorkoutRecord(workoutId: string): Promise<DeletedWorkout | null> {
   return queueWebWrite(async () => {
     const current = parse<Workout[]>(await AsyncStorage.getItem(COMPLETED_KEY), []);
+    const workout = current.find((item) => item.id === workoutId);
+    if (!workout) return null;
     await writeCompleted(current.filter((item) => item.id !== workoutId));
+    return { workout, order: current.map((item) => item.id) };
+  });
+}
+/** Puts a deleted workout back in its place. A workout stored with its id since then stays as it is. */
+export function restoreCompletedWorkoutRecord(
+  _workoutId: string,
+  { workout, order }: DeletedWorkout,
+): Promise<void> {
+  return queueWebWrite(async () => {
+    const current = parse<Workout[]>(await AsyncStorage.getItem(COMPLETED_KEY), []);
+    await writeCompleted(putBack(current, [workout], order));
   });
 }

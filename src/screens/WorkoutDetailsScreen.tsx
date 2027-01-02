@@ -8,7 +8,6 @@ import {
   AppScreen,
   MissingRecordScreen,
   ForgeActionSheet,
-  ForgeConfirmationDialog,
   ForgeText as Text,
   ForgeBackButton,
   HeaderAction,
@@ -37,7 +36,6 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
   const t = useT();
   const { ready, completedWorkouts, deleteCompletedWorkout } = useWorkouts();
   const { preferences } = useSettings();
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
@@ -76,6 +74,10 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
         }}
       />
     );
+  const removeWorkout = (): void => {
+    deleteCompletedWorkout(workout.id);
+    returnToHistory();
+  };
   return (
     <AppScreen edges={['top']} backgroundColor={theme.background}>
       <View style={styles.screen}>
@@ -135,9 +137,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           actions={[
             { label: t('history.shareWorkout'), icon: 'share', onPress: () => runAfterClose(() => setShareOpen(true)) },
             { label: t('history.editWorkout'), icon: 'note', onPress: () => navigation.navigate('HistoryWorkoutEditor', { mode: 'edit', workoutId: workout.id }) },
-            // Confirm only after the options sheet has dismissed; iOS drops a
-            // Modal presented while another is still closing.
-            { label: t('history.deleteWorkout'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(() => setConfirmDelete(true)) },
+            { label: t('history.deleteWorkout'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(removeWorkout) },
           ]}
         />
         <ForgeActionSheet
@@ -151,20 +151,6 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
             ...(Platform.OS === 'web' ? [] : [{ label: t('history.shareImage'), icon: 'image' as const, onPress: () => runAfterShareClose(() => navigation.navigate('WorkoutShareImage', { workoutId: workout.id })) }]),
             { label: t('history.shareFile'), icon: 'share', onPress: () => runAfterShareClose(() => shareItem({ kind: 'workout', id: workout.id })) },
           ]}
-        />
-        <ForgeConfirmationDialog
-          visible={confirmDelete}
-          title={t('history.deleteTitle')}
-          message={`${workout.name}\n\n${t('history.deleteMessage')}`}
-          cancelLabel={t('common.cancel')}
-          confirmLabel={t('history.deleteWorkout')}
-          confirmTone="destructive"
-          onCancel={() => setConfirmDelete(false)}
-          onConfirm={() => {
-            setConfirmDelete(false);
-            deleteCompletedWorkout(workout.id);
-            returnToHistory();
-          }}
         />
       </View>
     </AppScreen>

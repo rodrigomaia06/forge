@@ -4,8 +4,13 @@ import { trackingChoices } from './tracking';
 import { exercisesWithAddedPrevious } from '../workouts/nextSessionTargets';
 
 export type TrackingChangeResult =
-  | { status: 'confirmation'; exercise: WorkoutExercise }
-  | { status: 'applied' | 'unchanged'; blockId: string; mode: TrackingType }
+  | {
+      status: 'applied' | 'unchanged';
+      blockId: string;
+      mode: TrackingType;
+      /** Set when the change cleared set data, so that Undo can put the block back. */
+      cleared?: { before: WorkoutExercise; after: WorkoutExercise };
+    }
   | { status: 'missing' | 'incompatible' | 'failed' };
 
 /** Evaluated inside the active-state reducer, after queued set edits. */
@@ -13,7 +18,6 @@ export function applyLiveTrackingChange(
   workout: Workout | null,
   blockId: string,
   mode: TrackingType,
-  confirmed: boolean,
   ids: readonly string[],
   history: readonly Workout[],
 ): { workout: Workout | null; result: TrackingChangeResult } {
@@ -24,7 +28,6 @@ export function applyLiveTrackingChange(
   if (effectiveTracking(exercise) === mode)
     return { workout, result: { status: 'unchanged', blockId, mode } };
   const discardSets = hasTrackingSetData(exercise);
-  if (!confirmed && discardSets) return { workout, result: { status: 'confirmation', exercise } };
   const exercises = workout.exercises.map((item) =>
     item.id !== blockId
       ? item
@@ -41,15 +44,16 @@ export function applyLiveTrackingChange(
             : item.sets.map((set) => cleanSet(set, mode)),
         },
   );
-  const matched = exercisesWithAddedPrevious(exercises, [...history]);
+  const index = workout.exercises.indexOf(exercise);
+  const after = exercisesWithAddedPrevious(exercises, [...history])[index];
   return {
-    workout: {
-      ...workout,
-      exercises: exercises.map((item, position) =>
-        workout.exercises.includes(item) ? item : matched[position],
-      ),
+    workout: { ...workout, exercises: exercises.map((item) => (item.id === blockId ? after : item)) },
+    result: {
+      status: 'applied',
+      blockId,
+      mode,
+      ...(discardSets ? { cleared: { before: exercise, after } } : {}),
     },
-    result: { status: 'applied', blockId, mode },
   };
 }
 
@@ -117,7 +121,7 @@ function cleanSet(set: WorkoutSet, mode: TrackingType): WorkoutSet {
     targetReps: fields.includes('reps') ? set.targetReps : undefined,
   };
 }
-/** Caller owns confirmation; completed blocks are never modified. */
+/** The caller offers Undo for cleared values; completed blocks are never modified. */
 export function changeExerciseTracking(
   exercises: readonly WorkoutExercise[],
   id: string,
@@ -151,4 +155,23 @@ export function changeExerciseTracking(
       },
     ];
   });
+}
+/** Retypes one block of an editor's copy; `cleared` is set when values went with the old mode. */
+export function retypeExercise(
+  before: WorkoutExercise,
+  mode: TrackingType,
+  newId: () => string,
+): { blocks: WorkoutExercise[]; result: TrackingChangeResult } {
+  const blocks = changeExerciseTracking([before], before.id, mode, newId);
+  return {
+    blocks,
+    result: {
+      status: effectiveTracking(before) === mode ? 'unchanged' : 'applied',
+      blockId: before.id,
+      mode,
+      ...(blocks.length === 1 && losesTrackingData(before, mode)
+        ? { cleared: { before, after: blocks[0] } }
+        : {}),
+    },
+  };
 }

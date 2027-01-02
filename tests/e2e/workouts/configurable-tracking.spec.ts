@@ -159,26 +159,7 @@ for (const appearance of ['light', 'dark'] as const) {
       );
       const timerBefore = await page.evaluate(() => localStorage.getItem('@forge/rest-timer-v1'));
       await tracking(page, block.name);
-      {
-        await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-        await expect(
-          page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }),
-        ).toBeVisible();
-        await page.screenshot({ path: info.outputPath('target-only-confirmation.png') });
-        await page.getByRole('button', { name: 'Keep current tracking', exact: true }).click();
-        await page.getByRole('button', { name: 'Close tracking', exact: true }).last().click();
-        expect((await saved(page)).active.exercises[0].trackingOverride).toBe(
-          'weighted-bodyweight-duration',
-        );
-        await tracking(page, block.name);
-      }
       await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-      await page
-        .getByRole('button', { name: /^(Change tracking|Discard sets)$/ })
-        .evaluate((element) => {
-          (element as HTMLElement).click();
-          (element as HTMLElement).click();
-        });
       await expect.poll(async () => (await saved(page)).active.exercises.length).toBe(2);
       await expect
         .poll(async () => (await saved(page)).active.exercises[0].trackingOverride)
@@ -231,7 +212,7 @@ for (const appearance of ['light', 'dark'] as const) {
   });
 }
 
-test('timed bench discards sets only after consent and switches in place after completion', async ({
+test('timed bench switches in place, also after completion, and Undo brings the sets back', async ({
   page,
 }, info) => {
   const exercise = movement();
@@ -242,9 +223,6 @@ test('timed bench discards sets only after consent and switches in place after c
   await page.waitForTimeout(220);
   await page.screenshot({ path: info.outputPath('tracking-choices.png') });
   await page.getByRole('radio', { name: 'Weight + time', exact: true }).click();
-  await page.getByRole('button', { name: 'Keep current tracking' }).click();
-  await page.getByRole('radio', { name: 'Weight + time', exact: true }).click();
-  await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).click();
   await expect(page.getByLabel('Reps for set 1')).toHaveCount(0);
   await expect(page.getByLabel('Kg for set 1')).toHaveValue('');
   await page.getByLabel('Kg for set 1').fill('50');
@@ -270,14 +248,12 @@ test('timed bench discards sets only after consent and switches in place after c
   await page.getByRole('checkbox', { name: 'Complete set 1', exact: true }).click();
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Weight + reps', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }),
-  ).toBeVisible();
-  await page.screenshot({ path: info.outputPath('completed-set-discard-confirmation.png') });
-  await page.getByRole('button', { name: 'Keep current tracking', exact: true }).click();
+  await page.screenshot({ path: info.outputPath('completed-set-undo.png') });
+  await page.getByTestId('undo-notice').getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByLabel('Time for set 1')).toHaveValue('01:30');
+  await expect(page.getByRole('checkbox', { name: 'Set 1 completed', exact: true })).toBeVisible();
+  await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Weight + reps', exact: true }).click();
-  await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).click();
   await expect(page.getByLabel(/^Reps for set/)).toHaveCount(3);
   await expect(page.getByLabel('Time for set 1')).toHaveCount(0);
   await expect.poll(async () => (await saved(page)).active?.exercises.length).toBe(1);
@@ -307,7 +283,6 @@ test('running supports distance, time and both with deterministic completion', a
   await page.getByLabel('km for set 1').fill('2');
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Distance + time', exact: true }).click();
-  await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).click();
   await page.getByRole('checkbox', { name: 'Complete set 1', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: 'Complete set 1', exact: true })).toBeVisible();
   await tracking(page, exercise.name);
@@ -319,7 +294,6 @@ test('running supports distance, time and both with deterministic completion', a
   await expect(page.getByLabel('Time for set 1')).toHaveValue('01:00');
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Distance + time', exact: true }).click();
-  await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).click();
   await page.getByLabel('Time for set 1').fill('60');
   await page.getByLabel('km for set 1').fill('1');
   await page.getByRole('checkbox', { name: 'Complete set 1', exact: true }).click();
@@ -540,7 +514,7 @@ test('partially completed unilateral sets finish without marking the other side 
 });
 
 for (const appearance of ['light', 'dark'] as const)
-  test(`weighted pull-up time to reps confirms data loss (${appearance})`, async ({
+  test(`weighted pull-up time to reps offers Undo for the lost data (${appearance})`, async ({
     page,
   }, info) => {
     const item = [...exerciseCatalogById.values()].find(
@@ -565,21 +539,9 @@ for (const appearance of ['light', 'dark'] as const)
     // Open options directly from a focused duration field, matching the iPhone report.
     await tracking(page, exercise.name);
     await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-    await expect(
-      page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ })).toHaveText(
-      'Discard sets',
-    );
+    await expect(page.getByTestId('undo-notice')).toContainText('Tracking changed');
     await page.waitForTimeout(350);
-    await page.screenshot({ path: info.outputPath('weighted-pull-up-confirmation.png') });
-    await page
-      .getByRole('button', { name: /^(Change tracking|Discard sets)$/ })
-      .locator('..')
-      .screenshot({ path: info.outputPath('confirmation-buttons-detail.png') });
-    await page.getByRole('button', { name: 'Keep current tracking', exact: true }).tap();
-    await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-    await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).tap();
+    await page.screenshot({ path: info.outputPath('weighted-pull-up-undo.png') });
     await expect(page.getByLabel('Added kg for set 1')).toHaveValue('');
     await expect(page.getByLabel('Reps for set 1')).toHaveValue('');
     await expect
@@ -597,7 +559,7 @@ for (const appearance of ['light', 'dark'] as const)
     await expect(page.getByLabel('Added kg for set 1')).toHaveValue('');
   });
 
-test('legacy routine without exercise IDs can confirm timed weighted pull-up changes', async ({
+test('legacy routine without exercise IDs can make timed weighted pull-up changes', async ({
   page,
 }, info) => {
   const item = [...exerciseCatalogById.values()].find(
@@ -626,17 +588,14 @@ test('legacy routine without exercise IDs can confirm timed weighted pull-up cha
   await page.getByRole('button', { name: `Expand ${exercise.name}`, exact: true }).click();
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-  await expect(
-    page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }),
-  ).toBeVisible();
+  await expect(page.getByTestId('undo-notice')).toContainText('Tracking changed');
   await page.waitForTimeout(350);
-  await page.screenshot({ path: info.outputPath('routine-tracking-confirmation.png') });
-  await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).tap();
+  await page.screenshot({ path: info.outputPath('routine-tracking-undo.png') });
   await expect(page.getByLabel('Reps for set 1')).toBeVisible();
   await expect(page.getByLabel('Time for set 1')).toHaveCount(0);
 });
 
-test('history tracking confirms removing duration and saves the selected mode', async ({
+test('history tracking removes duration and saves the selected mode', async ({
   page,
 }, info) => {
   const item = [...exerciseCatalogById.values()].find(
@@ -672,12 +631,9 @@ test('history tracking confirms removing duration and saves the selected mode', 
   await page.getByRole('button', { name: 'Edit workout', exact: true }).click();
   await tracking(page, exercise.name);
   await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-  await expect(
-    page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }),
-  ).toBeVisible();
+  await expect(page.getByTestId('undo-notice')).toContainText('Tracking changed');
   await page.waitForTimeout(350);
-  await page.screenshot({ path: info.outputPath('history-tracking-confirmation.png') });
-  await page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ }).tap();
+  await page.screenshot({ path: info.outputPath('history-tracking-undo.png') });
   await expect(page.getByLabel('Reps for set 1')).toBeVisible();
   await expect(page.getByLabel('Added kg for set 1')).toHaveValue('15');
   await page.getByRole('button', { name: 'Save workout', exact: true }).click();
@@ -691,7 +647,7 @@ test('history tracking confirms removing duration and saves the selected mode', 
 });
 
 for (const appearance of ['light', 'dark'] as const) {
-  test(`${appearance} tracking confirmation survives its exercise leaving the list window`, async ({
+  test(`${appearance} tracking changes only its own block in a long list`, async ({
     page,
   }, info) => {
     const item = [...exerciseCatalogById.values()].find(
@@ -736,19 +692,6 @@ for (const appearance of ['light', 'dark'] as const) {
       .click();
     await page.getByRole('button', { name: 'Tracking', exact: true }).click();
     await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-    const confirm = page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ });
-    await expect(confirm).toBeVisible();
-    // iOS keyboard dismissal restores the underlying list offset. Force that
-    // list-window change while the native-modal equivalent remains open.
-    await list.evaluate((node) => {
-      node.scrollTop = 0;
-    });
-    await expect(page.locator('input[value="94"]')).toHaveCount(0);
-    await expect(confirm).toBeVisible();
-    await page.screenshot({ path: info.outputPath('tracking-confirmation-after-row-unmount.png') });
-    await page.getByRole('button', { name: 'Keep current tracking', exact: true }).tap();
-    await page.getByRole('radio', { name: 'Added weight + reps', exact: true }).tap();
-    await confirm.tap();
     await expect(page.getByRole('button', { name: 'Close tracking', exact: true })).toHaveCount(0);
     await expect
       .poll(async () => (await saved(page)).active.exercises.at(-1).trackingOverride)

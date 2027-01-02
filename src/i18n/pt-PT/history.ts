@@ -81,8 +81,6 @@ export const history: Messages['history'] = {
   closeShare: 'Fechar a partilha do treino',
   shareImage: 'Partilhar como imagem',
   shareFile: 'Partilhar ficheiro Forge',
-  deleteTitle: 'Eliminar treino?',
-  deleteMessage: 'Este treino e as respetivas séries são eliminados de forma permanente. Não é possível anular.',
   duration: 'Duração',
   avgRest: 'Descanso médio',
   showDetails: 'Mostrar detalhes da sessão',

@@ -93,9 +93,44 @@ export async function updateCompletedWorkoutRecord(workout: Workout): Promise<vo
   await appendCompletedWorkout(workout);
 }
 
-/** Removes one completed workout without rewriting the rest of the archive. */
-export async function deleteCompletedWorkoutRecord(workoutId: string): Promise<void> {
+/** A deleted row as it was stored. `position` is its rowid, which orders workouts that ended at the same time. */
+export interface DeletedWorkout {
+  position: number;
+  is_active: number;
+  completed_at: number | null;
+  started_at: number;
+  value_json: string;
+}
+
+/** Removes one completed workout without rewriting the rest of the archive, and returns what it removed. */
+export async function deleteCompletedWorkoutRecord(workoutId: string): Promise<DeletedWorkout | null> {
+  let deleted: DeletedWorkout | null = null;
   await withDatabaseTransaction(async (db) => {
+    deleted = await db.getFirstAsync<DeletedWorkout>(
+      'SELECT rowid AS position, is_active, completed_at, started_at, value_json FROM workouts WHERE id = ? AND is_active = 0',
+      workoutId,
+    );
     await db.runAsync('DELETE FROM workouts WHERE id = ? AND is_active = 0', workoutId);
+  });
+  return deleted;
+}
+
+/** Puts a deleted workout back exactly as it was stored. A workout stored with its id since then stays as it is. */
+export async function restoreCompletedWorkoutRecord(
+  workoutId: string,
+  deleted: DeletedWorkout,
+): Promise<void> {
+  await withDatabaseTransaction(async (db) => {
+    const taken = await db.getFirstAsync('SELECT 1 FROM workouts WHERE rowid = ?', deleted.position);
+    await db.runAsync(
+      `INSERT INTO workouts (rowid, id, is_active, completed_at, started_at, value_json)
+       VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
+      taken ? null : deleted.position,
+      workoutId,
+      deleted.is_active,
+      deleted.completed_at,
+      deleted.started_at,
+      deleted.value_json,
+    );
   });
 }

@@ -81,8 +81,6 @@ export const history: Messages['history'] = {
   closeShare: 'Chiudi Condividi allenamento',
   shareImage: 'Condividi come immagine',
   shareFile: 'Condividi file Forge',
-  deleteTitle: "Eliminare l'allenamento?",
-  deleteMessage: "Questo allenamento e le sue serie verranno eliminati per sempre. L'operazione è irreversibile.",
   duration: 'Durata',
   avgRest: 'Recupero medio',
   showDetails: 'Mostra i dettagli della sessione',

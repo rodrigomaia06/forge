@@ -226,6 +226,7 @@ export interface WorkoutSetChanges {
   targets?: SetTarget[];
   plannedTargets?: SetTarget[];
 }
+export type ExerciseReplacement = Pick<WorkoutExercise, 'exerciseId' | 'name' | 'trackingType' | 'exerciseSnapshot'>;
 export interface WorkoutContextValue extends Omit<WorkoutState, 'activeWorkout'> {
   loadError: boolean;
   ready: boolean;
@@ -245,12 +246,16 @@ export interface WorkoutContextValue extends Omit<WorkoutState, 'activeWorkout'>
   addSet: (exerciseId: string) => void;
   removeSet: (exerciseId: string, setId: string) => void;
   removeExercise: (exerciseId: string) => void;
+  /** Starts the replacement with empty sets in the same place. */
+  replaceExercise: (exerciseId: string, replacement: ExerciseReplacement) => void;
+  /** Starts the workout's clock again from now. */
+  resetStartTime: () => void;
   updateExercise: (exerciseId: string, changes: WorkoutExerciseChanges) => void;
   addWarmupSets: (exerciseId: string, sets: readonly { weight: string; reps: string }[]) => void;
   updateSet: (exerciseId: string, setId: string, changes: WorkoutSetChanges) => void;
   toggleSet: (exerciseId: string, setId: string) => void;
   updateActiveWorkout: (update: (workout: Workout) => Workout) => void;
-  changeTracking: (blockId: string, mode: TrackingType, confirmed?: boolean) => Promise<import('../domain/exercises/trackingChanges').TrackingChangeResult>;
+  changeTracking: (blockId: string, mode: TrackingType) => Promise<import('../domain/exercises/trackingChanges').TrackingChangeResult>;
   cancelWorkout: () => Promise<boolean>;
   finishWorkout: (choice: FinishRoutineChoice) => Promise<Workout | null>;
   createCompletedWorkout: (workout: Workout) => Promise<void>;

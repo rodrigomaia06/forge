@@ -38,7 +38,6 @@ const request = {
   id: 'request',
   blockId: 'block',
   mode: 'weighted-bodyweight' as const,
-  confirmed: false,
   ids,
   history: [],
 };
@@ -69,46 +68,34 @@ test('requests see queued edits and match the block rather than the repeated mov
     },
   );
   const result = reduceActiveWorkout(edited, request);
-  expect(result.workout).toBe(edited.workout);
-  expect(result.receipt?.result.status).toBe('confirmation');
-  expect(result.workout?.exercises[1]).toBe(current.exercises[1]);
-  const confirmed = reduceActiveWorkout(result, { ...request, id: 'confirm', confirmed: true });
-  expect(confirmed.receipt?.result.status).toBe('applied');
-  expect(confirmed.workout?.exercises[0].trackingOverride).toBe('weighted-bodyweight');
-  expect(confirmed.workout?.exercises[0].sets).toEqual(
+  expect(result.receipt?.result).toMatchObject({
+    status: 'applied',
+    cleared: { before: edited.workout?.exercises[0], after: result.workout?.exercises[0] },
+  });
+  expect(result.workout?.exercises[0].trackingOverride).toBe('weighted-bodyweight');
+  expect(result.workout?.exercises[0].sets).toEqual(
     ids.map((id) => ({ id, weight: '', reps: '', completed: false })),
   );
-  expect(confirmed.workout?.exercises[1]).toBe(current.exercises[1]);
+  expect(result.workout?.exercises[1]).toBe(current.exercises[1]);
 });
 
-test('target-only drafts require confirmation and cancel leaves the original untouched', () => {
+test('target-only drafts return the block they cleared', () => {
   const workout = session();
   workout.exercises[0].sets[0].weight = '';
   workout.exercises[0].sets[0].measurements = [];
   workout.exercises[0].sets[0].targets = [
     { id: 'target', kind: 'duration', unit: 'sec', minValue: 40 },
   ];
-  const { result, workout: unchanged } = applyLiveTrackingChange(
-    workout,
-    'block',
-    'weighted-bodyweight',
-    false,
-    ids,
-    [],
-  );
-  expect(result.status).toBe('confirmation');
-  expect(unchanged).toBe(workout);
-  const applied = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', true, ids, []);
+  const applied = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', ids, []);
+  expect(applied.result).toMatchObject({ cleared: { before: workout.exercises[0] } });
   expect(applied.workout?.exercises[0].sets[0].targets).toBeUndefined();
 });
 
-test('a completed side requires consent then discards sets in the same block', () => {
+test('a completed side is returned with the block whose sets were discarded', () => {
   const workout = session();
   workout.exercises[0].sets[0].sideCompletion = { left: true, right: false };
-  const pending = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', false, ids, []);
-  expect(pending.result.status).toBe('confirmation');
-  expect(pending.workout).toBe(workout);
-  const applied = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', true, ids, []);
+  const applied = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', ids, []);
+  expect(applied.result).toMatchObject({ cleared: { before: workout.exercises[0] } });
   expect(applied.workout?.exercises).toHaveLength(2);
   expect(applied.workout?.exercises[0]).toMatchObject({
     id: 'block',
@@ -126,9 +113,9 @@ test('a completed side requires consent then discards sets in the same block', (
 test('missing blocks and incompatible modes never silently acknowledge a change', () => {
   const workout = session();
   expect(
-    applyLiveTrackingChange(workout, 'pull-up', 'weighted-bodyweight', true, ids, []).result.status,
+    applyLiveTrackingChange(workout, 'pull-up', 'weighted-bodyweight', ids, []).result.status,
   ).toBe('missing');
-  expect(applyLiveTrackingChange(workout, 'block', 'distance', true, ids, []).result.status).toBe(
+  expect(applyLiveTrackingChange(workout, 'block', 'distance', ids, []).result.status).toBe(
     'incompatible',
   );
 });
@@ -140,7 +127,7 @@ test('replaying a request is deterministic and the current mode is unchanged', (
   const two = reduceActiveWorkout({ workout }, request);
   expect(one).toEqual(two);
   expect(
-    applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight-duration', false, ids, []).result
+    applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight-duration', ids, []).result
       .status,
   ).toBe('unchanged');
 });
@@ -149,22 +136,18 @@ test('a failed projection acknowledges failure without partially modifying the w
   const workout = session();
   const result = reduceActiveWorkout(
     { workout },
-    { ...request, confirmed: true, history: [{ ...session(), completedAt: 1, exercises: null! }] },
+    { ...request, history: [{ ...session(), completedAt: 1, exercises: null! }] },
   );
   expect(result.receipt?.result.status).toBe('failed');
   expect(result.workout).toBe(workout);
-  const retry = reduceActiveWorkout(result, { ...request, confirmed: true });
+  const retry = reduceActiveWorkout(result, request);
   expect(retry.receipt?.result.status).toBe('applied');
 });
 
-test('even compatible load alone requires discard confirmation; selecting the current mode does not', () => {
+test('selecting the current mode clears nothing', () => {
   const workout = session();
-  const result = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', false, ids, []);
-  expect(result.result.status).toBe('confirmation');
-  expect(result.workout).toBe(workout);
   expect(
-    applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight-duration', true, ids, [])
-      .workout,
+    applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight-duration', ids, []).workout,
   ).toBe(workout);
 });
 
@@ -173,7 +156,7 @@ test('an empty block changes mode immediately and retains its empty set structur
   workout.exercises[0].sets = [
     { id: 'empty', weight: '', reps: '', completed: false, previous: 'Last session' },
   ];
-  const changed = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', false, ids, []);
+  const changed = applyLiveTrackingChange(workout, 'block', 'weighted-bodyweight', ids, []);
   expect(changed.result).toEqual({
     status: 'applied',
     blockId: 'block',

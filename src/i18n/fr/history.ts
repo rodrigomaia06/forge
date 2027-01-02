@@ -81,8 +81,6 @@ export const history: Messages['history'] = {
   closeShare: 'Fermer le partage de la séance',
   shareImage: 'Partager en image',
   shareFile: 'Partager le fichier Forge',
-  deleteTitle: 'Supprimer la séance ?',
-  deleteMessage: 'Cette séance et ses séries seront supprimées définitivement. Cette action est irréversible.',
   duration: 'Durée',
   avgRest: 'Repos moy.',
   showDetails: 'Afficher les détails de la séance',

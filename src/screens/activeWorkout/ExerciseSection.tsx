@@ -54,7 +54,6 @@ export const ExerciseSection = React.memo(function ExerciseSection({
   removeExercise,
   updateExercise,
   onTrackingChange,
-  resolveTrackingSelection = false,
   onOpenExerciseOptions,
   addWarmupSets,
   updateSet,
@@ -410,7 +409,6 @@ export const ExerciseSection = React.memo(function ExerciseSection({
                 exercise={exercise}
                 openRequest={optionsRequest}
                 onTrackingChange={onTrackingChange}
-                resolveTrackingSelection={resolveTrackingSelection}
                 updateExercise={updateExercise}
                 removeExercise={removeExercise}
                 addWarmupSets={showWarmupSets ? addWarmupSets : undefined}

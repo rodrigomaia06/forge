@@ -8,7 +8,6 @@ import {
   ForgeBottomSheet,
   ForgeBottomSheetHandle,
   ForgeCard,
-  ForgeConfirmationDialog,
   ForgeDateTimePicker,
   ForgeBackButton,
   ForgeSheetHeader,
@@ -47,7 +46,6 @@ export function WorkoutDurationSheet({
   const t = useT();
   const [view, setView] = useState<DurationSheetView>('settings');
   const [draftStartedAt, setDraftStartedAt] = useState(startedAt);
-  const [confirmingReset, setConfirmingReset] = useState(false);
   const started = new Date(startedAt);
   const date = formatDate(started);
   const time = formatTime(started);
@@ -58,7 +56,6 @@ export function WorkoutDurationSheet({
 
   const closeSheet = () => {
     setView('settings');
-    setConfirmingReset(false);
     setDraftStartedAt(startedAt);
     onClose();
   };
@@ -115,20 +112,7 @@ export function WorkoutDurationSheet({
               <ForgeSwitch value={automaticTracking} testID="workout-duration-automatic-switch" />
             </Pressable>
           </ForgeCard>
-          <Button accessibilityLabel={t('live.resetStartTime')} label={t('live.resetStartTime')} variant="outline" tone="destructive" onPress={() => setConfirmingReset(true)} style={styles.resetButton} />
-          <ForgeConfirmationDialog
-            visible={confirmingReset}
-            title={t('live.resetStartTitle')}
-            message={t('live.resetStartMessage')}
-            cancelLabel={t('live.keepCurrentTime')}
-            confirmLabel={t('live.resetStartTime')}
-            onCancel={() => setConfirmingReset(false)}
-            onConfirm={() => {
-              setConfirmingReset(false);
-              onResetStartTime();
-            }}
-            testID="reset-start-time-confirmation"
-          />
+          <Button accessibilityLabel={t('live.resetStartTime')} label={t('live.resetStartTime')} variant="outline" tone="destructive" onPress={onResetStartTime} style={styles.resetButton} />
         </>
       ) : (
         <>

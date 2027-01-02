@@ -331,10 +331,9 @@ test.describe('History screen', () => {
     await page.getByRole('button', { name: 'Open Muay Thai' }).click();
     await page.getByRole('button', { name: 'Workout options' }).click();
     await page.getByRole('button', { name: 'Delete workout' }).click();
-    await expect(page.getByRole('dialog').getByText('Delete workout?', { exact: true })).toBeVisible();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete workout', exact: true }).click();
     await expect(page.getByTestId('history-header')).toBeVisible();
-    await expect(page.getByText('Muay Thai', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('undo-notice')).toContainText('Muay Thai deleted');
+    await expect(page.getByRole('button', { name: 'Open Muay Thai' })).toHaveCount(0);
   });
 
   test('edits a completed workout and persists the saved session', async ({ page }, testInfo) => {

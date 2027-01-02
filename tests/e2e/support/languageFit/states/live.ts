@@ -325,16 +325,16 @@ for (const [name, mode] of [
 ] as const) {
   options(name, { workout: () => liveWorkout([movement(tracked(mode), [set('', '')])]) }, tracking);
 }
-/** Pick another tracking mode on an exercise with recorded sets, which asks before discarding them. */
-const discardTracking = async (app: FitApp) => {
+/** Pick another tracking mode on an exercise with recorded sets, which offers Undo for them. */
+const changeTracking = async (app: FitApp) => {
   await tracking(app);
   await app.page.getByRole('radio').nth(1).click();
-  await dialog(app, 'discard-tracking-confirmation');
+  await dialog(app, 'undo-notice');
 };
-options('dialog-discard-tracking', {}, discardTracking);
-options('dialog-remove-exercise', {}, async (app) => {
+options('tracking-undo', {}, changeTracking);
+options('remove-exercise-undo', {}, async (app) => {
   await button(app, pattern(app, 'live.removeNamed')).click();
-  await app.page.getByText(app.t('live.removeExerciseTitle'), { exact: true }).waitFor();
+  await dialog(app, 'undo-notice');
 });
 
 // --- Set details ---
@@ -439,7 +439,7 @@ for (const [name, key] of [
     await app.page.getByRole('checkbox').first().waitFor();
   });
 }
-state('live/dialog-replace', 'live', async (app) => {
+state('live/replace-undo', 'live', async (app) => {
   await openLive(app);
   await openOptions(app);
   await option(app, 'live.replaceExercise');
@@ -448,7 +448,7 @@ state('live/dialog-replace', 'live', async (app) => {
   await app.page.getByTestId('add-exercise-catalogue').getByRole('checkbox').first().click();
   await app.capture({ suffix: 'picker', scroll: 'current' });
   await button(app, app.t('live.confirmSelected')).click();
-  await app.page.getByText(app.t('live.replaceTitle'), { exact: true }).waitFor();
+  await dialog(app, 'undo-notice');
   await app.capture({ scroll: 'current' });
 });
 
@@ -480,10 +480,10 @@ const duration = async (app: FitApp) => {
   await app.page.getByTestId('workout-duration-sheet-surface').waitFor();
 };
 live('duration', {}, duration);
-live('dialog-reset-start-time', {}, async (app) => {
+live('reset-start-time-undo', {}, async (app) => {
   await duration(app);
   await button(app, app.t('live.resetStartTime')).click();
-  await dialog(app, 'reset-start-time-confirmation');
+  await dialog(app, 'undo-notice');
 });
 for (const [name, key, testID] of [
   ['duration-date', 'live.chooseStartDate', 'workout-duration-date-picker'],

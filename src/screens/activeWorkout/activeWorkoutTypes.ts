@@ -21,9 +21,7 @@ export interface ExerciseSectionProps {
   onTrackingChange?: (
     exerciseId: string,
     mode: import('../../types').TrackingType,
-    confirmed?: boolean,
-  ) => void | Promise<import('../../domain/exercises/trackingChanges').TrackingChangeResult>;
-  resolveTrackingSelection?: boolean;
+  ) => Promise<import('../../domain/exercises/trackingChanges').TrackingChangeResult>;
   /** Live sheets belong to the list owner so row recycling cannot dismiss them. */
   onOpenExerciseOptions?: (exercise: WorkoutExercise) => void;
   updateExercise?: (exerciseId: string, changes: WorkoutExerciseChanges) => void;

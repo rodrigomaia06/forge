@@ -2,7 +2,7 @@ import { moveListItem, reorderAccessibility } from '../components/ui/forgeReorde
 import { useForgeDetailHeading } from '../components/ui';
 import { scaleUI } from '../theme/scale';
 import { centeredPressFeedback, ForgePressable as Pressable } from '../components/ui/ForgePressable';
-import { changeExerciseTracking, losesTrackingData, type TrackingChangeResult } from '../domain/exercises/trackingChanges';
+import { retypeExercise } from '../domain/exercises/trackingChanges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useMemo, useState } from 'react';
 import {
@@ -55,6 +55,7 @@ import { useForgeReducedMotion } from '../theme/motion';
 import { animateLayout } from './activeWorkout/activeWorkoutFeedback';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { typeScale } from '../theme/tokens';
+import { useDraftExerciseUndo } from '../state/exerciseUndo';
 import { usePlans } from '../state/PlansContext';
 import { useWorkouts } from '../state/WorkoutContext';
 import { exercisesWithAddedPrevious, routineExercisesWithNextSessionTargets } from '../domain/workouts/nextSessionTargets';
@@ -103,7 +104,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const [initialDraft] = useState<WorkoutRoutine | null>(() =>
     route.params.mode === 'create'
       ? createRoutineDraft(route.params.planId)
-      : (source ? cloneRoutine(source) : null),
+      : (source ? withExerciseIds(cloneRoutine(source)) : null),
   );
   const [draft, setDraft] = useState<WorkoutRoutine | null>(() =>
     initialDraft ? cloneRoutine(initialDraft) : null,
@@ -131,6 +132,10 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [editingPreviousKey, completedWorkouts],
   );
+  const offerDraftUndo = useDraftExerciseUndo((restore) => {
+    setDraft((current) => current && { ...current, exercises: restore(current.exercises as WorkoutExercise[]) });
+    setError(null);
+  });
   const [typeSheetOpen, setTypeSheetOpen] = useState(false);
   const [addingExercises, setAddingExercises] = useState(false);
   const [replacingExerciseIndex, setReplacingExerciseIndex] = useState<number | null>(null);
@@ -217,6 +222,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
     setDraft((current) => (current ? update(current) : current));
     setError(null);
   };
+  const exerciseIds = draft.exercises.map((exercise) => exercise.id as string);
   const addExercises = (exercises: ExerciseCatalogItem[]): void => {
     lightHaptic();
     animateLayout(reducedMotion);
@@ -408,26 +414,34 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
         index={index}
         testID={`routine-exercise-${exerciseId}`}
         exercise={withDisplayPrevious(asWorkoutExercise(exercise, completedRoutineSetIds, exerciseId), editingPrevious?.[index])}
-        onTrackingChange={(_, mode, confirmed = false): Promise<TrackingChangeResult> => {
-          // Completion ticks here are display-only, so judge the stored sets; ask before clearing data.
-          const block = asWorkoutExercise(exercise, [], exerciseId);
-          if (!confirmed && losesTrackingData(block, mode))
-            return Promise.resolve({ status: 'confirmation', exercise: block });
-          const [changed] = changeExerciseTracking([block], exerciseId, mode, () => makeWorkoutId('routine-tracking'));
+        onTrackingChange={(_, mode) => {
+          // Completion ticks here are display-only, so judge the stored sets.
+          const { blocks, result } = retypeExercise(
+            asWorkoutExercise(exercise, [], exerciseId),
+            mode,
+            () => makeWorkoutId('routine-tracking'),
+          );
           change((current) => ({
             ...current,
-            exercises: current.exercises.map((item, itemIndex) => itemIndex === index ? changed : item),
+            exercises: current.exercises.map((item, itemIndex) => (itemIndex === index ? blocks[0] : item)),
           }));
-          return Promise.resolve({ status: 'applied', blockId: exerciseId, mode });
+          if (result.status === 'applied' && result.cleared)
+            offerDraftUndo('tracking', {
+              before: exercise as WorkoutExercise,
+              after: blocks[0],
+              order: exerciseIds,
+            });
+          return Promise.resolve(result);
         }}
         addSet={() => addRoutineSet(index, change)}
         removeSet={(_, setId) => removeRoutineSet(index, setId, change)}
-        removeExercise={() =>
+        removeExercise={() => {
           change((current) => ({
             ...current,
             exercises: current.exercises.filter((_, itemIndex) => itemIndex !== index),
-          }))
-        }
+          }));
+          offerDraftUndo('removed', { before: exercise as WorkoutExercise, order: exerciseIds });
+        }}
         updateSet={(_, setId, changes) => updateRoutineSet(index, setId, changes, change)}
         updateExercise={(_, changes) =>
           change((current) => ({
@@ -977,6 +991,17 @@ function createRoutineDraft(planId?: string): WorkoutRoutine {
 
 function cloneRoutine(routine: WorkoutRoutine): WorkoutRoutine {
   return JSON.parse(JSON.stringify(routine)) as WorkoutRoutine;
+}
+
+/** Older routines can lack exercise ids, which the editor's list and Undo find exercises by. */
+function withExerciseIds(routine: WorkoutRoutine): WorkoutRoutine {
+  return {
+    ...routine,
+    exercises: routine.exercises.map((exercise) => ({
+      ...exercise,
+      id: exercise.id ?? makeWorkoutId('routine-exercise'),
+    })),
+  };
 }
 
 function optional(value?: string): string | undefined {

@@ -89,6 +89,21 @@ export interface ChangedExercise {
   order: string[];
 }
 
+/** Something logged in `item` that it did not take over from the exercises `known`. */
+function hasNewWork(item: WorkoutExercise, known: readonly WorkoutExercise[]): boolean {
+  const inherited = <T extends object>(value: T, olds: readonly T[]): Partial<T> =>
+    Object.fromEntries(
+      Object.entries(value)
+        .filter(([key, now]) => key !== 'id' && olds.some((old) => same(old[key as keyof T], now)))
+        .map(([key]) => [key, key === 'weight' || key === 'reps' ? '' : undefined]),
+    ) as Partial<T>;
+  const sets = item.sets.map((set) => ({
+    ...set,
+    ...inherited(set, known.flatMap((old) => old.sets.filter(({ id }) => id === set.id))),
+  }));
+  return hasWorkToPreserve({ ...item, note: known.some(({ note }) => note === item.note) ? undefined : item.note, sets });
+}
+
 /**
  * Puts one exercise of a workout or draft back with its sets, note and group. When something was logged in its
  * replacement since then (a set, a note), that one stays too, right after it and under a new id.
@@ -102,8 +117,7 @@ export function restoreExercise(
   if (!exercises.some((item) => item.id === after.id)) return putBack(exercises, [before], order);
   return exercises.flatMap((item) => {
     if (item.id !== after.id) return [item];
-    const note = item.note === before.note ? undefined : item.note;
-    return same(item, after) || !hasWorkToPreserve({ ...item, note }) ? [before] : [before, { ...item, id: newId }];
+    return hasNewWork(item, [before, after]) ? [before, { ...item, id: newId }] : [before];
   });
 }
 

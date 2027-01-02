@@ -657,11 +657,7 @@ test.describe('Active workout flow', () => {
     await tracking.click();
     await expect(tracking).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Reset start time' }).click();
-    const resetConfirmation = page.getByTestId('reset-start-time-confirmation');
-    await expect(resetConfirmation).toBeVisible();
-    await resetConfirmation.getByRole('button', { name: 'Reset start time' }).click();
-    await expect(resetConfirmation).toBeHidden();
-    await expect(sheet).toBeVisible();
+    await expect(page.getByTestId('undo-notice')).toContainText('Start time reset');
     await page.screenshot({ path: testInfo.outputPath('workout-duration-compact.png') });
   });
 
@@ -1167,12 +1163,10 @@ test.describe('Active workout flow', () => {
       page.getByRole('button', { name: 'Remove Barbell Bench Press' }).locator('svg'),
     ).toHaveCount(1);
     await page.getByRole('button', { name: 'Remove Barbell Bench Press' }).click();
-    await expect(page.getByText('Remove exercise?', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Keep exercise' }).click();
+    await page.getByTestId('undo-notice').getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByText('Barbell Bench Press', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'More options for Barbell Bench Press' }).click();
     await page.getByRole('button', { name: 'Remove Barbell Bench Press' }).click();
-    await page.getByRole('button', { name: 'Remove exercise' }).click();
     await expect(page.getByText('Start with an exercise', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Add exercise' }).last()).toBeVisible();
   });
@@ -1401,7 +1395,7 @@ test('duplicates an incomplete set and deletes a set without undo in a live work
   }
 });
 
-test('protects recorded sets when replacing an exercise', async ({ page }, info) => {
+test('brings recorded sets back after replacing an exercise', async ({ page }, info) => {
   await startEmptyWorkoutWithExercise(page);
   await page.getByLabel('Kg for set 1').fill('65');
   await page.getByLabel('Reps for set 1').fill('8');
@@ -1412,15 +1406,15 @@ test('protects recorded sets when replacing an exercise', async ({ page }, info)
     await addExerciseFromPicker(page, 'Scissor Kick', 'Scissor Kick, variation');
   };
   await pickReplacement();
-  const confirm = page.getByRole('button', { name: 'Replace and clear' });
-  await expect(confirm).toBeVisible();
+  const bar = page.getByTestId('undo-notice');
+  await expect(bar).toContainText('Barbell Bench Press replaced');
+  await expect(bar).toContainText('Its sets were cleared');
   if (info.project.use.isMobile) {
-    await page.screenshot({ animations: 'disabled', path: info.outputPath('replace-exercise-review.png') });
+    await page.screenshot({ animations: 'disabled', path: info.outputPath('replace-exercise-undo.png') });
   }
-  await page.getByRole('button', { name: 'Keep exercise', exact: true }).click();
+  await bar.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByLabel('Kg for set 1')).toHaveValue('65');
   await pickReplacement();
-  await confirm.click();
   await expect(page.getByLabel('Kg for set 1')).toHaveCount(0);
   await expect(page.getByLabel('Reps for set 1')).toHaveValue('');
 });

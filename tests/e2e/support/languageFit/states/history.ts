@@ -243,10 +243,10 @@ history('dialog-share-failed', async (app) => {
   await button(app, app.t('history.shareFile')).click();
   await dialog(app, 'share-failed-notice');
 });
-history('dialog-delete', async (app) => {
+history('delete-undo', async (app) => {
   await openWorkoutOptions(app);
   await button(app, app.t('history.deleteWorkout')).click();
-  await text(app, app.t('history.deleteTitle')).waitFor();
+  await dialog(app, 'undo-notice');
 });
 history('details-set', async (app) => {
   await openDetails(app);

@@ -1,4 +1,5 @@
 import type {
+  ExerciseReplacement,
   StartWorkoutOptions,
   Workout,
   WorkoutExerciseChanges,
@@ -166,7 +167,7 @@ export function hasWorkToPreserve(exercise: WorkoutExercise): boolean {
 
 export function replaceWorkoutExercise(
   exercise: WorkoutExercise,
-  replacement: Pick<WorkoutExercise, 'exerciseId' | 'name' | 'trackingType' | 'exerciseSnapshot'>,
+  replacement: ExerciseReplacement,
 ): WorkoutExercise {
   return {
     id: exercise.id,

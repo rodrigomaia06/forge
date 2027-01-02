@@ -193,6 +193,84 @@ test.describe('plans and routines', () => {
   });
 });
 
+/** Makes writes to one key fail until the returned function runs. */
+async function failWrites(page: Page, key: string) {
+  await page.evaluate((target) => {
+    const original = Storage.prototype.setItem;
+    (window as unknown as { heal: () => void }).heal = () => { Storage.prototype.setItem = original; };
+    Storage.prototype.setItem = function (name: string, value: string) {
+      if (name === target) throw new Error('QuotaExceededError');
+      original.call(this, name, value);
+    };
+  }, key);
+  return () => page.evaluate(() => (window as unknown as { heal: () => void }).heal());
+}
+
+test.describe('workouts', () => {
+  const fromHistory = (page: Page, name: string) => async () => {
+    await press(page, `Open ${name}`);
+    await press(page, 'Workout options');
+    await press(page, 'Delete workout');
+  };
+
+  test('a finished workout, from its menu and its swipe', async ({ page }) => {
+    await open(page);
+    await tab(page, 'History');
+    const without = await roundTrip(page, 'Evening push deleted', fromHistory(page, 'Evening push'));
+    expect(without[KEYS.history]).toHaveLength(2);
+    await roundTrip(page, 'Morning push deleted', () => pressRevealed(page, 'Delete Morning push'), () => tab(page, 'Plans'));
+    await tab(page, 'History');
+    await expect(page.getByRole('button', { name: 'Open Morning push' })).toBeVisible();
+  });
+
+  test('a delete that cannot be stored brings the workout back and can be tried again', async ({ page }) => {
+    await open(page);
+    await tab(page, 'History');
+    const before = await dump(page);
+    const heal = await failWrites(page, KEYS.history);
+    await fromHistory(page, 'Evening push')();
+    const failure = page.getByText('Could not delete Evening push');
+    await expect(failure).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open Evening push' })).toBeVisible();
+    await heal();
+    expect(await dump(page)).toEqual(before);
+    await press(page, 'Try again');
+    await expect(bar(page)).toContainText('Evening push deleted');
+    await expect.poll(async () => (await dump(page))[KEYS.history].length).toBe(2);
+  });
+
+  test('a restore that cannot be stored keeps the workout until Try again works', async ({ page }) => {
+    await open(page);
+    await tab(page, 'History');
+    const before = await dump(page);
+    await fromHistory(page, 'Evening push')();
+    await expect.poll(async () => (await dump(page))[KEYS.history].length).toBe(2);
+    const heal = await failWrites(page, KEYS.history);
+    await undo(page).click();
+    await expect(page.getByText('Could not restore Evening push')).toBeVisible();
+    await press(page, 'Try again');
+    await expect(page.getByText('Could not restore Evening push')).toBeVisible();
+    await heal();
+    await press(page, 'Try again');
+    await expect.poll(() => dump(page)).toEqual(before);
+    await expect(page.getByText('Could not restore Evening push')).toHaveCount(0);
+  });
+
+  test('Delete all data ends the Undo', async ({ page }) => {
+    await open(page);
+    await tab(page, 'History');
+    await pressRevealed(page, 'Delete Morning push');
+    await expect(bar(page)).toBeVisible();
+    await tab(page, 'Settings');
+    await press(page, 'Backup & export');
+    // The keyboard asks instead of needing the hold.
+    await page.getByTestId('delete-all-data-hold').press('Enter');
+    await page.getByTestId('delete-all-data-confirmation').getByRole('button', { name: 'Delete all data' }).click();
+    await expect.poll(async () => (await dump(page))[KEYS.history] ?? []).toEqual([]);
+    await expect(bar(page)).toHaveCount(0);
+  });
+});
+
 test.describe('custom exercises', () => {
   test('from the list and from its page, also when a workout uses it', async ({ page }) => {
     await open(page);
@@ -207,6 +285,82 @@ test.describe('custom exercises', () => {
       await press(page, 'Delete exercise');
     });
     await expect(page.getByRole('button', { name: 'Open Zed Row' })).toBeVisible();
+  });
+});
+
+test.describe('live workout', () => {
+  const start = async (page: Page) => {
+    await open(page, { [KEYS.active]: liveWorkout });
+    await tab(page, 'Workout');
+    await expect(page.getByTestId('active-workout-list')).toBeVisible();
+    // Let the app store its own form of the seeded workout first.
+    await page.getByLabel('Kg for set 2').first().fill('62');
+    await expect.poll(async () => (await dump(page))[KEYS.active].exercises[0].sets[1].weight).toBe('62');
+  };
+  const option = async (page: Page, name: string, action: string) => {
+    await page.getByRole('button', { name: `More options for ${name}`, exact: true }).first().click();
+    await press(page, action);
+  };
+  const pick = async (page: Page, name: string) => {
+    await page.getByLabel('Search exercises', { exact: true }).last().fill(name);
+    await page.getByRole('checkbox', { name: new RegExp(name) }).first().click();
+    await press(page, 'Confirm selected exercises');
+  };
+
+  test('removing an exercise', async ({ page }) => {
+    await start(page);
+    const without = await roundTrip(page, 'Zed Row deleted', () => option(page, 'Zed Row', 'Remove Zed Row'));
+    expect(without[KEYS.active].exercises).toHaveLength(2);
+  });
+
+  test('a set logged elsewhere between the removal and Undo survives', async ({ page }) => {
+    await start(page);
+    const before = (await dump(page))[KEYS.active];
+    await option(page, 'Zed Row', 'Remove Zed Row');
+    await expect(bar(page)).toBeVisible();
+    await page.getByLabel('Reps for set 2').first().fill('11');
+    await undo(page).click();
+    await expect.poll(async () => (await dump(page))[KEYS.active].exercises.length).toBe(3);
+    const { exercises } = (await dump(page))[KEYS.active];
+    expect(exercises[0].sets[1].reps).toBe('11');
+    expect(exercises.slice(1)).toEqual(before.exercises.slice(1));
+  });
+
+  test('replacing an exercise, and both stay when the new one was used', async ({ page }) => {
+    await start(page);
+    const replace = async () => {
+      await option(page, bench.name, 'Replace exercise');
+      await pick(page, 'Zed Press');
+    };
+    await roundTrip(page, `${bench.name} replaced`, replace);
+    await replace();
+    await expect(bar(page)).toContainText('Its sets were cleared');
+    await page.getByLabel('Kg for set 1').first().fill('33');
+    await expect.poll(async () => (await dump(page))[KEYS.active].exercises[0].sets[0].weight).toBe('33');
+    await undo(page).click();
+    await expect.poll(async () => (await dump(page))[KEYS.active].exercises.map((item: { name: string; sets: { weight: string }[] }) => [item.name, item.sets[0].weight]).slice(0, 2)).toEqual([[bench.name, '60'], ['Zed Press', '33']]);
+  });
+
+  test('changing the tracking and resetting the start time', async ({ page }) => {
+    await start(page);
+    await roundTrip(page, 'Tracking changed', async () => {
+      await option(page, bench.name, 'Tracking');
+      await page.getByRole('radio', { name: 'Weight + time', exact: true }).click();
+    });
+    await roundTrip(page, 'Start time reset', async () => {
+      await press(page, 'Open workout duration');
+      await press(page, 'Reset start time');
+    });
+  });
+
+  test('finishing or discarding the workout ends its Undo', async ({ page }) => {
+    await start(page);
+    await option(page, 'Zed Row', 'Remove Zed Row');
+    await expect(bar(page)).toBeVisible();
+    await press(page, 'Cancel workout');
+    await page.getByTestId('discard-live-workout-confirmation').getByRole('button', { name: 'Discard workout' }).click();
+    await expect.poll(async () => (await dump(page))[KEYS.active] ?? null).toBeNull();
+    await expect(bar(page)).toHaveCount(0);
   });
 });
 
@@ -272,4 +426,64 @@ test('a long name is cut and "deleted" and Undo stay on the bar', async ({ page 
   const clipped = (locator: Locator) => locator.evaluate((node) => node.scrollHeight > node.clientHeight + 1);
   expect(await clipped(text)).toBe(false);
   await expect(undo(page)).toBeInViewport();
+});
+
+test('a start time reset long after another one goes back to that one', async ({ page }) => {
+  await open(page, { [KEYS.active]: { ...liveWorkout, startedAt: Date.now() - 45 * 60_000 } });
+  await tab(page, 'Workout');
+  const startedAt = async () => (await dump(page))[KEYS.active].startedAt;
+  const reset = async () => {
+    const old = await startedAt();
+    await press(page, 'Open workout duration');
+    await press(page, 'Reset start time');
+    await expect.poll(startedAt).not.toBe(old);
+    await page.getByRole('button', { name: /Close (workout )?duration/ }).last().click();
+    await page.waitForTimeout(500);
+  };
+  await reset();
+  const first = await startedAt();
+  // Another Undo takes the place of the first one and leaves by itself.
+  await press(page, 'More options for Zed Row');
+  await press(page, 'Remove Zed Row');
+  await expect(bar(page)).toContainText('Zed Row');
+  await expect(bar(page)).toHaveCount(0, { timeout: 9000 });
+  await reset();
+  await undo(page).click();
+  await expect.poll(startedAt).toBe(first);
+});
+
+test.describe('changing the tracking there and back, then Undo, leaves no second exercise', () => {
+  const thereAndBack = async (page: Page) => {
+    const options = page.getByRole('button', { name: /^More options for/ });
+    const count = await options.count();
+    for (const mode of ['Weight + time', 'Weight + reps']) {
+      await options.first().click();
+      await press(page, 'Tracking');
+      const choice = page.getByRole('radio', { name: mode, exact: true });
+      await choice.click();
+      await expect(choice).toHaveCount(0);
+    }
+    await undo(page).click();
+    await expect(bar(page)).toHaveCount(0);
+    expect(await options.count()).toBe(count);
+  };
+
+  test('in the routine editor', async ({ page }) => {
+    await open(page);
+    await tab(page, 'Plans');
+    await press(page, 'Edit plans');
+    await press(page, 'Routine actions for Legs');
+    await press(page, 'Edit');
+    await thereAndBack(page);
+  });
+
+  test('in the History editor', async ({ page }) => {
+    const sets = exercise('open-a').sets.map((item) => ({ ...item, completed: false }));
+    await open(page, { [KEYS.history]: [workout('open', 'Open push', START, { exercises: [exercise('open-a', { sets })] })] });
+    await tab(page, 'History');
+    await page.getByText('Open push').first().click();
+    await press(page, 'Workout options');
+    await press(page, 'Edit workout');
+    await thereAndBack(page);
+  });
 });

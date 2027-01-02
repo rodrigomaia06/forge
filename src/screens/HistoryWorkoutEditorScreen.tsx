@@ -8,9 +8,11 @@ import { centeredPressFeedback, ForgePressable as Pressable } from '../component
 import { ForgeSheetScrollView } from '../components/ui/ForgeSheetScrollView';
 import { makeWorkoutId } from '../state/workoutMutations';
 import { withPreviousForAppended } from '../domain/workouts/nextSessionTargets';
-import { applyLiveTrackingChange, changeExerciseTracking } from '../domain/exercises/trackingChanges';
+import { useDraftExerciseUndo } from '../state/exerciseUndo';
+import { endUndo } from '../state/undo';
+import { applyLiveTrackingChange, retypeExercise } from '../domain/exercises/trackingChanges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -176,6 +178,13 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
     setDraft(next);
     setError(null);
   };
+  const offerDraftUndo = useDraftExerciseUndo((restore) =>
+    updateDraft((current) => ({ ...current, exercises: restore(current.exercises) })),
+  );
+  // Saving this copy replaces the whole running workout, so an Undo from the live list must not wait under it.
+  useEffect(() => {
+    if (isActive) endUndo('live');
+  }, [isActive]);
   const hasUnsavedChanges = (): boolean => {
     const current = draftRef.current;
     if (!current) return false;
@@ -330,28 +339,24 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
         key={exercise.id}
         exercise={exercise}
         index={index}
-        resolveTrackingSelection={isActive}
-        onTrackingChange={(_, mode, confirmed = false) => {
-          if (isActive) {
-            // The active workout is retyped in place with the live discard confirmation.
-            const ids = Array.from({ length: 3 }, () => makeWorkoutId('tracking'));
-            const { workout, result } = applyLiveTrackingChange(
-              draftRef.current,
-              exercise.id,
-              mode,
-              confirmed,
-              ids,
-              completedWorkouts,
-            );
-            if (result.status === 'applied' && workout) updateDraft(() => workout);
-            return Promise.resolve(result);
-          }
-          updateDraft((current) => ({
-            ...current,
-            exercises: changeExerciseTracking(current.exercises, exercise.id, mode, () =>
-              makeWorkoutId('tracking'),
-            ),
-          }));
+        onTrackingChange={(_, mode) => {
+          const current = draftRef.current?.exercises ?? [];
+          const before = current.find((item) => item.id === exercise.id);
+          if (!before) return Promise.resolve({ status: 'missing' });
+          const newId = () => makeWorkoutId('tracking');
+          // The active workout is retyped in place, like the live list; a past one keeps a completed block.
+          const { workout, result } = isActive
+            ? applyLiveTrackingChange(draftRef.current, exercise.id, mode, [newId(), newId(), newId()], completedWorkouts)
+            : { workout: null, result: null };
+          const retyped = result ? null : retypeExercise(before, mode, newId);
+          updateDraft((draftNow) => workout ?? {
+            ...draftNow,
+            exercises: draftNow.exercises.flatMap((item) => (retyped && item === before ? retyped.blocks : [item])),
+          });
+          const applied = result ?? retyped!.result;
+          if (applied.status === 'applied' && applied.cleared)
+            offerDraftUndo('tracking', { ...applied.cleared, order: current.map((item) => item.id) });
+          return Promise.resolve(applied);
         }}
         addSet={(exerciseId) =>
           updateDraft((current) => addSetToWorkout(current, exerciseId) as Workout)
@@ -361,11 +366,13 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             (current) => removeSetFromWorkout(current, exerciseId, setId) as Workout,
           )
         }
-        removeExercise={(exerciseId) =>
-          updateDraft(
-            (current) => removeExerciseFromWorkout(current, exerciseId) as Workout,
-          )
-        }
+        removeExercise={(exerciseId) => {
+          const current = draftRef.current?.exercises ?? [];
+          const before = current.find((item) => item.id === exerciseId);
+          if (!before) return;
+          updateDraft((draftNow) => removeExerciseFromWorkout(draftNow, exerciseId) as Workout);
+          offerDraftUndo('removed', { before, order: current.map((item) => item.id) });
+        }}
         updateExercise={(exerciseId, changes) =>
           updateDraft(
             (current) => updateWorkoutExercise(current, exerciseId, changes) as Workout,

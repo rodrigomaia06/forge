@@ -11,7 +11,7 @@ const workout = {
     sets: [{ id: 's', weight: '60', reps: '8', completed: true }],
   }],
 };
-test('active pencil editor retypes the one block after the discard confirmation', async ({ page }, info) => {
+test('active pencil editor retypes the one block and offers Undo', async ({ page }, info) => {
   await page.addInitScript((w) => {
     if (sessionStorage.getItem('s')) return;
     sessionStorage.setItem('s', '1');
@@ -25,8 +25,8 @@ test('active pencil editor retypes the one block after the discard confirmation'
   await page.getByRole('button', { name: 'Tracking', exact: true }).click();
   await page.getByRole('radio', { name: 'Weight + time', exact: true }).tap();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `tests/results/screenshots/fix-27-pencil-confirm-${info.project.name}.png` });
-  await page.getByRole('button', { name: /Discard sets/ }).tap();
+  await page.screenshot({ path: `tests/results/screenshots/fix-27-pencil-undo-${info.project.name}.png` });
+  await expect(page.getByTestId('undo-notice')).toContainText('Tracking changed');
   await page.getByRole('button', { name: 'Save workout' }).click();
   await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('@forge/active-workout')!).exercises[0].trackingOverride)).toBe('duration-weight');
   const ex = await page.evaluate(() => JSON.parse(localStorage.getItem('@forge/active-workout')!).exercises);

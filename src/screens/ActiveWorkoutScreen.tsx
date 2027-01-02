@@ -56,7 +56,7 @@ import { calendarDateKey } from '../domain/workouts/calendarDate';
 import { createExerciseSnapshot } from '../domain/exercises/exerciseSnapshot';
 import { EmptyState, WorkoutArt } from '../components/EmptyState';
 import { withPreviousRefreshed } from '../domain/workouts/nextSessionTargets';
-import { duplicateWorkoutSet, hasWorkToPreserve, recordRestTimerSample, replaceWorkoutExercise, setWorkoutStartedAt } from '../state/workoutMutations';
+import { duplicateWorkoutSet, recordRestTimerSample, setWorkoutStartedAt } from '../state/workoutMutations';
 import { useSynchronizedNow } from '../domain/rest/synchronizedClock';
 import { useExerciseText, useT } from '../state/LanguageContext';
 
@@ -78,6 +78,8 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     addSet,
     removeSet,
     removeExercise,
+    replaceExercise,
+    resetStartTime,
     updateExercise,
     addWarmupSets,
     updateSet,
@@ -100,11 +102,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
   const directFinishLocked = useRef(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [replacingExerciseId, setReplacingExerciseId] = useState<string | null>(null);
-  const [replacementPickerClosing, setReplacementPickerClosing] = useState(false);
-  const [pendingReplacement, setPendingReplacement] = useState<{
-    exerciseId: string;
-    replacement: import('../data/exerciseCatalog').ExerciseCatalogItem;
-  } | null>(null);
   const discarding = useRef(false);
   const [addExerciseSession, setAddExerciseSession] = useState(0);
   const [headerElevated, setHeaderElevated] = useState(false);
@@ -209,7 +206,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     if (route.params?.openAddExercises === 'open') return;
     setSheetOpen(false);
     setReplacingExerciseId(null);
-    setPendingReplacement(null);
   }, [activeWorkoutId, route.params?.openAddExercises]);
   const adjustRestTimer = (amount: number): void => {
     lightHaptic();
@@ -230,14 +226,6 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         ? { ...current, automaticTimeTracking: true, startedAt: changedAt - frozenSeconds * 1000, durationSeconds: undefined }
         : { ...current, automaticTimeTracking: false, durationSeconds: frozenSeconds };
     });
-  };
-  const resetWorkoutStartTime = (): void => {
-    const resetAt = Date.now();
-    updateActiveWorkout((current) => ({
-      ...current,
-      startedAt: resetAt,
-      durationSeconds: current.automaticTimeTracking === false ? 0 : undefined,
-    }));
   };
   const setWorkoutStartTime = (startedAt: number): void => {
     updateActiveWorkout((current) => setWorkoutStartedAt(current, startedAt));
@@ -269,31 +257,17 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
     },
     [addExercises, reducedMotion],
   );
-  const applyReplacement = (exerciseId: string, replacement: import('../data/exerciseCatalog').ExerciseCatalogItem) => {
-    updateActiveWorkout((current) => ({
-      ...current,
-      exercises: withPreviousRefreshed(current.exercises.map((exercise) => exercise.id === exerciseId
-        ? replaceWorkoutExercise(exercise, {
-            exerciseId: replacement.id,
-            name: replacement.name,
-            trackingType: replacement.trackingType,
-            exerciseSnapshot: createExerciseSnapshot(replacement),
-          })
-        : exercise), exerciseId, completedWorkouts),
-    }));
-  };
-
-  const replaceExercise = (exercises: import('../data/exerciseCatalog').ExerciseCatalogItem[]) => {
+  const replaceWith = (exercises: import('../data/exerciseCatalog').ExerciseCatalogItem[]) => {
     const replacement = exercises[0];
     const exercise = currentWorkout?.exercises.find((item) => item.id === replacingExerciseId);
     setReplacingExerciseId(null);
     if (!replacement || !exercise || replacement.id === exercise.exerciseId) return;
-    if (hasWorkToPreserve(exercise)) {
-      setReplacementPickerClosing(true);
-      setPendingReplacement({ exerciseId: exercise.id, replacement });
-    } else {
-      applyReplacement(exercise.id, replacement);
-    }
+    replaceExercise(exercise.id, {
+      exerciseId: replacement.id,
+      name: replacement.name,
+      trackingType: replacement.trackingType,
+      exerciseSnapshot: createExerciseSnapshot(replacement),
+    });
   };
 
   const duplicateSet = useCallback((exerciseId: string, setId: string) => {
@@ -535,20 +509,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         workoutType={activeWorkout.type}
         selectionLimit={1}
         onClose={() => setReplacingExerciseId(null)}
-        onSubmit={replaceExercise}
-        onClosed={() => setReplacementPickerClosing(false)}
-      />
-      <ForgeConfirmationDialog
-        visible={pendingReplacement !== null && !replacementPickerClosing}
-        title={t('live.replaceTitle')}
-        message={t('live.replaceMessage')}
-        cancelLabel={t('live.keepExercise')}
-        confirmLabel={t('live.replaceAndClear')}
-        onCancel={() => setPendingReplacement(null)}
-        onConfirm={() => {
-          if (pendingReplacement) applyReplacement(pendingReplacement.exerciseId, pendingReplacement.replacement);
-          setPendingReplacement(null);
-        }}
+        onSubmit={replaceWith}
       />
       <WorkoutDurationSheet
         visible={durationSheetOpen}
@@ -558,7 +519,7 @@ export function ActiveWorkoutScreen({ navigation, route }: ActiveWorkoutScreenPr
         onClose={() => setDurationSheetOpen(false)}
         onAutomaticTrackingChange={setAutomaticTimeTracking}
         onStartedAtChange={setWorkoutStartTime}
-        onResetStartTime={resetWorkoutStartTime}
+        onResetStartTime={resetStartTime}
       />
       <FinishWorkoutSheet
         visible={finishOpen}
@@ -791,7 +752,6 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
       <ExtractedExerciseSection
         exercise={item}
         onTrackingChange={changeTracking}
-        resolveTrackingSelection
         onOpenExerciseOptions={openExerciseOptions}
         index={index}
         addSet={addSet}
@@ -931,8 +891,7 @@ const LiveWorkoutExerciseList = React.memo(function LiveWorkoutExerciseList({
           exercise={optionsExercise}
           openRequest={optionsSelection.request}
           onTrackingChange={changeTracking}
-          resolveTrackingSelection
-          updateExercise={updateExercise}
+            updateExercise={updateExercise}
           removeExercise={removeExercise}
           addWarmupSets={addWarmupSets}
           onReplaceExercise={onReplaceExercise}

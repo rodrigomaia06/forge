@@ -36,22 +36,28 @@ async function openTracking(page: import('@playwright/test').Page, reps: string)
   await page.getByRole('radio', { name: 'Weight + time', exact: true }).tap();
 }
 
-test('routine tracking change asks before discarding entered sets', async ({ page }, info) => {
+test('routine tracking change acts at once and Undo brings the entered sets back', async ({ page }, info) => {
   await openTracking(page, '8');
-  const confirm = page.getByRole('button', { name: /^(Change tracking|Discard sets)$/ });
-  await expect(confirm).toBeVisible();
-  await page.screenshot({
-    path: `tests/results/screenshots/fix-27-routine-tracking-confirm-${info.project.name}.png`,
-  });
-  await page.getByRole('button', { name: 'Keep current tracking', exact: true }).tap();
-  await expect(page.getByRole('radio', { name: 'Weight + reps', checked: true })).toBeVisible();
-  await page.getByRole('radio', { name: 'Weight + time', exact: true }).tap();
-  await confirm.tap();
   await expect(page.getByRole('button', { name: 'Close tracking', exact: true })).toHaveCount(0);
+  const bar = page.getByTestId('undo-notice');
+  await expect(bar).toContainText('Tracking changed');
+  await expect(bar).toContainText('Barbell Bench Press: values cleared');
+  await page.screenshot({
+    path: `tests/results/screenshots/fix-27-routine-tracking-undo-${info.project.name}.png`,
+  });
+  await bar.getByRole('button', { name: 'Undo' }).tap();
+  await page.getByRole('button', { name: 'Save routine' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem('@forge/plans-v1')!).standaloneRoutines[0].exercises[0],
+      ),
+    )
+    .toMatchObject(routine('8').exercises[0]);
 });
 
-test('routine tracking change on empty sets applies without asking', async ({ page }) => {
+test('routine tracking change on empty sets offers no Undo', async ({ page }) => {
   await openTracking(page, '');
   await expect(page.getByRole('button', { name: 'Close tracking', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Keep current tracking', exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('undo-notice')).toHaveCount(0);
 });

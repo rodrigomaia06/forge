@@ -6,6 +6,7 @@ import {
   appendCompletedWorkout,
   deleteCompletedWorkoutRecord,
   loadWorkoutState,
+  restoreCompletedWorkoutRecord,
   saveActiveWorkout,
   updateCompletedWorkoutRecord,
 } from '../data/workoutRepository';
@@ -14,6 +15,7 @@ import type {
   StartWorkoutOptions,
   Workout,
   WorkoutContextValue,
+  WorkoutExercise,
   WorkoutExerciseInput,
   WorkoutSetChanges,
 } from '../types';
@@ -25,15 +27,24 @@ import {
   removeExerciseFromWorkout,
   removeSetFromWorkout,
   toggleWorkoutSet,
+  hasWorkToPreserve,
+  makeWorkoutId,
+  replaceWorkoutExercise,
   addWarmupSetsToWorkout,
   updateWorkoutExercise,
   updateWorkoutSet,
   recordRestTimerSample,
 } from './workoutMutations';
-import { withPreviousForAppended } from '../domain/workouts/nextSessionTargets';
+import { withPreviousForAppended, withPreviousRefreshed } from '../domain/workouts/nextSessionTargets';
 import { useActiveWorkoutState } from './useActiveWorkoutState';
 import { createActiveWorkoutWriter } from './activeWorkoutWriter';
 import { currentTranslate } from '../i18n/translate';
+import { putBack } from '../data/uniqueById';
+import { useT } from './LanguageContext';
+import { endUndo, shortName, useUndo, type UndoOffer } from './undo';
+import { useExerciseUndo, type ExerciseChange } from './exerciseUndo';
+import { NOTICE_DURATION } from './noticeQueue';
+import { restoreExercise, restoreStartTime, type ChangedExercise, type StartTime } from './undoMutations';
 
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 const ActiveWorkoutContext = createContext<Workout | null>(null);
@@ -59,6 +70,12 @@ export function WorkoutProvider({ children }: ChildrenProps) {
     if (activeSaveTimerRef.current !== null) clearTimeout(activeSaveTimerRef.current);
     activeSaveTimerRef.current = null;
   }, []);
+
+  const t = useT();
+  const { offerUndo, deleteFailed } = useUndo();
+  const offerExerciseUndo = useExerciseUndo();
+  // A removal and its Undo are stored at once, not after the pause that groups typed values.
+  const saveAtOnce = React.useRef(false);
 
   const setActiveWorkout = useCallback((update: React.SetStateAction<Workout | null>) => {
     if (!activeTransitionRef.current) setActiveState(update);
@@ -125,7 +142,8 @@ export function WorkoutProvider({ children }: ChildrenProps) {
     activeSaveTimerRef.current = setTimeout(() => {
       activeSaveTimerRef.current = null;
       void retryActiveSave();
-    }, 300);
+    }, saveAtOnce.current ? 0 : 300);
+    saveAtOnce.current = false;
     return clearActiveSaveTimer;
   }, [activeWorkout, clearActiveSaveTimer, retryActiveSave, ready, loadError]);
 
@@ -183,9 +201,104 @@ export function WorkoutProvider({ children }: ChildrenProps) {
     setActiveWorkout((current) => removeSetFromWorkout(current, exerciseId, setId));
   }, [setActiveWorkout]);
 
-  const removeExercise = useCallback((exerciseId: string): void => {
-    setActiveWorkout((current) => removeExerciseFromWorkout(current, exerciseId));
+  const updateForUndo = useCallback((workoutId: string, update: (workout: Workout) => Workout) => {
+    saveAtOnce.current = true;
+    setActiveWorkout((current) => (current?.id === workoutId ? update(current) : current));
   }, [setActiveWorkout]);
+
+  /** Changes one exercise and offers Undo. `after` gives what takes its place; without it, it goes. */
+  const changeExercise = useCallback((
+    change: ExerciseChange,
+    exerciseId: string,
+    after?: (workout: Workout, before: WorkoutExercise) => WorkoutExercise,
+  ): void => {
+    const workout = activeWorkoutRef.current;
+    const shown = workout?.exercises.find((item) => item.id === exerciseId);
+    if (!workout || !shown || activeTransitionRef.current) return;
+    // Filled by the state update, so it also holds an edit that was still queued. React can run an update
+    // twice with the same workout; the second run must give the same new ids.
+    let applied: { from: Workout; to: Workout; changed: ChangedExercise } | undefined;
+    updateForUndo(workout.id, (current) => {
+      if (applied?.from === current) return applied.to;
+      const before = current.exercises.find((item) => item.id === exerciseId);
+      if (!before) return current;
+      const replaced = after?.(current, before);
+      const to = replaced
+        ? { ...current, exercises: current.exercises.map((item) => (item === before ? replaced : item)) }
+        : (removeExerciseFromWorkout(current, exerciseId) as Workout);
+      const order = current.exercises.map((item) => item.id);
+      applied = { from: current, to, changed: { before, after: replaced, order } };
+      return to;
+    });
+    const newId = makeWorkoutId('exercise');
+    offerExerciseUndo(change, shown, { cleared: change === 'replaced' && hasWorkToPreserve(shown), live: true }, () => {
+      updateForUndo(workout.id, (current) =>
+        applied
+          ? { ...current, exercises: restoreExercise(current.exercises, applied.changed, newId) }
+          : current,
+      );
+      return true;
+    });
+  }, [offerExerciseUndo, updateForUndo]);
+
+  const removeExercise = useCallback(
+    (exerciseId: string): void => changeExercise('removed', exerciseId),
+    [changeExercise],
+  );
+
+  const replaceExercise = useCallback<WorkoutContextValue['replaceExercise']>(
+    (exerciseId, replacement) =>
+      changeExercise('replaced', exerciseId, (workout, before) => {
+        const next = replaceWorkoutExercise(before, replacement);
+        return withPreviousRefreshed(
+          workout.exercises.map((item) => (item === before ? next : item)),
+          exerciseId,
+          completedWorkoutsRef.current,
+        )[workout.exercises.indexOf(before)];
+      }),
+    [changeExercise],
+  );
+
+  const startReset = React.useRef<{ before: StartTime; startedAt: number; automatic: boolean; offer: UndoOffer } | null>(null);
+  const resetStartTime = useCallback((): void => {
+    const workout = activeWorkoutRef.current;
+    if (!workout || activeTransitionRef.current) return;
+    const resetAt = Date.now();
+    // A double tap resets twice: while the first bar would still be up, Undo gives back the start from before it.
+    const last = startReset.current;
+    const before = last?.startedAt === workout.startedAt && resetAt - last.startedAt < NOTICE_DURATION ? last.before : workout;
+    updateForUndo(workout.id, (current) => ({
+      ...current,
+      startedAt: resetAt,
+      durationSeconds: current.automaticTimeTracking === false ? 0 : undefined,
+    }));
+    const offer = offerUndo({
+      name: t('live.startTime'),
+      text: t('live.startTimeReset'),
+      live: true,
+      restore: () => {
+        updateForUndo(workout.id, (current) => restoreStartTime(current, before, resetAt));
+        return true;
+      },
+    });
+    startReset.current = {
+      before,
+      startedAt: resetAt,
+      automatic: workout.automaticTimeTracking !== false,
+      offer,
+    };
+  }, [offerUndo, t, updateForUndo]);
+  // A start time or tracking mode chosen after the reset is the newer decision.
+  useEffect(() => {
+    const reset = startReset.current;
+    if (!reset || !activeWorkout) return;
+    if (
+      activeWorkout.startedAt === reset.startedAt &&
+      (activeWorkout.automaticTimeTracking !== false) === reset.automatic
+    ) return;
+    startReset.current = null;
+    reset.offer.end();
+  }, [activeWorkout]);
 
   const updateExercise = useCallback((exerciseId: string, changes: import('../types').WorkoutExerciseChanges): void => {
     setActiveWorkout((current) => updateWorkoutExercise(current, exerciseId, changes));
@@ -214,15 +327,31 @@ export function WorkoutProvider({ children }: ChildrenProps) {
   }, [setActiveWorkout]);
 
   const changeTracking = useCallback<WorkoutContextValue['changeTracking']>(
-    (blockId, mode, confirmed = false) => activeTransitionRef.current
-      ? Promise.resolve({ status: 'failed' })
-      : requestTrackingChange(blockId, mode, confirmed, completedWorkoutsRef.current),
-    [requestTrackingChange],
+    async (blockId, mode) => {
+      const workout = activeWorkoutRef.current;
+      if (!workout || activeTransitionRef.current) return { status: 'failed' };
+      saveAtOnce.current = true;
+      const result = await requestTrackingChange(blockId, mode, completedWorkoutsRef.current);
+      if (result.status === 'applied' && result.cleared) {
+        const changed = { ...result.cleared, order: workout.exercises.map((item) => item.id) };
+        const newId = makeWorkoutId('exercise');
+        offerExerciseUndo('tracking', changed.before, { cleared: true, live: true }, () => {
+          updateForUndo(workout.id, (current) => ({
+            ...current,
+            exercises: restoreExercise(current.exercises, changed, newId),
+          }));
+          return true;
+        });
+      }
+      return result;
+    },
+    [offerExerciseUndo, requestTrackingChange, updateForUndo],
   );
 
   const cancelWorkout = useCallback(async (): Promise<boolean> => {
     const current = activeWorkoutRef.current;
     if (!current || activeTransitionRef.current) return false;
+    endUndo('live');
     return runActiveTransition(async () => {
       await writer.stop();
       try {
@@ -240,6 +369,7 @@ export function WorkoutProvider({ children }: ChildrenProps) {
     async (choice: import('../types').FinishRoutineChoice): Promise<Workout | null> => {
       const current = activeWorkoutRef.current;
       if (!current || activeTransitionRef.current) return null;
+      endUndo('live');
       return runActiveTransition(async () => {
         const endedAt = Date.now();
         const draft = recordRestTimerSample({
@@ -290,9 +420,33 @@ export function WorkoutProvider({ children }: ChildrenProps) {
   );
 
   const deleteCompletedWorkout = useCallback((workoutId: string): void => {
-    setCompletedWorkouts((current) => current.filter((workout) => workout.id !== workoutId));
-    void deleteCompletedWorkoutRecord(workoutId);
-  }, []);
+    const workout = completedWorkoutsRef.current.find((item) => item.id === workoutId);
+    if (!workout) return;
+    const order = completedWorkoutsRef.current.map((item) => item.id);
+    const name = workout.name || t('common.workout');
+    const putWorkoutBack = () =>
+      setCompletedWorkouts((current) => putBack(current, [workout], order));
+    completedWorkoutsRef.current = completedWorkoutsRef.current.filter((item) => item !== workout);
+    setCompletedWorkouts((current) => current.filter((item) => item.id !== workoutId));
+    // `false` when the delete could not be stored; otherwise the record as it was stored.
+    const deleted = deleteCompletedWorkoutRecord(workoutId).catch(() => false as const);
+    const offer = offerUndo({
+      name,
+      text: t('common.itemDeleted', { name: shortName(name) }),
+      restore: async () => {
+        const record = await deleted;
+        if (record) await restoreCompletedWorkoutRecord(workoutId, record);
+        else if (record === null) await appendCompletedWorkout(workout);
+        putWorkoutBack();
+        return true;
+      },
+    });
+    void deleted.then((record) => {
+      if (record !== false || !offer.end()) return;
+      putWorkoutBack();
+      deleteFailed(name, () => deleteCompletedWorkout(workoutId));
+    });
+  }, [deleteFailed, offerUndo, t]);
 
   // The live workout is delivered through its own context so that a per-keystroke
   // edit only re-renders the screen actually showing it (ActiveWorkoutScreen).
@@ -322,6 +476,8 @@ export function WorkoutProvider({ children }: ChildrenProps) {
       addSet,
       removeSet,
       removeExercise,
+      replaceExercise,
+      resetStartTime,
       updateExercise,
       addWarmupSets,
       updateSet,
@@ -351,6 +507,8 @@ export function WorkoutProvider({ children }: ChildrenProps) {
       addSet,
       removeSet,
       removeExercise,
+      replaceExercise,
+      resetStartTime,
       updateExercise,
       addWarmupSets,
       updateSet,

@@ -17,7 +17,7 @@ If you do the same cardio often, save it as a [routine](routines-and-plans.md) w
 
 ## Only distance, or only time
 
-A set with both boxes can be completed with just one of them filled in. To remove the other box, tap the … button next to the exercise name, then **Tracking**, and choose **Distance**, **Time** or **Distance + time**. If the exercise already has values, Forge asks before it discards them.
+A set with both boxes can be completed with just one of them filled in. To remove the other box, tap the … button next to the exercise name, then **Tracking**, and choose **Distance**, **Time** or **Distance + time**. If the exercise already has values, they are cleared, and **Undo** at the bottom brings them back.
 
 ## See your pace
 

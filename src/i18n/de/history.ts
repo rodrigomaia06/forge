@@ -81,8 +81,6 @@ export const history: Messages['history'] = {
   closeShare: 'Training teilen schließen',
   shareImage: 'Als Bild teilen',
   shareFile: 'Forge-Datei teilen',
-  deleteTitle: 'Training löschen?',
-  deleteMessage: 'Dieses Training und seine Sätze werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.',
   duration: 'Dauer',
   avgRest: 'Ø Pause',
   showDetails: 'Trainingsdetails anzeigen',

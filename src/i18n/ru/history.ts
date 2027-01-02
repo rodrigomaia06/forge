@@ -81,8 +81,6 @@ export const history: Messages['history'] = {
   closeShare: 'Закрыть отправку тренировки',
   shareImage: 'Поделиться картинкой',
   shareFile: 'Поделиться файлом Forge',
-  deleteTitle: 'Удалить тренировку?',
-  deleteMessage: 'Тренировка и её подходы будут удалены навсегда. Это действие нельзя отменить.',
   duration: 'Время',
   avgRest: 'Средний отдых',
   showDetails: 'Показать подробности тренировки',
