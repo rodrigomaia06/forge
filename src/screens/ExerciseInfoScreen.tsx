@@ -254,6 +254,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
           {
             label: t('exercises.editExercise'),
             icon: 'note',
+            // The browser opens its own sheet on arrival.
             onPress: () =>
               runAfterClose(() =>
                 navigation.getState().routes.some((item) => item.name === 'ExerciseBrowser')
@@ -270,11 +271,10 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
             label: t('exercises.deleteExercise'),
             icon: 'trash',
             tone: 'destructive',
-            onPress: () =>
-              runAfterClose(() => {
-                removeExercise(id);
-                navigation.goBack();
-              }),
+            onPress: () => {
+              removeExercise(id);
+              navigation.goBack();
+            },
           },
         ]}
       />

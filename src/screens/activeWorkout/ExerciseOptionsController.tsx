@@ -82,10 +82,7 @@ export function ExerciseOptionsController({
       onEditNote={updateExercise ? (note) => updateExercise(exercise.id, { note }) : undefined}
       onToggleOffSession={
         updateExercise
-          ? () =>
-              runAfterClose(() =>
-                updateExercise(exercise.id, { offSession: !exercise.offSession }),
-              )
+          ? () => updateExercise(exercise.id, { offSession: !exercise.offSession })
           : undefined
       }
       onOpenPreviousSessions={() => undefined}
@@ -104,6 +101,7 @@ export function ExerciseOptionsController({
           returnContext: 'previous-sessions',
         });
       }}
+      // This sheet is rendered inside the exercise it removes, so its exit ends first.
       onRemove={() =>
         runAfterClose(() => {
           if (!glide) animateLayout(reducedMotion);

@@ -137,7 +137,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           actions={[
             { label: t('history.shareWorkout'), icon: 'share', onPress: () => runAfterClose(() => setShareOpen(true)) },
             { label: t('history.editWorkout'), icon: 'note', onPress: () => navigation.navigate('HistoryWorkoutEditor', { mode: 'edit', workoutId: workout.id }) },
-            { label: t('history.deleteWorkout'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(removeWorkout) },
+            { label: t('history.deleteWorkout'), icon: 'trash', tone: 'destructive', onPress: removeWorkout },
           ]}
         />
         <ForgeActionSheet
@@ -148,7 +148,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           title={t('history.shareWorkout')}
           actions={[
             // Image capture cannot work on web, so the entry is not offered there.
-            ...(Platform.OS === 'web' ? [] : [{ label: t('history.shareImage'), icon: 'image' as const, onPress: () => runAfterShareClose(() => navigation.navigate('WorkoutShareImage', { workoutId: workout.id })) }]),
+            ...(Platform.OS === 'web' ? [] : [{ label: t('history.shareImage'), icon: 'image' as const, onPress: () => navigation.navigate('WorkoutShareImage', { workoutId: workout.id }) }]),
             { label: t('history.shareFile'), icon: 'share', onPress: () => runAfterShareClose(() => shareItem({ kind: 'workout', id: workout.id })) },
           ]}
         />

@@ -865,7 +865,6 @@ export function ExerciseOptionsSheet({
   const viewExiting = reducedMotion ? undefined : FadeOut.duration(forgeMotion.feedback);
   const [noteDraft, setNoteDraft] = useState(exercise.note ?? '');
   const [noteHeight, setNoteHeight] = useState(156);
-  const pendingInfo = useRef<RootStackParamList['ExerciseInfo'] | null>(null);
   // Each fresh open starts on the action list. The parent now defers this
   // sheet's unmount past its slide-out (and cancels it on a quick reopen), so
   // the component can survive a close/reopen — reset the sub-view here on open
@@ -892,16 +891,8 @@ export function ExerciseOptionsSheet({
     if (view === 'note') commitNote();
     onClose();
   };
-  const openInfo = (initialTab: 'info' | 'history') => {
-    pendingInfo.current = { exercise, initialTab, excludeWorkoutId, readOnly };
-    onClose();
-  };
-  const handleClosed = () => {
-    const destination = pendingInfo.current;
-    pendingInfo.current = null;
-    onClosed?.();
-    if (destination) navigation.push('ExerciseInfo', destination);
-  };
+  const openInfo = (initialTab: 'info' | 'history') =>
+    navigation.push('ExerciseInfo', { exercise, initialTab, excludeWorkoutId, readOnly });
   const backToActions = (): void => {
     commitNote();
     animateSheetContent(reducedMotion);
@@ -913,7 +904,7 @@ export function ExerciseOptionsSheet({
       visible={visible}
       enterInstant={enterInstant}
       onClose={close}
-      onClosed={handleClosed}
+      onClosed={onClosed}
       accessibilityLabel={t('live.closeOptions')}
       title={t('live.exerciseOptions')}
       appearance="compact"
@@ -950,8 +941,8 @@ export function ExerciseOptionsSheet({
           id: 'Explore',
           title: t('live.sectionExplore'),
           actions: [
-            ...(onOpenPreviousSessions ? [{ icon: 'history' as const, label: t('live.previousSessions'), dismiss: false, onPress: () => openInfo('history') }] : []),
-            ...(onOpenExerciseInfo ? [{ icon: 'info' as const, label: t('live.exerciseInfo'), dismiss: false, onPress: () => openInfo('info') }] : []),
+            ...(onOpenPreviousSessions ? [{ icon: 'history' as const, label: t('live.previousSessions'), onPress: () => openInfo('history') }] : []),
+            ...(onOpenExerciseInfo ? [{ icon: 'info' as const, label: t('live.exerciseInfo'), onPress: () => openInfo('info') }] : []),
           ],
         },
         {

@@ -94,8 +94,7 @@ export function PlansScreen({ navigation, route }: Props) {
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [routineTarget, setRoutineTarget] = useState<WorkoutRoutine | null>(null);
   const [planTarget, setPlanTarget] = useState<WorkoutPlan | null>(null);
-  // Present delete/edit follow-ups only after the options sheet has fully closed,
-  // so iOS never drops the second Modal.
+  // For the follow-ups that open another sheet: the plan editor and the system share.
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
   const { share: shareItem } = useShareItem();
   const [planEditTarget, setPlanEditTarget] = useState<WorkoutPlan | null>(null);
@@ -293,9 +292,7 @@ export function PlansScreen({ navigation, route }: Props) {
           label: t('common.delete'),
           icon: 'trash',
           tone: 'destructive' as const,
-          // Confirm only after the options sheet has dismissed; iOS drops a Modal
-          // presented while another is mid-dismiss.
-          onPress: () => { const target = routine; runAfterClose(() => removeRoutine(target)); },
+          onPress: () => removeRoutine(routine),
         },
       ];
     }
@@ -509,9 +506,7 @@ export function PlansScreen({ navigation, route }: Props) {
               label: t('common.delete'),
               icon: 'trash',
               tone: 'destructive' as const,
-              // Confirm only after the options sheet has dismissed; iOS drops a
-              // Modal presented while another is mid-dismiss.
-              onPress: () => { const target = planTarget; runAfterClose(() => removePlan(target)); },
+              onPress: () => removePlan(planTarget),
             },
           ] : []}
         />

@@ -733,7 +733,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
             actions={[
               ...(viewing ? [{
                 label: t('plans.editRoutine'), icon: 'note' as const,
-                onPress: () => runAfterClose(() => navigation.replace('RoutineEditor', { mode: 'edit', routineId: draft.id })),
+                onPress: () => navigation.replace('RoutineEditor', { mode: 'edit', routineId: draft.id }),
               }] : []),
               ...(!viewing ? [{
                 label: draft.planId ? t('plans.moveToStandalone') : t('plans.moveToPlan'),
@@ -748,8 +748,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
                 },
               }] : []),
               { label: t('plans.shareRoutine'), icon: 'share', onPress: () => runAfterClose(() => shareItem({ kind: 'routine', id: draft.id })) },
-              // Leave only after the options sheet has dismissed, so Undo shows on the screen behind it.
-              { label: t('plans.deleteRoutine'), icon: 'trash', tone: 'destructive', onPress: () => runAfterClose(removeRoutine) },
+              { label: t('plans.deleteRoutine'), icon: 'trash', tone: 'destructive', onPress: removeRoutine },
             ]}
           />
         )}

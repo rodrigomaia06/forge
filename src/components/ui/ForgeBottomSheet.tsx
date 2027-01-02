@@ -61,9 +61,8 @@ interface ForgeBottomSheetProps {
   onBeforeClose?: () => boolean;
   /**
    * Fires one frame after the sheet has fully dismissed and its Modal has
-   * unmounted. Present a follow-up Modal (a confirmation, an editor) from here
-   * rather than a fixed timer, so iOS never drops it for racing this sheet's
-   * dismissal.
+   * unmounted. Only a follow-up Modal or system sheet waits for it, so iOS never
+   * drops it for racing this dismissal; see useAfterSheetClose.
    */
   onClosed?: () => void;
   onBackRequest?: () => boolean;
@@ -378,7 +377,8 @@ export function ForgeBottomSheet({
     >
       <View
         testID={testID}
-        pointerEvents={exiting ? 'none' : 'auto'}
+        // `!visible` covers the render that closes a parent-driven sheet, before its exit starts.
+        pointerEvents={exiting || !visible ? 'none' : 'auto'}
         style={[
           styles.backdrop,
           webViewportFill,

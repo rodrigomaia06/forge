@@ -1,6 +1,6 @@
 import { ForgePressable as Pressable } from './ForgePressable';
 import { ForgeSheetScrollView } from './ForgeSheetScrollView';
-import React, { type ReactNode } from 'react';
+import React, { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { IconName } from '../../types';
@@ -47,7 +47,7 @@ interface ForgeActionSheetProps {
   onBackRequest?: () => boolean;
   dragEnabled?: boolean;
   onClose: () => void;
-  /** Fires one frame after the sheet has fully dismissed; see ForgeBottomSheet. */
+  /** Fires one frame after the sheet has fully dismissed; see useAfterSheetClose. */
   onClosed?: () => void;
   accessibilityLabel: string;
   title: string;
@@ -110,6 +110,23 @@ export function ForgeActionSheet({
   const destructiveActions = [...actions, ...(sections?.flatMap((section) => section.actions) ?? [])]
     .filter((action) => action.tone === 'destructive');
   const headerDestructiveAction = destructiveActions[0];
+  // An action can navigate or delete while the sheet is still leaving, so a
+  // second tap queued before that render must not run another one.
+  const acted = useRef(false);
+  useEffect(() => {
+    // After every render: a parent that kept the sheet open gets its rows back.
+    if (visible) acted.current = false;
+  });
+  const run = (action: ForgeActionSheetAction, close: () => void): void => {
+    if (acted.current) return;
+    if (action.tone === 'destructive') errorHaptic();
+    else selectionHaptic();
+    // Before closing: closing first can drop a follow-up registered for onClosed.
+    action.onPress();
+    if (action.dismiss === false) return;
+    acted.current = true;
+    close();
+  };
 
   return (
     <ForgeBottomSheet
@@ -155,13 +172,7 @@ export function ForgeActionSheet({
                     tone="destructive"
                     haptic="none"
                     disabled={headerDestructiveAction.disabled}
-                    onPress={() => {
-                      // Run the handler before dismissing (matching the action rows below);
-                      // closing first can drop a chained follow-up (e.g. a confirmation modal).
-                      errorHaptic();
-                      headerDestructiveAction.onPress();
-                      close();
-                    }}
+                    onPress={() => run(headerDestructiveAction, close)}
                   />
                 ) : undefined
               }
@@ -189,12 +200,12 @@ export function ForgeActionSheet({
                       {section.layout === 'tiles' ? (
                         <View style={styles.tiles}>
                           {items.map((action) => <ForgeCard key={action.label} variant="nested" size="compact" style={styles.tileCard}>
-                            <ActionRow action={action} close={close} tile smallLabel={items.some(({ label }) => hasLongWord(label))} />
+                            <ActionRow action={action} onPress={() => run(action, close)} tile smallLabel={items.some(({ label }) => hasLongWord(label))} />
                           </ForgeCard>)}
                         </View>
                       ) : (
                         <ForgeCard variant="nested" size="compact">
-                          {items.map((action, index) => <ActionRow key={action.label} action={action} close={close} compact grouped divider={index < items.length - 1} />)}
+                          {items.map((action, index) => <ActionRow key={action.label} action={action} onPress={() => run(action, close)} compact grouped divider={index < items.length - 1} />)}
                         </ForgeCard>
                       )}
                     </View>
@@ -221,7 +232,7 @@ export function ForgeActionSheet({
                   <ActionRow
                     key={action.label}
                     action={action}
-                    close={close}
+                    onPress={() => run(action, close)}
                     divider={index < neutralActions.length - 1}
                     compact={appearance === 'compact' || !!sections}
                   />
@@ -236,7 +247,7 @@ export function ForgeActionSheet({
                 ]}
               >
                 {destructiveActions.slice(1).map((action) => (
-                  <ActionRow key={action.label} action={action} close={close} />
+                  <ActionRow key={action.label} action={action} onPress={() => run(action, close)} />
                 ))}
               </View>
             )}
@@ -249,7 +260,7 @@ export function ForgeActionSheet({
 
 function ActionRow({
   action,
-  close,
+  onPress,
   divider = false,
   compact = false,
   grouped = false,
@@ -257,7 +268,7 @@ function ActionRow({
   smallLabel = false,
 }: {
   action: ForgeActionSheetAction;
-  close: () => void;
+  onPress: () => void;
   divider?: boolean;
   compact?: boolean;
   grouped?: boolean;
@@ -274,12 +285,7 @@ function ActionRow({
         accessibilityLabel={action.accessibilityLabel ?? action.label}
         accessibilityState={{ disabled: action.disabled }}
         disabled={action.disabled}
-        onPress={() => {
-          if (destructive) errorHaptic();
-          else selectionHaptic();
-          action.onPress();
-          if (action.dismiss !== false) close();
-        }}
+        onPress={onPress}
       style={({ pressed }) => [
         styles.actionRow,
           compact && styles.compactActionRow,

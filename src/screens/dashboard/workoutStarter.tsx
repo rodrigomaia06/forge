@@ -17,7 +17,6 @@ import {
   lightHaptic,
   pressedFeedback,
   selectionHaptic,
-  useAfterSheetClose,
 } from '../../components/ui';
 import { resolveForgeControlFill, useForgeControlSurface } from '../../components/ui/ForgeControlSurface';
 import { useForgeTitleWidths } from '../../components/ui/ForgeHeaderTitle';
@@ -66,7 +65,6 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
   const { plans, standaloneRoutines } = usePlans();
   const { guardStart } = useStartWorkoutGuard();
   const t = useT();
-  const { runAfterClose, onClosed } = useAfterSheetClose();
   const [workoutSourceOpen, setWorkoutSourceOpen] = React.useState(false);
   const [menu, setMenu] = React.useState<RoutineMenu | null>(null);
   const section = menu && !fitsBeside(menu, plans, standaloneRoutines) ? menu : null;
@@ -77,14 +75,6 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
     setMenu(null);
     setWorkoutSourceOpen(true);
   }, []);
-
-  const startBlankWorkout = React.useCallback(() => {
-    // Run guardStart (which may present the "workout in progress" dialog) only
-    // once the source sheet has fully closed; iOS drops a Modal shown while
-    // another is dismissing.
-    runAfterClose(() => guardStart());
-    setWorkoutSourceOpen(false);
-  }, [guardStart, runAfterClose]);
 
   const startRoutineImmediate = React.useCallback(
     (routine: WorkoutRoutine, plan?: WorkoutPlan) => {
@@ -105,23 +95,12 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
     [completedWorkouts, guardStart],
   );
 
-  // Direct entry (e.g. the suggested-workout hero) has no chooser sheet to wait on.
   const startRoutine = React.useCallback(
     (routine: WorkoutRoutine, plan?: WorkoutPlan) => {
       selectionHaptic();
       startRoutineImmediate(routine, plan);
     },
     [startRoutineImmediate],
-  );
-
-  // Chosen from the chooser sheet: defer until it has fully closed.
-  const startRoutineFromChooser = React.useCallback(
-    (routine: WorkoutRoutine, plan?: WorkoutPlan) => {
-      selectionHaptic();
-      runAfterClose(() => startRoutineImmediate(routine, plan));
-      setWorkoutSourceOpen(false);
-    },
-    [runAfterClose, startRoutineImmediate],
   );
 
   const sheet = (
@@ -134,7 +113,6 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
           setMenu(null);
           return true;
         }}
-        onClosed={onClosed}
         accessibilityLabel={t('dashboard.closeSource')}
         surfaceTestID="dashboard-workout-source-chooser"
         waitForContentLayoutBeforeEnter
@@ -148,8 +126,15 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
             section={section}
             onMenu={setMenu}
             closeSheet={closeSheet}
-            onStartBlank={startBlankWorkout}
-            onSelectRoutine={startRoutineFromChooser}
+            // The close comes first: its exit then runs on the UI thread while the workout starts.
+            onStartBlank={() => {
+              closeSheet();
+              guardStart();
+            }}
+            onSelectRoutine={(routine, plan) => {
+              closeSheet();
+              startRoutine(routine, plan);
+            }}
           />
         )}
       </ForgeBottomSheet>
