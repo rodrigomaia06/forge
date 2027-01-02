@@ -391,11 +391,4 @@ const createStyles = (theme: ReturnType<typeof useForgeTheme>) => StyleSheet.cre
   facetSeparator: { left: scaleUI(64) },
   emptyChoices: { padding: scaleUI(20), ...typeScale.supporting, color: theme.textSecondary },
   headerClearAction: { minHeight: scaleUI(38), paddingHorizontal: scaleUI(12), borderRadius: scaleUI(14) },
-  tokenBar: { flexDirection: 'row', alignItems: 'center', gap: scaleUI(8) },
-  tokenScroll: { flex: 1 },
-  tokens: { gap: scaleUI(8), alignItems: 'center', paddingVertical: scaleUI(2) },
-  token: { borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceMuted },
-  lockedToken: { minHeight: 44, justifyContent: 'center', paddingHorizontal: scaleUI(14), borderWidth: 1, borderColor: theme.border, borderRadius: scaleUI(18), backgroundColor: theme.surfaceMuted },
-  lockedTokenText: { ...typeScale.label, color: theme.slate },
-  clearAll: { flexShrink: 0, minHeight: scaleUI(40), paddingHorizontal: scaleUI(12), borderRadius: scaleUI(20) },
 });

@@ -301,7 +301,6 @@ export function ForgeWorkoutTypeSheet({
 const styles = StyleSheet.create({
   editorScroll: { flexGrow: 0, flexShrink: 1 },
   editorContent: { paddingTop: 14, paddingBottom: 24, paddingHorizontal: 20, gap: 12 },
-  typePickerContent: { paddingTop: 22, paddingBottom: 20 },
   attributeEditorLayout: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   iconFieldCard: { width: 100, minWidth: 92, overflow: 'hidden' },
   iconFieldButton: { flex: 1, minHeight: 116, position: 'relative' },
@@ -319,7 +318,6 @@ const styles = StyleSheet.create({
   directAttributeMeta: { maxWidth: '48%', minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
   directAttributeLabel: { flexShrink: 1, ...typeScale.label },
   directAttributeValue: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
-  typeChoice: { minHeight: 52, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   rowLabel: { flexBasis: '28%', flexShrink: 1, ...typeScale.label },
   rowValue: { flex: 1, flexShrink: 1, ...typeScale.supporting, textAlign: 'right' },
   swipeAttributeRow: { position: 'relative', overflow: 'hidden' },

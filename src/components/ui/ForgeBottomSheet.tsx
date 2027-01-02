@@ -35,12 +35,6 @@ const SheetDragContext = createContext<(() => ReturnType<typeof Gesture.Pan>) | 
 const SheetDragAreaContext = createContext(false);
 const SheetKeyboardContext = createContext(false);
 export const useForgeSheetKeyboardVisible = () => useContext(SheetKeyboardContext);
-/** Shared sheet-header geometry keeps titles and close actions aligned. */
-export const forgeSheetHeader = {
-  height: scaleUI(56),
-  horizontalPadding: 20,
-  closeSize: 44,
-} as const;
 const webViewportFill = Platform.OS === 'web'
   ? ({ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0 } as unknown as ViewStyle)
   : undefined;
