@@ -1,6 +1,6 @@
 import type { ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import { currentTranslate } from '../../i18n/translate';
-import type { ExerciseVariationFacets, TrackingType } from '../../types';
+import type { ExerciseVariationFacets } from '../../types';
 
 export const variationAxes = ['load', 'assistance', 'stance', 'grip', 'setup', 'laterality'] as const;
 export type VariationAxis = (typeof variationAxes)[number];

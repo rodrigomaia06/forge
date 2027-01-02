@@ -37,11 +37,9 @@ import {
   canonicalMeasurementText, displayMeasurementText, displayMeasurementUnit, parseDecimalEntry,
   formatDuration,
   parseDuration,
-  measurementText,
   measurementUnit,
   trackingFieldLabel,
   trackingFields,
-  updateMeasurement,
 } from '../../domain/exercises/tracking';
 import { SET_TAG_PRESENTATIONS, setTagPresentation, setTagText } from '../../domain/workouts/setPresentation';
 import { useT } from '../../state/LanguageContext';

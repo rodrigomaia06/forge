@@ -1,4 +1,4 @@
-import { effectiveTracking, measurementText, previousMeasurementSummary, trackingFields } from '../exercises/tracking';
+import { effectiveTracking, previousMeasurementSummary, trackingFields } from '../exercises/tracking';
 import { setTagPresentation } from './setPresentation';
 import { isCompletedWorkingSet, recordedMeasurements } from './recordedSets';
 import type { SetMeasurement, SetMeasurementKind, SetTarget, Workout, WorkoutExercise, WorkoutExerciseInput, WorkoutRoutine, WorkoutSet, WorkoutSetInput } from '../../types';

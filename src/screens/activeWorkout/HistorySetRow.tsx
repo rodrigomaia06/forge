@@ -10,7 +10,6 @@ import { formatRangeEntry } from '../../domain/workouts/rangeEntry';
 import {
   measurementDisplay,
   previousMeasurementSummary,
-  measurementText,
   trackingFieldLabel,
   trackingFields,
 } from '../../domain/exercises/tracking';

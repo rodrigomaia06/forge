@@ -4,7 +4,7 @@ import { runWhenIdle } from '../utils/idle';
 import * as SystemUI from 'expo-system-ui';
 import { NavigationBar } from 'expo-navigation-bar';
 import { useSettings } from '../state/SettingsContext';
-import type { ChildrenProps, ForgeTheme } from '../types';
+import type { ChildrenProps } from '../types';
 import { darkTheme, lightTheme } from './tokens';
 import { setDashboardTheme, setWebThemeVariables } from './dashboardTheme';
 import { warmThemedStyles } from './useThemedStyles';

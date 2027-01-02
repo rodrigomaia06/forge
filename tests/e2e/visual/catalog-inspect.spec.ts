@@ -140,7 +140,7 @@ test('combines compatible modifiers directly and resolves conflicting choices', 
   await expect(page.getByText('Weighted Chin-Up', { exact: true })).toBeVisible();
 });
 
-test('reveals assistance methods only after selecting the assisted load mode', async ({ page }, testInfo) => {
+test('reveals assistance methods only after selecting the assisted load mode', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start workout' }).click();
   await page.getByTestId('dashboard-workout-source-chooser').getByRole('button', { name: 'Blank workout' }).click();
@@ -153,7 +153,7 @@ test('reveals assistance methods only after selecting the assisted load mode', a
   await expect(page.getByRole('checkbox', { name: 'Pull-Up, Machine' })).toBeVisible();
 });
 
-test('asks before joining wide and neutral as one movement', async ({ page }, testInfo) => {
+test('asks before joining wide and neutral as one movement', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start workout' }).click();
   await page.getByTestId('dashboard-workout-source-chooser').getByRole('button', { name: 'Blank workout' }).click();

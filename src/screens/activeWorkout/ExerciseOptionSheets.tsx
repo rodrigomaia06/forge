@@ -1,7 +1,6 @@
 import { inputText, localNumbers } from '../../utils/numberFormat';
 import { ExerciseInfoTabs, type ExerciseInfoTab, type ExerciseInfoReview, type ExerciseInfoHeader } from '../../components/exerciseInfo/ExerciseInfoTabs';
 import { ExerciseHistory as PreviousSessionsContent } from '../../components/exerciseInfo/ExerciseHistory';
-import { ForgePressable as Pressable } from '../../components/ui/ForgePressable';
 import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
 import { effectiveTracking } from '../../domain/exercises/tracking';
 import React, { useMemo, useState } from 'react';
@@ -11,15 +10,11 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
   Button,
   ForgeBottomSheet,
-  ForgeBottomSheetDragArea,
   ForgeBottomSheetHandle,
   ForgeCard,
   ForgeSheetHeader,
   ForgeText as Text,
   ForgeTextInput as TextInput,
-  Icon,
-  pressedFeedback,
-  pressedFeedbackSubtle,
   formatDurationValue,
 } from '../../components/ui';
 import { ExerciseDetailBody, UnilateralDetailSection } from '../../components/ExerciseDetailBody';
@@ -38,7 +33,6 @@ import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
 import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import type { Workout, WorkoutExercise, WorkoutSide } from '../../types';
-import { animateLayout } from './activeWorkoutFeedback';
 import { useT } from '../../state/LanguageContext';
 import { currentTranslate } from '../../i18n/translate';
 

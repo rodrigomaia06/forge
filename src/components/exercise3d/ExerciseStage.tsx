@@ -3,7 +3,7 @@
 // cannot be drawn) the front and back figures. A still picture of the opening frame shows at once, and the animation
 // goes on from it when it is ready.
 import { useIsFocused } from '@react-navigation/native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Image, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { exercise3dClips, exercise3dStills, type Exercise3d } from '../../data/exercise3d';
