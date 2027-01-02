@@ -197,27 +197,40 @@ to its result. Shared presets in `src/theme/motion.ts` own the feedback, state, 
 swipe-settle timings. No decorative entrances, staggered reveals, bounce, or motion that delays
 repeated entry.
 
+- A control moves on the tap, before storage answers; a save that fails moves it back.
 - Tabs cross-fade; drill-in screens use one hierarchy-aware push/pop; shared sheets own their single
   entrance and exit with no nested directional entrance. Gesture-driven sheets and swipes follow the
-  finger, then use their shared settle preset.
+  finger, then use their shared settle preset, and a flick keeps the finger's speed.
+- An action chosen in a sheet starts at the tap, while the sheet leaves. Only a second native sheet, a
+  system sheet, or removing what the sheet is rendered in waits for the exit (`useAfterSheetClose`).
+- Every sheet eases to a new height and with the keyboard through its own surface transition
+  (`sheetResizeTransition`); a screen adds no layout animation for it.
 - `ForgePressable` settles rounded painted surfaces slightly inward while pressed (never below 0.97)
   over the tint. Square full-width rows, grouped segments, disabled controls, backdrops, dock tabs
   (whose feedback is the selection pill and the icon's selected size) and controls whose shape a
   wrapper or sibling paints (frosted header and sheet circles, segmented switches) do not scale.
+- Press feedback goes in over `feedback` and out over `state`. A busy button keeps its size: its
+  content fades and the spinner sits on top. A list's spinner is `ForgeListSpinner`, which waits
+  `spinnerDelay`. Countdown bars move linearly, never in steps.
 - Changing numeric readouts (elapsed and rest timers) use `ForgeRollingNumber`: changed digits roll
   in the direction of change with tabular figures. Never roll static values or first display. The
   rest-timer Live Activity mirrors this with SwiftUI's numeric content transition (iOS 17+); its
   per-second tick is drawn by the system.
-- A completed set check traces its stroke (`DrawnCheckIcon`) instead of fading.
-- Native layout changes go through `animateNextLayout` (ease-out at the shared durations); never
-  configure `LayoutAnimation` presets or ease-in-out curves locally, except a sheet following the
-  system keyboard's own curve.
+- A completed set check traces its stroke (`DrawnCheckIcon`, 200 ms on the UI thread) instead of
+  fading, on each unilateral set too; its fill is instant.
+- Rows and cards that close or open space glide with `useRowReflow` (180 ms, both platforms); a list
+  that reorders by drag never glides while dragging. Other native layout changes go through
+  `animateNextLayout`, which only iOS shows. One view never gets both; never configure
+  `LayoutAnimation` presets or ease-in-out curves locally.
 - Dropdown menus enter with a short fade and 0.96 → 1 scale from the corner nearest their trigger,
   never from zero, and close immediately. Confirmation dialogs fade their backdrop while the card
   fades and grows from 0.96, exiting faster than they enter.
 - Swipe reveals share `swipeRevealShouldOpen` / `swipeRevealSettle`: a quick flick decides by
   direction before distance, and release velocity carries into the no-overshoot spring.
-- State-indicator springs (segmented pills, the dock) never overshoot; reuse the clamped presets.
+- State indicators (segmented pills, the dock) never overshoot. A selection shape (switch thumb,
+  segmented pill, dock pill) stretches through `stretchEdges`: the front edge arrives first
+  (`leadEdge`) and the back edge follows (`trailEdge`, `switchTrailEdge`). A dragged pill follows
+  the finger unstretched.
 - Grids and heatmaps are present at once, never revealed as a staggered wave.
 - Reduce Motion is the only motion setting: final states apply immediately for scale, lateral,
   spring and layout changes, keeping only short opacity context where a transition would otherwise
