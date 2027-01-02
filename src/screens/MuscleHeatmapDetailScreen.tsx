@@ -48,7 +48,7 @@ export function MuscleHeatmapDetailScreen({ navigation, route }: Props) {
   };
   const setView = (patch: Partial<MuscleHeatmapView>) => {
     selectionHaptic();
-    updatePreferences({ muscleHeatmap: { ...view, ...patch } });
+    updatePreferences((current) => ({ muscleHeatmap: { ...current.muscleHeatmap, ...patch } }));
   };
 
   const { heat, ranking } = useMemo(() => {

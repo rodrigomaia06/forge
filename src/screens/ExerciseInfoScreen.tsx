@@ -89,10 +89,13 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
       return;
     }
     const key = restPicker === 'sets' ? 'exerciseRestSeconds' : 'exerciseUnilateralRestSeconds';
-    const values = { ...preferences[key] };
-    if (seconds === undefined) delete values[id];
-    else values[id] = seconds;
-    setRestError(!(await updatePreferences({ [key]: values })));
+    // Maps and lists are changed as functions, so that a failed earlier write is not carried along.
+    setRestError(!(await updatePreferences((current) => {
+      const values = { ...current[key] };
+      if (seconds === undefined) delete values[id];
+      else values[id] = seconds;
+      return { [key]: values };
+    })));
   };
   const info = (
     <ScrollView
@@ -135,12 +138,12 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
                 presentation="screen"
                 leadSide={leadSide}
                 onToggleLeadSide={() => {
-                  void updatePreferences({
+                  void updatePreferences((current) => ({
                     exerciseLeadSide: {
-                      ...preferences.exerciseLeadSide,
+                      ...current.exerciseLeadSide,
                       [id]: leadSide === 'left' ? 'right' : 'left',
                     },
-                  });
+                  }));
                 }}
               />
             ) : undefined

@@ -326,7 +326,7 @@ function BackupExport() {
           disabled={busy}
           onPress={() => void run(async function toggleICloud() {
             if (preferences.iCloudBackupEnabled) {
-              await updatePreferences({ iCloudBackupEnabled: false });
+              if (!(await updatePreferences({ iCloudBackupEnabled: false }))) return;
               await clearCloudStatus();
               reloadBackupState();
               return;
@@ -341,7 +341,7 @@ function BackupExport() {
               });
               return;
             }
-            await updatePreferences({ iCloudBackupEnabled: true });
+            if (!(await updatePreferences({ iCloudBackupEnabled: true }))) return;
             showNotice({
               text: t('dataTransfer.iCloudOnTitle'),
               detail: t('dataTransfer.iCloudOnMessage'),

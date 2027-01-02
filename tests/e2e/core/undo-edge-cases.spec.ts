@@ -127,17 +127,18 @@ test.describe('measurement record', () => {
     expect(await entries(page)).toEqual(before);
   });
 
-  test('Undo brings it back when it was deleted again during a slow write', async ({ page }) => {
+  test('a second delete during a slow write takes the next record, and Undo returns that one', async ({ page }) => {
     const before = await entries(page);
     await delayNextWrite(page, KEYS.settings, 800, false);
     await record(page).dispatchEvent('click');
+    // The first record is gone from the list before its write ends, so this is the other one.
     await page.waitForTimeout(200);
     await record(page).dispatchEvent('click');
-    await expect.poll(async () => (await entries(page)).length).toBe(1);
+    await expect.poll(async () => (await entries(page)).length).toBe(0);
     await page.waitForTimeout(300);
     await undo(page).click();
-    await page.waitForTimeout(500);
-    expect(await entries(page)).toEqual(before);
+    // The list shows the newest first: the second delete was of the record of the 10th.
+    await expect.poll(() => entries(page)).toEqual([before[0]]);
   });
 });
 

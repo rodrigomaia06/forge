@@ -290,9 +290,9 @@ export function DailyMeasurementsScreen({ navigation, route }: Props) {
       icon: metricIcon,
       color: metricColor,
     };
-    updatePreferences({
-      dailyMeasurementDefinitions: [...preferences.dailyMeasurementDefinitions, definition],
-    });
+    updatePreferences((current) => ({
+      dailyMeasurementDefinitions: [...current.dailyMeasurementDefinitions, definition],
+    }));
     successHaptic();
     setAnimateMetricChange(true);
     setSelectedId(definition.id);

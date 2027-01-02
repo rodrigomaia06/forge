@@ -67,15 +67,20 @@ export function WorkoutTypeEditorScreen({ navigation, route }: Props) {
       }
     : null;
   const storedParams = 'workoutTypeId' in route.params ? route.params : null;
-  const storedType = storedParams
+  const savingRef = useRef(false);
+  const foundType = storedParams
     ? preferences.workoutTypes.find((item) => item.id === storedParams.workoutTypeId)
     : undefined;
+  // A change shows before it is stored: while this screen's own write runs, keep comparing with what was
+  // there, so that leaving still asks first and a failed write is not missed.
+  const typeBeforeWrite = useRef(foundType);
+  if (!savingRef.current) typeBeforeWrite.current = foundType;
+  const storedType = typeBeforeWrite.current;
   // New and existing types both edit a local draft; Save writes it (D9).
   const baseline = creating ? initialDraft : (storedType ?? null);
   const [draft, setDraft] = useState<WorkoutTypePreference | null>(baseline);
   const [canLeave, setCanLeave] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const savingRef = useRef(false);
   const type = draft;
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);

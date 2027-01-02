@@ -39,7 +39,10 @@ export function BackupScheduler() {
 
   const turnOffICloud = (): void => {
     void updatePreferences({ iCloudBackupEnabled: false })
-      .then(() => clearCloudStatus())
+      .then((saved) => {
+        if (!saved) throw new Error('setting not saved');
+        return clearCloudStatus();
+      })
       .catch(() => {
         showNotice({
           text: currentTranslate()('dataTransfer.reminderSettingFailed'),
