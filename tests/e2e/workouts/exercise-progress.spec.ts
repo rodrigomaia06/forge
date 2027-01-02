@@ -61,6 +61,9 @@ for (const appearance of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Show 41 more sessions' }).click();
     const expanded = await scrollBody(sheet);
     expect(expanded.maximum).toBeGreaterThan(preview.maximum);
+    const openLastSession = page
+      .getByTestId('previous-session-card-progress-44')
+      .getByRole('button', { name: 'Open Session 45', exact: true });
     await expect
       .poll(
         async () => {
@@ -70,20 +73,19 @@ for (const appearance of ['light', 'dark']) {
         { timeout: 10000 },
       )
       .toBe(1);
-    await page
-      .getByTestId('previous-session-card-progress-44')
-      .getByRole('button', { name: 'Open Session 45', exact: true })
-      .click();
+    // The card can be mounted below the screen. click() would then scroll to it and press in the same
+    // frame, before the list reports its new offset, which no finger can do. So reach the card first,
+    // and let react-native-web send its last scroll event, 100 ms after the scroll ends.
+    await scrollBody(sheet);
+    await expect(openLastSession).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(300);
+    await openLastSession.click();
     await expect(
       page.getByRole('button', { name: 'Back to exercise info', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Back to exercise info', exact: true }).click();
     await expect(page.getByTestId('previous-session-card-progress-44')).toBeVisible();
-    await expect(
-      page
-        .getByTestId('previous-session-card-progress-44')
-        .getByRole('button', { name: 'Open Session 45', exact: true }),
-    ).toBeInViewport();
+    await expect(openLastSession).toBeInViewport();
     await expect
       .poll(
         async () =>
