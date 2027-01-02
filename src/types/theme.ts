@@ -44,8 +44,6 @@ export interface ForgeTheme {
   destructiveSurfacePressed: string;
   calendarSurface?: string;
   calendarDay?: string;
-  calendarWorkoutDay?: string;
-  calendarWorkoutBorder?: string;
   calendarSelectionRing?: string;
   selected?: string;
   selectedText?: string;
@@ -57,9 +55,7 @@ export interface ForgeTheme {
   dockForeground?: string;
   dockMuted?: string;
   cardRadius?: number;
-  topBar?: boolean;
   headerVariant?: 'greeting' | 'archive' | 'month';
-  startButtonVariant?: string;
   summaryGradientStart?: string;
   summaryGradientEnd?: string;
   summaryBorder?: string;

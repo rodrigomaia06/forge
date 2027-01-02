@@ -23,9 +23,7 @@ const shared = {
   successSurfacePressed: '#D5E5DB',
   marker: '#4D7B67',
   cardRadius: 24,
-  topBar: true as const,
   headerVariant: 'greeting' as const,
-  startButtonVariant: 'outline-compact',
   summaryGradientStart: '#F8F8F8',
   summaryGradientEnd: '#ECECEC',
   summaryBorder: '#E2E2E2',
@@ -83,8 +81,6 @@ export const lightTheme: ForgeTheme = {
   calendarSelectionRing: '#1D252D',
   selected: '#1D252D',
   selectedText: '#FFFFFF',
-  calendarWorkoutDay: 'rgba(31,41,50,0.07)',
-  calendarWorkoutBorder: 'rgba(31,41,50,0.1)',
   cardShadowOpacity: 0.08,
   dockSelected: '#1D252D',
   dockForeground: '#FFFFFF',
@@ -137,8 +133,6 @@ export const darkTheme: ForgeTheme = {
   calendarSelectionRing: 'rgba(250,250,250,0.62)',
   selected: '#2E2E33',
   selectedText: '#FAFAFA',
-  calendarWorkoutDay: '#252529',
-  calendarWorkoutBorder: '#3F3F46',
   cardShadowOpacity: 0,
   navigation: '#0F0F11',
   dockSurface: '#18181B',
@@ -158,9 +152,6 @@ export const colors = lightTheme;
 export const radii = {
   capsule: 1000,
   control: 12,
-  iconButton: 14,
-  selectedDay: 13,
-  secondaryAction: 10,
 };
 
 export const spacing = {
