@@ -4,7 +4,7 @@
 
 - Empty exercise History and Progress reuse the shared Forge empty-state illustration, title and supporting-copy layout, centered in the available content area. No-history Progress omits empty chart/statistic cards; an empty selected range retains the metric/date controls so the user can recover.
 
-- Recorded set-number badges share the live-workout layout and uniform 36 pt square size: a centered number or set-kind letter, with target at top-left, RIR at bottom-left and comment at bottom-right as separate corner dots in the same theme-aware ink colour, inset toward the center. RIR values remain available in the accessible label and read-only details. Its tap opens read-only set details.
+- Recorded set-number badges share the live-workout layout and uniform 34 pt square size: a centered number or set-kind letter, with target at top-left, RIR at bottom-left and comment at bottom-right as separate corner dots in the same theme-aware ink colour, inset toward the center. RIR values remain available in the accessible label and read-only details. Its tap opens read-only set details.
 
 - A failed saved-workout load is distinct from first use. Forge preserves unreadable active/archive records and offers retry plus the existing Backup & Export route before ordinary collection editing resumes. Database backup restore remains native-only.
 

@@ -11,7 +11,7 @@ Where to look
 1. The bar at the bottom has icons without labels: Dashboard, History, Plans and More. In Plans, + and then New workout starts an empty workout. The same button creates a routine or a plan.
 2. During a workout: add an exercise, type weight and reps, and tick a set. The rest timer starts, and shows as a Live Activity on the Lock Screen and in the Dynamic Island. Forge asks for notification permission so it can say when the rest is over.
 3. Any exercise, Info tab: a 3D animation of the movement that can be turned by dragging, made from MIT-licensed motion data credited in More > About.
-4. More > Backup & export: local backups, an optional copy in the user's own iCloud container (off by default), JSON export and import, and "Delete all app data".
+4. More > Backup & export: local backups, an optional copy in the user's own iCloud container (off by default), JSON export and import, and "Delete all data" (press and hold).
 5. More > About: the source code, licences and privacy policy.
 
 Diagnostic log: pressing the Forge logo in More > About three times shows or hides a local "Logs" entry in More. It lists technical events only and is never sent anywhere. It changes no other feature.

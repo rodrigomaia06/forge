@@ -883,7 +883,7 @@ export function ExerciseOptionsSheet({
   ): void => {
     // These destinations replace the action list in one Forge sheet. The
     // keyed-fragment remount cross-fades each view's content (its Animated root)
-    // while ForgeActionSheet's animateContentLayout eases the surface height.
+    // while animateSheetContent eases the surface height.
     animateSheetContent(reducedMotion);
     setView(nextView);
   };
