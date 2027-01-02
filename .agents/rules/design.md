@@ -27,15 +27,21 @@ Durable design guardrails, not a complete design specification. Values live in `
 - Never infer colour from a label: Save, Add, Start, Finish and Done stay neutral, as do Back,
   Close, Cancel, More, Filter, Skip and reversible Hide. Green is for success and the form-completion
   action below, amber for warnings, red for actions that directly delete, remove or discard data.
-- Failures and notices use `ForgeConfirmationDialog`, never a platform alert; single-button notices
-  say Done. A save that fails inside an editor or form is an inline red (`textDestructive`) alert
-  line that keeps the user's edits; a dialog is for start/finish and background saves. Leaving an
-  editor or form sheet with unsaved edits asks Keep editing / Discard changes; delete dialogs name
-  the item on its own line and confirm with verb plus noun ("Delete routine").
-- Swipe-delete of a single row (History workout, live-workout exercise, measurement entry) is
-  immediate with no Undo; the row's menu may confirm. A delete that removes or detaches more than one
-  record (a custom exercise logged in workouts) confirms first, from the swipe too. A reversible Hide
-  confirms in the neutral tone, never red.
+- Notices never interrupt. What went well, what failed and what can be undone show in the shared bottom
+  bar (`useNotice`), never in a centred card or a platform alert. Success and Undo leave by themselves;
+  a failure stays with its reason and Try again, or only a close control where a retry cannot help;
+  reminders stay until used or closed. Colour is only on the bar's small icon. A save that fails inside
+  an editor, form or sheet stays an inline red (`textDestructive`) alert line that keeps the edits.
+- Deleting, hiding or replacing a record happens at once, from every entry point, and the bar offers
+  Undo. Undo restores the record exactly and keeps what changed since. Where that is not possible, a
+  bottom sheet asks first: "Delete {name}?", one line on what is lost, the red action and Cancel.
+- Deleting all data and restoring a backup need a press and hold (`ForgeHoldButton`). Delete all data has
+  no text under its button: the section's (i) says that it cannot be undone. Screen readers, switch
+  control and keyboards get `ForgeConfirmationDialog`, which says what is lost, instead.
+- `ForgeConfirmationDialog` is for leaving with unsaved edits (Keep editing / Discard changes),
+  discarding the live workout and that accessible way around the hold, nothing else.
+- Reviews before saving (finishing or editing a workout, confirming an import) use the review sheet:
+  Close on the left, the check on the right, the summary, and amber only for what needs a look.
 - The single treatment for a form's final confirmation (header Save, in-form Save, sheet confirm)
   is the success outline with a checkmark when enabled and neutral when disabled; never substitute
   a neutral or primary-filled Save.
@@ -106,6 +112,10 @@ Durable design guardrails, not a complete design specification. Values live in `
   compact appearance in one panel: inset rounded rows, a quiet tonal selected fill, primary text,
   a checkmark and 44 pt targets. The panel separates by an elevated surface, an external shadow
   kept outside the clipped option surface, and a quiet backdrop tint.
+- A short explanation behind an (i) (`ForgeInfoButton`) opens a balloon, never a dialog: only as wide as its
+  text, at most 290 pt, hanging from the (i) inside the page paddings, the arrow on the button's centre. It takes
+  the theme's inverse fill with its edge and drop shadow (`theme.balloon`), left-aligned text and no scrim. A tap
+  outside only closes it; a scroll closes it and scrolls.
 - Bottom-attached lists of discrete actions use `ForgeActionSheet` (handle, centred title, 44 pt
   close, grouped neutral icon rows with chevrons; a primary destructive action moves to the header's
   right edge and Close to the left). Never use it for selection lists, pickers, forms, detail sheets
