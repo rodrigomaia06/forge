@@ -4,10 +4,13 @@ import {
   ActivityIndicator,
   StyleSheet,
   type Insets,
+  View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { forgeMotion, useForgeReducedMotion } from '../../theme/motion';
 import { Icon } from './Icon';
 import { ForgeText as Text } from './ForgeText';
 import { colors, radii, shadows, typeScale } from '../../theme/tokens';
@@ -82,6 +85,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel || label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      aria-busy={loading}
       disabled={disabled || loading}
       hitSlop={hitSlop}
       unstable_pressDelay={pressDelay}
@@ -114,10 +118,9 @@ export function Button({
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={textColor} />
-      ) : (
-        icon && (
+      {/* A busy button keeps its size: the content only fades, the spinner sits on top. */}
+      {icon && (
+        <BusyFade busy={loading}>
           <Icon
             name={icon}
             size={iconSize}
@@ -128,12 +131,45 @@ export function Button({
                 : textColor
             }
           />
-        )
+        </BusyFade>
       )}
-      {!loading && label && (
-        <Text style={[styles.label, { color: textColor }, labelStyle]}>{label}</Text>
+      {label && (
+        <BusyFade busy={loading} style={styles.labelBox}>
+          <Text style={[styles.label, { color: textColor }, labelStyle]}>{label}</Text>
+        </BusyFade>
+      )}
+      {loading && (
+        <View pointerEvents="none" style={styles.spinner}>
+          <ActivityIndicator color={textColor} />
+        </View>
       )}
     </Pressable>
+  );
+}
+
+function BusyFade({
+  busy,
+  style,
+  children,
+}: {
+  busy: boolean;
+  style?: ViewStyle;
+  children: React.ReactNode;
+}) {
+  const reducedMotion = useForgeReducedMotion();
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: busy ? 0 : 1,
+          transitionProperty: 'opacity',
+          transitionDuration: reducedMotion ? 0 : forgeMotion.feedback,
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -156,7 +192,17 @@ const styles = StyleSheet.create({
   // Light-only raised-control shadow (dark sets cardShadowOpacity 0, so this stays
   // flat there). Matches ForgeCard so borderless buttons separate like nested cards.
   tonalShadow: { ...shadows.tonalControl },
-  label: { ...typeScale.controlLabel, flexShrink: 1, minWidth: 0, textAlign: 'center' },
+  labelBox: { flexShrink: 1, minWidth: 0 },
+  label: { ...typeScale.controlLabel, textAlign: 'center' },
+  spinner: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   disabled: { opacity: 1 },
 });
 

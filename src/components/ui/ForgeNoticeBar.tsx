@@ -94,7 +94,7 @@ export function ForgeNoticeBar({
       if (event.translationY > 24 || event.velocityY > 600) {
         swiped.value = true;
         scheduleOnRN(onClose);
-      } else drag.value = reducedMotion ? 0 : withTiming(0, { duration: forgeMotion.state });
+      } else drag.value = reducedMotion ? 0 : withTiming(0, { duration: forgeMotion.state, easing: forgeMotion.easing });
     })
     .onFinalize(() => {
       scheduleOnRN(onDragChange, false);

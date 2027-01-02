@@ -18,6 +18,8 @@ export const forgeMotion = {
   rollCurve: [0.23, 1, 0.32, 1] as const,
   // A completed check draws its stroke rather than fading in.
   checkDraw: 300,
+  // A list that loads faster than this never flashes a spinner.
+  spinnerDelay: 150,
   // Modal-sheet timings (per Material/HIG: ~300ms enter, slightly quicker exit,
   // both ease-out so they start moving at full speed rather than accelerating
   // from rest like a spring — which read as "slow at first").
@@ -40,6 +42,12 @@ export const forgeMotion = {
   swipeSpring: {
     damping: 22,
     stiffness: 280,
+    mass: 0.65,
+    overshootClamping: true,
+  },
+  reorderSpring: {
+    damping: 28,
+    stiffness: 340,
     mass: 0.65,
     overshootClamping: true,
   },

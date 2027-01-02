@@ -157,7 +157,7 @@ export const createActiveWorkoutStyles = (theme: ForgeTheme) => {
       borderRadius: 4,
       overflow: 'hidden',
     },
-    restProgressFill: { height: '100%', borderRadius: 4 },
+    restProgressFill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: 4 },
     restQuickActions: {
       width: '100%',
       flexDirection: 'row',

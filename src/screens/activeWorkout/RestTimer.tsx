@@ -1,7 +1,9 @@
 import { restTimerColors } from '../../theme/tokens';
 import React, { useEffect } from 'react';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { View } from 'react-native';
 import { Button, ForgeBottomSheet, ForgeRollingNumber, ForgeBottomSheetHandle, ForgeDurationWheel, ForgeSheetHeader, ForgeText as Text, Icon } from '../../components/ui';
+import { useForgeReducedMotion } from '../../theme/motion';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { createActiveWorkoutStyles } from './activeWorkoutStyles';
@@ -121,7 +123,6 @@ function ActiveRestTimer({
   const t = useT();
   const styles = useThemedStyles(createActiveWorkoutStyles);
   const liveRemaining = useLiveRemaining(endAt, remaining);
-  const progress = restTimerProgress(liveRemaining, duration);
   const isOverdue = liveRemaining < 0;
   const phase = restTimerPhase(liveRemaining, duration);
   const stateColor = phase === 'overdue' ? restTimerColors.overdue : phase === 'warning' ? restTimerColors.warning : theme.selectionIndicator;
@@ -145,10 +146,7 @@ function ActiveRestTimer({
         accessibilityValue={{ min: 0, max: Math.max(duration, 1), now: Math.max(0, liveRemaining) }}
         style={[styles.restProgressTrack, { backgroundColor: theme.surfaceMuted }]}
       >
-        <View
-          testID="rest-timer-progress-fill"
-          style={[styles.restProgressFill, { width: `${progress * 100}%`, backgroundColor: stateColor }]}
-        />
+        <RestProgressFill endAt={endAt} remaining={liveRemaining} duration={duration} color={stateColor} />
       </View>
       <View style={styles.restQuickActions}>
         {isOverdue ? (
@@ -201,6 +199,40 @@ function ActiveRestTimer({
         style={styles.restStopButton}
       />
     </View>
+  );
+}
+
+/**
+ * The bar empties evenly on the UI thread. Each second's tick places it again from the clock, so it
+ * is right after the background or an adjustment. Reduce Motion keeps the per-second steps.
+ */
+function RestProgressFill({
+  endAt,
+  remaining,
+  duration,
+  color,
+}: {
+  endAt: number | null;
+  remaining: number;
+  duration: number;
+  color: string;
+}) {
+  const styles = useThemedStyles(createActiveWorkoutStyles);
+  const reducedMotion = useForgeReducedMotion();
+  const progress = useSharedValue(restTimerProgress(remaining, duration));
+  useEffect(() => {
+    const left = endAt ? endAt - Date.now() : 0;
+    const smooth = !reducedMotion && left > 0;
+    cancelAnimation(progress);
+    progress.set(restTimerProgress(smooth ? left / 1000 : remaining, duration));
+    if (smooth) progress.set(withTiming(0, { duration: left, easing: Easing.linear }));
+  }, [duration, endAt, progress, reducedMotion, remaining]);
+  const width = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%` }));
+  return (
+    <Animated.View
+      testID="rest-timer-progress-fill"
+      style={[styles.restProgressFill, { backgroundColor: color }, width]}
+    />
   );
 }
 

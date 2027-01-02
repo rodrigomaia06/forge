@@ -51,7 +51,7 @@ import { ExerciseSection, ReadOnlyExerciseSection } from './activeWorkout/Exerci
 import { useFocusedSetKeyboardLift } from './activeWorkout/useFocusedSetKeyboardLift';
 import { useForgeTheme } from '../theme/ThemeProvider';
 import { ForgeControlSurface } from '../components/ui/ForgeControlSurface';
-import { useForgeReducedMotion } from '../theme/motion';
+import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
 import { animateLayout } from './activeWorkout/activeWorkoutFeedback';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { typeScale } from '../theme/tokens';
@@ -596,7 +596,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           autoscrollSpeed={120}
           dragItemOverflow
           extraData={reorderingExercises}
-          animationConfig={{ damping: 28, stiffness: 340, mass: 0.65, overshootClamping: true }}
+          animationConfig={forgeMotion.reorderSpring}
           onScrollOffsetChange={handleRoutineScrollOffset}
           ListHeaderComponent={
             <View style={styles.listHeader}>{contentTitle}

@@ -509,7 +509,7 @@ function SetTypeOption({
   useEffect(() => {
     progress.value = reducedMotion
       ? (selected ? 1 : 0)
-      : withTiming(selected ? 1 : 0, { duration: forgeMotion.state });
+      : withTiming(selected ? 1 : 0, { duration: forgeMotion.state, easing: forgeMotion.easing });
   }, [progress, reducedMotion, selected]);
 
   const radioDotStyle = useAnimatedStyle(() => ({

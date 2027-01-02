@@ -4,7 +4,7 @@ import { ForgePressable as Pressable } from '../../components/ui/ForgePressable'
 import { scaleUI } from '../../theme/scale';
 import { TrackingChoices } from './TrackingChoices';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
   Button,
@@ -26,6 +26,7 @@ import {
 } from '../../components/ui';
 import { forgeSheetHeader } from '../../components/ui/ForgeBottomSheet';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
+import { ForgeListSpinner } from '../../components/ui/ForgeListSpinner';
 import { useForgeTheme } from '../../theme/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import { typeScale } from '../../theme/tokens';
@@ -441,7 +442,7 @@ export const AddExerciseSheet = React.memo(function AddExerciseSheet({
             )}
             ListEmptyComponent={!catalogueReady ? (
               <View testID="add-exercise-loading" style={styles.emptyState}>
-                <ActivityIndicator size="small" color={dashboardTheme.slate} />
+                <ForgeListSpinner color={dashboardTheme.slate} />
               </View>
             ) : !filteredExercises.length ? (
               <View style={styles.emptyState}>

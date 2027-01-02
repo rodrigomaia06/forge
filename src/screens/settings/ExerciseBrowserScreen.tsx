@@ -6,7 +6,6 @@ import { ForgeSheetScrollView } from '../../components/ui/ForgeSheetScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Keyboard,
   LayoutAnimation,
   FlatList,
@@ -43,6 +42,7 @@ import {
   SwipeToDeleteRow,
   UnilateralBadge,
 } from '../../components/ui';
+import { ForgeListSpinner } from '../../components/ui/ForgeListSpinner';
 import { useForgeFloatingCtaClearance } from '../../components/ui/ForgeFloatingCta';
 import { createExerciseSnapshot } from '../../domain/exercises/exerciseSnapshot';
 import {
@@ -608,7 +608,7 @@ export function ExerciseBrowserScreen({ navigation, route }: Props) {
           )}
           ListEmptyComponent={!bodyReady ? (
             <View testID="exercise-browser-loading" style={styles.empty}>
-              <ActivityIndicator size="small" color={theme.textSecondary} />
+              <ForgeListSpinner color={theme.textSecondary} />
             </View>
           ) : !groups.length ? (
             <View style={styles.empty}>

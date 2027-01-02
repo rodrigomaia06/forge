@@ -160,10 +160,10 @@ export const ForgePressable = forwardRef<View, ForgePressableProps>(function For
     !backdrop &&
     typeof base.borderRadius === 'number' &&
     base.borderRadius > 0;
-  const animateTo = (toValue: number) => {
+  const animateTo = (toValue: number, duration: number) => {
     Animated.timing(scale, {
       toValue,
-      duration: forgeMotion.state,
+      duration,
       easing: Easing.out(Easing.cubic),
       useNativeDriver,
     }).start();
@@ -184,13 +184,13 @@ export const ForgePressable = forwardRef<View, ForgePressableProps>(function For
       onPressIn={(event) => {
         groupFeedback?.(id, true);
         setPressed(true);
-        if (scalable) animateTo(pressScaleFor(width.current));
+        if (scalable) animateTo(pressScaleFor(width.current), forgeMotion.feedback);
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
         groupFeedback?.(id, false);
         setPressed(false);
-        if (scalable) animateTo(1);
+        if (scalable) animateTo(1, forgeMotion.state);
         onPressOut?.(event);
       }}
       style={[

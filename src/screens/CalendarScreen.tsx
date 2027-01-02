@@ -1,12 +1,13 @@
 import { ForgePressable as Pressable, centeredPressFeedback } from '../components/ui/ForgePressable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { runWhenIdle } from '../utils/idle';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { AppScreen, ForgeText as Text, HeaderAction, Icon, pressedFeedback, selectionHaptic } from '../components/ui';
+import { ForgeListSpinner } from '../components/ui/ForgeListSpinner';
 import { useDayWorkoutOpener } from './useDayWorkoutOpener';
 import { SettingsDetailHeader } from './settings/SettingsScreenChrome';
 import { useWorkouts } from '../state/WorkoutContext';
@@ -191,7 +192,7 @@ export function CalendarScreen({ navigation, route }: Props) {
         >
           {!ready ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={theme.muted} />
+              <ForgeListSpinner color={theme.muted} />
             </View>
           ) : (
             <Animated.View key={view} entering={reducedMotion ? undefined : FadeIn.duration(200)}>

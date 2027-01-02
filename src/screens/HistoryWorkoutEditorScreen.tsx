@@ -57,7 +57,7 @@ import { ExerciseSection } from './activeWorkout/ExerciseSection';
 import { AddExerciseSheet } from './activeWorkout/WorkoutSheets';
 import { useFocusedSetKeyboardLift } from './activeWorkout/useFocusedSetKeyboardLift';
 import { useForgeTheme } from '../theme/ThemeProvider';
-import { useForgeReducedMotion } from '../theme/motion';
+import { forgeMotion, useForgeReducedMotion } from '../theme/motion';
 import { animateLayout } from './activeWorkout/activeWorkoutFeedback';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { radii, typeScale } from '../theme/tokens';
@@ -603,7 +603,7 @@ export function HistoryWorkoutEditorScreen({ navigation, route }: Props) {
             autoscrollSpeed={120}
             dragItemOverflow
             extraData={reorderingExercises}
-            animationConfig={{ damping: 28, stiffness: 340, mass: 0.65, overshootClamping: true }}
+            animationConfig={forgeMotion.reorderSpring}
             onScrollOffsetChange={(offset) => {
               onScrollOffsetChange(offset);
               setHeaderElevated(offset > 1);
