@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useForgeTheme } from '../../theme/ThemeProvider';
@@ -15,37 +15,25 @@ export interface ForgeConfirmationDialogProps {
   visible: boolean;
   /** Render above content in an existing modal host. */
   presentation?: 'modal' | 'embedded';
-  busy?: boolean;
-  error?: string;
   title: string;
   message?: string;
-  children?: React.ReactNode;
-  actionTreatment?: 'default' | 'form';
   cancelLabel: string;
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void;
-  confirmTone?: 'neutral' | 'destructive' | 'success';
-  showCancel?: boolean;
   testID?: string;
 }
 
-/** A centred Forge decision card for choices that should interrupt the current flow. */
+/** A centred Forge decision card for losing unsaved work, and for a destructive hold done without touch. */
 export function ForgeConfirmationDialog({
   visible,
   presentation = 'modal',
-  busy = false,
-  error,
   title,
   message,
-  children,
-  actionTreatment = 'default',
   cancelLabel,
   confirmLabel,
   onCancel,
   onConfirm,
-  confirmTone = 'destructive',
-  showCancel = true,
   testID,
 }: ForgeConfirmationDialogProps) {
   const theme = useForgeTheme();
@@ -74,12 +62,8 @@ export function ForgeConfirmationDialog({
   const [shown, setShown] = React.useState({
     title,
     message,
-    children,
-    actionTreatment,
     cancelLabel,
     confirmLabel,
-    confirmTone,
-    showCancel,
   });
 
   React.useEffect(() => {
@@ -96,40 +80,17 @@ export function ForgeConfirmationDialog({
 
   // Keep the shown copy current while open; it is retained through the fade-out.
   React.useEffect(() => {
-    if (visible)
-      setShown({
-        title,
-        message,
-        children,
-        actionTreatment,
-        cancelLabel,
-        confirmLabel,
-        confirmTone,
-        showCancel,
-      });
-  }, [
-    visible,
-    title,
-    message,
-    children,
-    actionTreatment,
-    cancelLabel,
-    confirmLabel,
-    confirmTone,
-    showCancel,
-  ]);
+    if (visible) setShown({ title, message, cancelLabel, confirmLabel });
+  }, [visible, title, message, cancelLabel, confirmLabel]);
 
   if (!rendered) return null;
-  const cancel = () => {
-    if (!busy) onCancel();
-  };
   const content = (
     <View
       style={[styles.backdrop, presentation === 'embedded' && StyleSheet.absoluteFill]}
       pointerEvents={visible ? 'auto' : 'none'}
     >
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.scrim, backdropStyle]} />
-      <Pressable accessible={false} onPress={cancel} style={StyleSheet.absoluteFill} />
+      <Pressable accessible={false} onPress={onCancel} style={StyleSheet.absoluteFill} />
       <ForgeControlSurface.Provider value={theme.surfaceElevated}>
       <Animated.View
         testID={testID}
@@ -137,7 +98,6 @@ export function ForgeConfirmationDialog({
         accessibilityViewIsModal
         style={[
           styles.card,
-          shown.actionTreatment === 'form' && styles.formCard,
           {
             backgroundColor: theme.surfaceElevated,
             borderColor: theme.border,
@@ -151,45 +111,18 @@ export function ForgeConfirmationDialog({
         {shown.message ? (
           <Text style={[styles.message, { color: theme.slate }]}>{shown.message}</Text>
         ) : null}
-        {shown.children ? (
-          <ScrollView
-            style={styles.body}
-            contentContainerStyle={styles.bodyContent}
-            bounces={false}
-          >
-            {shown.children}
-          </ScrollView>
-        ) : null}
-        {error ? (
-          <Text
-            accessibilityRole="alert"
-            style={[styles.message, { color: theme.textDestructive }]}
-          >
-            {error}
-          </Text>
-        ) : null}
         <View style={styles.actions}>
-          {shown.showCancel ? (
-            <Button
-              accessibilityLabel={shown.cancelLabel}
-              label={shown.cancelLabel}
-              disabled={busy}
-              // One filled action per dialog: beside a neutral confirm, Cancel steps back.
-              variant={shown.actionTreatment === 'form' ? 'ghost' : shown.confirmTone === 'neutral' ? 'secondary' : 'primary'}
-              onPress={cancel}
-              haptic="light"
-              style={styles.action}
-            />
-          ) : null}
+          <Button
+            accessibilityLabel={shown.cancelLabel}
+            label={shown.cancelLabel}
+            onPress={onCancel}
+            haptic="light"
+            style={styles.action}
+          />
           <Button
             accessibilityLabel={shown.confirmLabel}
             label={shown.confirmLabel}
-            loading={busy}
-            disabled={busy}
-            variant={shown.actionTreatment === 'form' ? 'outline' : 'primary'}
-            icon={shown.actionTreatment === 'form' ? 'check' : undefined}
-            labelStyle={shown.actionTreatment === 'form' ? { color: theme.textPrimary } : undefined}
-            tone={shown.confirmTone}
+            tone="destructive"
             onPress={onConfirm}
             haptic="medium"
             style={styles.action}
@@ -201,7 +134,7 @@ export function ForgeConfirmationDialog({
   );
   if (presentation === 'embedded') return content;
   return (
-    <Modal transparent animationType="none" visible={rendered} onRequestClose={cancel}>
+    <Modal transparent animationType="none" visible={rendered} onRequestClose={onCancel}>
       <NoticeLayer active={visible}>{content}</NoticeLayer>
     </Modal>
   );
@@ -227,9 +160,6 @@ const styles = StyleSheet.create({
   },
   title: { ...typeScale.sectionTitle, textAlign: 'center' },
   message: { ...typeScale.body, marginTop: 8, textAlign: 'center' },
-  formCard: { maxHeight: '90%' },
-  body: { marginTop: 16, flexShrink: 1 },
-  bodyContent: { flexGrow: 1 },
   actions: { marginTop: 20, gap: 10 },
   action: { width: '100%' },
 });

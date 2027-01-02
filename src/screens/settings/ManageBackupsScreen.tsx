@@ -323,7 +323,6 @@ export function ManageBackupsScreen({ navigation }: Props) {
             message={t('dataTransfer.restoreConfirmMessage', { date: snapshotTitle(confirmRestore), counts: snapshotCounts(confirmRestore) })}
             cancelLabel={t('dataTransfer.keepCurrentData')}
             confirmLabel={t('dataTransfer.restore')}
-            confirmTone="destructive"
             onCancel={() => setAsking(false)}
             onConfirm={() => restore(confirmRestore)}
             testID="restore-snapshot-confirmation"
@@ -340,7 +339,6 @@ export function ManageBackupsScreen({ navigation }: Props) {
             })}
             cancelLabel={t('dataTransfer.keepCurrentData')}
             confirmLabel={t('dataTransfer.restore')}
-            confirmTone="destructive"
             onCancel={() => setAsking(false)}
             onConfirm={() => restoreFile(fileRestore)}
             testID="restore-sqlite-confirmation"
