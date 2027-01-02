@@ -136,7 +136,7 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
   const [replacingExerciseIndex, setReplacingExerciseIndex] = useState<number | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [choosingPlan, setChoosingPlan] = useState(false);
-  const { share: shareItem, notice: shareNotice } = useShareItem();
+  const { share: shareItem } = useShareItem();
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
   const [attributeSheet, setAttributeSheet] = useState<AttributeSheetState>(null);
   const [error, setError] = useState<string | null>(null);
@@ -807,7 +807,6 @@ export function RoutineEditorScreen({ navigation, route }: Props) {
           }}
         />
       </KeyboardAvoidingView>
-      {shareNotice}
     </AppScreen>
   );
 }

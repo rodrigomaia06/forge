@@ -41,7 +41,7 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
-  const { share: shareItem, notice: shareNotice } = useShareItem();
+  const { share: shareItem } = useShareItem();
   const { runAfterClose: runAfterShareClose, onClosed: onShareClosed } = useAfterSheetClose();
   const [headerElevated, setHeaderElevated] = useState(false);
   const workout = completedWorkouts.find((item) => item.id === route.params.workoutId);
@@ -167,7 +167,6 @@ export function WorkoutDetailsScreen({ navigation, route }: Props) {
           }}
         />
       </View>
-      {shareNotice}
     </AppScreen>
   );
 }

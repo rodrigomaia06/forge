@@ -74,7 +74,7 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
   const [restError, setRestError] = useState(false);
   const [options, setOptions] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { share: shareItem, notice: shareNotice } = useShareItem();
+  const { share: shareItem } = useShareItem();
   const { runAfterClose, onClosed } = useAfterSheetClose();
   const rest = fromLibrary
     ? (custom ? custom.restSeconds : preferences.exerciseRestSeconds[id])
@@ -284,7 +284,6 @@ export function ExerciseInfoScreen({ navigation, route }: Props) {
           navigation.goBack();
         }}
       />
-      {shareNotice}
     </AppScreen>
   );
 }

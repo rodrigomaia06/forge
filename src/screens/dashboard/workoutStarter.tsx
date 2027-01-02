@@ -64,7 +64,7 @@ export interface WorkoutStarter {
 export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): WorkoutStarter {
   const { completedWorkouts } = useWorkouts();
   const { plans, standaloneRoutines } = usePlans();
-  const { guardStart, notice } = useStartWorkoutGuard();
+  const { guardStart } = useStartWorkoutGuard();
   const t = useT();
   const { runAfterClose, onClosed } = useAfterSheetClose();
   const [workoutSourceOpen, setWorkoutSourceOpen] = React.useState(false);
@@ -153,7 +153,6 @@ export function useWorkoutStarter(suggestion: WorkoutSuggestion | null): Workout
           />
         )}
       </ForgeBottomSheet>
-      {notice}
     </>
   );
 

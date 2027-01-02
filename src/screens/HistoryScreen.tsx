@@ -163,7 +163,7 @@ export function HistoryScreen({
   navigation,
 }: RootTabScreenProps<'History'>) {
   const { completedWorkouts, unreadableWorkoutCount = 0, deleteCompletedWorkout } = useWorkouts();
-  const { guardStart, notice: resumeNotice } = useStartWorkoutGuard();
+  const { guardStart } = useStartWorkoutGuard();
   const { preferences } = useSettings();
   const theme = useForgeTheme();
   const t = useT();
@@ -341,7 +341,6 @@ export function HistoryScreen({
           onApply={setFilters}
           onClose={() => setFiltersOpen(false)}
         />
-        {resumeNotice}
       </View>
     </AppScreen>
   );

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('starting a workout while one is in progress shows a resume notice', async ({ page }) => {
+test('starting a workout while one is in progress goes to it and says so', async ({ page }) => {
   await page.addInitScript(() => {
     const now = Date.now();
     localStorage.setItem('@forge/active-workout', JSON.stringify({
@@ -15,8 +15,9 @@ test('starting a workout while one is in progress shows a resume notice', async 
   await page.getByRole('tab', { name: 'Dashboard' }).click();
   await page.getByRole('button', { name: 'Start workout' }).click();
   await page.getByTestId('dashboard-workout-source-chooser').getByRole('button', { name: 'Blank workout' }).click();
-  await expect(page.getByTestId('resume-workout-notice')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0); // notice has no cancel
-  await page.getByRole('button', { name: 'Resume' }).click();
-  await expect(page.getByTestId('resume-workout-notice')).toHaveCount(0);
+  // Straight to the running workout, which says so.
+  await expect(page.getByTestId('active-workout-list')).toBeVisible();
+  await expect(page.getByTestId('resume-workout-notice')).toContainText('This workout is still running');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('@forge/active-workout')!).id)).toBe('active-1');
 });

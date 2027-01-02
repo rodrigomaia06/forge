@@ -1,70 +1,58 @@
 import React from 'react';
 import { useNavigation } from '@react-navigation/native';
 
-import { ForgeConfirmationDialog } from '../components/ui';
+import { useNotice, useScreenNotice } from '../state/NoticeContext';
 import { useWorkouts } from '../state/WorkoutContext';
 import type { RootNavigationProp, StartWorkoutOptions } from '../types';
-import { useT } from '../state/LanguageContext';
+import { currentTranslate } from '../i18n/translate';
 
-type StartNotice = { kind: 'resume' } | { kind: 'failure'; options?: StartWorkoutOptions };
-
-/** A workout becomes available only once the initial draft is stored. */
-export function useStartWorkoutGuard(): {
-  guardStart: (options?: StartWorkoutOptions) => void;
-  notice: React.ReactNode;
-} {
-  const t = useT();
+/**
+ * A workout becomes available only once the initial draft is stored. While one is
+ * already running, starting goes straight to it and says so.
+ */
+export function useStartWorkoutGuard(): { guardStart: (options?: StartWorkoutOptions) => void } {
   const navigation = useNavigation<RootNavigationProp>();
   const { activeWorkoutId, startWorkout } = useWorkouts();
-  const [dialog, setDialog] = React.useState<StartNotice | null>(null);
-  const [starting, setStarting] = React.useState(false);
+  const { showNotice } = useNotice();
+  const failure = useScreenNotice();
   const startingRef = React.useRef(false);
+  // "Try again" starts with the state at the tap, not at the failure.
+  const latest = React.useRef<(options?: StartWorkoutOptions) => void>(() => {});
 
   const guardStart = React.useCallback((options?: StartWorkoutOptions) => {
     if (startingRef.current) return;
+    failure.dismiss();
+    const t = currentTranslate();
     if (activeWorkoutId) {
-      setDialog({ kind: 'resume' });
+      navigation.navigate('ActiveWorkout');
+      showNotice({ text: t('live.stillRunning'), icon: 'info', testID: 'resume-workout-notice' });
       return;
     }
     startingRef.current = true;
-    setStarting(true);
-    void startWorkout(options).then((workout) => {
-      if (!workout) {
-        setDialog({ kind: 'failure', options });
-        return;
-      }
-      setDialog(null);
-      navigation.navigate('ActiveWorkout');
-    }).catch(() => {
-      setDialog({ kind: 'failure', options });
-    }).finally(() => {
-      startingRef.current = false;
-      setStarting(false);
-    });
-  }, [activeWorkoutId, navigation, startWorkout]);
+    const failed = () =>
+      failure.show({
+        text: t('live.startFailedTitle'),
+        detail: t('live.startFailedMessage'),
+        tone: 'failure',
+        action: { label: t('common.retry'), onPress: () => latest.current(options) },
+        testID: 'start-workout-error',
+      });
+    void startWorkout(options)
+      .then((workout) => {
+        if (!workout) failed();
+        else navigation.navigate('ActiveWorkout');
+      })
+      .catch(failed)
+      .finally(() => {
+        startingRef.current = false;
+      });
+  }, [activeWorkoutId, failure, navigation, showNotice, startWorkout]);
+  latest.current = guardStart;
 
-  const failure = dialog?.kind === 'failure';
-  const notice = (
-    <ForgeConfirmationDialog
-      visible={dialog !== null}
-      title={t(failure ? 'live.startFailedTitle' : 'live.inProgressTitle')}
-      message={t(failure ? 'live.startFailedMessage' : 'live.inProgressMessage')}
-      cancelLabel={t('common.cancel')}
-      confirmLabel={t(failure ? 'common.retry' : 'live.resume')}
-      confirmTone="neutral"
-      showCancel={failure}
-      busy={starting}
-      onCancel={() => setDialog(null)}
-      onConfirm={() => {
-        if (failure) guardStart(dialog.options);
-        else {
-          setDialog(null);
-          navigation.navigate('ActiveWorkout');
-        }
-      }}
-      testID={failure ? 'start-workout-error' : 'resume-workout-notice'}
-    />
-  );
+  // A workout started elsewhere makes the old failure pointless.
+  React.useEffect(() => {
+    if (activeWorkoutId) failure.dismiss();
+  }, [activeWorkoutId, failure]);
 
-  return { guardStart, notice };
+  return { guardStart };
 }

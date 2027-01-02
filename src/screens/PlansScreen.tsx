@@ -92,14 +92,14 @@ export function PlansScreen({ navigation, route }: Props) {
   const { preferences } = useSettings();
   const { plans, standaloneRoutines, createPlan, deletePlan, deleteRoutine, duplicateRoutine, moveRoutine, updatePlan, reorderPlans, reorderRoutines } = usePlans();
   const { completedWorkouts } = useWorkouts();
-  const { guardStart, notice: resumeNotice } = useStartWorkoutGuard();
+  const { guardStart } = useStartWorkoutGuard();
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [routineTarget, setRoutineTarget] = useState<WorkoutRoutine | null>(null);
   const [planTarget, setPlanTarget] = useState<WorkoutPlan | null>(null);
   // Present delete/edit follow-ups only after the options sheet has fully closed,
   // so iOS never drops the second Modal.
   const { runAfterClose, onClosed: onOptionsClosed } = useAfterSheetClose();
-  const { share: shareItem, notice: shareNotice } = useShareItem();
+  const { share: shareItem } = useShareItem();
   const [planEditTarget, setPlanEditTarget] = useState<WorkoutPlan | null>(null);
   const planEditDirty = useRef(false);
   const planEditGuard = useSheetDiscardGuard(() => planEditDirty.current, () => setPlanEditTarget(null));
@@ -586,8 +586,6 @@ export function PlansScreen({ navigation, route }: Props) {
           onConfirm={confirmDeletePlan}
           testID="plans-delete-plan-confirm"
         />
-        {resumeNotice}
-        {shareNotice}
       </View>
     </AppScreen>
   );
