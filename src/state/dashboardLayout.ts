@@ -63,9 +63,6 @@ export const MEASUREMENTS_TILE_PREFIX = 'measurements:';
 export function newMeasurementsTileId(): string {
   return `${MEASUREMENTS_TILE_PREFIX}${Date.now().toString(36)}`;
 }
-export function measurementTileId(definitionId: string): string {
-  return `${MEASUREMENT_TILE_PREFIX}${definitionId}`;
-}
 
 const STORAGE_KEY = '@forge/dashboard-layout-v1';
 

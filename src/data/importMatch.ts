@@ -27,22 +27,3 @@ function normalize(value: unknown): unknown {
 export function contentSignature(value: unknown): string {
   return JSON.stringify(normalize(value));
 }
-
-/**
- * Split incoming shared records into the ones the device already has verbatim
- * (identical content, to skip) and the genuinely new/different ones (to add).
- * Matching is by content, not name, so a re-shared item is recognised even
- * though its ids were re-minted.
- */
-export function partitionIdentical<T>(
-  incoming: readonly T[],
-  current: readonly T[],
-): { fresh: T[]; skipped: T[] } {
-  const currentSignatures = new Set(current.map((item) => contentSignature(item)));
-  const fresh: T[] = [];
-  const skipped: T[] = [];
-  for (const item of incoming) {
-    (currentSignatures.has(contentSignature(item)) ? skipped : fresh).push(item);
-  }
-  return { fresh, skipped };
-}

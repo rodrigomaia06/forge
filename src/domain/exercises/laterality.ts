@@ -9,6 +9,3 @@ import type { WorkoutExercise } from '../../types';
 export function isUnilateralExercise(exercise: Pick<WorkoutExercise, 'exerciseSnapshot'>): boolean {
   return exercise.exerciseSnapshot?.laterality === 'unilateral';
 }
-
-/** The initial per-side completion state for a unilateral set. */
-export const emptySideCompletion = { left: false, right: false } as const;

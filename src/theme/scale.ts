@@ -21,8 +21,6 @@ export const scale = (size: number): number => size * widthRatio;
 export const verticalScale = (size: number): number => size * heightRatio;
 export const moderateScale = (size: number, factor = 0.5): number =>
   (size + (scale(size) - size) * factor) * PLATFORM_FACTOR;
-export const moderateVerticalScale = (size: number, factor = 0.5): number =>
-  (size + (verticalScale(size) - size) * factor) * PLATFORM_FACTOR;
 
 // Round component dimensions to whole pixels.
 export const scaleUI = (size: number): number => Math.round(moderateScale(size));

@@ -51,6 +51,3 @@ export function ForgeThemeProvider({ children }: ChildrenProps) {
   }, [theme]);
   return <ForgeThemeContext.Provider value={theme}>{children}</ForgeThemeContext.Provider>;
 }
-
-/** Compatibility alias while app entry points migrate to the explicit name. */
-export const ThemeProvider = ForgeThemeProvider;

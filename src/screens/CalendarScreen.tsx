@@ -23,9 +23,6 @@ import type { ForgeTheme, RootStackParamList, Workout } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Calendar'>;
 type CalendarView = 'month' | 'year';
 
-// Fallback density colour when a workout has no resolvable type colour.
-const HEAT_ACCENT = '#5C8B74';
-
 function dayKeyOf(workout: Workout): string {
   return calendarDateKey(new Date(workoutDayTime(workout)));
 }
@@ -39,12 +36,6 @@ function monthWeeks(year: number, month: number, weekStart: number): (Date | nul
   const weeks: (Date | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
-}
-function weekStartDate(date: Date, weekStart: number): Date {
-  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diff = (d.getDay() - weekStart + 7) % 7;
-  d.setDate(d.getDate() - diff);
-  return d;
 }
 
 export function CalendarScreen({ navigation, route }: Props) {

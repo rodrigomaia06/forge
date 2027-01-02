@@ -15,21 +15,6 @@ function wordCoveredByTitle(word: string, titleWords: Set<string>): boolean {
   return tokens.size > 0 && [...tokens].every((token) => titleWords.has(token));
 }
 
-function titleAlreadySaysVariation(name: string, variation: string): boolean {
-  const variationWords = normalizedWords(variation);
-  const titleWords = normalizedWords(name);
-  return variationWords.size > 0 && [...variationWords].every((word) => titleWords.has(word));
-}
-
-/** Removes only variation words already expressed by the canonical title. */
-function variationNotInTitle(name: string, variation: string): string {
-  const titleWords = normalizedWords(name);
-  return variation
-    .split(/\s*[·,–—-]\s*|\s+/)
-    .filter((word) => word && !wordCoveredByTitle(word, titleWords))
-    .join(' ');
-}
-
 function removePrimaryEquipment(variation: string, primaryEquipment: string): string {
   const expression = primaryEquipment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return variation.replace(new RegExp(expression, 'ig'), '').replace(/[·,–—-]+/g, ' ').replace(/\s+/g, ' ').trim();

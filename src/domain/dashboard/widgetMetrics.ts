@@ -178,28 +178,6 @@ export function muscleHeatBySlug(
   return out;
 }
 
-/** Per-group intensity 0..1 (relative to the busiest group) over `windowDays`. */
-export function muscleHeat(
-  completedWorkouts: readonly Workout[],
-  windowDays: number,
-  now: Date,
-): Record<MuscleGroup, number> {
-  const since = addDays(now, -windowDays).getTime();
-  const counts = new Map<MuscleGroup, number>(MUSCLE_GROUPS.map((g) => [g, 0]));
-  for (const workout of completedWorkouts) {
-    if (completedAt(workout) < since) continue;
-    for (const exercise of workout.exercises) {
-      const group = exerciseGroup(exercise);
-      if (!group) continue;
-      counts.set(group, (counts.get(group) ?? 0) + completedWorkingSetCount(exercise));
-    }
-  }
-  const max = Math.max(1, ...counts.values());
-  const out = {} as Record<MuscleGroup, number>;
-  for (const group of MUSCLE_GROUPS) out[group] = (counts.get(group) ?? 0) / max;
-  return out;
-}
-
 // Rest-timer stats
 export interface RestStats {
   avgRestSeconds: number | null;
